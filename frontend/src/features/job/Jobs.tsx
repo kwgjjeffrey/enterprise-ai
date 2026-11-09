@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Choice, DirectoryFilters, Field, FormError, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
+import { JobApplications } from "../application/Applications";
 import { PageError } from "../talent/shared";
 import { type Job, type JobSummary, jobStatuses, jobStatusLabel } from "./api";
 
@@ -42,6 +43,7 @@ export function JobDetail() {
         actions={<><Status value={job.data.status}>{jobStatusLabel(job.data.status)}</Status><WorkflowLink to={"/jobs/" + id + "/edit"}>Edit job</WorkflowLink></>} />
       <Card><CardHeader><CardTitle><h2>Description</h2></CardTitle></CardHeader><CardContent className="workflow-prose">{job.data.description || "No description added."}</CardContent></Card>
       <Card><CardHeader><CardTitle><h2>Requirements</h2></CardTitle></CardHeader><CardContent className="workflow-prose">{job.data.requirements || "No requirements added."}</CardContent></Card>
+      <JobApplications job={job.data} />
     </>}
   </div>;
 }

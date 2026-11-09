@@ -3,6 +3,7 @@ use sqlx::postgres::PgPoolOptions;
 use std::{net::SocketAddr, path::PathBuf};
 use tower_http::services::{ServeDir, ServeFile};
 
+mod application;
 mod http;
 mod job;
 mod talent;
@@ -18,10 +19,12 @@ async fn main() -> anyhow::Result<()> {
     if std::env::args().any(|arg| arg == "--seed") {
         talent::dao::seed(&pool).await?;
         job::dao::seed(&pool).await?;
+        application::dao::seed(&pool).await?;
         return Ok(());
     }
 
     let api = Router::new()
+        .nest("/applications", application::api::routes(pool.clone()))
         .nest("/jobs", job::api::routes(pool.clone()))
         .nest("/talent", talent::api::routes(pool))
         .route("/health", get(|| async { "ok" }))

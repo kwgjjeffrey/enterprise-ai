@@ -4,11 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TalentApplications } from "../application/Applications";
 import { useApi, type TalentDetail as TalentProfile } from "./api";
 import { AvailabilityBadge, CandidateAvatar, PageError } from "./shared";
 
 export function TalentDetail() {
-  const { id } = useParams();
+  const { id, applicationId } = useParams();
   const { search, hash } = useLocation();
   const profile = useApi<TalentProfile>("/api/talent/" + encodeURIComponent(id ?? ""));
   const person = profile.data;
@@ -46,6 +47,8 @@ export function TalentDetail() {
             </div>}
           </div>
         </Card>
+
+        <TalentApplications key={person.id} talentId={person.id} applicationId={applicationId} />
 
         <Card>
           <CardHeader><CardTitle><h2>Overview</h2></CardTitle></CardHeader>

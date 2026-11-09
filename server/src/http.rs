@@ -8,6 +8,7 @@ use serde_json::json;
 #[derive(Debug)]
 pub enum ApiError {
     Invalid(String),
+    Conflict(&'static str),
     NotFound(&'static str),
     Database(sqlx::Error),
 }
@@ -22,6 +23,7 @@ impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
             Self::Invalid(message) => (StatusCode::BAD_REQUEST, message),
+            Self::Conflict(message) => (StatusCode::CONFLICT, message.to_owned()),
             Self::NotFound(message) => (StatusCode::NOT_FOUND, message.to_owned()),
             Self::Database(error) => {
                 eprintln!("ATS database request failed: {error}");
