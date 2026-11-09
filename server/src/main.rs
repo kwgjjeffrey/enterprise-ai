@@ -7,6 +7,7 @@ mod activity;
 mod application;
 mod http;
 mod job;
+mod lead;
 mod talent;
 
 #[tokio::main]
@@ -22,6 +23,7 @@ async fn main() -> anyhow::Result<()> {
         job::dao::seed(&pool).await?;
         application::dao::seed(&pool).await?;
         activity::dao::seed(&pool).await?;
+        lead::dao::seed(&pool).await?;
         return Ok(());
     }
 
@@ -31,7 +33,11 @@ async fn main() -> anyhow::Result<()> {
             application::api::routes(pool.clone()).merge(activity::api::routes(pool.clone())),
         )
         .nest("/jobs", job::api::routes(pool.clone()))
-        .nest("/talent", talent::api::routes(pool))
+        .nest("/leads", lead::api::routes(pool.clone()))
+        .nest(
+            "/talent",
+            talent::api::routes(pool.clone()).merge(lead::api::talent_note_routes(pool)),
+        )
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
     let mut app = Router::new().nest("/api", api);

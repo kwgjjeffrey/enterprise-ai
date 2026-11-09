@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TalentNotes } from "../lead/Notes";
 import { TalentApplications } from "../application/Applications";
 import { useApi, type TalentDetail as TalentProfile } from "./api";
 import { AvailabilityBadge, CandidateAvatar, PageError } from "./shared";
@@ -32,9 +33,9 @@ export function TalentDetail() {
           <div className="profile-title">
             <span className="eyebrow"><span /> CANDIDATE PROFILE</span>
             <h1>{person.name}</h1>
-            <p>{person.headline} <span>at</span> {person.company}</p>
+            {(person.headline || person.company) && <p>{person.headline}{person.headline && person.company && <span> at </span>}{person.company}</p>}
             <div className="profile-meta">
-              <span><MapPin size={15} aria-hidden="true" />{person.location}</span>
+              {person.location && <span><MapPin size={15} aria-hidden="true" />{person.location}</span>}
               <span><BriefcaseBusiness size={15} aria-hidden="true" />{person.experienceYears} years of experience</span>
               <AvailabilityBadge value={person.availability} />
             </div>
@@ -81,6 +82,7 @@ export function TalentDetail() {
             </ol> : <p className="profile-copy">No education listed.</p>}
           </CardContent>
         </Card>
+        <TalentNotes key={person.id} talentId={person.id} />
       </>
     )}
   </div>;

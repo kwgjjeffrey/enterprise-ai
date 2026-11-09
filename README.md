@@ -1,6 +1,6 @@
 # ATS Workspace
 
-An applicant tracking workspace. The first module, **Talent Pool**, supports searching and filtering candidates, pagination and full resume profiles. The optional assistant sidebar connects to the user's local Codex App Server.
+An applicant tracking workspace for Talent, Jobs, Applications and Leads. Applications share the Talent profile and add stage history and recruiting activities. The optional assistant sidebar connects to the user's local Codex App Server.
 
 | Directory | Responsibility |
 | --- | --- |
@@ -15,7 +15,7 @@ Use a running PostgreSQL instance with an empty database named `ats`, Rust and a
 ```sh
 npm ci --prefix frontend
 export DATABASE_URL=postgresql://127.0.0.1:5432/ats
-cargo run -p ats-server -- --seed  # Optional: 18 fictional candidate profiles
+cargo run -p ats-server -- --seed  # Optional: fictional recruiting records
 cargo run -p ats-server
 ```
 
@@ -40,3 +40,11 @@ The daemon uses the Codex CLI's existing login and `gpt-6-sol`. Codex App Server
 - `GET /api/talent/:id`: contact information and resume details.
 
 A Talent record has a unique normalized phone number, list fields and a JSONB resume for work experience, education and skills. Search covers selected profile and resume fields in PostgreSQL. Search projections and additional indexes can be designed when real data volumes and queries are known. Semantics and page operations are outside the current scope.
+
+## Recruiting workflows
+
+- Jobs have editable requirements and an internal draft, open or closed status. Open jobs accept new applications.
+- An Application connects one Talent to one Job. Select a job from the Talent profile to see that application's stage history and activities. Interview feedback completes a scheduled arrangement or creates a completed arrangement in the same transaction.
+- A Lead can be created without a phone. At conversion the normalized phone resolves the Talent, and the lead's notes are copied with provenance. Lead notes become read only, and new notes go on the Talent profile.
+
+SQLx records applied migrations in the database. To run an earlier Git checkpoint, use a database snapshot from that checkpoint or run it against a fresh development database.

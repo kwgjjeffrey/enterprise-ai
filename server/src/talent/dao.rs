@@ -52,7 +52,7 @@ pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<TalentDetail>> 
 }
 
 pub async fn facets(pool: &PgPool) -> sqlx::Result<TalentFacets> {
-    let row = sqlx::query("SELECT COALESCE(array_agg(DISTINCT location ORDER BY location), ARRAY[]::text[]) AS locations,
+    let row = sqlx::query("SELECT COALESCE(array_agg(DISTINCT location ORDER BY location) FILTER (WHERE btrim(location) <> ''), ARRAY[]::text[]) AS locations,
         count(*) AS total, count(*) FILTER (WHERE availability = 'open') AS open,
         count(*) FILTER (WHERE availability = 'in_conversation') AS in_conversation FROM talents")
         .fetch_one(pool).await?;
@@ -103,4 +103,34 @@ pub async fn seed(pool: &PgPool) -> anyhow::Result<()> {
     }
     transaction.commit().await?;
     Ok(())
+}
+
+pub struct TalentFromLead<'a> {
+    pub phone: &'a str,
+    pub name: &'a str,
+    pub email: &'a str,
+    pub headline: &'a str,
+    pub company: &'a str,
+    pub location: &'a str,
+    pub experience_years: i16,
+    pub availability: &'a str,
+}
+
+pub async fn find_or_create_from_lead(
+    conn: &mut sqlx::PgConnection,
+    input: TalentFromLead<'_>,
+) -> sqlx::Result<Uuid> {
+    let created = sqlx::query_scalar("INSERT INTO talents (phone_e164,name,email,headline,company,location,experience_years,availability,resume)
+        VALUES ($1,$2,NULLIF($3,''),$4,$5,$6,$7,$8,$9) ON CONFLICT (phone_e164) DO NOTHING RETURNING id")
+        .bind(input.phone).bind(input.name).bind(input.email).bind(input.headline).bind(input.company)
+        .bind(input.location).bind(input.experience_years).bind(input.availability).bind(Json(Resume::default()))
+        .fetch_optional(&mut *conn).await?;
+    if let Some(id) = created {
+        return Ok(id);
+    }
+    // A separate statement observes a concurrent conversion that won the unique-phone insert.
+    sqlx::query_scalar("SELECT id FROM talents WHERE phone_e164=$1 FOR KEY SHARE")
+        .bind(input.phone)
+        .fetch_one(conn)
+        .await
 }

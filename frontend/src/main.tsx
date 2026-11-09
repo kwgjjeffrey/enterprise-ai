@@ -1,20 +1,22 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
 import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
 import { ApplicationList } from "./features/application/Applications";
+import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import "./styles.css";
 
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 
 const sections = [
-  { path: "/talent", label: "Talent Pool", icon: UsersRound },
-  { path: "/jobs", label: "Jobs", icon: BriefcaseBusiness },
-  { path: "/applications", label: "Applications", icon: ClipboardList },
+  { path: "/talent", label: "Talent Pool", detail: "Profile", icon: UsersRound },
+  { path: "/jobs", label: "Jobs", detail: "Job", icon: BriefcaseBusiness },
+  { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
+  { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
 ];
 
 function Workspace() {
@@ -27,7 +29,10 @@ function Workspace() {
   const moveAssistantFocus = useRef(false);
   const section = sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[0];
   const isDetail = location.pathname.startsWith(section.path + "/");
-  const detailLabel = section.path === "/talent" ? (location.pathname.includes("/applications/") ? "Application" : "Profile") : location.pathname.endsWith("/new") ? "New job" : location.pathname.endsWith("/edit") ? "Edit job" : "Job";
+  let detailLabel = section.detail;
+  if (location.pathname.includes("/applications/")) detailLabel = "Application";
+  else if (location.pathname.endsWith("/new")) detailLabel = "New " + section.detail.toLowerCase();
+  else if (location.pathname.endsWith("/edit")) detailLabel = "Edit " + section.detail.toLowerCase();
   const talentLink = { pathname: "/talent", hash: location.hash };
 
   useEffect(() => {
@@ -101,6 +106,10 @@ function Workspace() {
           <Route path="/jobs/new" element={<EditJob />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/jobs/:id/edit" element={<EditJob />} />
+          <Route path="/leads" element={<LeadList />} />
+          <Route path="/leads/new" element={<EditLead />} />
+          <Route path="/leads/:id" element={<LeadDetail />} />
+          <Route path="/leads/:id/edit" element={<EditLead />} />
           <Route path="*" element={<Navigate to={talentLink} replace />} />
         </Routes>
       </main>

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
@@ -6,8 +6,10 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="workflow-field"><span>{label}</span>{children}</label>;
+export function Field({ label, children }: { label: string; children: ReactElement<{ id?: string }> }) {
+  const generatedId = useId();
+  const id = children.props.id ?? generatedId;
+  return <div className="workflow-field"><label htmlFor={id}>{label}</label>{cloneElement(children, { id })}</div>;
 }
 
 export function Choice({ label, value, options, onChange, disabled }: {
@@ -52,8 +54,10 @@ export function DirectoryFilters({ searchLabel, filterLabel, options, filterKey 
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
   const query = new URLSearchParams(search);
-  const [draft, setDraft] = useState(query.get("q") ?? "");
-  const activeFilter = query.get(filterKey);
+  const searchTerm = query.get("q") ?? "";
+  const [draft, setDraft] = useState(searchTerm);
+  useEffect(() => setDraft(searchTerm), [searchTerm]);
+  const activeFilter = options.find(({ value }) => value === query.get(filterKey))?.value ?? "all";
   function update(key: string, value: string) {
     if (value && value !== "all") query.set(key, value);
     else query.delete(key);
@@ -64,7 +68,7 @@ export function DirectoryFilters({ searchLabel, filterLabel, options, filterKey 
       <Field label={searchLabel}><Input type="search" maxLength={120} value={draft} onChange={(event) => setDraft(event.target.value)} /></Field>
       <Button type="submit" variant="outline"><Search aria-hidden="true" /> Search</Button>
     </form>
-    <Choice label={filterLabel} value={options.some(({ value }) => value === activeFilter) ? activeFilter! : "all"}
+    <Choice label={filterLabel} value={activeFilter}
       options={[{ value: "all", label: "All" }, ...options]} onChange={(value) => update(filterKey, value)} />
   </div>;
 }
