@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Choice, DirectoryFilters, Field, FormError, formatDate, Status, WorkflowHeader } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
+import { Activities } from "../activity/Activities";
 import type { JobSummary } from "../job/api";
 import type { TalentPage } from "../talent/api";
 import { PageError } from "../talent/shared";
@@ -115,7 +116,10 @@ export function TalentApplications({ talentId, applicationId }: { talentId: stri
         }} />}
       </CardContent>
     </Card>
-    {selected && <ApplicationDetails key={selected.id} id={selected.id} onStageChange={applications.retry} />}
+    {selected && <div className="workflow-page" key={selected.id}>
+      <ApplicationDetails id={selected.id} onStageChange={applications.retry} />
+      <Activities applicationId={selected.id} />
+    </div>}
   </>;
 }
 
