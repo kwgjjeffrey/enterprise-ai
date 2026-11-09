@@ -1,0 +1,840 @@
+[
+  {
+    "phoneE164": "+12025550100",
+    "name": "Amara Okafor",
+    "email": "amara.okafor@example.com",
+    "headline": "Staff Product Designer",
+    "company": "Fable",
+    "location": "London, UK",
+    "experienceYears": 10,
+    "availability": "open",
+    "tags": [
+      "Accessibility",
+      "Design lead"
+    ],
+    "resume": {
+      "summary": "Designs product systems for complex workflows, with a focus on accessibility and clear interaction patterns.",
+      "skills": [
+        "Product Design",
+        "Design Systems",
+        "Figma",
+        "Prototyping"
+      ],
+      "experience": [
+        {
+          "role": "Staff Product Designer",
+          "company": "Fable",
+          "start": "2022",
+          "end": null,
+          "description": "Designs product systems for complex workflows, with a focus on accessibility and clear interaction patterns."
+        },
+        {
+          "role": "Senior Product Designer",
+          "company": "Northstar Labs",
+          "start": "2016",
+          "end": "2022",
+          "description": "Worked with cross-functional teams on product design, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University of the Arts London",
+          "degree": "MA",
+          "field": "Interaction Design",
+          "graduationYear": 2015
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550101",
+    "name": "Benji Park",
+    "email": "benji.park@example.com",
+    "headline": "Senior Backend Engineer",
+    "company": "Loftline",
+    "location": "San Francisco, US",
+    "experienceYears": 8,
+    "availability": "in_conversation",
+    "tags": [
+      "High-scale systems",
+      "B2B SaaS"
+    ],
+    "resume": {
+      "summary": "Builds dependable APIs and event pipelines for products with high write volume and strict latency targets.",
+      "skills": [
+        "Rust",
+        "PostgreSQL",
+        "Distributed Systems",
+        "AWS"
+      ],
+      "experience": [
+        {
+          "role": "Senior Backend Engineer",
+          "company": "Loftline",
+          "start": "2023",
+          "end": null,
+          "description": "Builds dependable APIs and event pipelines for products with high write volume and strict latency targets."
+        },
+        {
+          "role": "Backend Engineer",
+          "company": "RelayWorks",
+          "start": "2018",
+          "end": "2023",
+          "description": "Worked with cross-functional teams on rust, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University of Washington",
+          "degree": "BS",
+          "field": "Computer Science",
+          "graduationYear": 2017
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550102",
+    "name": "Camila Torres",
+    "email": "camila.torres@example.com",
+    "headline": "Talent Partner",
+    "company": "Mosaic",
+    "location": "New York, US",
+    "experienceYears": 7,
+    "availability": "open",
+    "tags": [
+      "In-house recruiting",
+      "Scale-up"
+    ],
+    "resume": {
+      "summary": "Partners with product and engineering teams to design recruiting plans and improve candidate experience.",
+      "skills": [
+        "Sourcing",
+        "Talent Strategy",
+        "Recruiting Operations"
+      ],
+      "experience": [
+        {
+          "role": "Talent Partner",
+          "company": "Mosaic",
+          "start": "2024",
+          "end": null,
+          "description": "Partners with product and engineering teams to design recruiting plans and improve candidate experience."
+        },
+        {
+          "role": "Technical Recruiter",
+          "company": "Signal House",
+          "start": "2019",
+          "end": "2024",
+          "description": "Worked with cross-functional teams on sourcing, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "New York University",
+          "degree": "BA",
+          "field": "Organizational Psychology",
+          "graduationYear": 2018
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550103",
+    "name": "Daniel Wu",
+    "email": "daniel.wu@example.com",
+    "headline": "Engineering Manager",
+    "company": "Meridian",
+    "location": "Singapore",
+    "experienceYears": 12,
+    "availability": "unavailable",
+    "tags": [
+      "People manager",
+      "Platform team"
+    ],
+    "resume": {
+      "summary": "Leads platform teams focused on internal tooling, observability and predictable delivery.",
+      "skills": [
+        "Engineering Leadership",
+        "Go",
+        "Platform Engineering"
+      ],
+      "experience": [
+        {
+          "role": "Engineering Manager",
+          "company": "Meridian",
+          "start": "2022",
+          "end": null,
+          "description": "Leads platform teams focused on internal tooling, observability and predictable delivery."
+        },
+        {
+          "role": "Staff Engineer",
+          "company": "Aperture Labs",
+          "start": "2014",
+          "end": "2022",
+          "description": "Worked with cross-functional teams on engineering leadership, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "National University of Singapore",
+          "degree": "BS",
+          "field": "Computer Engineering",
+          "graduationYear": 2013
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550104",
+    "name": "Elena Rossi",
+    "email": "elena.rossi@example.com",
+    "headline": "Senior Product Manager",
+    "company": "Fieldwork",
+    "location": "Berlin, DE",
+    "experienceYears": 9,
+    "availability": "open",
+    "tags": [
+      "Consumer products",
+      "Growth stage"
+    ],
+    "resume": {
+      "summary": "Takes cross-functional teams from discovery through delivery, particularly for collaboration and marketplace products.",
+      "skills": [
+        "Product Strategy",
+        "Research",
+        "Analytics",
+        "Roadmapping"
+      ],
+      "experience": [
+        {
+          "role": "Senior Product Manager",
+          "company": "Fieldwork",
+          "start": "2023",
+          "end": null,
+          "description": "Takes cross-functional teams from discovery through delivery, particularly for collaboration and marketplace products."
+        },
+        {
+          "role": "Product Manager",
+          "company": "Daymark",
+          "start": "2017",
+          "end": "2023",
+          "description": "Worked with cross-functional teams on product strategy, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Politecnico di Milano",
+          "degree": "MSc",
+          "field": "Management Engineering",
+          "graduationYear": 2016
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550105",
+    "name": "Farah Rahman",
+    "email": "farah.rahman@example.com",
+    "headline": "Data Scientist",
+    "company": "Commonfield",
+    "location": "London, UK",
+    "experienceYears": 6,
+    "availability": "in_conversation",
+    "tags": [
+      "Consumer analytics",
+      "Experimentation team"
+    ],
+    "resume": {
+      "summary": "Designs experiments and decision tools that help product teams understand what changes user behavior.",
+      "skills": [
+        "Python",
+        "Experimentation",
+        "SQL",
+        "Causal Inference"
+      ],
+      "experience": [
+        {
+          "role": "Data Scientist",
+          "company": "Commonfield",
+          "start": "2024",
+          "end": null,
+          "description": "Designs experiments and decision tools that help product teams understand what changes user behavior."
+        },
+        {
+          "role": "Data Analyst",
+          "company": "Paper Street",
+          "start": "2020",
+          "end": "2024",
+          "description": "Worked with cross-functional teams on python, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University College London",
+          "degree": "MSc",
+          "field": "Statistics",
+          "graduationYear": 2019
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550106",
+    "name": "Gabriel Moreau",
+    "email": "gabriel.moreau@example.com",
+    "headline": "Frontend Engineer",
+    "company": "Studio Current",
+    "location": "Paris, FR",
+    "experienceYears": 5,
+    "availability": "open",
+    "tags": [
+      "Agency background",
+      "Design systems team"
+    ],
+    "resume": {
+      "summary": "Builds accessible, high-quality React experiences with an emphasis on interaction, performance and maintainable UI.",
+      "skills": [
+        "React",
+        "TypeScript",
+        "Accessibility",
+        "CSS"
+      ],
+      "experience": [
+        {
+          "role": "Frontend Engineer",
+          "company": "Studio Current",
+          "start": "2022",
+          "end": null,
+          "description": "Builds accessible, high-quality React experiences with an emphasis on interaction, performance and maintainable UI."
+        },
+        {
+          "role": "UI Engineer",
+          "company": "Softspace",
+          "start": "2021",
+          "end": "2022",
+          "description": "Worked with cross-functional teams on react, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Université Paris-Saclay",
+          "degree": "BS",
+          "field": "Computer Science",
+          "graduationYear": 2020
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550107",
+    "name": "Hana Kim",
+    "email": "hana.kim@example.com",
+    "headline": "Design Researcher",
+    "company": "Atlas House",
+    "location": "Singapore",
+    "experienceYears": 6,
+    "availability": "open",
+    "tags": [
+      "Consumer research",
+      "Cross-functional lead"
+    ],
+    "resume": {
+      "summary": "Runs mixed-method research and turns fieldwork into actionable design decisions for teams shipping across markets.",
+      "skills": [
+        "UX Research",
+        "Research Ops",
+        "Service Design"
+      ],
+      "experience": [
+        {
+          "role": "Design Researcher",
+          "company": "Atlas House",
+          "start": "2023",
+          "end": null,
+          "description": "Runs mixed-method research and turns fieldwork into actionable design decisions for teams shipping across markets."
+        },
+        {
+          "role": "UX Researcher",
+          "company": "Public Studio",
+          "start": "2020",
+          "end": "2023",
+          "description": "Worked with cross-functional teams on ux research, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Yonsei University",
+          "degree": "MA",
+          "field": "Human–Computer Interaction",
+          "graduationYear": 2019
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550108",
+    "name": "Ibrahim Saleh",
+    "email": "ibrahim.saleh@example.com",
+    "headline": "Infrastructure Engineer",
+    "company": "Cedar",
+    "location": "Berlin, DE",
+    "experienceYears": 8,
+    "availability": "open",
+    "tags": [
+      "Platform team",
+      "On-call ownership"
+    ],
+    "resume": {
+      "summary": "Operates cloud platforms and develops internal tools that make infrastructure changes easier to review and roll back.",
+      "skills": [
+        "Kubernetes",
+        "Terraform",
+        "Rust",
+        "Observability"
+      ],
+      "experience": [
+        {
+          "role": "Infrastructure Engineer",
+          "company": "Cedar",
+          "start": "2024",
+          "end": null,
+          "description": "Operates cloud platforms and develops internal tools that make infrastructure changes easier to review and roll back."
+        },
+        {
+          "role": "Site Reliability Engineer",
+          "company": "Blockhouse",
+          "start": "2018",
+          "end": "2024",
+          "description": "Worked with cross-functional teams on kubernetes, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Technical University of Berlin",
+          "degree": "MSc",
+          "field": "Computer Engineering",
+          "graduationYear": 2017
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550109",
+    "name": "Jules Martin",
+    "email": "jules.martin@example.com",
+    "headline": "Senior Brand Designer",
+    "company": "Oxbow",
+    "location": "Paris, FR",
+    "experienceYears": 9,
+    "availability": "in_conversation",
+    "tags": [
+      "Agency background",
+      "Brand launches"
+    ],
+    "resume": {
+      "summary": "Develops coherent visual systems for technology teams, from brand direction to the details of launch materials.",
+      "skills": [
+        "Brand Identity",
+        "Art Direction",
+        "Typography"
+      ],
+      "experience": [
+        {
+          "role": "Senior Brand Designer",
+          "company": "Oxbow",
+          "start": "2022",
+          "end": null,
+          "description": "Develops coherent visual systems for technology teams, from brand direction to the details of launch materials."
+        },
+        {
+          "role": "Visual Designer",
+          "company": "Commonform",
+          "start": "2017",
+          "end": "2022",
+          "description": "Worked with cross-functional teams on brand identity, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "École Estienne",
+          "degree": "BA",
+          "field": "Visual Communication",
+          "graduationYear": 2016
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550110",
+    "name": "Keiko Tanaka",
+    "email": "keiko.tanaka@example.com",
+    "headline": "Product Analyst",
+    "company": "Kinship",
+    "location": "San Francisco, US",
+    "experienceYears": 4,
+    "availability": "open",
+    "tags": [
+      "Marketplace",
+      "Product growth"
+    ],
+    "resume": {
+      "summary": "Builds measurement plans and self-serve reporting to support product discovery and retention work.",
+      "skills": [
+        "SQL",
+        "Python",
+        "Product Analytics"
+      ],
+      "experience": [
+        {
+          "role": "Product Analyst",
+          "company": "Kinship",
+          "start": "2023",
+          "end": null,
+          "description": "Builds measurement plans and self-serve reporting to support product discovery and retention work."
+        },
+        {
+          "role": "Research Analyst",
+          "company": "Quartz",
+          "start": "2022",
+          "end": "2023",
+          "description": "Worked with cross-functional teams on sql, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University of California, Berkeley",
+          "degree": "BA",
+          "field": "Economics",
+          "graduationYear": 2021
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550111",
+    "name": "Luca Silva",
+    "email": "luca.silva@example.com",
+    "headline": "Staff Backend Engineer",
+    "company": "Nearfield",
+    "location": "New York, US",
+    "experienceYears": 11,
+    "availability": "unavailable",
+    "tags": [
+      "Regulated data",
+      "Technical lead"
+    ],
+    "resume": {
+      "summary": "Designs API contracts and data pipelines for business systems that handle sensitive records.",
+      "skills": [
+        "Rust",
+        "PostgreSQL",
+        "Security",
+        "API Design"
+      ],
+      "experience": [
+        {
+          "role": "Staff Backend Engineer",
+          "company": "Nearfield",
+          "start": "2024",
+          "end": null,
+          "description": "Designs API contracts and data pipelines for business systems that handle sensitive records."
+        },
+        {
+          "role": "Senior Engineer",
+          "company": "Renderline",
+          "start": "2015",
+          "end": "2024",
+          "description": "Worked with cross-functional teams on rust, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University of São Paulo",
+          "degree": "BS",
+          "field": "Computer Science",
+          "graduationYear": 2014
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550112",
+    "name": "Maya Chen",
+    "email": "maya.chen@example.com",
+    "headline": "Design Engineer",
+    "company": "Aster",
+    "location": "London, UK",
+    "experienceYears": 7,
+    "availability": "open",
+    "tags": [
+      "Early-stage startup",
+      "Accessibility"
+    ],
+    "resume": {
+      "summary": "Bridges design and engineering through rapid prototyping and careful implementation of reusable components.",
+      "skills": [
+        "React",
+        "Design Systems",
+        "Motion",
+        "Figma"
+      ],
+      "experience": [
+        {
+          "role": "Design Engineer",
+          "company": "Aster",
+          "start": "2022",
+          "end": null,
+          "description": "Bridges design and engineering through rapid prototyping and careful implementation of reusable components."
+        },
+        {
+          "role": "Frontend Engineer",
+          "company": "Nightjar",
+          "start": "2019",
+          "end": "2022",
+          "description": "Worked with cross-functional teams on react, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University of Edinburgh",
+          "degree": "MSc",
+          "field": "Design Informatics",
+          "graduationYear": 2018
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550113",
+    "name": "Noah Williams",
+    "email": "noah.williams@example.com",
+    "headline": "Product Designer",
+    "company": "Brook",
+    "location": "New York, US",
+    "experienceYears": 5,
+    "availability": "in_conversation",
+    "tags": [
+      "Consumer products",
+      "Mobile-first"
+    ],
+    "resume": {
+      "summary": "Designs onboarding and core workflows for complex B2B products, from early prototypes to launch.",
+      "skills": [
+        "Product Design",
+        "Prototyping",
+        "Usability Testing"
+      ],
+      "experience": [
+        {
+          "role": "Product Designer",
+          "company": "Brook",
+          "start": "2023",
+          "end": null,
+          "description": "Designs onboarding and core workflows for complex B2B products, from early prototypes to launch."
+        },
+        {
+          "role": "Interaction Designer",
+          "company": "Assembly",
+          "start": "2021",
+          "end": "2023",
+          "description": "Worked with cross-functional teams on product design, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Parsons School of Design",
+          "degree": "BFA",
+          "field": "Communication Design",
+          "graduationYear": 2020
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550114",
+    "name": "Olivia Bennett",
+    "email": "olivia.bennett@example.com",
+    "headline": "People Operations Lead",
+    "company": "Daybreak",
+    "location": "London, UK",
+    "experienceYears": 10,
+    "availability": "open",
+    "tags": [
+      "People manager",
+      "Distributed teams"
+    ],
+    "resume": {
+      "summary": "Builds practical operating programs for growing teams and improves reporting across people systems.",
+      "skills": [
+        "People Operations",
+        "HRIS",
+        "Program Design"
+      ],
+      "experience": [
+        {
+          "role": "People Operations Lead",
+          "company": "Daybreak",
+          "start": "2024",
+          "end": null,
+          "description": "Builds practical operating programs for growing teams and improves reporting across people systems."
+        },
+        {
+          "role": "People Partner",
+          "company": "Northline",
+          "start": "2016",
+          "end": "2024",
+          "description": "Worked with cross-functional teams on people operations, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "University of Manchester",
+          "degree": "BA",
+          "field": "Business Management",
+          "graduationYear": 2015
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550115",
+    "name": "Priya Nair",
+    "email": "priya.nair@example.com",
+    "headline": "Machine Learning Engineer",
+    "company": "Vector House",
+    "location": "Singapore",
+    "experienceYears": 8,
+    "availability": "open",
+    "tags": [
+      "Applied research",
+      "Product ML"
+    ],
+    "resume": {
+      "summary": "Ships retrieval and recommendation systems, with a focus on evaluation and predictable serving performance.",
+      "skills": [
+        "Python",
+        "PyTorch",
+        "MLOps",
+        "Retrieval"
+      ],
+      "experience": [
+        {
+          "role": "Machine Learning Engineer",
+          "company": "Vector House",
+          "start": "2022",
+          "end": null,
+          "description": "Ships retrieval and recommendation systems, with a focus on evaluation and predictable serving performance."
+        },
+        {
+          "role": "ML Engineer",
+          "company": "Frame Labs",
+          "start": "2018",
+          "end": "2022",
+          "description": "Worked with cross-functional teams on python, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Nanyang Technological University",
+          "degree": "MSc",
+          "field": "Artificial Intelligence",
+          "graduationYear": 2017
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550116",
+    "name": "Quinn Harper",
+    "email": "quinn.harper@example.com",
+    "headline": "Technical Recruiter",
+    "company": "Nightingale",
+    "location": "San Francisco, US",
+    "experienceYears": 6,
+    "availability": "unavailable",
+    "tags": [
+      "Technical hiring",
+      "Scale-up"
+    ],
+    "resume": {
+      "summary": "Runs technical searches and works with hiring managers to build consistent interview loops.",
+      "skills": [
+        "Sourcing",
+        "Executive Search",
+        "Interview Design"
+      ],
+      "experience": [
+        {
+          "role": "Technical Recruiter",
+          "company": "Nightingale",
+          "start": "2023",
+          "end": null,
+          "description": "Runs technical searches and works with hiring managers to build consistent interview loops."
+        },
+        {
+          "role": "Recruiting Coordinator",
+          "company": "Shoreline",
+          "start": "2020",
+          "end": "2023",
+          "description": "Worked with cross-functional teams on sourcing, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "San Francisco State University",
+          "degree": "BA",
+          "field": "Communications",
+          "graduationYear": 2019
+        }
+      ]
+    }
+  },
+  {
+    "phoneE164": "+12025550117",
+    "name": "Rafael Santos",
+    "email": "rafael.santos@example.com",
+    "headline": "Data Engineer",
+    "company": "Arbor",
+    "location": "Berlin, DE",
+    "experienceYears": 7,
+    "availability": "open",
+    "tags": [
+      "Data platform",
+      "Infrastructure team"
+    ],
+    "resume": {
+      "summary": "Builds reliable data models and pipelines for product and finance teams.",
+      "skills": [
+        "PostgreSQL",
+        "Python",
+        "dbt",
+        "Data Modeling"
+      ],
+      "experience": [
+        {
+          "role": "Data Engineer",
+          "company": "Arbor",
+          "start": "2024",
+          "end": null,
+          "description": "Builds reliable data models and pipelines for product and finance teams."
+        },
+        {
+          "role": "Analytics Engineer",
+          "company": "Cobalt",
+          "start": "2019",
+          "end": "2024",
+          "description": "Worked with cross-functional teams on postgresql, shared practices, and delivery."
+        }
+      ],
+      "education": [
+        {
+          "school": "Universidade do Porto",
+          "degree": "BS",
+          "field": "Software Engineering",
+          "graduationYear": 2018
+        }
+      ]
+    }
+  }
+]

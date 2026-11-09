@@ -1,0 +1,6 @@
+# Local daemon
+
+- Listen on loopback and require the configured application origin on WebSocket upgrades. Keep the browser event format separate from the Codex App Server protocol so another runtime can be added without changing Talent.
+- Codex App Server owns ATS thread creation, listing, history and resume. Keep session state in memory; do not add another history store or expose unrelated Codex sessions.
+- Preserve live tool events, generated images and scoped file previews. Never expose unrestricted local file reads. Business API access and page manipulation await the Semantics design.
+- Verify protocol changes in a browser against the local Codex runtime.

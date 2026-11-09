@@ -1,0 +1,106 @@
+use super::model::{ListQuery, Resume, TalentDetail, TalentFacets, TalentListRow};
+use sqlx::{PgPool, Row, types::Json};
+use uuid::Uuid;
+
+pub async fn list(
+    pool: &PgPool,
+    query: &ListQuery,
+    offset: i64,
+    limit: i64,
+) -> sqlx::Result<(Vec<TalentListRow>, i64)> {
+    // One statement keeps the count and page on the same PostgreSQL snapshot.
+    let row = sqlx::query(
+        "WITH matches AS (
+            SELECT id, name
+            FROM talents
+            WHERE ($1::text IS NULL
+              OR strpos(lower(concat_ws(' ', name, headline, company, location, resume->'skills')), lower($1)) > 0
+              OR EXISTS (SELECT 1 FROM unnest(tags) AS tag(value) WHERE strpos(lower(value), lower($1)) > 0)
+              OR EXISTS (SELECT 1 FROM jsonb_path_query(resume, '$.experience[*]') AS work(entry)
+                WHERE strpos(lower(concat_ws(' ', entry->>'company', entry->>'role', entry->>'description')), lower($1)) > 0)
+              OR EXISTS (SELECT 1 FROM jsonb_path_query(resume, '$.education[*]') AS education(entry)
+                WHERE strpos(lower(concat_ws(' ', entry->>'school', entry->>'degree', entry->>'field')), lower($1)) > 0))
+              AND ($2::text IS NULL OR location = $2)
+              AND ($3::text IS NULL OR availability = $3)
+              AND ($4::smallint IS NULL OR experience_years >= $4)
+         ), page AS (
+            SELECT id FROM matches ORDER BY lower(name), id LIMIT $5 OFFSET $6
+         ), records AS (
+            SELECT id, name, headline, company, location, experience_years AS \"experienceYears\",
+                   availability, tags, resume
+            FROM page JOIN talents USING (id)
+         )
+         SELECT (SELECT count(*) FROM matches) AS total,
+                COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY lower(name), id) FROM records r), '[]'::jsonb) AS items",
+    )
+    .bind(&query.q).bind(&query.location).bind(&query.availability).bind(query.min_experience)
+    .bind(limit).bind(offset).fetch_one(pool).await?;
+    Ok((
+        row.try_get::<Json<Vec<TalentListRow>>, _>("items")?.0,
+        row.try_get("total")?,
+    ))
+}
+
+pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<TalentDetail>> {
+    sqlx::query_as(
+        "SELECT id, name, headline, company, location, experience_years,
+        availability, tags, phone_e164, email, resume FROM talents WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
+pub async fn facets(pool: &PgPool) -> sqlx::Result<TalentFacets> {
+    let row = sqlx::query("SELECT COALESCE(array_agg(DISTINCT location ORDER BY location), ARRAY[]::text[]) AS locations,
+        count(*) AS total, count(*) FILTER (WHERE availability = 'open') AS open,
+        count(*) FILTER (WHERE availability = 'in_conversation') AS in_conversation FROM talents")
+        .fetch_one(pool).await?;
+    Ok(TalentFacets {
+        locations: row.try_get("locations")?,
+        total: row.try_get("total")?,
+        open: row.try_get("open")?,
+        in_conversation: row.try_get("in_conversation")?,
+    })
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SeedTalent {
+    phone_e164: String,
+    name: String,
+    email: String,
+    headline: String,
+    company: String,
+    location: String,
+    experience_years: i16,
+    availability: String,
+    tags: Vec<String>,
+    resume: Resume,
+}
+
+pub async fn seed(pool: &PgPool) -> anyhow::Result<()> {
+    let rows: Vec<SeedTalent> = serde_json::from_str(include_str!("seed.json"))?;
+    let mut transaction = pool.begin().await?;
+    for row in rows {
+        sqlx::query(
+            "INSERT INTO talents (phone_e164, name, email, headline, company, location,
+            experience_years, availability, tags, resume) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+            ON CONFLICT (phone_e164) DO NOTHING",
+        )
+        .bind(row.phone_e164)
+        .bind(row.name)
+        .bind(row.email)
+        .bind(row.headline)
+        .bind(row.company)
+        .bind(row.location)
+        .bind(row.experience_years)
+        .bind(row.availability)
+        .bind(row.tags)
+        .bind(Json(row.resume))
+        .execute(&mut *transaction)
+        .await?;
+    }
+    transaction.commit().await?;
+    Ok(())
+}

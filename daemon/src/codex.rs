@@ -1,0 +1,536 @@
+use crate::{artifacts, items};
+use anyhow::{Context, Result, bail};
+use axum::extract::ws::{Message, WebSocket};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::{HashMap, HashSet};
+use std::process::Stdio;
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    process::{ChildStdin, Command},
+};
+
+const INITIALIZE: u64 = 1;
+const ACCOUNT: u64 = 2;
+const THREAD: u64 = 3;
+const START: u64 = 4;
+const INTERRUPT: u64 = 5;
+const LIST: u64 = 6;
+const HISTORY: u64 = 7;
+const MODEL: &str = "gpt-6-sol";
+const CLIENT: &str = "ats_workspace";
+
+#[derive(Deserialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+enum Action {
+    Send {
+        thread_id: Option<String>,
+        text: String,
+    },
+    Stop,
+    List,
+    Read {
+        thread_id: String,
+    },
+}
+
+#[derive(Default)]
+struct Session {
+    ready: bool,
+    thread_id: Option<String>,
+    turn_id: Option<String>,
+    pending_text: Option<String>,
+    busy: bool,
+    stopping: bool,
+    listing: Option<Vec<Value>>,
+    listed_threads: HashSet<String>,
+    reading: Option<String>,
+    raw_tools: HashMap<String, (String, Value)>,
+}
+
+pub async fn run(socket: &mut WebSocket) -> Result<()> {
+    let mut command = Command::new("codex");
+    command
+        .args(["app-server", "--listen", "stdio://", "-c"])
+        .arg(format!("model={MODEL:?}"))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(target_os = "macos")]
+    configure_macos_proxy(&mut command).await;
+    let mut child = command
+        .spawn()
+        .context("Could not start local Codex. Run codex --version in the terminal that launched the daemon.")?;
+    let mut input = child.stdin.take().context("Codex stdin unavailable")?;
+    let mut output =
+        BufReader::new(child.stdout.take().context("Codex stdout unavailable")?).lines();
+    rpc(
+        &mut input,
+        INITIALIZE,
+        "initialize",
+        json!({
+            "clientInfo":{"name":CLIENT,"title":"ATS Workspace","version":"0.1.0"},
+            "capabilities":{"experimentalApi":true,"requestAttestation":false}
+        }),
+    )
+    .await?;
+
+    let mut session = Session::default();
+    loop {
+        tokio::select! {
+            message = socket.recv() => match message {
+                Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
+                    Ok(action) => session.action(socket, &mut input, action).await?,
+                    Err(_) => emit(socket, json!({"type":"notice","message":"Unrecognized chat request."})).await?,
+                },
+                Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
+                _ => {}
+            },
+            line = output.next_line() => {
+                let Some(line) = line? else { bail!("The local Codex process exited.") };
+                let event = serde_json::from_str::<Value>(&line).context("Codex returned an invalid message")?;
+                session.codex_event(socket, &mut input, event).await?;
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+async fn configure_macos_proxy(command: &mut Command) {
+    fn is_set(name: &str) -> bool {
+        std::env::var_os(name).is_some() || std::env::var_os(name.to_ascii_lowercase()).is_some()
+    }
+
+    let proxy_variables = [
+        "HTTP_PROXY",
+        "HTTPS_PROXY",
+        "WS_PROXY",
+        "WSS_PROXY",
+        "ALL_PROXY",
+    ];
+    if proxy_variables.iter().any(|name| is_set(name)) {
+        return;
+    }
+    let Ok(output) = Command::new("/usr/sbin/scutil")
+        .arg("--proxy")
+        .output()
+        .await
+    else {
+        return;
+    };
+    if !output.status.success() {
+        return;
+    }
+    let settings = String::from_utf8_lossy(&output.stdout);
+    let value = |key| {
+        settings.lines().find_map(|line| {
+            let (name, value) = line.split_once(" : ")?;
+            (name.trim() == key).then(|| value.trim())
+        })
+    };
+    if value("HTTPSEnable") != Some("1") {
+        return;
+    }
+    let (Some(host), Some(port)) = (value("HTTPSProxy"), value("HTTPSPort")) else {
+        return;
+    };
+    let Ok(port) = port.parse::<u16>() else {
+        return;
+    };
+    if host.is_empty() || port == 0 {
+        return;
+    }
+    let address = if host.parse::<std::net::Ipv6Addr>().is_ok() {
+        format!("http://[{host}]:{port}")
+    } else {
+        format!("http://{host}:{port}")
+    };
+    // Codex inference can use WebSockets. Give that transport the same
+    // enabled proxy as HTTPS without changing any system or CLI settings.
+    for name in proxy_variables {
+        command.env(name, &address);
+    }
+    if !is_set("NO_PROXY") {
+        command.env("NO_PROXY", "localhost,127.0.0.1,::1");
+    }
+}
+
+impl Session {
+    async fn action(
+        &mut self,
+        socket: &mut WebSocket,
+        input: &mut ChildStdin,
+        action: Action,
+    ) -> Result<()> {
+        match action {
+            Action::Send { thread_id, text } => {
+                if self.busy {
+                    return emit(
+                        socket,
+                        json!({"type":"notice","message":"A response is already in progress."}),
+                    )
+                    .await;
+                }
+                if !self.ready || text.trim().is_empty() {
+                    return emit(
+                        socket,
+                        json!({"type":"error","message":"Codex is not ready or the message is empty."}),
+                    )
+                    .await;
+                }
+                if thread_id
+                    .as_ref()
+                    .is_some_and(|id| !self.listed_threads.contains(id))
+                {
+                    return emit(
+                        socket,
+                        json!({"type":"error","message":"This ATS conversation could not be found."}),
+                    )
+                    .await;
+                }
+                self.busy = true;
+                if thread_id.is_some() && self.thread_id == thread_id {
+                    return self.start_turn(input, text).await;
+                }
+                self.pending_text = Some(text);
+                let mut settings =
+                    json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL});
+                match thread_id {
+                    Some(thread_id) => {
+                        let mut params = settings;
+                        params["threadId"] = json!(thread_id);
+                        params["excludeTurns"] = json!(true);
+                        rpc(input, THREAD, "thread/resume", params).await
+                    }
+                    None => {
+                        settings["cwd"] = json!(artifacts::output_dir());
+                        settings["experimentalRawEvents"] = json!(true);
+                        rpc(input, THREAD, "thread/start", settings).await
+                    }
+                }
+            }
+            Action::Stop => {
+                if !self.busy || self.stopping {
+                    return Ok(());
+                }
+                self.stopping = true;
+                self.interrupt(input).await
+            }
+            Action::List if self.ready && self.listing.is_none() => {
+                self.listing = Some(Vec::new());
+                list_threads(input, &Value::Null).await
+            }
+            Action::Read { thread_id } if self.ready && !self.busy && self.reading.is_none() => {
+                if !self.listed_threads.contains(&thread_id) {
+                    return emit(socket, json!({"type":"historyError","threadId":thread_id,"message":"This ATS conversation could not be found."})).await;
+                }
+                self.reading = Some(thread_id.clone());
+                read_history(input, &thread_id, &Value::Null).await
+            }
+            _ => Ok(()),
+        }
+    }
+
+    async fn codex_event(
+        &mut self,
+        socket: &mut WebSocket,
+        input: &mut ChildStdin,
+        event: Value,
+    ) -> Result<()> {
+        if let Some(method) = event["method"].as_str() {
+            if !event["id"].is_null() {
+                // ATS displays Codex tool results. Browser tool execution has no handler.
+                return write(input, json!({"id":event["id"],"error":{"code":-32601,"message":"Browser tool execution is unavailable"}})).await;
+            }
+            let params = &event["params"];
+            if !self.busy || params["threadId"].as_str() != self.thread_id.as_deref() {
+                return Ok(());
+            }
+            match method {
+                "turn/started" if self.turn_id.is_none() => {
+                    self.turn_id = params["turn"]["id"].as_str().map(str::to_owned);
+                    if self.stopping {
+                        self.interrupt(input).await?;
+                    }
+                }
+                "item/agentMessage/delta" => {
+                    emit(
+                        socket,
+                        json!({"type":"delta","id":params["itemId"],"text":params["delta"]}),
+                    )
+                    .await?;
+                }
+                "item/started" | "item/completed" if params["item"]["type"] != "userMessage" => {
+                    if let Some(message) =
+                        items::message(&params["item"], method == "item/completed").await
+                    {
+                        emit(socket, json!({"type":"message","message":message})).await?;
+                    }
+                }
+                "rawResponseItem/completed" => {
+                    self.raw_tool_event(socket, &params["item"]).await?;
+                }
+                "error" if params["willRetry"] == true => {
+                    emit(
+                        socket,
+                        json!({"type":"notice","message":params["error"]["message"]}),
+                    )
+                    .await?;
+                }
+                "turn/completed" => {
+                    self.reset_turn();
+                    emit(socket, json!({"type":"done","status":params["turn"]["status"],"message":params["turn"]["error"]["message"]})).await?;
+                }
+                _ => {}
+            }
+            return Ok(());
+        }
+
+        let Some(id) = event["id"].as_u64() else {
+            return Ok(());
+        };
+        if let Some(error) = event.get("error") {
+            let message = error["message"]
+                .as_str()
+                .unwrap_or("The Codex request failed.");
+            if matches!(id, INITIALIZE | ACCOUNT) {
+                bail!("{message}")
+            }
+            if id == INTERRUPT {
+                self.stopping = false;
+                return emit(socket, json!({"type":"stopFailed","message":message})).await;
+            }
+            if id == LIST {
+                self.listing = None;
+                return emit(socket, json!({"type":"listError","message":message})).await;
+            }
+            if id == HISTORY {
+                return emit(
+                    socket,
+                    json!({"type":"historyError","threadId":self.reading.take(),"message":message}),
+                )
+                .await;
+            }
+            self.reset_turn();
+            return emit(socket, json!({"type":"error","message":message})).await;
+        }
+
+        let result = &event["result"];
+        match id {
+            INITIALIZE => {
+                write(input, json!({"method":"initialized"})).await?;
+                rpc(
+                    input,
+                    ACCOUNT,
+                    "account/read",
+                    json!({"refreshToken":false}),
+                )
+                .await?;
+            }
+            ACCOUNT => {
+                self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
+                emit(
+                    socket,
+                    json!({"type":"ready","authenticated":self.ready,"model":MODEL}),
+                )
+                .await?;
+            }
+            THREAD => {
+                self.thread_id = Some(
+                    result["thread"]["id"]
+                        .as_str()
+                        .context("Codex did not return a thread ID")?
+                        .to_owned(),
+                );
+                if let Some(id) = &self.thread_id {
+                    self.listed_threads.insert(id.clone());
+                }
+                emit(socket, json!({"type":"thread","id":self.thread_id})).await?;
+                if self.stopping {
+                    self.reset_turn();
+                    emit(socket, json!({"type":"done","status":"interrupted"})).await?;
+                } else if let Some(text) = self.pending_text.take() {
+                    self.start_turn(input, text).await?;
+                }
+            }
+            START if self.busy && self.turn_id.is_none() => {
+                self.turn_id = result["turn"]["id"].as_str().map(str::to_owned);
+                if self.stopping {
+                    self.interrupt(input).await?;
+                }
+            }
+            LIST => {
+                if let Some(list) = &mut self.listing {
+                    for thread in result["data"].as_array().into_iter().flatten() {
+                        if thread["originator"] != CLIENT {
+                            continue;
+                        }
+                        let Some(id) = thread["id"].as_str() else {
+                            continue;
+                        };
+                        self.listed_threads.insert(id.to_owned());
+                        let title = thread["name"]
+                            .as_str()
+                            .or_else(|| {
+                                thread["preview"]
+                                    .as_str()
+                                    .filter(|preview| !preview.trim().is_empty())
+                            })
+                            .unwrap_or("New chat");
+                        list.push(json!({"id":id,"title":title}));
+                    }
+                    if result["nextCursor"].is_string() {
+                        return list_threads(input, &result["nextCursor"]).await;
+                    }
+                    emit(
+                        socket,
+                        json!({"type":"threads","threads":self.listing.take()}),
+                    )
+                    .await?;
+                }
+            }
+            HISTORY => {
+                if let Some(thread_id) = &self.reading {
+                    for entry in result["data"].as_array().into_iter().flatten() {
+                        if let Some(message) = items::message(&entry["item"], true).await {
+                            emit(socket, json!({"type":"historyItem","threadId":thread_id,"message":message})).await?;
+                        }
+                    }
+                    if result["nextCursor"].is_string() {
+                        return read_history(input, thread_id, &result["nextCursor"]).await;
+                    }
+                    emit(
+                        socket,
+                        json!({"type":"historyDone","threadId":self.reading.take()}),
+                    )
+                    .await?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    async fn start_turn(&self, input: &mut ChildStdin, text: String) -> Result<()> {
+        rpc(
+            input,
+            START,
+            "turn/start",
+            json!({
+                "threadId": self.thread_id,
+                "model": MODEL,
+                "cwd":artifacts::output_dir(),
+                "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir()],
+                  "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
+                "input": [{"type":"text","text":text,"text_elements":[]}]
+            }),
+        )
+        .await
+    }
+
+    async fn interrupt(&self, input: &mut ChildStdin) -> Result<()> {
+        if let Some(turn_id) = &self.turn_id {
+            rpc(
+                input,
+                INTERRUPT,
+                "turn/interrupt",
+                json!({"threadId":self.thread_id,"turnId":turn_id}),
+            )
+            .await?;
+        }
+        Ok(())
+    }
+
+    fn reset_turn(&mut self) {
+        self.turn_id = None;
+        self.pending_text = None;
+        self.busy = false;
+        self.stopping = false;
+        self.raw_tools.clear();
+    }
+
+    async fn raw_tool_event(&mut self, socket: &mut WebSocket, item: &Value) -> Result<()> {
+        let Some(id) = item["call_id"].as_str() else {
+            return Ok(());
+        };
+        let (name, args, result) = match item["type"].as_str() {
+            Some("custom_tool_call") if item["name"] == "exec" => {
+                let name = "Run tool".to_owned();
+                let args = json!({"input":items::bounded(&item["input"])});
+                self.raw_tools
+                    .insert(id.to_owned(), (name.clone(), args.clone()));
+                (name, args, None)
+            }
+            Some("custom_tool_call_output") => {
+                let Some((name, args)) = self.raw_tools.remove(id) else {
+                    return Ok(());
+                };
+                let output = if let Some(parts) = item["output"].as_array() {
+                    parts
+                        .iter()
+                        .filter_map(|part| part["text"].as_str())
+                        .filter(|text| !text.contains("data:image/"))
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                } else {
+                    items::bounded(&item["output"])
+                };
+                (
+                    name,
+                    args,
+                    Some(json!({"output":output.chars().take(12_000).collect::<String>()})),
+                )
+            }
+            _ => return Ok(()),
+        };
+        let message = items::assistant(id, vec![items::tool(id, &name, args, result, false)]);
+        emit(socket, json!({"type":"message","message":message})).await
+    }
+}
+
+async fn list_threads(input: &mut ChildStdin, cursor: &Value) -> Result<()> {
+    rpc(
+        input,
+        LIST,
+        "thread/list",
+        json!({
+            "cwd":[artifacts::project_dir(),artifacts::output_dir()],
+        "sourceKinds":["appServer","vscode"],"limit":50,"sortKey":"updated_at","cursor":cursor
+        }),
+    )
+    .await
+}
+
+async fn read_history(input: &mut ChildStdin, thread_id: &str, cursor: &Value) -> Result<()> {
+    rpc(
+        input,
+        HISTORY,
+        "thread/items/list",
+        json!({
+            "threadId":thread_id,"limit":25,"cursor":cursor
+        }),
+    )
+    .await
+}
+
+async fn rpc(input: &mut ChildStdin, id: u64, method: &str, params: Value) -> Result<()> {
+    write(input, json!({"id":id,"method":method,"params":params})).await
+}
+
+async fn write(input: &mut ChildStdin, payload: Value) -> Result<()> {
+    input.write_all(payload.to_string().as_bytes()).await?;
+    input.write_all(b"\n").await?;
+    input.flush().await?;
+    Ok(())
+}
+
+async fn emit(socket: &mut WebSocket, payload: Value) -> Result<()> {
+    socket
+        .send(Message::Text(payload.to_string().into()))
+        .await?;
+    Ok(())
+}

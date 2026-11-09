@@ -1,0 +1,3 @@
+[workspace]
+members = ["server", "daemon"]
+resolver = "3"

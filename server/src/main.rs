@@ -1,0 +1,43 @@
+use axum::{Router, http::StatusCode, routing::get};
+use sqlx::postgres::PgPoolOptions;
+use std::{net::SocketAddr, path::PathBuf};
+use tower_http::services::{ServeDir, ServeFile};
+
+mod talent;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let database_url = std::env::var("DATABASE_URL")?;
+    let pool = PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&database_url)
+        .await?;
+    sqlx::migrate!().run(&pool).await?;
+    if std::env::args().any(|arg| arg == "--seed") {
+        talent::dao::seed(&pool).await?;
+        return Ok(());
+    }
+
+    let api = Router::new()
+        .nest("/talent", talent::api::routes(pool))
+        .route("/health", get(|| async { "ok" }))
+        .fallback(|| async { StatusCode::NOT_FOUND });
+    let mut app = Router::new().nest("/api", api);
+    if let Some(path) = std::env::var_os("ATS_FRONTEND_DIR") {
+        let path = PathBuf::from(path);
+        app = app.fallback_service(
+            ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html"))),
+        );
+    }
+    let address: SocketAddr = std::env::var("ATS_SERVER_ADDR")
+        .unwrap_or_else(|_| "127.0.0.1:4182".to_owned())
+        .parse()?;
+    let listener = tokio::net::TcpListener::bind(address).await?;
+    println!("ATS server listening on http://{}", listener.local_addr()?);
+    axum::serve(listener, app)
+        .with_graceful_shutdown(async {
+            let _ = tokio::signal::ctrl_c().await;
+        })
+        .await?;
+    Ok(())
+}

@@ -1,0 +1,42 @@
+# ATS Workspace
+
+An applicant tracking workspace. The first module, **Talent Pool**, supports searching and filtering candidates, pagination and full resume profiles. The optional assistant sidebar connects to the user's local Codex App Server.
+
+| Directory | Responsibility |
+| --- | --- |
+| `frontend/` | React, React Router, shadcn and assistant-ui |
+| `server/` | Axum HTTP API and PostgreSQL |
+| `daemon/` | Rust bridge to the local Codex runtime |
+
+## Run locally
+
+Use a running PostgreSQL instance with an empty database named `ats`, Rust and a Node version supported by Vite. Run these commands from the project root:
+
+```sh
+npm ci --prefix frontend
+export DATABASE_URL=postgresql://127.0.0.1:5432/ats
+cargo run -p ats-server -- --seed  # Optional: 18 fictional candidate profiles
+cargo run -p ats-server
+```
+
+In another terminal:
+
+```sh
+npm --prefix frontend run dev
+```
+
+Open [Talent Pool](http://127.0.0.1:4183/talent). Vite proxies `/api` to `127.0.0.1:4182`; the server applies migrations at startup. To serve the built frontend from Axum, run `npm --prefix frontend run build`, then start the server with `ATS_FRONTEND_DIR=frontend/dist`. The default bind is loopback. This initial scope has no application sign-in; use the seed data for local evaluation.
+
+## Local assistant
+
+Install and sign in to the Codex CLI on the same machine as the browser. Run `cargo run -p ats-daemon` in another terminal at the project root, then open **Assistant**. The daemon defaults to loopback port `4184` and allows only `ATS_WEB_ORIGIN` (default `http://127.0.0.1:4183`). Match this setting to the actual page origin when serving the frontend from Axum. If changing the daemon port, set `ATS_DAEMON_PORT` on the daemon and `VITE_ATS_DAEMON_URL` on the frontend.
+
+The daemon uses the Codex CLI's existing login and `gpt-6-sol`. Codex App Server stores and restores the conversations. The browser keeps messages in memory and puts only the selected thread ID in the URL fragment. The daemon renders generated image payloads and project-local files in `daemon/artifacts/`.
+
+## Talent API
+
+- `GET /api/talent`: `q`, `location`, `availability`, `minExperience`, `page`.
+- `GET /api/talent/facets`: available locations and directory-wide counts.
+- `GET /api/talent/:id`: contact information and resume details.
+
+A Talent record has a unique normalized phone number, list fields and a JSONB resume for work experience, education and skills. Search covers selected profile and resume fields in PostgreSQL. Search projections and additional indexes can be designed when real data volumes and queries are known. Semantics and page operations are outside the current scope.

@@ -1,0 +1,288 @@
+import React, { useEffect, useRef, useState } from "react";
+import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
+import { ArrowLeftIcon, HistoryIcon, SquarePenIcon } from "lucide-react";
+import { Thread } from "@/components/assistant-ui/elements/thread.aui";
+import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+
+const daemonUrl = import.meta.env.VITE_ATS_DAEMON_URL || "ws://127.0.0.1:4184/api/chat";
+
+function toThreadMessage({ id, role, content }) {
+  return { id, role, content };
+}
+
+function upsert(messages, entry) {
+  return messages.some(({ id }) => id === entry.id)
+    ? messages.map((message) => message.id === entry.id ? entry : message)
+    : [...messages, entry];
+}
+
+export function CodexChat({ setup, closeAction }) {
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState(() => new URLSearchParams(location.hash.slice(1)).get("thread") ?? "");
+  const [threads, setThreads] = useState([]);
+  const [messages, setMessages] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(Boolean(selected));
+  const [connection, setConnection] = useState("connecting");
+  const [reconnect, setReconnect] = useState(0);
+  const [run, setRun] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const socketRef = useRef(null);
+  const activeTurn = useRef(false);
+  const selectedRef = useRef(selected);
+
+  function setThread(id) {
+    selectedRef.current = id;
+    setSelected(id);
+    // The URL holds only the selected ID. Codex owns and serves all history.
+    const { pathname, search } = window.location;
+    const hash = id ? new URLSearchParams({ thread: id }).toString() : "";
+    navigate({ pathname, search, hash }, { replace: true });
+  }
+
+  useEffect(() => {
+    let disposed = false;
+    let retry;
+
+    function connect() {
+      const socket = new WebSocket(daemonUrl);
+      socketRef.current = socket;
+      let reachedDaemon = false;
+      let restoreThread = selectedRef.current;
+
+      socket.onopen = () => {
+        reachedDaemon = true;
+        setConnection("connecting");
+      };
+
+      socket.onmessage = ({ data }) => {
+        const event = JSON.parse(data);
+        if (event.type === "ready") {
+          setConnection(event.authenticated ? "ready" : "login");
+          if (event.authenticated) socket.send(JSON.stringify({ type: "list" }));
+          return;
+        }
+        if (event.type === "threads") {
+          setThreads(event.threads);
+          if (restoreThread && restoreThread === selectedRef.current && !activeTurn.current) {
+            if (event.threads.some(({ id }) => id === restoreThread)) {
+              setMessages([]);
+              setLoadingHistory(true);
+              socket.send(JSON.stringify({ type: "read", threadId: selectedRef.current }));
+            } else {
+              setThread("");
+              setLoadingHistory(false);
+            }
+          }
+          restoreThread = "";
+          return;
+        }
+        if (event.type === "listError") {
+          setLoadingHistory(false);
+          setFeedback(event.message);
+          return;
+        }
+        if (event.type === "historyItem" || event.type === "historyDone" || event.type === "historyError") {
+          if (event.threadId !== selectedRef.current) return;
+          if (event.type === "historyItem") {
+            setMessages((current) => upsert(current, event.message));
+          } else {
+            setLoadingHistory(false);
+            if (event.type === "historyError") setFeedback(event.message);
+          }
+          return;
+        }
+        if (event.type === "notice" || event.type === "stopFailed") {
+          setFeedback(event.message);
+          if (event.type === "stopFailed") setRun("running");
+          return;
+        }
+
+        if (event.type === "thread" && activeTurn.current) {
+          setThread(event.id);
+        } else if (event.type === "message" && activeTurn.current) {
+          setMessages((current) => upsert(current, event.message));
+        } else if (event.type === "delta" && activeTurn.current) {
+          setMessages((current) => {
+            const previous = current.find(({ id }) => id === event.id);
+            return upsert(current, {
+              id: event.id, role: "assistant",
+              content: [{ type: "text", text: (previous?.content[0]?.text ?? "") + event.text }],
+            });
+          });
+        } else if (event.type === "done" || event.type === "error") {
+          activeTurn.current = false;
+          setRun("");
+          if (event.type === "done") socket.send(JSON.stringify({ type: "list" }));
+          if (event.type === "error" || event.status === "failed") {
+            setFeedback(event.message || "Codex could not finish this response.");
+          } else if (event.status === "interrupted") {
+            setFeedback("Response stopped.");
+          } else if (event.status === "completed") {
+            setFeedback("");
+          }
+        }
+      };
+
+      socket.onclose = () => {
+        if (disposed) return;
+        if (activeTurn.current) setFeedback("Connection lost. The response was interrupted.");
+        activeTurn.current = false;
+        setRun("");
+        setLoadingHistory(false);
+        setConnection("offline");
+        setHistoryOpen(false);
+        if (!reachedDaemon) retry = setTimeout(connect, 2200);
+      };
+    }
+
+    connect();
+    return () => {
+      disposed = true;
+      clearTimeout(retry);
+      const socket = socketRef.current;
+      if (socket) {
+        socket.onmessage = null;
+        socket.onopen = null;
+        socket.close();
+      }
+    };
+  }, [reconnect]);
+
+  function selectChat(id) {
+    if (activeTurn.current || loadingHistory) return;
+    runtime.thread.composer.setText("");
+    if (id !== selectedRef.current) {
+      setMessages([]);
+      setThread(id);
+      setLoadingHistory(Boolean(id));
+      if (id) socketRef.current.send(JSON.stringify({ type: "read", threadId: id }));
+    }
+    setHistoryOpen(false);
+    setFeedback("");
+  }
+
+  async function send(message) {
+    const text = message.content.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
+    const socket = socketRef.current;
+    if (!text || activeTurn.current || loadingHistory || connection !== "ready" || socket?.readyState !== WebSocket.OPEN) return;
+
+    const entry = { id: crypto.randomUUID(), role: "user", content: [{ type: "text", text }] };
+    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text }));
+    activeTurn.current = true;
+    setMessages((current) => [...current, entry]);
+    setFeedback("");
+    setRun("running");
+  }
+
+  async function stop() {
+    if (run === "stopping" || socketRef.current?.readyState !== WebSocket.OPEN) return;
+    socketRef.current.send(JSON.stringify({ type: "stop" }));
+    setRun("stopping");
+  }
+
+  const runtime = useExternalStoreRuntime({
+    messages,
+    convertMessage: toThreadMessage,
+    isLoading: loadingHistory,
+    isRunning: Boolean(run),
+    isDisabled: connection !== "ready" || loadingHistory,
+    onNew: send,
+    onCancel: stop,
+    adapters: {
+      threadList: {
+        threadId: selected || undefined,
+        threads: threads.map(({ id, title }) => ({ id, title, status: "regular" })),
+        onSwitchToNewThread: () => selectChat(""),
+        onSwitchToThread: selectChat,
+      },
+    },
+  });
+
+  const connectionLabel = {
+    connecting: "Connecting",
+    offline: "Local daemon offline",
+    login: "Sign in required",
+    ready: "Local Codex connected",
+  }[connection];
+
+  const ready = connection === "ready";
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <header className="chat-heading">
+        <div className="chat-heading-label">
+          <h2 id="chat-title">{historyOpen ? "History" : "Chat"}</h2>
+          <span className="connection-label" data-ready={ready} role="status">{connectionLabel}</span>
+        </div>
+        <div className="chat-heading-actions">
+          {ready && (historyOpen ? (
+            <Button type="button" size="icon-sm" variant="ghost" title="Back to chat" aria-label="Back to chat"
+              onClick={() => setHistoryOpen(false)}>
+              <ArrowLeftIcon aria-hidden="true" />
+            </Button>
+          ) : (<>
+            <Button type="button" size="icon-sm" variant="ghost" title="History" aria-label="History"
+              disabled={Boolean(run) || loadingHistory} onClick={() => {
+                socketRef.current.send(JSON.stringify({ type: "list" }));
+                setHistoryOpen(true);
+              }}>
+              <HistoryIcon aria-hidden="true" />
+            </Button>
+            <ThreadListPrimitive.New render={
+              <Button type="button" size="icon-sm" variant="ghost" title="New chat" aria-label="New chat"
+                disabled={Boolean(run) || loadingHistory} />
+            }>
+              <SquarePenIcon aria-hidden="true" />
+            </ThreadListPrimitive.New>
+          </>))}
+          {closeAction}
+        </div>
+      </header>
+      {ready ? (
+        historyOpen ? (
+          <div className="chat-history" onClick={(event) => {
+            if (event.target.closest('[data-slot="aui_thread-list-item-trigger"]')) {
+              setHistoryOpen(false);
+            }
+          }}>
+            <ThreadList />
+            {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
+          </div>
+        ) : (
+          <div className="chat-thread">
+            <Thread key={selected} autoFocus={false} />
+          </div>
+        )
+      ) : (
+        <section className="chat-connect" aria-label="Connect local Codex">
+          {connection === "connecting" && <p className="chat-help">Checking for the local daemon…</p>}
+          {connection === "offline" && (
+            <>
+              <h2>Connect local Codex</h2>
+              <p className="chat-help">Start the local daemon to chat with Codex.</p>
+              {setup}
+            </>
+          )}
+          {connection === "login" && (
+            <>
+              <h2>Sign in to Codex</h2>
+              <p className="chat-help">Run <code>codex login</code> in your terminal, then reconnect.</p>
+            </>
+          )}
+          {(connection === "offline" || connection === "login") && (
+            <Button type="button" variant="outline" size="sm" onClick={() => {
+              setFeedback("");
+              setConnection("connecting");
+              setReconnect((value) => value + 1);
+            }}>Reconnect</Button>
+          )}
+        </section>
+      )}
+      {(feedback || run === "stopping") && (
+        <p className="chat-feedback" role="status">{run === "stopping" ? "Stopping…" : feedback}</p>
+      )}
+    </AssistantRuntimeProvider>
+  );
+}
