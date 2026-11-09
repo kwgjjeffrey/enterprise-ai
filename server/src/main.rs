@@ -3,6 +3,8 @@ use sqlx::postgres::PgPoolOptions;
 use std::{net::SocketAddr, path::PathBuf};
 use tower_http::services::{ServeDir, ServeFile};
 
+mod http;
+mod job;
 mod talent;
 
 #[tokio::main]
@@ -15,10 +17,12 @@ async fn main() -> anyhow::Result<()> {
     sqlx::migrate!().run(&pool).await?;
     if std::env::args().any(|arg| arg == "--seed") {
         talent::dao::seed(&pool).await?;
+        job::dao::seed(&pool).await?;
         return Ok(());
     }
 
     let api = Router::new()
+        .nest("/jobs", job::api::routes(pool.clone()))
         .nest("/talent", talent::api::routes(pool))
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });

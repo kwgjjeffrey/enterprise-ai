@@ -244,3 +244,29 @@
 @media (prefers-reduced-motion: reduce) {
   .candidate-table tbody tr { transition: none; }
 }
+
+/* Shared layout for recruiting directories and forms. */
+#workspace-directory { display: grid; gap: 5px; }
+.workspace-nav-link { background: transparent; }
+.workspace-nav-link[aria-current] { background: #e4ece1; }
+.workflow-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.workflow-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.workflow-heading h1 { color: #17271e; font-size: clamp(23px, 4cqi, 32px); font-weight: 700; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.workflow-heading p, .workflow-table td p, .workflow-muted { color: #536458; font-size: 13px; }
+.workflow-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.workflow-directory { padding: 0; gap: 0; }
+.workflow-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 16px; }
+.workflow-search { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.workflow-search > .workflow-field { width: min(42cqi, 290px); }
+.workflow-field { display: grid; gap: 5px; min-width: 0; font-weight: 550; }
+.workflow-form { display: grid; gap: 14px; }
+.workflow-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.workflow-error { color: var(--color-destructive); }
+.workflow-message { padding: 24px 16px; color: #536458; }
+.workflow-table th { background: #f4f7f1; color: #526359; }
+.workflow-table th, .workflow-table td { padding-inline: 16px; border-color: #e0e6dc; }
+.workflow-table td { white-space: normal; overflow-wrap: anywhere; }
+.workflow-table td p { margin-top: 2px; font-size: 12px; }
+.workflow-prose { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; color: #405548; }
+.workflow-status { border-color: #dce4dc; background: #f5f7f3; color: #405548; }
+.workflow-status[data-status="open"], .workflow-status[data-status="hired"], .workflow-status[data-status="completed"], .workflow-status[data-status="converted"] { border-color: #cde5d2; background: #ecf7ec; color: #28603e; }

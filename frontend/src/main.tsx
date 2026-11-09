@@ -1,13 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { ChevronRight, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
+import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
 import "./styles.css";
 
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
+
+const sections = [
+  { path: "/talent", label: "Talent Pool", icon: UsersRound },
+  { path: "/jobs", label: "Jobs", icon: BriefcaseBusiness },
+];
 
 function Workspace() {
   const location = useLocation();
@@ -17,12 +23,14 @@ function Workspace() {
   const assistantPanel = useRef<HTMLElement>(null);
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const moveAssistantFocus = useRef(false);
-  const isDetail = /^\/talent\/[^/]+$/.test(location.pathname);
+  const section = sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[0];
+  const isDetail = location.pathname.startsWith(section.path + "/");
+  const detailLabel = section.path === "/talent" ? "Profile" : location.pathname.endsWith("/new") ? "New job" : location.pathname.endsWith("/edit") ? "Edit job" : "Job";
   const talentLink = { pathname: "/talent", hash: location.hash };
 
   useEffect(() => {
-    document.title = isDetail ? "Candidate Profile · ATS Workspace" : "Talent Pool · ATS Workspace";
-  }, [isDetail]);
+    document.title = (isDetail ? detailLabel : section.label) + " · ATS Workspace";
+  }, [isDetail, detailLabel, section.label]);
 
   useEffect(() => {
     if (!moveAssistantFocus.current) return;
@@ -62,9 +70,10 @@ function Workspace() {
         </Button>
       </div>
       <nav id="workspace-directory" aria-label="Main navigation">
-        <Link to={talentLink} aria-current={isDetail ? "location" : "page"} className="workspace-nav-link" aria-label="Talent Pool">
-          <UsersRound size={17} aria-hidden="true" /><span>Talent Pool</span>
-        </Link>
+        {sections.map(({ path, label, icon: Icon }) => <Link key={path} to={{ pathname: path, hash: location.hash }}
+          aria-current={section.path === path ? (isDetail ? "location" : "page") : undefined} className="workspace-nav-link" aria-label={label}>
+          <Icon size={17} aria-hidden="true" /><span>{label}</span>
+        </Link>)}
       </nav>
       <div className="nav-footer"><span aria-hidden="true" /><p>Recruiting workspace</p></div>
     </aside>
@@ -72,8 +81,8 @@ function Workspace() {
     <div className="workspace-body">
       <header className="workspace-header">
         <nav className="breadcrumbs" aria-label="Breadcrumb">
-          {isDetail ? <><Link to={{ ...talentLink, search: location.search }}>Talent Pool</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">Profile</span></>
-            : <span aria-current="page">Talent Pool</span>}
+          {isDetail ? <><Link to={{ pathname: section.path, hash: location.hash, search: section.path === "/talent" ? location.search : "" }}>{section.label}</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{detailLabel}</span></>
+            : <span aria-current="page">{section.label}</span>}
         </nav>
         {!assistantOpen && <Button ref={assistantTrigger} type="button" variant="outline" size="sm" onClick={openAssistant}
           aria-expanded={false} aria-controls="workspace-assistant">
@@ -84,6 +93,10 @@ function Workspace() {
         <Routes>
           <Route path="/talent" element={<TalentList />} />
           <Route path="/talent/:id" element={<TalentDetail />} />
+          <Route path="/jobs" element={<JobList />} />
+          <Route path="/jobs/new" element={<EditJob />} />
+          <Route path="/jobs/:id" element={<JobDetail />} />
+          <Route path="/jobs/:id/edit" element={<EditJob />} />
           <Route path="*" element={<Navigate to={talentLink} replace />} />
         </Routes>
       </main>

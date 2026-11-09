@@ -1,0 +1,5 @@
+INSERT INTO jobs (id, title, department, location, employment_type, description, requirements, status) VALUES
+('75000000-0000-4000-8000-000000000001', 'Senior Product Designer', 'Design', 'London, UK', 'Full time', 'Own the end-to-end design of our recruiting workspace. Partner with product and engineering to ship accessible workflows.', 'Experience designing complex product workflows. A portfolio that shows your decision making and collaboration.', 'open'),
+('75000000-0000-4000-8000-000000000002', 'Staff Backend Engineer', 'Engineering', 'Remote', 'Full time', 'Design and build reliable services for our recruiting platform.', 'Experience with Rust or another systems language, PostgreSQL, and production service ownership.', 'open'),
+('75000000-0000-4000-8000-000000000003', 'Talent Operations Partner', 'People', 'New York, US', 'Full time', 'Improve recruiting operations and reporting across hiring teams.', 'Experience running recruiting programs and improving data quality.', 'draft')
+ON CONFLICT (id) DO NOTHING;
