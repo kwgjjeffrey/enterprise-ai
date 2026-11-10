@@ -4,6 +4,7 @@
 /daemon/artifacts/
 .env
 .DS_Store
+__pycache__/
 
 /.trial/
 /.wrangler/

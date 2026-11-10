@@ -9,8 +9,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApi, type TalentFacets, type TalentPage } from "./api";
-import { availabilityLabel, listQuery, readListParams, talentPage } from "./page-contract";
+import { availabilityLabel, availabilityValues, listQuery, readListParams, talentPage } from "./page-contract";
 import { CandidateAvatar, PageError } from "./shared";
+import { useTalentPageBridge } from "./use-page-bridge";
 
 type Filters = ReturnType<typeof readListParams>;
 type Option = { value: string; label: string };
@@ -29,7 +30,7 @@ function Filter({ label, value, options, change }: {
   </Select>;
 }
 
-const availabilityOptions = talentPage.views.list.params.availability.enum
+const availabilityOptions = availabilityValues
   .map((value) => ({ value, label: availabilityLabel[value] }));
 const experienceOptions = [3, 5, 8, 10].map((years) => ({ value: String(years), label: years + "+ years" }));
 
@@ -42,6 +43,14 @@ export function TalentList() {
   const searchInput = useRef<HTMLInputElement>(null);
   const page = useApi<TalentPage>("/api/talent?" + listQuery(filters));
   const facets = useApi<TalentFacets>("/api/talent/facets");
+  useTalentPageBridge({
+    filters, data: page.data, error: page.error,
+    apply: (query) => {
+      window.clearTimeout(timer.current);
+      setDraft(readListParams(query).q);
+      updateQuery(query);
+    },
+  });
   const hasFilters = Boolean(filters.q || filters.location || filters.availability || filters.minExperience !== null);
 
   useEffect(() => setDraft(filters.q), [filters.q]);

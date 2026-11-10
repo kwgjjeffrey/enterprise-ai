@@ -1,4 +1,4 @@
-use crate::{artifacts, items};
+use crate::{artifacts, items, page::PageBridge};
 use anyhow::{Context, Result, bail};
 use axum::extract::ws::{Message, WebSocket};
 use serde::Deserialize;
@@ -19,6 +19,7 @@ const LIST: u64 = 6;
 const HISTORY: u64 = 7;
 const MODEL: &str = "gpt-6-sol";
 const CLIENT: &str = "ats_workspace";
+const SKILL: &str = include_str!("../../.agents/skills/ats-workspace/SKILL.md");
 
 #[derive(Deserialize)]
 #[serde(
@@ -36,10 +37,18 @@ enum Action {
     Read {
         thread_id: String,
     },
+    #[serde(rename = "page.ready")]
+    PageReady,
+    #[serde(rename = "page.result")]
+    PageResult {
+        request_id: String,
+        result: Value,
+    },
 }
 
 #[derive(Default)]
 struct Session {
+    page_dir: std::path::PathBuf,
     ready: bool,
     thread_id: Option<String>,
     turn_id: Option<String>,
@@ -53,10 +62,16 @@ struct Session {
 }
 
 pub async fn run(socket: &mut WebSocket) -> Result<()> {
+    let mut pages = PageBridge::new()?;
     let mut command = Command::new("codex");
     command
         .args(["app-server", "--listen", "stdio://", "-c"])
         .arg(format!("model={MODEL:?}"))
+        .arg("-c")
+        .arg(format!(
+            "shell_environment_policy.set.ATS_PAGE_BRIDGE={}",
+            json!(pages.directory())
+        ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .kill_on_drop(true);
@@ -79,11 +94,26 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
     )
     .await?;
 
-    let mut session = Session::default();
+    let mut session = Session {
+        page_dir: pages.directory().to_owned(),
+        ..Session::default()
+    };
+    let mut page_poll = tokio::time::interval(std::time::Duration::from_millis(60));
+    page_poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
         tokio::select! {
             message = socket.recv() => match message {
                 Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
+                    Ok(Action::PageReady) => pages.ready = true,
+                    Ok(Action::PageResult { request_id, result }) => pages.complete(&request_id, result).await?,
+                    Ok(Action::Stop) => {
+                        pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?;
+                        session.action(socket, &mut input, Action::Stop).await?;
+                    }
+                    Ok(action @ Action::Send { .. }) if !session.busy => {
+                        pages.begin_turn().await?;
+                        session.action(socket, &mut input, action).await?;
+                    }
                     Ok(action) => session.action(socket, &mut input, action).await?,
                     Err(_) => emit(socket, json!({"type":"notice","message":"Unrecognized chat request."})).await?,
                 },
@@ -94,6 +124,12 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
                 let Some(line) = line? else { bail!("The local Codex process exited.") };
                 let event = serde_json::from_str::<Value>(&line).context("Codex returned an invalid message")?;
                 session.codex_event(socket, &mut input, event).await?;
+                if !session.busy { pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+            }
+            _ = page_poll.tick(), if session.busy && !session.stopping => {
+                if let Some(frame) = pages.poll().await? {
+                    emit(socket, frame).await?;
+                }
             }
         }
     }
@@ -197,8 +233,12 @@ impl Session {
                     return self.start_turn(input, text).await;
                 }
                 self.pending_text = Some(text);
-                let mut settings =
-                    json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL});
+                let skill_path = artifacts::project_dir().join(".agents/skills/ats-workspace");
+                let instructions = format!(
+                    "Bundled ATS Skill directory: {}\n\n{SKILL}",
+                    skill_path.display()
+                );
+                let mut settings = json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL,"developerInstructions":instructions});
                 match thread_id {
                     Some(thread_id) => {
                         let mut params = settings;
@@ -335,7 +375,7 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","authenticated":self.ready,"model":MODEL}),
+                    json!({"type":"ready","authenticated":self.ready,"model":MODEL,"pageBridge":true}),
                 )
                 .await?;
             }
@@ -424,7 +464,7 @@ impl Session {
                 "threadId": self.thread_id,
                 "model": MODEL,
                 "cwd":artifacts::output_dir(),
-                "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir()],
+                "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir(), self.page_dir.clone()],
                   "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
                 "input": [{"type":"text","text":text,"text_elements":[]}]
             }),

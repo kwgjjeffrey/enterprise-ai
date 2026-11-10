@@ -35,6 +35,11 @@ command -v curl >/dev/null 2>&1 || fail "Install curl to check the local daemon.
 
 address="127.0.0.1:$port"
 
+if [ "$mode" = start ]; then
+    skill_setup="$(dirname "$0")/../.agents/skills/ats-workspace/setup.sh"
+    sh "$skill_setup" --install-only "$origin" || exit 1
+fi
+
 probe() {
     response=$(curl -q --noproxy '*' --silent --connect-timeout 1 --max-time 2 --max-filesize 1024 \
         --header "Origin: $origin" --write-out '|%{http_code}' "http://$address/api/status" 2>/dev/null)

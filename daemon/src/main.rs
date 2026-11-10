@@ -13,6 +13,7 @@ use std::io::ErrorKind;
 mod artifacts;
 mod codex;
 mod items;
+mod page;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {

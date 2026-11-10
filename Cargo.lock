@@ -46,6 +46,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "regex",
+ "ring",
  "serde",
  "serde_json",
  "tokio",

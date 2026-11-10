@@ -5,6 +5,7 @@ import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { pageError, usePageBridge } from "./page-bridge";
 
 function toThreadMessage({ id, role, content }) {
   return { id, role, content };
@@ -18,6 +19,7 @@ function upsert(messages, entry) {
 
 export function CodexChat({ daemonUrl, setup, closeAction }) {
   const navigate = useNavigate();
+  const pageBridge = usePageBridge();
   const [selected, setSelected] = useState(() => new URLSearchParams(location.hash.slice(1)).get("thread") ?? "");
   const [threads, setThreads] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -57,8 +59,21 @@ export function CodexChat({ daemonUrl, setup, closeAction }) {
 
       socket.onmessage = ({ data }) => {
         const event = JSON.parse(data);
+        if (event.type === "page.invoke") {
+          Promise.resolve().then(() => pageBridge?.invoke(event.request))
+            .catch(() => pageError("PAGE_ERROR", "The page could not handle the request."))
+            .then((result) => {
+              if (disposed || socket.readyState !== WebSocket.OPEN) return;
+              socket.send(JSON.stringify({
+                type: "page.result", requestId: event.requestId,
+                result: result ?? pageError("PAGE_NOT_ACTIVE", "No page is connected."),
+              }));
+            });
+          return;
+        }
         if (event.type === "ready") {
           setConnection(event.authenticated ? "ready" : "login");
+          if (event.pageBridge && pageBridge) socket.send(JSON.stringify({ type: "page.ready" }));
           if (event.authenticated) socket.send(JSON.stringify({ type: "list" }));
           return;
         }
@@ -147,7 +162,7 @@ export function CodexChat({ daemonUrl, setup, closeAction }) {
         socket.close();
       }
     };
-  }, [daemonUrl, reconnect]);
+  }, [daemonUrl, pageBridge, reconnect]);
 
   function selectChat(id) {
     if (activeTurn.current || loadingHistory) return;

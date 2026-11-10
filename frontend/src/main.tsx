@@ -10,6 +10,7 @@ import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
 import { AccountMenu } from "./features/auth/AccountMenu";
+import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
 
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
@@ -23,6 +24,7 @@ const sections = [
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+  const [pageBridge] = useState(createPageBridge);
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [navCollapsed, setNavCollapsed] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -62,7 +64,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   </Button>;
   const navAction = navCollapsed ? "Expand navigation" : "Collapse navigation";
 
-  return <div className="workspace-shell" data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
+  return <PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
     <a href="#main-content" className="skip-link" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main-content")?.focus();
@@ -123,7 +125,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         <AssistantPanel closeAction={closeAssistant} />
       </Suspense>}
     </aside>
-  </div>;
+  </div></PageBridgeContext.Provider>;
 }
 
 createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => <Workspace session={session} />}</AuthGate></BrowserRouter>);

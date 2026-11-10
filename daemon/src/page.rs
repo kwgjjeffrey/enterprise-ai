@@ -1,0 +1,182 @@
+use anyhow::Result;
+use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
+use ring::rand::{SecureRandom, SystemRandom};
+use serde_json::{Value, json};
+use std::{
+    fs::{DirBuilder, OpenOptions},
+    io::SeekFrom,
+    os::unix::fs::{DirBuilderExt, OpenOptionsExt},
+    path::{Path, PathBuf},
+    time::{Duration, Instant},
+};
+use tokio::{
+    fs::File,
+    io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
+};
+
+const REQUEST_BYTES: u64 = 8192;
+const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
+
+pub struct PageBridge {
+    directory: PathBuf,
+    request: File,
+    reply: File,
+    seen: Option<String>,
+    pending: Option<(String, Instant)>,
+    pub ready: bool,
+}
+
+impl PageBridge {
+    pub fn new() -> Result<Self> {
+        let mut random = [0; 18];
+        SystemRandom::new()
+            .fill(&mut random)
+            .map_err(|_| anyhow::anyhow!("Could not allocate a private page channel"))?;
+        let directory = std::env::temp_dir()
+            .canonicalize()?
+            .join(format!("ats-page-{}", URL_SAFE_NO_PAD.encode(random)));
+        DirBuilder::new().mode(0o700).create(&directory)?;
+
+        // Keep the original file handles. The daemon never follows a path supplied
+        // by the sandbox or reopens files that a running script could replace.
+        let open = |name| {
+            OpenOptions::new()
+                .read(true)
+                .write(true)
+                .create_new(true)
+                .mode(0o600)
+                .open(directory.join(name))
+                .map(File::from_std)
+        };
+        let files = open("request").and_then(|request| open("reply").map(|reply| (request, reply)));
+        let (request, reply) = match files {
+            Ok(files) => files,
+            Err(error) => {
+                cleanup(&directory);
+                return Err(error.into());
+            }
+        };
+        Ok(Self {
+            directory,
+            request,
+            reply,
+            seen: None,
+            pending: None,
+            ready: false,
+        })
+    }
+
+    pub fn directory(&self) -> &Path {
+        &self.directory
+    }
+
+    pub async fn begin_turn(&mut self) -> Result<()> {
+        self.request.set_len(0).await?;
+        self.reply.set_len(0).await?;
+        self.seen = None;
+        Ok(())
+    }
+
+    pub async fn poll(&mut self) -> Result<Option<Value>> {
+        if let Some((_, started)) = &self.pending {
+            if started.elapsed() >= REPLY_TIMEOUT {
+                self.fail(
+                    "PAGE_TIMEOUT",
+                    "The page did not confirm the action. Read its state before retrying.",
+                )
+                .await?;
+            }
+            return Ok(None);
+        }
+
+        self.request.seek(SeekFrom::Start(0)).await?;
+        let mut bytes = Vec::new();
+        (&mut self.request)
+            .take(REQUEST_BYTES + 1)
+            .read_to_end(&mut bytes)
+            .await?;
+        if !bytes.ends_with(b"\n") || bytes.len() > REQUEST_BYTES as usize {
+            return Ok(None);
+        }
+        let Ok(request) = serde_json::from_slice::<Value>(&bytes) else {
+            return Ok(None);
+        };
+        let Some(id) = request["id"].as_str().filter(|id| id.len() == 32) else {
+            return Ok(None);
+        };
+        if self.seen.as_deref() == Some(id) {
+            return Ok(None);
+        }
+        self.seen = Some(id.to_owned());
+        self.pending = Some((id.to_owned(), Instant::now()));
+
+        let action = &request["action"];
+        if !self.ready {
+            self.fail(
+                "PAGE_UNAVAILABLE",
+                "Reload the ATS tab to connect its page bridge.",
+            )
+            .await?;
+            return Ok(None);
+        }
+        if !(action["asset_path"].is_string()
+            && matches!(
+                action["method"].as_str(),
+                Some("apply_params" | "get_state")
+            )
+            && action["params"].is_object())
+        {
+            self.fail("INVALID_REQUEST", "Invalid page action.").await?;
+            return Ok(None);
+        }
+        Ok(Some(
+            json!({"type":"page.invoke","requestId":id,"request":action}),
+        ))
+    }
+
+    pub async fn complete(&mut self, id: &str, result: Value) -> Result<()> {
+        if self
+            .pending
+            .as_ref()
+            .is_none_or(|(pending, _)| pending != id)
+        {
+            return Ok(());
+        }
+        if !result["ok"].is_boolean() {
+            return self
+                .fail("INVALID_REPLY", "The page returned an invalid reply.")
+                .await;
+        }
+        self.write_reply(result).await
+    }
+
+    pub async fn fail(&mut self, code: &str, message: &str) -> Result<()> {
+        self.write_reply(json!({"ok":false,"error":{"code":code,"message":message}}))
+            .await
+    }
+
+    async fn write_reply(&mut self, result: Value) -> Result<()> {
+        if let Some((id, _)) = self.pending.take() {
+            let response = json!({"id":id,"result":result});
+            self.reply.set_len(0).await?;
+            self.reply.seek(SeekFrom::Start(0)).await?;
+            self.reply
+                .write_all(format!("{response}\n").as_bytes())
+                .await?;
+            self.reply.flush().await?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for PageBridge {
+    fn drop(&mut self) {
+        cleanup(&self.directory);
+    }
+}
+
+fn cleanup(directory: &Path) {
+    let _ = std::fs::remove_file(directory.join("request"));
+    let _ = std::fs::remove_file(directory.join("reply"));
+    let _ = std::fs::remove_dir(directory);
+}
