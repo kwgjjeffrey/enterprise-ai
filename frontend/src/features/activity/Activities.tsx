@@ -1,17 +1,17 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { Choice, Field, FormError, formatDate, inputText, Status } from "@/components/workflow";
+import { Field, FormError, formatDate, inputText, Status } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
 import { PageError } from "../talent/shared";
-import { activityKinds, arrangementStatuses, offerStatuses, optionLabel, recommendations, testStatuses, type Activity, type Arrangement } from "./api";
+import { activityKinds, type ActivityTab, arrangementStatuses, offerStatuses, optionLabel, recommendations, testStatuses, type Activity, type Arrangement } from "./api";
 
-export type ActivityKind = Activity["kind"];
-type Editor = { existing?: Activity; arrangement?: Arrangement };
-const recommendationOptions = [{ value: "", label: "Select a recommendation" }, ...recommendations];
+type ActivityKind = Activity["kind"];
+type Editor = { kind: ActivityKind; existing?: Activity; arrangement?: Arrangement };
 const addLabels: Record<ActivityKind, string> = {
   resume_evaluation: "Add evaluation",
   test: "Add test result",
@@ -20,28 +20,14 @@ const addLabels: Record<ActivityKind, string> = {
   offer: "Add offer",
 };
 
-export function Activities({ applicationId, kind, arrangementId, onNavigate }: {
-  applicationId: string;
-  kind: ActivityKind;
-  arrangementId?: string;
-  onNavigate: (kind: ActivityKind, arrangementId?: string) => void;
-}) {
+export function Activities({ applicationId, tab }: { applicationId: string; tab: ActivityTab }) {
   const path = `/api/applications/${applicationId}/activities`;
   const activities = useApi<Activity[]>(path);
   const [editor, setEditor] = useState<Editor | null>(null);
   const action = useAction();
   const items = activities.data ?? [];
-  const arrangements = items.filter((item) => item.kind === "interview_arrangement");
-  const scheduled = arrangements.filter((item) => item.status === "scheduled");
   const feedbackByArrangement = new Map(items.filter((item) => item.kind === "interview").map((item) => [item.arrangementId, item]));
-  const requested = scheduled.find((item) => item.id === arrangementId);
-  const form = editor ?? (requested ? { arrangement: requested } : null);
-  const visible = items.filter((item) => item.kind === kind);
-
-  function closeForm() {
-    setEditor(null);
-    if (arrangementId) onNavigate(kind);
-  }
+  const visible = items.filter((item) => item.kind === (tab === "interview" ? "interview_arrangement" : tab));
 
   function cancelInterview(item: Arrangement) {
     void action.run(async () => {
@@ -51,46 +37,50 @@ export function Activities({ applicationId, kind, arrangementId, onNavigate }: {
   }
 
   return <Card><CardContent className="activity-panel">
-    {form ? <ActivityForm key={form.existing?.id ?? form.arrangement?.id ?? "new"} kind={kind} path={path} {...form} scheduled={scheduled}
-      onCancel={closeForm} onSaved={() => { closeForm(); activities.retry(); }} />
+    {editor ? <ActivityForm key={editor.existing?.id ?? editor.arrangement?.id ?? editor.kind} path={path} {...editor}
+      onCancel={() => setEditor(null)} onSaved={() => { setEditor(null); activities.retry(); }} />
       : !activities.loading && !activities.error && <div className="workflow-actions">
-        <Button size="sm" onClick={() => setEditor({})}><Plus aria-hidden="true" />{addLabels[kind]}</Button>
+        {tab === "interview" ? <>
+          <Button size="sm" onClick={() => setEditor({ kind: "interview_arrangement" })}><Plus aria-hidden="true" />Schedule interview</Button>
+          <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "interview" })}>Record feedback directly</Button>
+        </> : <Button size="sm" onClick={() => setEditor({ kind: tab })}><Plus aria-hidden="true" />{addLabels[tab]}</Button>}
       </div>}
     <FormError message={action.error} />
     {activities.loading ? <p role="status">Loading…</p> : activities.error ? <PageError message={activities.error} retry={activities.retry} />
       : visible.length ? <ol className="activity-list">{visible.map((item) => {
-        const linked = item.kind === "interview" ? arrangements.find((arrangement) => arrangement.id === item.arrangementId) : undefined;
-        const canEdit = item.kind !== "interview_arrangement" || item.status !== "completed";
+        const isArrangement = item.kind === "interview_arrangement";
+        const feedback = isArrangement ? feedbackByArrangement.get(item.id) : undefined;
         return <li key={item.id}>
-          <ActivityItem activity={item} linked={linked} actions={<>
-            {item.kind === "interview_arrangement" && item.status === "scheduled" && <>
-              <Button size="sm" variant="outline" onClick={() => onNavigate("interview", item.id)}>Record feedback</Button>
+          <ActivityItem activity={item} actions={<>
+            {isArrangement && item.status === "scheduled" && <>
+              <Button size="sm" variant="outline" onClick={() => setEditor({ kind: "interview", arrangement: item })}>Record feedback</Button>
               <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => cancelInterview(item)}>Cancel interview</Button>
             </>}
-            {item.kind === "interview_arrangement" && feedbackByArrangement.has(item.id) &&
-              <Button size="sm" variant="ghost" onClick={() => onNavigate("interview")}>View feedback</Button>}
-            {linked && <Button size="sm" variant="ghost" onClick={() => onNavigate("interview_arrangement")}>View arrangement</Button>}
-            {canEdit && <Button size="sm" variant="ghost" onClick={() => setEditor({ existing: item })}
-              aria-label={`Edit ${item.title}`}>{item.kind === "interview_arrangement" && item.status === "cancelled" ? "Reschedule" : "Edit"}</Button>}
+            {(!isArrangement || item.status !== "completed") && <Button size="sm" variant="ghost"
+              onClick={() => setEditor({ kind: item.kind, existing: item })}
+              aria-label={`Edit ${item.title}`}>{isArrangement && item.status === "cancelled" ? "Reschedule" : "Edit"}</Button>}
           </>} />
+          {feedback && <div className="interview-feedback">
+            <ActivityItem activity={feedback} actions={<Button size="sm" variant="ghost"
+              onClick={() => setEditor({ kind: "interview", existing: feedback })}>Edit feedback</Button>} />
+          </div>}
         </li>;
       })}</ol> : <p className="workflow-muted">No records yet.</p>}
   </CardContent></Card>;
 }
 
-function ActivityItem({ activity, linked, actions }: { activity: Activity; linked?: Arrangement; actions: React.ReactNode }) {
+function ActivityItem({ activity, actions }: { activity: Activity; actions: React.ReactNode }) {
   const summary = activitySummary(activity);
   return <article className="activity-item">
     <div className="workflow-section-heading">
       <div className="activity-meta">
-        {!activityKinds.some(({ label }) => label === activity.title) && <h3>{activity.title}</h3>}
+        {activity.kind === "interview" ? <h3>Feedback</h3>
+          : !activityKinds.some(({ label }) => label === activity.title) && <h3>{activity.title}</h3>}
         <Status value={summary.status}>{summary.label}</Status>
         {summary.info && <span>{summary.info}</span>}
       </div>
       <div className="workflow-actions">{actions}</div>
     </div>
-    {linked && linked.title !== activity.title && !activityKinds.some(({ label }) => label === linked.title) &&
-      <p className="workflow-muted">{linked.title}</p>}
     {activity.kind === "offer" && activity.terms && <p className="workflow-prose">{activity.terms}</p>}
     {activity.notes && <p className="workflow-prose">{activity.notes}</p>}
     <time className="workflow-muted" dateTime={new Date(activity.createdAt).toISOString()}>{formatDate(activity.createdAt)}</time>
@@ -120,13 +110,11 @@ function defaultSelection(kind: ActivityKind, existing?: Activity) {
   return "";
 }
 
-function ActivityForm({ kind, path, existing, arrangement, scheduled, onCancel, onSaved }: Editor & {
-  kind: ActivityKind; path: string; scheduled: Arrangement[]; onCancel: () => void; onSaved: () => void;
+function ActivityForm({ kind, path, existing, arrangement, onCancel, onSaved }: Editor & {
+  path: string; onCancel: () => void; onSaved: () => void;
 }) {
   const [selection, setSelection] = useState<string>(() => defaultSelection(kind, existing));
-  const [linkId, setLinkId] = useState("");
   const action = useAction();
-  const linked = arrangement ?? scheduled.find((item) => item.id === linkId);
   const evaluating = kind === "resume_evaluation" || kind === "interview";
   const recordingInterview = kind === "interview" && !existing;
 
@@ -137,7 +125,7 @@ function ActivityForm({ kind, path, existing, arrangement, scheduled, onCancel, 
       kind,
       title: existing?.title ?? optionLabel(activityKinds, kind),
       notes: evaluating ? inputText(form, "notes") : existing?.notes ?? "",
-      arrangementId: existing?.arrangementId ?? linked?.id ?? null,
+      arrangementId: existing?.arrangementId ?? arrangement?.id ?? null,
     };
     void action.run(async () => {
       let details;
@@ -158,8 +146,8 @@ function ActivityForm({ kind, path, existing, arrangement, scheduled, onCancel, 
         }
         case "interview":
           details = {
-            interviewer: existing?.kind === kind ? existing.interviewer : linked?.interviewer ?? inputText(form, "interviewer"),
-            occurredAt: existing?.kind === kind ? existing.occurredAt : linked?.scheduledAt ?? Date.now(),
+            interviewer: existing?.kind === kind ? existing.interviewer : arrangement?.interviewer ?? inputText(form, "interviewer"),
+            occurredAt: existing?.kind === kind ? existing.occurredAt : arrangement?.scheduledAt ?? Date.now(),
             outcome: selection,
           };
           break;
@@ -173,11 +161,8 @@ function ActivityForm({ kind, path, existing, arrangement, scheduled, onCancel, 
   }
 
   return <form className="workflow-form workflow-inset" onSubmit={save}>
-    {recordingInterview && !arrangement && scheduled.length > 0 && <Choice label="Interview" value={linkId} onChange={setLinkId}
-      options={[{ value: "", label: "Record directly" }, ...scheduled.map((item) => ({
-        value: item.id, label: `${item.interviewer} · ${formatDate(item.scheduledAt)}`,
-      }))]} />}
-    {recordingInterview && linked && <p className="workflow-muted">{linked.interviewer} · {formatDate(linked.scheduledAt)}</p>}
+    {kind === "interview" && <h3 className="font-semibold">{existing ? "Edit feedback" : "Record feedback"}</h3>}
+    {recordingInterview && arrangement && <p className="workflow-muted">{arrangement.interviewer} · {formatDate(arrangement.scheduledAt)}</p>}
     {kind === "interview_arrangement" && <>
       <div className="workflow-fields">
         <Field label="Interviewer"><Input name="interviewer" required maxLength={120} defaultValue={existing?.kind === kind ? existing.interviewer : ""} /></Field>
@@ -185,17 +170,17 @@ function ActivityForm({ kind, path, existing, arrangement, scheduled, onCancel, 
       </div>
       <Field label="Location or meeting link"><Input name="location" maxLength={500} defaultValue={existing?.kind === kind ? existing.location : ""} /></Field>
     </>}
-    {recordingInterview && !linked && <Field label="Interviewer"><Input name="interviewer" required maxLength={120} /></Field>}
+    {recordingInterview && !arrangement && <Field label="Interviewer"><Input name="interviewer" required maxLength={120} /></Field>}
     {evaluating && <>
-      <Choice label="Recommendation" value={selection} options={recommendationOptions} onChange={setSelection} />
+      <PillChoice label="Recommendation" value={selection} options={recommendations} onChange={setSelection} />
       <Field label={kind === "interview" ? "Feedback" : "Evaluation"}><Textarea className="" name="notes" maxLength={12000} defaultValue={existing?.notes} /></Field>
     </>}
     {kind === "test" && <div className="workflow-fields">
-      <Choice label="Result" value={selection} options={testStatuses} onChange={setSelection} />
+      <PillChoice label="Result" value={selection} options={testStatuses} onChange={setSelection} />
       <Field label="Score (optional)"><Input name="score" type="number" min={0} max={100} step={1} defaultValue={existing?.kind === kind ? existing.score ?? "" : ""} /></Field>
     </div>}
     {kind === "offer" && <>
-      <Choice label="Status" value={selection} options={offerStatuses} onChange={setSelection} />
+      <PillChoice label="Status" value={selection} options={offerStatuses} onChange={setSelection} />
       <Field label="Offer terms"><Textarea className="" name="terms" maxLength={12000} defaultValue={existing?.kind === kind ? existing.terms : ""} /></Field>
     </>}
     <FormError message={action.error} />
@@ -204,4 +189,19 @@ function ActivityForm({ kind, path, existing, arrangement, scheduled, onCancel, 
       <Button type="button" variant="ghost" disabled={action.pending} onClick={onCancel}>Cancel</Button>
     </div>
   </form>;
+}
+
+function PillChoice({ label, value, options, onChange }: {
+  label: string;
+  value: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return <div className="workflow-field">
+    <span id={id}>{label}</span>
+    <RadioGroup className="activity-options" aria-labelledby={id} value={value} onValueChange={onChange}>
+      {options.map((option) => <RadioGroupItem key={option.value} value={option.value}>{option.label}</RadioGroupItem>)}
+    </RadioGroup>
+  </div>;
 }

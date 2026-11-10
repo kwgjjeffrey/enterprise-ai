@@ -6,6 +6,14 @@ export const activityKinds = [
   { value: "offer", label: "Offer" },
 ] as const;
 
+export const activityTabs = [
+  { value: "resume_evaluation", label: "Resume evaluation" },
+  { value: "test", label: "Test" },
+  { value: "interview", label: "Interview" },
+  { value: "offer", label: "Offer" },
+] as const;
+export type ActivityTab = typeof activityTabs[number]["value"];
+
 export const recommendations = [
   { value: "strong_yes", label: "Strong yes" }, { value: "yes", label: "Yes" },
   { value: "mixed", label: "Mixed" }, { value: "no", label: "No" },

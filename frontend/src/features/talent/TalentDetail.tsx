@@ -1,19 +1,16 @@
-import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { BriefcaseBusiness, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Activities, type ActivityKind } from "../activity/Activities";
-import { activityKinds } from "../activity/api";
+import { Activities } from "../activity/Activities";
+import { activityTabs } from "../activity/api";
 import { TalentApplicationControls } from "../application/Applications";
 import type { ApplicationSummary } from "../application/api";
 import { TalentNotes } from "../lead/Notes";
 import { useApi, type TalentDetail as TalentProfile } from "./api";
 import { AvailabilityBadge, PageError } from "./shared";
-
-type ProfileTab = "resume" | ActivityKind | "notes";
 
 export function TalentDetail() {
   const { id, applicationId } = useParams();
@@ -34,14 +31,6 @@ export function TalentDetail() {
 function Profile({ person, applicationId }: { person: TalentProfile; applicationId?: string }) {
   const applications = useApi<ApplicationSummary[]>("/api/applications?talentId=" + person.id);
   const selected = applications.data?.find((item) => item.id === applicationId);
-  const [tab, setTab] = useState<ProfileTab>("resume");
-  const [feedback, setFeedback] = useState<{ applicationId: string; arrangementId: string }>();
-
-  function switchTab(next: ProfileTab, arrangementId?: string) {
-    setTab(next);
-    setFeedback(selected && arrangementId ? { applicationId: selected.id, arrangementId } : undefined);
-  }
-
   return <>
     <Card className="profile-hero">
       <div className="profile-topline">
@@ -65,19 +54,17 @@ function Profile({ person, applicationId }: { person: TalentProfile; application
       </div>
     </Card>
     {applicationId && applications.data && !selected && <p role="alert" className="workflow-error">This application could not be found for this candidate.</p>}
-    <Tabs value={tab} onValueChange={(next) => switchTab(next as ProfileTab)} className="profile-tabs">
+    <Tabs defaultValue="resume" className="profile-tabs">
       <div className="profile-tab-strip">
         <TabsList variant="line" aria-label="Candidate details">
           <TabsTrigger value="resume">Resume</TabsTrigger>
-          {activityKinds.map(({ value, label }) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
+          {activityTabs.map(({ value, label }) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
           <TabsTrigger value="notes">Notes</TabsTrigger>
         </TabsList>
       </div>
       <TabsContent value="resume"><Resume person={person} /></TabsContent>
-      {activityKinds.map(({ value }) => <TabsContent key={value} value={value}>
-        {selected ? <Activities key={selected.id} applicationId={selected.id} kind={value}
-          arrangementId={value === "interview" && feedback?.applicationId === selected.id ? feedback.arrangementId : undefined}
-          onNavigate={switchTab} />
+      {activityTabs.map(({ value }) => <TabsContent key={value} value={value}>
+        {selected ? <Activities key={selected.id} applicationId={selected.id} tab={value} />
           : <Card><CardContent className="workflow-muted">{applications.loading ? "Loading applications…" : "Select an application to view its activities."}</CardContent></Card>}
       </TabsContent>)}
       <TabsContent value="notes" keepMounted><TalentNotes talentId={person.id} /></TabsContent>

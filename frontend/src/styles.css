@@ -296,3 +296,14 @@
 .lead-facts a:hover { text-decoration: underline; }
 .note-list { display: grid; gap: 10px; }
 .note-item { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #e0e6dc; border-radius: 8px; }
+.activity-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.activity-options [data-slot="radio-group-item"] {
+  width: auto; height: auto; min-height: 30px; aspect-ratio: auto; align-items: center;
+  padding: 4px 11px; background: #fff; color: #405548; font-size: 13px; cursor: pointer;
+}
+.activity-options [data-slot="radio-group-item"]::after { display: none; }
+.activity-options [data-slot="radio-group-item"]:hover { background: #f0f5ee; }
+.activity-options [data-slot="radio-group-item"][aria-checked="true"] {
+  border-color: #a9c4b0; background: #e4efe6; color: #24583f; font-weight: 650;
+}
+.interview-feedback { margin-top: 10px; padding: 9px 10px; border-left: 2px solid #b8d0bf; background: #f6f8f4; border-radius: 0 7px 7px 0; }
