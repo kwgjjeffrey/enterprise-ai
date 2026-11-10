@@ -108,6 +108,7 @@ impl Auth {
             "at least one OIDC provider is required"
         );
         let client = reqwest::Client::builder()
+            .user_agent("ATS-Recruitment/1.0")
             .timeout(Duration::from_secs(12))
             .redirect(reqwest::redirect::Policy::none())
             .build()?;
