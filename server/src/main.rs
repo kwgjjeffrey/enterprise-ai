@@ -5,6 +5,7 @@ use tower_http::services::{ServeDir, ServeFile};
 
 mod activity;
 mod application;
+mod auth;
 mod http;
 mod job;
 mod lead;
@@ -27,7 +28,8 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
-    let api = Router::new()
+    let auth = auth::Auth::load(pool.clone())?;
+    let resources = Router::new()
         .nest(
             "/applications",
             application::api::routes(pool.clone()).merge(activity::api::routes(pool.clone())),
@@ -38,6 +40,13 @@ async fn main() -> anyhow::Result<()> {
             "/talent",
             talent::api::routes(pool.clone()).merge(lead::api::talent_note_routes(pool)),
         )
+        .route_layer(axum::middleware::from_fn_with_state(
+            auth.clone(),
+            auth::api::require_session,
+        ));
+    let api = Router::new()
+        .merge(resources)
+        .nest("/auth", auth::api::routes(auth))
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
     let mut app = Router::new().nest("/api", api);

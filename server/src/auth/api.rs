@@ -1,0 +1,295 @@
+use super::{Auth, oidc, store};
+use axum::{
+    Json, Router,
+    extract::{Path, Query, Request, State},
+    http::{HeaderMap, HeaderValue, Method, StatusCode, header},
+    middleware::Next,
+    response::{IntoResponse, Redirect, Response},
+    routing::{get, post},
+};
+use serde::{Deserialize, Serialize};
+
+pub fn routes(auth: Option<Auth>) -> Router {
+    Router::new()
+        .route("/session", get(session))
+        .route("/logout", post(logout))
+        .route("/{provider}/login", get(login))
+        .route("/{provider}/callback", get(callback))
+        .with_state(auth)
+}
+
+#[derive(Serialize)]
+struct ProviderInfo<'a> {
+    id: &'a str,
+    label: &'a str,
+}
+
+async fn session(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
+    let Some(auth) = auth else {
+        return json(serde_json::json!({"required":false, "user":null, "providers":[]}));
+    };
+    match current_user(&auth, &headers).await {
+        Ok(user) => {
+            let mut providers: Vec<_> = auth
+                .0
+                .providers
+                .values()
+                .map(|p| ProviderInfo {
+                    id: &p.id,
+                    label: &p.label,
+                })
+                .collect();
+            providers.sort_by_key(|provider| provider.id);
+            json(serde_json::json!({"required":true,"user":user,"providers":providers}))
+        }
+        Err(error) => internal(error.into()),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Login {
+    return_to: Option<String>,
+}
+
+async fn login(
+    State(auth): State<Option<Auth>>,
+    Path(id): Path<String>,
+    Query(query): Query<Login>,
+) -> Response {
+    let Some(auth) = auth else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some(provider) = auth.0.providers.get(&id) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let result = async {
+        let state = oidc::random()?;
+        let nonce = oidc::random()?;
+        let verifier = oidc::random()?;
+        let url = oidc::authorize(&auth, provider, &state, &nonce, &verifier);
+        let return_to = safe_return(query.return_to);
+        store::save_attempt(
+            &auth.0.pool,
+            &oidc::hash(&state),
+            &id,
+            store::Attempt {
+                nonce,
+                verifier,
+                return_to,
+            },
+        )
+        .await?;
+        let mut response = redirect(url.as_str());
+        set_cookie(&mut response, &auth, auth.login_cookie(), &state, 300);
+        Ok::<_, anyhow::Error>(response)
+    }
+    .await;
+    result.unwrap_or_else(internal)
+}
+
+#[derive(Deserialize)]
+struct Callback {
+    state: Option<String>,
+    code: Option<String>,
+}
+
+async fn callback(
+    State(auth): State<Option<Auth>>,
+    Path(id): Path<String>,
+    Query(query): Query<Callback>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(auth) = auth else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let Some(provider) = auth.0.providers.get(&id) else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let result = async {
+        let (Some(state), Some(code)) = (query.state, query.code) else {
+            return Ok(redirect("/?authError=login"));
+        };
+        if state.len() != 43 || cookie(&headers, auth.login_cookie()) != Some(state.as_str()) {
+            return Ok(redirect("/?authError=login"));
+        }
+        let Some(attempt) = store::consume_attempt(&auth.0.pool, &oidc::hash(&state), &id).await?
+        else {
+            return Ok(redirect("/?authError=login"));
+        };
+        let identity =
+            match oidc::exchange(&auth, provider, &code, &attempt.verifier, &attempt.nonce).await {
+                Ok(identity) => identity,
+                Err(error) => {
+                    eprintln!("ATS OIDC callback failed for {id}: {error}");
+                    return Ok(redirect("/?authError=login"));
+                }
+            };
+        if !identity.email_verified
+            || !provider
+                .allowed_emails
+                .contains(&identity.email.to_ascii_lowercase())
+        {
+            return Ok(redirect("/?authError=access"));
+        }
+        let token = oidc::random()?;
+        let name = identity.name.as_deref().unwrap_or(&identity.email);
+        store::create_session(
+            &auth.0.pool,
+            &oidc::hash(&token),
+            &id,
+            &provider.issuer,
+            &identity.sub,
+            &identity.email,
+            name,
+        )
+        .await?;
+        if let Some(old) = cookie(&headers, auth.session_cookie()) {
+            store::logout(&auth.0.pool, &oidc::hash(old)).await?;
+        }
+        let mut response = redirect(&attempt.return_to);
+        set_cookie(&mut response, &auth, auth.session_cookie(), &token, 43200);
+        Ok::<_, anyhow::Error>(response)
+    }
+    .await;
+    let mut response = result.unwrap_or_else(internal);
+    set_cookie(&mut response, &auth, auth.login_cookie(), "", 0);
+    response
+}
+
+async fn logout(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
+    let Some(auth) = auth else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    if !same_origin(&auth, &headers) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if let Some(token) = cookie(&headers, auth.session_cookie())
+        && let Err(error) = store::logout(&auth.0.pool, &oidc::hash(token)).await
+    {
+        return internal(error.into());
+    }
+    let mut response = json(serde_json::json!({"ok":true}));
+    set_cookie(&mut response, &auth, auth.session_cookie(), "", 0);
+    response
+}
+
+pub async fn require_session(
+    State(auth): State<Option<Auth>>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let Some(auth) = auth else {
+        return next.run(request).await;
+    };
+    let user = match current_user(&auth, request.headers()).await {
+        Ok(Some(user)) => user,
+        Ok(None) => {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(serde_json::json!({"message":"Sign in to continue."})),
+            )
+                .into_response();
+        }
+        Err(error) => return internal(error.into()),
+    };
+    if !matches!(
+        *request.method(),
+        Method::GET | Method::HEAD | Method::OPTIONS
+    ) && !same_origin(&auth, request.headers())
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    request.extensions_mut().insert(user.id);
+    let mut response = next.run(request).await;
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+async fn current_user(auth: &Auth, headers: &HeaderMap) -> sqlx::Result<Option<store::User>> {
+    let Some(token) = cookie(headers, auth.session_cookie()).filter(|token| token.len() == 43)
+    else {
+        return Ok(None);
+    };
+    let user = store::session(&auth.0.pool, &oidc::hash(token)).await?;
+    Ok(user.filter(|user| {
+        auth.0
+            .providers
+            .get(&user.provider_id)
+            .is_some_and(|provider| {
+                provider
+                    .allowed_emails
+                    .contains(&user.email.to_ascii_lowercase())
+            })
+    }))
+}
+
+fn safe_return(target: Option<String>) -> String {
+    target
+        .filter(|s| {
+            s.len() <= 2048
+                && s.starts_with('/')
+                && !s.starts_with("//")
+                && !s.contains('\\')
+                && s.bytes().all(|b| b.is_ascii() && !b.is_ascii_control())
+        })
+        .unwrap_or_else(|| "/talent".to_owned())
+}
+
+fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+    headers
+        .get_all(header::COOKIE)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(';'))
+        .filter_map(|entry| entry.trim().split_once('='))
+        .find_map(|(key, value)| (key == name).then_some(value))
+}
+
+fn set_cookie(response: &mut Response, auth: &Auth, name: &str, value: &str, max_age: u32) {
+    let secure = if auth.0.secure { "; Secure" } else { "" };
+    let cookie =
+        format!("{name}={value}; Max-Age={max_age}; Path=/; HttpOnly; SameSite=Lax{secure}");
+    response.headers_mut().append(
+        header::SET_COOKIE,
+        HeaderValue::from_str(&cookie).expect("valid session cookie"),
+    );
+}
+
+fn same_origin(auth: &Auth, headers: &HeaderMap) -> bool {
+    headers
+        .get(header::ORIGIN)
+        .and_then(|value| value.to_str().ok())
+        == Some(auth.0.origin.as_str())
+}
+
+fn redirect(target: &str) -> Response {
+    let mut response = Redirect::to(target).into_response();
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response.headers_mut().insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("no-referrer"),
+    );
+    response
+}
+
+fn json(value: serde_json::Value) -> Response {
+    let mut response = Json(value).into_response();
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+fn internal(error: anyhow::Error) -> Response {
+    eprintln!("ATS auth error: {error}");
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(serde_json::json!({"message":"Authentication is temporarily unavailable."})),
+    )
+        .into_response()
+}

@@ -307,3 +307,11 @@
   border-color: #a9c4b0; background: #e4efe6; color: #24583f; font-weight: 650;
 }
 .interview-feedback { margin-top: 10px; padding: 9px 10px; border-left: 2px solid #b8d0bf; background: #f6f8f4; border-radius: 0 7px 7px 0; }
+
+.workspace-header-actions { display: flex; align-items: center; gap: 6px; }
+.workspace-header-actions:empty { display: none; }
+.auth-page { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.auth-card { width: min(100%, 390px); }
+.auth-card [data-slot="card-header"], .auth-card [data-slot="card-content"] { padding-inline: 22px; }
+.auth-card h1 { font-size: 22px; font-weight: 700; letter-spacing: -.025em; }
+.auth-brand { width: 37px; margin-bottom: 9px; }

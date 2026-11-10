@@ -9,6 +9,7 @@ export class ApiError extends Error {
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options);
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("ats:session-expired"));
     const body = await response.text();
     let message = "Unable to complete this request.";
     try { message = JSON.parse(body)?.message ?? message; }

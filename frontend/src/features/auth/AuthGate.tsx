@@ -1,0 +1,49 @@
+import { useEffect, type ReactNode } from "react";
+import { ScanFace } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { send, useAction, useApi } from "@/lib/api";
+
+export type User = { id: string; email: string; displayName: string };
+type Session = { required: boolean; user: User | null; providers: { id: string; label: string }[] };
+export type SessionControls = { user: User; signOut: () => void; pending: boolean; error: string };
+
+export function AuthGate({ children }: { children: (session?: SessionControls) => ReactNode }) {
+  const session = useApi<Session>("/api/auth/session");
+  const signOut = useAction();
+  useEffect(() => {
+    window.addEventListener("ats:session-expired", session.retry);
+    return () => window.removeEventListener("ats:session-expired", session.retry);
+  }, [session.retry]);
+
+  if (session.data && !session.data.required) return children();
+  if (session.data?.user) return children({
+    user: session.data.user,
+    pending: signOut.pending,
+    error: signOut.error,
+    signOut: () => void signOut.run(async () => {
+      await send("/api/auth/logout", "POST", {});
+      session.retry();
+    }),
+  });
+
+  const failure = new URLSearchParams(window.location.search).get("authError");
+  const returnTo = failure ? "/talent" : window.location.pathname + window.location.search + window.location.hash;
+  return <main className="auth-page">
+    <Card className="auth-card">
+      <CardHeader>
+        <span className="brand-mark auth-brand"><ScanFace size={22} aria-hidden="true" /></span>
+        <CardTitle><h1>Sign in to ATS Workspace</h1></CardTitle>
+        <p className="workflow-muted">Use an approved account to access the recruiting workspace.</p>
+      </CardHeader>
+      <CardContent className="workflow-form">
+        {failure && <p className="workflow-error" role="alert">{failure === "access" ? "This account is not approved for ATS Workspace." : "Sign-in could not be completed. Please try again."}</p>}
+        {session.loading ? <p role="status">Checking your session…</p> : session.error ? <>
+          <p className="workflow-error" role="alert">{session.error}</p>
+          <Button variant="outline" onClick={session.retry}>Retry</Button>
+        </> : session.data?.providers.map(({ id, label }) => <a key={id} className={buttonVariants()}
+          href={`/api/auth/${id}/login?${new URLSearchParams({ returnTo })}`}>Continue with {label}</a>)}
+      </CardContent>
+    </Card>
+  </main>;
+}

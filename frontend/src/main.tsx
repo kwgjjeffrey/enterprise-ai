@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, ClipboardList, LogOut, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
 import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
 import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
+import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
 import "./styles.css";
 
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
@@ -19,7 +20,7 @@ const sections = [
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
 ];
 
-function Workspace() {
+function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
@@ -91,10 +92,17 @@ function Workspace() {
           {isDetail ? <><Link to={{ pathname: section.path, hash: location.hash, search: section.path === "/talent" ? location.search : "" }}>{section.label}</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{detailLabel}</span></>
             : <span aria-current="page">{section.label}</span>}
         </nav>
-        {!assistantOpen && <Button ref={assistantTrigger} type="button" variant="outline" size="sm" onClick={openAssistant}
-          aria-expanded={false} aria-controls="workspace-assistant">
-          <PanelRight data-icon="inline-start" aria-hidden="true" />Assistant
-        </Button>}
+        <div className="workspace-header-actions">
+          {!assistantOpen && <Button ref={assistantTrigger} type="button" variant="outline" size="sm" onClick={openAssistant}
+            aria-expanded={false} aria-controls="workspace-assistant">
+            <PanelRight data-icon="inline-start" aria-hidden="true" />Assistant
+          </Button>}
+          {session && <Button type="button" variant="ghost" size="icon-sm" aria-label="Sign out"
+            title={`Sign out (${session.user.email})`} onClick={session.signOut} disabled={session.pending}>
+            <LogOut aria-hidden="true" />
+          </Button>}
+          {session?.error && <p role="alert" className="workflow-error">{session.error}</p>}
+        </div>
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
@@ -122,4 +130,4 @@ function Workspace() {
   </div>;
 }
 
-createRoot(document.getElementById("root")!).render(<BrowserRouter><Workspace /></BrowserRouter>);
+createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => <Workspace session={session} />}</AuthGate></BrowserRouter>);

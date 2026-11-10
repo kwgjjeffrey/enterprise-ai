@@ -3,7 +3,10 @@ import { Copy, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodexChat } from "./CodexChat";
 
-const startup = "cargo run -p ats-daemon";
+const origin = window.location.origin;
+const startup = origin === "http://127.0.0.1:4183"
+  ? "cargo run -p ats-daemon"
+  : `ATS_WEB_ORIGIN=${origin} cargo run -p ats-daemon`;
 
 function StartDaemon() {
   const [copyStatus, setCopyStatus] = useState("");
