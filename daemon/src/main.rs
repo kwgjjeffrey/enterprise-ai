@@ -38,10 +38,21 @@ async fn main() -> anyhow::Result<()> {
         origin
     );
     let router = Router::new()
+        .route("/api/status", get(status))
         .route("/api/chat", get(chat))
         .with_state(origin);
     axum::serve(listener, router).await?;
     Ok(())
+}
+
+async fn status(State(origin): State<String>, headers: HeaderMap) -> impl IntoResponse {
+    // The launcher verifies the daemon and the requested origin without starting Codex.
+    let status = if accepts_origin(&headers, &origin) {
+        StatusCode::OK
+    } else {
+        StatusCode::FORBIDDEN
+    };
+    (status, "ats-daemon/1")
 }
 
 async fn chat(
@@ -50,11 +61,15 @@ async fn chat(
     upgrade: WebSocketUpgrade,
 ) -> impl IntoResponse {
     // The daemon is a user-local bridge. Other websites cannot open its chat socket.
-    if headers.get("origin").and_then(|value| value.to_str().ok()) != Some(origin.as_str()) {
+    if !accepts_origin(&headers, &origin) {
         return StatusCode::FORBIDDEN.into_response();
     }
 
     upgrade.max_message_size(64 * 1024).on_upgrade(session)
+}
+
+fn accepts_origin(headers: &HeaderMap, origin: &str) -> bool {
+    headers.get("origin").and_then(|value| value.to_str().ok()) == Some(origin)
 }
 
 async fn session(mut socket: WebSocket) {

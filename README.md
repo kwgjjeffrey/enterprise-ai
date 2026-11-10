@@ -29,9 +29,16 @@ Open [Talent Pool](http://127.0.0.1:4183/talent). Vite proxies `/api` to `127.0.
 
 ## Local assistant
 
-Install and sign in to the Codex CLI on the same machine as the browser. Run `cargo run -p ats-daemon` in another terminal at the project root, then open **Assistant**. The daemon defaults to loopback port `4184` and allows only `ATS_WEB_ORIGIN` (default `http://127.0.0.1:4183`). Match this setting to the actual page origin when serving the frontend from Axum. If changing the daemon port, set `ATS_DAEMON_PORT` on the daemon and `VITE_ATS_DAEMON_URL` on the frontend.
+Install Rust, curl and the Codex CLI on the same machine as the browser, and sign in with `codex login`. Copy the startup command from **Assistant**, or run the launcher from the project root.
 
-To switch from the local preview to the hosted site, stop the previous daemon with Ctrl+C and run `ATS_WEB_ORIGIN=https://recruitment.zhiyuanwangluo.online cargo run -p ats-daemon`. On macOS, `lsof -nP -iTCP:4184 -sTCP:LISTEN` identifies the listener if the previous terminal is unavailable.
+```sh
+sh daemon/start.sh
+sh daemon/start.sh https://recruitment.zhiyuanwangluo.online
+```
+
+The first command uses the local preview origin. The second uses the hosted origin. Use one at a time. The launcher checks that the daemon serves the selected origin and reuses a matching instance. It runs a new daemon in the foreground and reports conflicts on the configured loopback port. To switch origins, stop the running daemon with Ctrl+C and run the command for the other origin. Add `--status` before the optional origin to check without starting.
+
+The browser defaults to `127.0.0.1:4184`. Custom frontend builds can set `VITE_ATS_DAEMON_URL`; the copied command uses that URL's port. When starting manually for a custom build, set the matching `ATS_DAEMON_PORT`.
 
 The daemon uses the Codex CLI's existing login and `gpt-6-sol`. Codex App Server stores and restores the conversations. The browser keeps messages in memory and puts only the selected thread ID in the URL fragment. The daemon renders generated image payloads and project-local files in `daemon/artifacts/`.
 

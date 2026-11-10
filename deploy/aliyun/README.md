@@ -17,4 +17,4 @@ Each release has an independent directory. To roll back, point `current` at the 
 
 The Aliyun host could not reach Google's server-side token and key endpoints directly. The dedicated `oauth-egress/` Worker permits only the configured origin IP and bearer credential. It forwards the fixed Google endpoints, checks the expected OAuth client and callback, and returns the ID token or signing keys. Configure `GOOGLE_CLIENT_ID`, `OAUTH_CALLBACK`, `ORIGIN_IP` and the `RELAY_SECRET` secret for that Worker. The deployed Google provider points `token_endpoint` to the Worker’s `/token`, `jwks_uri` to `/keys`, and uses the matching `relay_bearer`. Authorization still takes place at Google in the browser.
 
-The assistant remains a local runtime. Its startup command in the hosted page sets the daemon's allowed origin to the hosted ATS URL.
+The assistant remains a local runtime. Run the hosted page's startup command from a current local ATS checkout. It calls `daemon/start.sh` with the hosted ATS origin and the same loopback port as the page's WebSocket.

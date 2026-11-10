@@ -6,8 +6,6 @@ import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 
-const daemonUrl = import.meta.env.VITE_ATS_DAEMON_URL || "ws://127.0.0.1:4184/api/chat";
-
 function toThreadMessage({ id, role, content }) {
   return { id, role, content };
 }
@@ -18,7 +16,7 @@ function upsert(messages, entry) {
     : [...messages, entry];
 }
 
-export function CodexChat({ setup, closeAction }) {
+export function CodexChat({ daemonUrl, setup, closeAction }) {
   const navigate = useNavigate();
   const [selected, setSelected] = useState(() => new URLSearchParams(location.hash.slice(1)).get("thread") ?? "");
   const [threads, setThreads] = useState([]);
@@ -149,7 +147,7 @@ export function CodexChat({ setup, closeAction }) {
         socket.close();
       }
     };
-  }, [reconnect]);
+  }, [daemonUrl, reconnect]);
 
   function selectChat(id) {
     if (activeTurn.current || loadingHistory) return;

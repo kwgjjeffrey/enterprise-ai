@@ -3,10 +3,11 @@ import { Copy, Terminal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodexChat } from "./CodexChat";
 
-const origin = window.location.origin;
-const startup = origin === "http://127.0.0.1:4183"
-  ? "cargo run -p ats-daemon"
-  : `ATS_WEB_ORIGIN=${origin} cargo run -p ats-daemon`;
+const daemonUrl = import.meta.env.VITE_ATS_DAEMON_URL || "ws://127.0.0.1:4184/api/chat";
+const daemonAddress = new URL(daemonUrl, window.location.href);
+const daemonPort = daemonAddress.port || (daemonAddress.protocol === "wss:" ? "443" : "80");
+const originArgument = "'" + window.location.origin.replaceAll("'", "'\\''") + "'";
+const startup = `ATS_DAEMON_PORT=${daemonPort} sh daemon/start.sh ${originArgument}`;
 
 function StartDaemon() {
   const [copyStatus, setCopyStatus] = useState("");
@@ -30,5 +31,5 @@ function StartDaemon() {
 }
 
 export function AssistantPanel({ closeAction }) {
-  return <CodexChat setup={<StartDaemon />} closeAction={closeAction} />;
+  return <CodexChat daemonUrl={daemonUrl} setup={<StartDaemon />} closeAction={closeAction} />;
 }
