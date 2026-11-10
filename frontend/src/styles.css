@@ -97,8 +97,6 @@
 
 /* Directory density adapts to the available content width, including Chat. */
 .talent-content { width: min(100%, 1390px); margin-inline: auto; padding: 20px clamp(20px, 3cqi, 46px) 36px; }
-.eyebrow { display: inline-flex; align-items: center; gap: 7px; color: #4b6556; font-size: 10px; font-weight: 750; letter-spacing: .16em; }
-.eyebrow > span { width: 7px; height: 7px; border-radius: 2px; transform: rotate(45deg); background: #4b8d62; }
 .directory-card {
   gap: 0; padding: 0; overflow: hidden; border: 1px solid #dfe6db; border-radius: 12px;
   box-shadow: 0 2px 8px #193b2208;
@@ -161,10 +159,23 @@
 /* Resume view follows the same layout and token palette as the directory. */
 .profile-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .back-link { justify-self: start; }
-.profile-hero { display: flex; flex-direction: row; align-items: flex-start; gap: 19px; padding: 24px; border: 1px solid #dfe6db; }
-.profile-title { min-width: 0; }
-.profile-title h1 {
-  margin-block: 4px; color: #17271e; font-size: clamp(27px, 5cqi, 42px);
+.profile-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 20px; border: 1px solid #dfe6db; }
+.profile-topline { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
+.profile-application-controls { min-width: 0; max-width: 100%; }
+.profile-selects { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.profile-application-select { width: 220px; min-width: 0; max-width: 100%; }
+.profile-application-select [data-slot="select-value"] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-stage-select { border-color: #d7e3d8; background: #eef4ee; color: #28533b; }
+.profile-stage-control { flex-shrink: 0; max-width: 55%; }
+.profile-stage-control .workflow-error { max-width: 24ch; font-size: 12px; }
+.profile-tabs { flex-direction: column; min-width: 0; }
+.profile-tab-strip { overflow-x: auto; border-bottom: 1px solid #dce4dc; padding: 2px 3px 4px; }
+.profile-tab-strip [data-slot="tabs-list"] { justify-content: flex-start; min-width: max-content; height: 36px; }
+.profile-tab-strip [data-slot="tabs-trigger"] { padding-inline: 10px; }
+.profile-tab-strip [data-slot="tabs-trigger"][aria-selected="true"] { box-shadow: inset 0 -2px #397952; color: #24583f; }
+.activity-panel { display: grid; gap: 12px; }
+.profile-topline h1 {
+  flex: 1 1 220px; min-width: 0; margin-block: 0; color: #17271e; font-size: clamp(27px, 5cqi, 42px);
   line-height: 1.08; font-weight: 710; letter-spacing: -.055em; overflow-wrap: anywhere;
 }
 .profile-title p { color: #405548; font-size: 15px; }
@@ -229,7 +240,6 @@
   .filter-control { min-width: 0; font-size: 11px; }
   .filter-glyph { display: none; }
   .profile-hero { padding: 13px; gap: 10px; }
-  .profile-hero .candidate-avatar { width: 52px; height: 52px; }
 }
 @media (max-width: 900px) {
   .workspace-header { padding-inline: 13px; }
@@ -279,9 +289,7 @@
 .activity-list > li { border: 1px solid #e0e6dc; border-radius: 8px; padding: 12px; }
 .activity-item { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .activity-item h3 { font-weight: 650; }
-.activity-kind { color: #536458; font-size: 11px; font-weight: 650; }
 .activity-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: #536458; font-size: 12px; }
-.activity-feedback { margin-top: 12px; padding: 10px 12px; border-left: 2px solid #b8d0bf; background: #f6f8f4; border-radius: 0 7px 7px 0; }
 .lead-facts { gap: 8px 12px; overflow-wrap: anywhere; }
 .lead-facts dt { color: #536458; font-size: 12px; }
 .lead-facts a { color: #24583f; }

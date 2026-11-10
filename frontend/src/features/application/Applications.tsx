@@ -1,17 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Choice, DirectoryFilters, Field, FormError, formatDate, Status, WorkflowHeader } from "@/components/workflow";
-import { send, useAction, useApi } from "@/lib/api";
-import { Activities } from "../activity/Activities";
+import { Choice, DirectoryFilters, Field, FormError, Status, WorkflowHeader } from "@/components/workflow";
+import { ApiError, send, useAction, useApi } from "@/lib/api";
 import type { JobSummary } from "../job/api";
 import type { TalentPage } from "../talent/api";
 import { PageError } from "../talent/shared";
-import { applicationPath, stageLabel, stages, type Application, type ApplicationSummary } from "./api";
+import { applicationPath, stageLabel, stages, type Application, type ApplicationSummary, type Stage } from "./api";
 
 function ApplicationTable({ items }: { items: ApplicationSummary[] }) {
   const { hash } = useLocation();
@@ -84,43 +85,60 @@ function AddCandidate({ jobId, existing, onCancel }: { jobId: string; existing: 
   </div>;
 }
 
-export function TalentApplications({ talentId, applicationId }: { talentId: string; applicationId?: string }) {
-  const applications = useApi<ApplicationSummary[]>("/api/applications?talentId=" + talentId);
+const addApplication = "add-application";
+const talentProfile = "talent-profile";
+
+export function TalentApplicationControls({ talentId, applications, selected }: {
+  talentId: string;
+  applications: ReturnType<typeof useApi<ApplicationSummary[]>>;
+  selected?: ApplicationSummary;
+}) {
   const [adding, setAdding] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const { search, hash } = useLocation();
   const navigate = useNavigate();
-  const existing = applications.data ?? [];
-  const selected = existing.find(({ id }) => id === applicationId);
+  const items = applications.data ?? [];
+
   function select(id: string) {
-    setAdding(false);
-    navigate({ pathname: id ? applicationPath(talentId, id) : "/talent/" + talentId, search, hash });
+    if (id === addApplication) {
+      setAdding(true);
+      return;
+    }
+    navigate({ pathname: id === talentProfile ? "/talent/" + talentId : applicationPath(talentId, id), search, hash });
   }
-  return <>
-    <Card>
-      <CardHeader><div className="workflow-section-heading">
-        <CardTitle><h2>Recruiting</h2></CardTitle>
-        {applications.data && !adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add to job</Button>}
-      </div></CardHeader>
-      <CardContent className="workflow-form">
-        {applications.loading ? <p role="status">Loading applications…</p>
-          : applications.error ? <PageError message={applications.error} retry={applications.retry} />
-          : <>
-            {existing.length > 0 ? <Choice label="Application" value={selected?.id ?? ""} onChange={select}
-              options={[{ value: "", label: "Talent profile" }, ...existing.map((item) => ({ value: item.id, label: item.jobTitle }))]} />
-              : <p className="workflow-muted">This candidate has no applications yet.</p>}
-            {applicationId && !selected && <FormError message="This application could not be found for this candidate." />}
-          </>}
-        {adding && <AddToJob talentId={talentId} existing={existing} onCancel={() => setAdding(false)} onCreated={(id) => {
-          applications.retry();
-          select(id);
-        }} />}
-      </CardContent>
-    </Card>
-    {selected && <div className="workflow-page" key={selected.id}>
-      <ApplicationDetails id={selected.id} onStageChange={applications.retry} />
-      <Activities applicationId={selected.id} />
+
+  return <div className="profile-application-controls">
+    <div className="profile-selects">
+      <Select value={selected?.id ?? talentProfile} disabled={!applications.data} onValueChange={(id, event) => {
+        if (id && event.reason === "item-press") select(id);
+      }}>
+        <SelectTrigger ref={trigger} aria-label="Application" className="profile-application-select">
+          <SelectValue>{selected?.jobTitle ?? (applications.loading ? "Loading applications…" : "Talent profile")}</SelectValue>
+        </SelectTrigger>
+        <SelectContent align="end" alignItemWithTrigger={false}>
+          <SelectItem value={talentProfile}>Talent profile</SelectItem>
+          {items.map((item) => <SelectItem key={item.id} value={item.id}>{item.jobTitle}</SelectItem>)}
+          <SelectSeparator />
+          <SelectItem value={addApplication}><Plus aria-hidden="true" /> Add to job</SelectItem>
+        </SelectContent>
+      </Select>
+      {selected && <ApplicationStage key={selected.id} selected={selected} />}
+    </div>
+    {applications.error && <div className="workflow-actions">
+      <FormError message={applications.error} />
+      <Button type="button" size="sm" variant="ghost" onClick={applications.retry}>Retry</Button>
     </div>}
-  </>;
+    <Dialog open={adding} onOpenChange={setAdding}>
+      <DialogContent className="" finalFocus={trigger}>
+        <DialogHeader className=""><DialogTitle className="">Add to job</DialogTitle></DialogHeader>
+        {adding && <AddToJob talentId={talentId} existing={items} onCancel={() => setAdding(false)} onCreated={(id) => {
+          setAdding(false);
+          applications.retry();
+          navigate({ pathname: applicationPath(talentId, id), search, hash });
+        }} />}
+      </DialogContent>
+    </Dialog>
+  </div>;
 }
 
 function AddToJob({ talentId, existing, onCancel, onCreated }: {
@@ -131,7 +149,7 @@ function AddToJob({ talentId, existing, onCancel, onCreated }: {
   const action = useAction();
   const options = (jobs.data ?? []).filter((job) => !existing.some((item) => item.jobId === job.id))
     .map((job) => ({ value: job.id, label: [job.title, job.department].filter(Boolean).join(" · ") }));
-  return <form className="workflow-form workflow-inset" onSubmit={(event) => {
+  return <form className="workflow-form" onSubmit={(event) => {
     event.preventDefault();
     void action.run(async () => {
       const created = await send<{ id: string }>("/api/applications", "POST", { talentId, jobId });
@@ -149,42 +167,37 @@ function AddToJob({ talentId, existing, onCancel, onCreated }: {
   </form>;
 }
 
-function ApplicationDetails({ id, onStageChange }: { id: string; onStageChange: () => void }) {
-  const application = useApi<Application>("/api/applications/" + id);
-  const [next, setNext] = useState("");
+function ApplicationStage({ selected }: { selected: ApplicationSummary }) {
+  const path = "/api/applications/" + selected.id;
+  const current = useApi<Application>(path);
+  const [saved, setSaved] = useState<Stage>();
   const action = useAction();
-  const item = application.data;
-  return <>
-    <Card>
-      <CardHeader><div className="workflow-section-heading">
-        <CardTitle><h2>{item?.jobTitle ?? "Application"}</h2></CardTitle>
-        {item && <Status value={item.stage}>{stageLabel(item.stage)}</Status>}
-      </div></CardHeader>
-      <CardContent className="workflow-form">
-        {application.loading ? <p role="status">Loading application…</p>
-          : application.error ? <PageError message={application.error} retry={application.retry} /> : item && <>
-            <form className="workflow-actions" onSubmit={(event) => {
-              event.preventDefault();
-              void action.run(async () => {
-                await send<Application>("/api/applications/" + id + "/stage", "PATCH", { stage: next, expectedStage: item.stage });
-                setNext("");
-                application.retry();
-                onStageChange();
-              });
-            }}>
-              <Choice label="Change stage" value={next || item.stage} options={stages} onChange={setNext} disabled={action.pending} />
-              <Button type="submit" variant="outline" className="self-end" disabled={action.pending || !next || next === item.stage}>Update stage</Button>
-            </form>
-            <FormError message={action.error} />
-            {action.error && <Button variant="ghost" className="justify-self-start" onClick={application.retry}>Reload application</Button>}
-            <div className="workflow-form"><h3 className="font-semibold">Stage history</h3>
-              <ol className="workflow-history">{item.stageHistory.map((change) => <li key={change.id}>
-                <span>{change.fromStage ? `${stageLabel(change.fromStage)} → ${stageLabel(change.toStage)}` : `Created in ${stageLabel(change.toStage)}`}</span>
-                <time dateTime={new Date(change.changedAt).toISOString()}>{formatDate(change.changedAt)}</time>
-              </li>)}</ol>
-            </div>
-          </>}
-      </CardContent>
-    </Card>
-  </>;
+  const stage = saved ?? current.data?.stage ?? selected.stage;
+
+  return <div className="profile-stage-control">
+    <Select value={stage} disabled={action.pending || current.loading || Boolean(current.error)} onValueChange={(next) => {
+      if (!next || next === stage) return;
+      void action.run(async () => {
+        try {
+          const updated = await send<Application>(path + "/stage", "PATCH", { stage: next, expectedStage: stage });
+          setSaved(updated.stage);
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 409) {
+            setSaved(undefined);
+            current.retry();
+          }
+          throw error;
+        }
+      });
+    }}>
+      <SelectTrigger aria-label="Application stage" className="profile-stage-select" data-stage={stage} aria-busy={action.pending}>
+        <SelectValue>{stageLabel(stage)}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="end" alignItemWithTrigger={false}>
+        {stages.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+      </SelectContent>
+    </Select>
+    <FormError message={action.error || current.error || ""} />
+    {current.error && <Button type="button" size="sm" variant="ghost" onClick={current.retry}>Retry stage</Button>}
+  </div>;
 }

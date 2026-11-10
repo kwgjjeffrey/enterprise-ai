@@ -155,7 +155,9 @@ fn validate(input: &mut ActivityInput) -> Result<(), ApiError> {
     text(&mut input.title, "Activity title", 180, true)?;
     text(&mut input.notes, "Notes", 12_000, false)?;
     match &mut input.details {
-        ActivityDetails::ResumeEvaluation { reviewer, .. } => text(reviewer, "Reviewer", 120, true),
+        ActivityDetails::ResumeEvaluation { reviewer, .. } => {
+            text(reviewer, "Reviewer", 120, false)
+        }
         ActivityDetails::Test { score, .. } => {
             if score.is_some_and(|score| !(0..=100).contains(&score)) {
                 return Err(ApiError::Invalid(

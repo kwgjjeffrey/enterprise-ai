@@ -69,14 +69,31 @@ export function TalentNotes({ talentId }: { talentId: string }) {
   const path = `/api/talent/${talentId}/notes`;
   const notes = useApi<TalentNote[]>(path);
   const leads = useApi<LeadSummary[]>("/api/leads?talentId=" + talentId);
-  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState("");
+  const action = useAction();
   const { hash } = useLocation();
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body) return;
+    void action.run(async () => {
+      await send<TalentNote>(path, "POST", { body });
+      setDraft("");
+      notes.retry();
+    });
+  }
   return <Card>
-    <CardHeader><div className="workflow-section-heading">
-      <CardTitle><h2>Notes &amp; lead sources</h2></CardTitle>
-      {!adding && <Button size="sm" variant="outline" onClick={() => setAdding(true)}>Add note</Button>}
-    </div></CardHeader>
     <CardContent className="workflow-form">
+      <form onSubmit={save} className="workflow-form">
+        <Textarea className="" aria-label="Note" placeholder="Record a conversation or follow-up…"
+          maxLength={12000} value={draft} disabled={action.pending}
+          onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) => setDraft(event.target.value)} />
+        <FormError message={action.error} />
+        <Button type="submit" size="sm" className="justify-self-end" disabled={action.pending || !draft.trim()}>
+          {action.pending ? "Saving…" : "Save note"}
+        </Button>
+      </form>
       {leads.error ? <PageError message={leads.error} retry={leads.retry} /> : leads.data?.length ? <section className="workflow-form">
         <h3 className="font-semibold">Related leads</h3>
         <ul className="workflow-history">{leads.data.map((lead) => <li key={lead.id}>
@@ -84,7 +101,6 @@ export function TalentNotes({ talentId }: { talentId: string }) {
           <span className="workflow-muted">{lead.source || "Lead"}</span>
         </li>)}</ul>
       </section> : null}
-      {adding && <NoteForm path={path} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); notes.retry(); }} />}
       {notes.loading ? <p role="status">Loading notes…</p> : notes.error ? <PageError message={notes.error} retry={notes.retry} />
         : notes.data?.length ? <ul className="note-list">{notes.data.map((note) => <NoteItem key={note.id} body={note.body} author={note.author}
           timestamp={note.sourceCreatedAt ?? note.createdAt} source={note.sourceLeadId && <Link className="candidate-name" to={`/leads/${note.sourceLeadId}${hash}`}>

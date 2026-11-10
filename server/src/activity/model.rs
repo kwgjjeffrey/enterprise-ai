@@ -45,6 +45,7 @@ pub enum OfferStatus {
 )]
 pub enum ActivityDetails {
     ResumeEvaluation {
+        #[serde(default)]
         reviewer: String,
         outcome: Recommendation,
     },
