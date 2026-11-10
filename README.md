@@ -25,7 +25,7 @@ In another terminal:
 npm --prefix frontend run dev
 ```
 
-Open [Talent Pool](http://127.0.0.1:4183/talent). Vite proxies `/api` to `127.0.0.1:4182`; the server applies migrations at startup. To serve the built frontend from Axum, run `npm --prefix frontend run build`, then start the server with `ATS_FRONTEND_DIR=frontend/dist`. The default bind is loopback. This initial scope has no application sign-in; use the seed data for local evaluation.
+Open [Talent Pool](http://127.0.0.1:4183/talent). Vite proxies `/api` to `127.0.0.1:4182`; the server applies migrations at startup. To serve the built frontend from Axum, run `npm --prefix frontend run build`, then start the server with `ATS_FRONTEND_DIR=frontend/dist`. Local loopback development can run without sign-in. Deployments set `ATS_REQUIRE_AUTH=1` and supply an OIDC configuration.
 
 ## Local assistant
 
@@ -48,3 +48,5 @@ A Talent record has a unique normalized phone number, list fields and a JSONB re
 - A Lead can be created without a phone. At conversion the normalized phone resolves the Talent, and the lead's notes are copied with provenance. Lead notes become read only, and new notes go on the Talent profile.
 
 SQLx records applied migrations in the database. To run an earlier Git checkpoint, use a database snapshot from that checkpoint or run it against a fresh development database.
+
+See [Aliyun deployment](deploy/aliyun/README.md) for the hosted preview and Google login configuration. The [Agent semantics design](docs/agent-semantics.md) describes the planned discovery and action interfaces.

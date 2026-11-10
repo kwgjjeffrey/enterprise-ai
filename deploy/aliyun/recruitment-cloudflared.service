@@ -1,0 +1,18 @@
+[Unit]
+Description=Cloudflare Tunnel for ATS Recruitment
+After=network-online.target recruitment.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=true
+LoadCredential=tunnel-token:/etc/recruitment/tunnel-token
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --protocol http2 run --token-file %d/tunnel-token
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

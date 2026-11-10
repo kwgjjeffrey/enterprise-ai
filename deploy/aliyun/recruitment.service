@@ -1,0 +1,20 @@
+[Unit]
+Description=ATS Recruitment
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=recruitment
+Group=recruitment
+WorkingDirectory=/opt/recruitment/current
+EnvironmentFile=/etc/recruitment/ats.env
+ExecStart=/opt/recruitment/current/ats-server
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
