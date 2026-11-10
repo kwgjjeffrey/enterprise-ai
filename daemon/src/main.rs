@@ -8,6 +8,7 @@ use axum::{
     response::IntoResponse,
     routing::get,
 };
+use std::io::ErrorKind;
 
 mod artifacts;
 mod codex;
@@ -19,8 +20,23 @@ async fn main() -> anyhow::Result<()> {
     let port = std::env::var("ATS_DAEMON_PORT").map_or(Ok(4184), |port| port.parse::<u16>())?;
     let origin =
         std::env::var("ATS_WEB_ORIGIN").unwrap_or_else(|_| "http://127.0.0.1:4183".to_owned());
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
-    println!("ATS daemon listening on http://{}", listener.local_addr()?);
+    let address = ("127.0.0.1", port);
+    let listener = tokio::net::TcpListener::bind(address)
+        .await
+        .map_err(|error| {
+            if error.kind() == ErrorKind::AddrInUse {
+                anyhow::Error::from(error).context(format!(
+                    "ATS daemon cannot listen on 127.0.0.1:{port}. Stop the process using that port and run this command again"
+                ))
+            } else {
+                error.into()
+            }
+        })?;
+    println!(
+        "ATS daemon listening on http://{} for {}",
+        listener.local_addr()?,
+        origin
+    );
     let router = Router::new()
         .route("/api/chat", get(chat))
         .with_state(origin);

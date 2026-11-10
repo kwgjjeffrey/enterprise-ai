@@ -31,6 +31,8 @@ Open [Talent Pool](http://127.0.0.1:4183/talent). Vite proxies `/api` to `127.0.
 
 Install and sign in to the Codex CLI on the same machine as the browser. Run `cargo run -p ats-daemon` in another terminal at the project root, then open **Assistant**. The daemon defaults to loopback port `4184` and allows only `ATS_WEB_ORIGIN` (default `http://127.0.0.1:4183`). Match this setting to the actual page origin when serving the frontend from Axum. If changing the daemon port, set `ATS_DAEMON_PORT` on the daemon and `VITE_ATS_DAEMON_URL` on the frontend.
 
+To switch from the local preview to the hosted site, stop the previous daemon with Ctrl+C and run `ATS_WEB_ORIGIN=https://recruitment.zhiyuanwangluo.online cargo run -p ats-daemon`. On macOS, `lsof -nP -iTCP:4184 -sTCP:LISTEN` identifies the listener if the previous terminal is unavailable.
+
 The daemon uses the Codex CLI's existing login and `gpt-6-sol`. Codex App Server stores and restores the conversations. The browser keeps messages in memory and puts only the selected thread ID in the URL fragment. The daemon renders generated image payloads and project-local files in `daemon/artifacts/`.
 
 ## Talent API
