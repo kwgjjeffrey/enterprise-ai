@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { BriefcaseBusiness, ChevronRight, ClipboardList, LogOut, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
@@ -9,6 +9,7 @@ import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
 import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
+import { AccountMenu } from "./features/auth/AccountMenu";
 import "./styles.css";
 
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
@@ -83,7 +84,7 @@ function Workspace({ session }: { session?: SessionControls }) {
           <Icon size={17} aria-hidden="true" /><span>{label}</span>
         </Link>)}
       </nav>
-      <div className="nav-footer"><span aria-hidden="true" /><p>Recruiting workspace</p></div>
+      {session && <AccountMenu session={session} collapsed={navCollapsed} />}
     </aside>
 
     <div className="workspace-body">
@@ -97,11 +98,6 @@ function Workspace({ session }: { session?: SessionControls }) {
             aria-expanded={false} aria-controls="workspace-assistant">
             <PanelRight data-icon="inline-start" aria-hidden="true" />Assistant
           </Button>}
-          {session && <Button type="button" variant="ghost" size="icon-sm" aria-label="Sign out"
-            title={`Sign out (${session.user.email})`} onClick={session.signOut} disabled={session.pending}>
-            <LogOut aria-hidden="true" />
-          </Button>}
-          {session?.error && <p role="alert" className="workflow-error">{session.error}</p>}
         </div>
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>

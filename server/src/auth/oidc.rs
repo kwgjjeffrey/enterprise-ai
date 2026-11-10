@@ -18,8 +18,17 @@ pub struct Identity {
     pub email: String,
     pub email_verified: bool,
     pub name: Option<String>,
+    picture: Option<String>,
     nonce: String,
     azp: Option<String>,
+}
+
+impl Identity {
+    pub fn avatar_url(&self) -> Option<Url> {
+        let url = Url::parse(self.picture.as_deref()?).ok()?;
+        (url.scheme() == "https" && url.username().is_empty() && url.password().is_none())
+            .then_some(url)
+    }
 }
 
 pub fn random() -> Result<String> {

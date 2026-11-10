@@ -4,7 +4,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { send, useAction, useApi } from "@/lib/api";
 
-export type User = { id: string; email: string; displayName: string };
+export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 type Session = { required: boolean; user: User | null; providers: { id: string; label: string }[] };
 export type SessionControls = { user: User; signOut: () => void; pending: boolean; error: string };
 

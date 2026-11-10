@@ -133,15 +133,22 @@ async fn callback(
             return Ok(redirect("/?authError=access"));
         }
         let token = oidc::random()?;
-        let name = identity.name.as_deref().unwrap_or(&identity.email);
+        let avatar = identity.avatar_url();
         store::create_session(
             &auth.0.pool,
             &oidc::hash(&token),
             &id,
-            &provider.issuer,
-            &identity.sub,
-            &identity.email,
-            name,
+            store::Profile {
+                issuer: &provider.issuer,
+                subject: &identity.sub,
+                email: &identity.email,
+                display_name: identity
+                    .name
+                    .as_deref()
+                    .filter(|name| !name.trim().is_empty())
+                    .unwrap_or(&identity.email),
+                avatar_url: avatar.as_ref().map(url::Url::as_str),
+            },
         )
         .await?;
         if let Some(old) = cookie(&headers, auth.session_cookie()) {

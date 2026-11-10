@@ -15,8 +15,17 @@ pub struct User {
     pub id: Uuid,
     pub email: String,
     pub display_name: String,
+    pub avatar_url: Option<String>,
     #[serde(skip)]
     pub provider_id: String,
+}
+
+pub struct Profile<'a> {
+    pub issuer: &'a str,
+    pub subject: &'a str,
+    pub email: &'a str,
+    pub display_name: &'a str,
+    pub avatar_url: Option<&'a str>,
 }
 
 pub async fn save_attempt(
@@ -46,15 +55,13 @@ pub async fn create_session(
     pool: &PgPool,
     hash: &str,
     provider: &str,
-    issuer: &str,
-    subject: &str,
-    email: &str,
-    name: &str,
+    profile: Profile<'_>,
 ) -> sqlx::Result<()> {
     let mut tx = pool.begin().await?;
-    let id: Uuid = sqlx::query_scalar("INSERT INTO auth_users (issuer,subject,email,display_name) VALUES ($1,$2,$3,$4)
-        ON CONFLICT (issuer,subject) DO UPDATE SET email=EXCLUDED.email,display_name=EXCLUDED.display_name RETURNING id")
-        .bind(issuer).bind(subject).bind(email).bind(name).fetch_one(&mut *tx).await?;
+    let id: Uuid = sqlx::query_scalar("INSERT INTO auth_users (issuer,subject,email,display_name,avatar_url) VALUES ($1,$2,$3,$4,$5)
+        ON CONFLICT (issuer,subject) DO UPDATE SET email=EXCLUDED.email,display_name=EXCLUDED.display_name,avatar_url=EXCLUDED.avatar_url RETURNING id")
+        .bind(profile.issuer).bind(profile.subject).bind(profile.email).bind(profile.display_name)
+        .bind(profile.avatar_url).fetch_one(&mut *tx).await?;
     sqlx::query("DELETE FROM auth_sessions WHERE expires_at<=now()")
         .execute(&mut *tx)
         .await?;
@@ -68,7 +75,7 @@ pub async fn create_session(
 }
 
 pub async fn session(pool: &PgPool, hash: &str) -> sqlx::Result<Option<User>> {
-    sqlx::query_as("SELECT u.id,u.email,u.display_name,s.provider_id FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id
+    sqlx::query_as("SELECT u.id,u.email,u.display_name,u.avatar_url,s.provider_id FROM auth_sessions s JOIN auth_users u ON u.id=s.user_id
         WHERE s.token_hash=$1 AND s.expires_at>now()")
         .bind(hash).fetch_optional(pool).await
 }
