@@ -654,8 +654,13 @@ const AssistantActionBar = () => {
 };
 
 const MessageFile = (part) => {
-  const image = part.mimeType.toLowerCase().startsWith("image/")
-    ? getFileHref(part.data, part.mimeType, part.sourceType)
+  const mime = part.mimeType.toLowerCase();
+  // Older daemons send local SVGs as generic files.
+  const imageMime = mime === "application/octet-stream" && /\.svg$/i.test(part.filename ?? "")
+    ? "image/svg+xml"
+    : mime;
+  const image = imageMime.startsWith("image/")
+    ? getFileHref(part.data, imageMime, part.sourceType)
     : null;
   if (!image) return <File {...part} />;
   return (

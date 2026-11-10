@@ -70,6 +70,7 @@ pub async fn local_file(reference: &str) -> Option<Value> {
         Some("jpg" | "jpeg") => "image/jpeg",
         Some("gif") => "image/gif",
         Some("webp") => "image/webp",
+        Some("svg") => "image/svg+xml",
         Some("pdf") => "application/pdf",
         Some("csv") => "text/csv",
         Some("txt" | "md" | "py" | "log") => "text/plain",
