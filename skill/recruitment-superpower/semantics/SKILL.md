@@ -3,8 +3,8 @@
 Explore data assets when the user's request does not yet identify a suitable page or asset. Search narrows the candidates; view explains the selected asset's views, writable parameters and returned state.
 
 ```sh
-python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'Talent'
-python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" root/ats/talent
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'Talent'
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" root/ats/talent
 ```
 
 Both commands are read-only and return JSON. An unknown asset exits with an error. When the user already names an asset or the current page, proceed directly to its action.

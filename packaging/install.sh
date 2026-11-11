@@ -5,7 +5,7 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || { echo 'Python 3
 command -v openssl >/dev/null 2>&1 || { echo 'OpenSSL is required.' >&2; exit 1; }
 download_dir=$(mktemp -d)
 trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$download_dir"' EXIT
-curl -q --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 30 \
+curl -q --http1.1 --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 30 \
   'https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/installer.py' \
   -o "$download_dir/installer.py"
 python3 "$download_dir/installer.py" "$@"

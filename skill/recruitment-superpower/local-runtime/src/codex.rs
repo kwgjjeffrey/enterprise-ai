@@ -62,6 +62,9 @@ struct Session {
 
 pub async fn run(socket: &mut WebSocket) -> Result<()> {
     let mut pages = PageBridge::new()?;
+    let python = std::env::var("RECRUITMENT_PYTHON").context(
+        "Start the installed runtime through setup.sh so its Python interpreter is configured",
+    )?;
     let mut command = Command::new("codex");
     command
         .args(["app-server", "--listen", "stdio://", "-c"])
@@ -75,6 +78,11 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
         .arg(format!(
             "shell_environment_policy.set.RECRUITMENT_SKILL_DIR={}",
             json!(runtime::skill_dir())
+        ))
+        .arg("-c")
+        .arg(format!(
+            "shell_environment_policy.set.RECRUITMENT_PYTHON={}",
+            json!(python)
         ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

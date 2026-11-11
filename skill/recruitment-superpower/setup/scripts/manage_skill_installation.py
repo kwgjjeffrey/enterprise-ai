@@ -74,13 +74,13 @@ def download(url, limit=MAX_DOWNLOAD, timeout=60):
         raise ValueError("Release downloads must stay within the configured release directory.")
     for attempt in range(3):
         fetched = subprocess.run([
-            "curl", "-q", "--fail", "--silent", "--show-error", "--proto", "=https",
+            "curl", "-q", "--http1.1", "--fail", "--silent", "--show-error", "--proto", "=https",
             "--connect-timeout", "5", "--max-time", str(timeout), "--max-filesize", str(limit),
             "--user-agent", "RecruitmentSuperpower/1.0", url,
         ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout + 2)
         if not fetched.returncode:
             break
-        if fetched.returncode not in (7, 18, 28, 35, 52, 56) or attempt == 2:
+        if fetched.returncode not in (7, 18, 28, 35, 52, 56, 92) or attempt == 2:
             raise ValueError("Could not download the release over HTTPS: " +
                              fetched.stderr.decode(errors="replace").strip())
         if timeout <= 3:
@@ -342,6 +342,9 @@ def start(home, settings, no_open):
     binary = release / "skill/local-runtime/bin/ats-daemon"
     environment = dict(os.environ, RECRUITMENT_HOME=str(home),
                        RECRUITMENT_SKILL_DIR=str(release / "skill"),
+                       # sys.executable resolves macOS's /usr/bin/python3 launcher before
+                       # the Agent enters its sandbox, where xcrun cannot write caches.
+                       RECRUITMENT_PYTHON=str(Path(sys.executable).resolve()),
                        ATS_WEB_ORIGIN=origin, ATS_DAEMON_PORT=str(port))
     os.execve(binary, [str(binary)], environment)
 
