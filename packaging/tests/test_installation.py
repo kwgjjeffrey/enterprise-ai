@@ -128,6 +128,11 @@ class InstallationTests(unittest.TestCase):
             self.install(self.v1)
         self.assertFalse((self.home / "current").exists())
 
+    def test_shutdown_connection_reset_is_a_transient_probe_result(self):
+        with patch.object(self.client.urllib.request, "build_opener") as opener:
+            opener.return_value.open.side_effect = ConnectionResetError("closing listener")
+            self.assertEqual(self.client.probe("https://example.test", 4184), "conflict")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -301,6 +301,9 @@ def probe(origin, port):
         if isinstance(error.reason, ConnectionRefusedError):
             return "stopped"
         return "conflict"
+    except OSError:
+        # A listener shutting down can reset the probe before refusing new connections.
+        return "conflict"
 
 
 def open_page(origin):

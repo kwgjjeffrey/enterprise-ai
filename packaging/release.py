@@ -243,6 +243,9 @@ def accept(output):
                     raise ValueError("The packaged runtime did not become healthy.")
                 run(*start)
                 assert (root / "store/runtime.json").is_file()
+                run("python3", str(skill / "setup/scripts/manage_skill_installation.py"), "stop",
+                    "--home", str(root / "store"))
+                process.wait(timeout=10)
             finally:
                 if process.poll() is None:
                     process.terminate()
