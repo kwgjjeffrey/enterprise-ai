@@ -72,9 +72,15 @@ def download(url, limit=MAX_DOWNLOAD, timeout=12):
         raise ValueError("Release downloads must use the configured HTTPS host.")
     if not address.path.startswith(urllib.parse.urlsplit(RELEASE_BASE).path + "/"):
         raise ValueError("Release downloads must stay within the configured release directory.")
-    request = urllib.request.Request(url, headers={"User-Agent": "RecruitmentSuperpower/1.0"})
-    with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as response:
-        content = response.read(limit + 1)
+    fetched = subprocess.run([
+        "curl", "-q", "--fail", "--silent", "--show-error", "--proto", "=https",
+        "--connect-timeout", "5", "--max-time", str(timeout), "--max-filesize", str(limit),
+        "--user-agent", "RecruitmentSuperpower/1.0", url,
+    ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout + 2)
+    if fetched.returncode:
+        raise ValueError("Could not download the release over HTTPS: " +
+                         fetched.stderr.decode(errors="replace").strip())
+    content = fetched.stdout
     if len(content) > limit:
         raise ValueError("The release download exceeds the size limit.")
     return content

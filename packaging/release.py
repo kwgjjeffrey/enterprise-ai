@@ -177,6 +177,7 @@ version=$3
 exec 9>"$root/.release.lock"
 flock -x 9
 (cd "$stage" && sha256sum -c SHA256SUMS >&2)
+chmod 755 "$stage"
 destination="$root/versions/$version"
 if [ -e "$destination" ]; then
     cmp "$destination/manifest.json" "$stage/manifest.json"
@@ -286,7 +287,7 @@ sha256sum "$root/stable.json" | cut -d' ' -f1
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("validate", "build", "publish", "accept", "promote", "status"))
-    parser.add_argument("--out", type=Path, default=ROOT / "dist/recruitment-superpower/0.1.0")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist/recruitment-superpower" / read(ROOT / "release.json")["version"])
     parser.add_argument("--target", action="append", choices=("darwin-arm64", "darwin-x86_64"))
     args = parser.parse_args()
     if args.command == "validate":

@@ -1,16 +1,24 @@
 {
   "schemaVersion": 1,
   "package": "recruitment-superpower",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "local",
   "channel": "stable",
-  "source": { "directory": "skill/recruitment-superpower" },
+  "source": {
+    "directory": "skill/recruitment-superpower"
+  },
   "provider": {
     "type": "ssh-static",
     "host": "aliyun-server-2g",
     "directory": "/opt/recruitment/downloads/recruitment-superpower",
     "baseUrl": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower"
   },
-  "components": { "skill": "0.1.0", "runtime": "0.1.0" },
-  "targets": { "darwin-arm64": "aarch64-apple-darwin", "darwin-x86_64": "x86_64-apple-darwin" }
+  "components": {
+    "skill": "0.1.1",
+    "runtime": "0.1.0"
+  },
+  "targets": {
+    "darwin-arm64": "aarch64-apple-darwin",
+    "darwin-x86_64": "x86_64-apple-darwin"
+  }
 }
