@@ -23,4 +23,3 @@ def view(asset_path):
         if asset["asset_path"] == asset_path:
             return asset
     raise ValueError(f"Unknown asset {asset_path!r}. Use search to discover available assets.")
-
