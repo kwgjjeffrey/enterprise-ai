@@ -2,7 +2,7 @@
   "asset_path": "root/ats/talent",
   "type": "page",
   "name": "Talent Pool",
-  "description": "Browse candidates and read the current Talent list, search, filters, pagination and match count.",
+  "description": "Open Talent Pool in the requesting browser tab, search candidates, apply filters and read the loaded list, pagination and match count.",
   "default_view": "list",
   "views": {
     "list": {

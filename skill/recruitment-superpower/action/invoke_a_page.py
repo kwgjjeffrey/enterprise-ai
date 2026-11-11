@@ -18,10 +18,9 @@ def invoke(asset_path, params=None):
     if params is not None and not isinstance(params, dict):
         raise ValueError("params must be a JSON object")
     fields = dict(params or {})
-    if asset_path != "@current":
-        asset = view(asset_path)
-        if fields.pop("view", asset["default_view"]) != asset["default_view"]:
-            raise ValueError("This page action supports the asset's default view")
+    asset = view(asset_path)
+    if fields.pop("view", asset["default_view"]) != asset["default_view"]:
+        raise ValueError("This page action supports the asset's default view")
     request_id = uuid4().hex
     action = {
         "asset_path": asset_path,
@@ -60,7 +59,7 @@ def invoke(asset_path, params=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("asset_path", nargs="?", default="@current")
+    parser.add_argument("asset_path", help="Target page asset, independent of the tab's currently open page")
     parser.add_argument("--params", type=json.loads, help="JSON object of changed fields. Omit to read the page.")
     args = parser.parse_args()
     try:

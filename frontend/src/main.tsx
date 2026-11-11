@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TalentDetail } from "./features/talent/TalentDetail";
@@ -24,7 +24,13 @@ const sections = [
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
-  const [pageBridge] = useState(createPageBridge);
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  // Routing belongs to this browser tab; the requested asset chooses the page.
+  const [pageBridge] = useState(() => createPageBridge((route) => {
+    navigateRef.current({ pathname: route, search: "", hash: window.location.hash });
+  }));
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [navCollapsed, setNavCollapsed] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -38,6 +44,8 @@ function Workspace({ session }: { session?: SessionControls }) {
   else if (location.pathname.endsWith("/new")) detailLabel = "New " + section.detail.toLowerCase();
   else if (location.pathname.endsWith("/edit")) detailLabel = "Edit " + section.detail.toLowerCase();
   const talentLink = { pathname: "/talent", hash: location.hash };
+
+  useEffect(() => pageBridge.routeChanged(location.pathname), [pageBridge, location.pathname]);
 
   useEffect(() => {
     document.title = (isDetail ? detailLabel : section.label) + " · ATS Workspace";

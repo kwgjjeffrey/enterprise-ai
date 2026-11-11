@@ -7,4 +7,4 @@ Explore data assets when the user's request does not yet identify a suitable pag
 "${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" root/ats/talent
 ```
 
-Both commands are read-only and return JSON. An unknown asset exits with an error. When the user already names an asset or the current page, proceed directly to its action.
+Both commands are read-only and return JSON. An unknown asset exits with an error. When the target asset is already identified, proceed directly to its action with that explicit asset path.

@@ -1,0 +1,23 @@
+{
+  "asset_path": "root/ats/jobs",
+  "type": "page",
+  "name": "Jobs",
+  "description": "Open the Jobs page in the requesting browser tab, search positions and filter their recruiting status.",
+  "default_view": "list",
+  "views": {
+    "list": {
+      "route": "/jobs",
+      "params": {
+        "q": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["draft", "open", "closed"] }
+      },
+      "returns": {
+        "type": "object",
+        "properties": {
+          "total": { "type": "integer" },
+          "visibleCount": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

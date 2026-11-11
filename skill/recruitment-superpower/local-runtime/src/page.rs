@@ -21,6 +21,7 @@ pub struct PageBridge {
     directory: PathBuf,
     request: File,
     reply: File,
+    context: File,
     seen: Option<String>,
     pending: Option<(String, Instant)>,
     pub ready: bool,
@@ -48,8 +49,11 @@ impl PageBridge {
                 .open(directory.join(name))
                 .map(File::from_std)
         };
-        let files = open("request").and_then(|request| open("reply").map(|reply| (request, reply)));
-        let (request, reply) = match files {
+        let files = open("request").and_then(|request| {
+            open("reply")
+                .and_then(|reply| open("context.json").map(|context| (request, reply, context)))
+        });
+        let (request, reply, context) = match files {
             Ok(files) => files,
             Err(error) => {
                 cleanup(&directory);
@@ -60,6 +64,7 @@ impl PageBridge {
             directory,
             request,
             reply,
+            context,
             seen: None,
             pending: None,
             ready: false,
@@ -70,9 +75,24 @@ impl PageBridge {
         &self.directory
     }
 
-    pub async fn begin_turn(&mut self) -> Result<()> {
+    pub async fn begin_turn(&mut self, context: &Value) -> Result<()> {
         self.request.set_len(0).await?;
         self.reply.set_len(0).await?;
+        // Context identifies the page at message time. It never selects the
+        // target of an action; invoke_a_page always requires an explicit asset.
+        let mut snapshot = json!({});
+        for key in ["asset_path", "view", "route"] {
+            snapshot[key] = context[key]
+                .as_str()
+                .filter(|value| value.len() <= 512)
+                .map_or(Value::Null, |value| json!(value));
+        }
+        self.context.set_len(0).await?;
+        self.context.seek(SeekFrom::Start(0)).await?;
+        self.context
+            .write_all(format!("{snapshot}\n").as_bytes())
+            .await?;
+        self.context.flush().await?;
         self.seen = None;
         Ok(())
     }
@@ -178,5 +198,6 @@ impl Drop for PageBridge {
 fn cleanup(directory: &Path) {
     let _ = std::fs::remove_file(directory.join("request"));
     let _ = std::fs::remove_file(directory.join("reply"));
+    let _ = std::fs::remove_file(directory.join("context.json"));
     let _ = std::fs::remove_dir(directory);
 }

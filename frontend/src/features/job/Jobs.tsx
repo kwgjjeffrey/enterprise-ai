@@ -11,10 +11,30 @@ import { send, useAction, useApi } from "@/lib/api";
 import { JobApplications } from "../application/Applications";
 import { PageError } from "../talent/shared";
 import { type Job, type JobSummary, jobStatuses, jobStatusLabel } from "./api";
+import { useAssetPageBridge } from "../chat/use-asset-page";
+import asset from "./page-semantics.json";
 
 export function JobList() {
   const { search, hash } = useLocation();
+  const navigate = useNavigate();
   const jobs = useApi<JobSummary[]>("/api/jobs" + search);
+  const query = new URLSearchParams(search);
+  const params = { q: query.get("q") ?? "", status: query.get("status") ?? "" };
+  useAssetPageBridge({
+    asset, query, params, error: jobs.error,
+    state: jobs.data ? { total: jobs.data.length, visibleCount: jobs.data.length } : undefined,
+    patch: (values) => {
+      const next = new URLSearchParams(search);
+      for (const [name, value] of Object.entries(values)) {
+        if (name !== "q" && name !== "status") throw new Error(`Unknown Job filter "${name}".`);
+        if (value === "" || value === null) next.delete(name);
+        else if (typeof value === "string") next.set(name, value);
+        else throw new Error(`Invalid Job filter "${name}".`);
+      }
+      return next;
+    },
+    apply: (next) => navigate({ pathname: "/jobs", search: next.toString(), hash: window.location.hash }),
+  });
   return <div className="talent-content workflow-page">
     <WorkflowHeader title="Jobs" actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
     <Card className="workflow-directory">

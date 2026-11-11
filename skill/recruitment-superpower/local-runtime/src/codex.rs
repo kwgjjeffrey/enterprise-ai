@@ -30,6 +30,7 @@ enum Action {
     Send {
         thread_id: Option<String>,
         text: String,
+        page_context: Option<Value>,
     },
     Stop,
     List,
@@ -123,7 +124,9 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
                         session.action(socket, &mut input, Action::Stop).await?;
                     }
                     Ok(action @ Action::Send { .. }) if !session.busy => {
-                        pages.begin_turn().await?;
+                        if let Action::Send { page_context, .. } = &action {
+                            pages.begin_turn(page_context.as_ref().unwrap_or(&Value::Null)).await?;
+                        }
                         session.action(socket, &mut input, action).await?;
                     }
                     Ok(action) => session.action(socket, &mut input, action).await?,
@@ -215,7 +218,9 @@ impl Session {
         action: Action,
     ) -> Result<()> {
         match action {
-            Action::Send { thread_id, text } => {
+            Action::Send {
+                thread_id, text, ..
+            } => {
                 if self.busy {
                     return emit(
                         socket,
@@ -250,8 +255,9 @@ impl Session {
                     .await
                     .context("The installed Recruitment Superpower Skill is unavailable")?;
                 let instructions = format!(
-                    "Installed Recruitment Superpower Skill directory: {}\n\n{skill}",
-                    skill_path.display()
+                    "Installed Recruitment Superpower Skill directory: {}\nBundled CLI interpreter: {}. Use this executable for the Skill's Python scripts.\n\n{skill}",
+                    skill_path.display(),
+                    std::env::var("RECRUITMENT_PYTHON")?
                 );
                 let mut settings = json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL,"developerInstructions":instructions});
                 match thread_id {
