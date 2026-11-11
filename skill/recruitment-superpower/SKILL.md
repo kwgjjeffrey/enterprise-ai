@@ -1,13 +1,37 @@
 ---
 name: recruitment-superpower
-description: Operate the recruiting application's active Talent page, discover its semantics, read actual page results, and manage the associated local agent runtime.
+description: Fulfil recruiting requests by discovering data assets and executing page actions, or act directly on the user's current page or a specified asset.
 ---
 
-Use this Skill with the recruiting application's assistant. The page CLI returns the active browser's result to the Agent.
+Use the recruiting application's data assets to complete the user's request and report the actual result.
 
-- For first installation, opening the recruiting application, runtime status, updates and rollback, read [Setup](setup/SKILL.md).
-- To discover page assets and inspect their views and parameters, read [Semantics](semantics/SKILL.md).
-- To apply filters or read the current page, read [Page actions](action/SKILL.md).
-- For the component versions and installed release identity, read [Release](release/SKILL.md).
+## Happy path
 
-Read script paths relative to this installed Skill. The chat shell starts from the runtime's artifacts directory. Use the page's returned state to report what loaded.
+**The request needs an asset to be found.** Search for suitable assets, inspect a matching asset's definition with view, then execute the appropriate action using its declared parameters.
+
+```sh
+python3 "$RECRUITMENT_SKILL_DIR/semantics/search_semantics_assets.py" 'Talent'
+python3 "$RECRUITMENT_SKILL_DIR/semantics/view_semantics_asset.py" root/ats/talent
+python3 "$RECRUITMENT_SKILL_DIR/action/invoke_a_page.py" root/ats/talent --params '{"location":"London, UK","availability":"open"}'
+```
+
+Search returns asset paths and descriptions. View returns the views, writable parameters and result definitions. The action returns the browser's actual applied parameters and loaded result, including the total count.
+
+**The user identifies the current page or a specific asset.** Execute its action directly. For the current page, omit the asset path. Omit `--params` to read its current state, including manual changes.
+
+```sh
+python3 "$RECRUITMENT_SKILL_DIR/action/invoke_a_page.py" --params '{"location":"London, UK","availability":"open"}'
+python3 "$RECRUITMENT_SKILL_DIR/action/invoke_a_page.py"
+```
+
+Use [Semantics](semantics/SKILL.md) and [Page actions](action/SKILL.md) for additional input and result details.
+
+## Prerequisite check
+
+The runtime sets `RECRUITMENT_SKILL_DIR` to this installed Skill's absolute directory. The quoted script paths work from any working directory. In an ATS chat, the runtime supplies the installed Skill directory and private page channel. If either is unavailable, use [Setup](setup/SKILL.md) to check the installation and connect the runtime. Setup also owns install, update, rollback and opening the recruiting application.
+
+## Other outcomes
+
+An action with `ok: false` is a failure. If the page is unavailable, ask the user to open that page in the tab with the conversation. If the action times out, read its actual state before retrying. Report success from the action's returned state.
+
+The current release provides Talent list page actions. Component version and update details are under [Release](release/SKILL.md).

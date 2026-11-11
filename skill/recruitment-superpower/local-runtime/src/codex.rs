@@ -71,6 +71,11 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
             "shell_environment_policy.set.ATS_PAGE_BRIDGE={}",
             json!(pages.directory())
         ))
+        .arg("-c")
+        .arg(format!(
+            "shell_environment_policy.set.RECRUITMENT_SKILL_DIR={}",
+            json!(runtime::skill_dir())
+        ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .kill_on_drop(true);

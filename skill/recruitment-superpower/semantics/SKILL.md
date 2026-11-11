@@ -1,7 +1,10 @@
 # Semantics
 
-Find a recruiting page and read its declared parameters before changing it. The installed semantic assets describe the same fields used by the frontend.
+Explore data assets when the user's request does not yet identify a suitable page or asset. Search narrows the candidates; view explains the selected asset's views, writable parameters and returned state.
 
-Run `python3 semantics/search_semantics_assets.py 'Talent'` to find the Talent page. Run `python3 semantics/view_semantics_asset.py root/ats/talent` to inspect its default view, writable filters and returned state.
+```sh
+python3 "$RECRUITMENT_SKILL_DIR/semantics/search_semantics_assets.py" 'Talent'
+python3 "$RECRUITMENT_SKILL_DIR/semantics/view_semantics_asset.py" root/ats/talent
+```
 
-Search returns matching asset paths and descriptions. View returns one asset's full definition. Both commands are read-only and print JSON. An unknown asset exits with an error.
+Both commands are read-only and return JSON. An unknown asset exits with an error. When the user already names an asset or the current page, proceed directly to its action.

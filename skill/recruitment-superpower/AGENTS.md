@@ -6,3 +6,5 @@
 - Install real downloaded artifacts into an external immutable version store. Never register a source checkout as the installed Skill.
 - Use the configured HTTPS release channel. Signed release manifests record source commits, component versions, artifact sizes and SHA-256. User configuration, conversation artifacts and receipts live outside the immutable packages.
 - Verify first installation, same-version reuse, failure retention, update and rollback from temporary installation directories. Verify chat and page actions against the packaged runtime.
+- The root Skill starts with two happy paths: explore assets with search/view then act, or act directly on the current page or an explicit asset. Prerequisite checks and corner cases follow those paths.
+- Consumer commands use the runtime-provided RECRUITMENT_SKILL_DIR. Verify natural-language tasks from an installed artifact with an unrelated working directory.

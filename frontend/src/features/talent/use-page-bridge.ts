@@ -37,7 +37,10 @@ export function useTalentPageBridge({
     let query = new URLSearchParams(current);
     if (action.method === "apply_params") {
       try {
-        query = patchListQuery(filters, action.params);
+        const { view, ...patch } = action.params;
+        if (view !== undefined && view !== semantics.default_view)
+          return pageError("UNKNOWN_VIEW", "The current page does not provide the requested view.");
+        query = patchListQuery(filters, patch);
       } catch (error) {
         return pageError("INVALID_PARAMS", error instanceof Error ? error.message : "Invalid filters.");
       }

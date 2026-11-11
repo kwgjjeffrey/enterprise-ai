@@ -24,7 +24,10 @@ export function createPageBridge() {
       return () => { handlers.delete(asset); };
     },
     invoke(request: PageRequest) {
-      return handlers.get(request.asset_path)?.(request)
+      const handler = request.asset_path === "@current" && handlers.size === 1
+        ? handlers.values().next().value
+        : handlers.get(request.asset_path);
+      return handler?.(request)
         ?? pageError("PAGE_NOT_ACTIVE", "Open the requested page in the tab where you started the chat.");
     },
   };
