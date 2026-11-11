@@ -10,9 +10,9 @@ Use the recruiting application's data assets to complete the user's request and 
 **The request needs an asset to be found.** Search for suitable assets, inspect a matching asset's definition with view, then execute the appropriate action using its declared parameters.
 
 ```sh
-python3 "$RECRUITMENT_SKILL_DIR/semantics/search_semantics_assets.py" 'Talent'
-python3 "$RECRUITMENT_SKILL_DIR/semantics/view_semantics_asset.py" root/ats/talent
-python3 "$RECRUITMENT_SKILL_DIR/action/invoke_a_page.py" root/ats/talent --params '{"location":"London, UK","availability":"open"}'
+python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'Talent'
+python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" root/ats/talent
+python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/talent --params '{"location":"London, UK","availability":"open"}'
 ```
 
 Search returns asset paths and descriptions. View returns the views, writable parameters and result definitions. The action returns the browser's actual applied parameters and loaded result, including the total count.
@@ -20,15 +20,15 @@ Search returns asset paths and descriptions. View returns the views, writable pa
 **The user identifies the current page or a specific asset.** Execute its action directly. For the current page, omit the asset path. Omit `--params` to read its current state, including manual changes.
 
 ```sh
-python3 "$RECRUITMENT_SKILL_DIR/action/invoke_a_page.py" --params '{"location":"London, UK","availability":"open"}'
-python3 "$RECRUITMENT_SKILL_DIR/action/invoke_a_page.py"
+python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" --params '{"location":"London, UK","availability":"open"}'
+python3 "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py"
 ```
 
 Use [Semantics](semantics/SKILL.md) and [Page actions](action/SKILL.md) for additional input and result details.
 
 ## Prerequisite check
 
-The runtime sets `RECRUITMENT_SKILL_DIR` to this installed Skill's absolute directory. The quoted script paths work from any working directory. In an ATS chat, the runtime supplies the installed Skill directory and private page channel. If either is unavailable, use [Setup](setup/SKILL.md) to check the installation and connect the runtime. Setup also owns install, update, rollback and opening the recruiting application.
+The quoted commands use the installed Skill path and work from any working directory. Inside ATS, the runtime supplies `RECRUITMENT_SKILL_DIR` for the active release; other agents use the standard installed path. In an ATS chat, the runtime supplies the installed Skill directory and private page channel. If either is unavailable, use [Setup](setup/SKILL.md) to check the installation and connect the runtime. Setup also owns install, update, rollback and opening the recruiting application.
 
 ## Other outcomes
 

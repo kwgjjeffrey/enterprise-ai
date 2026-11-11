@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "recruitment-superpower",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "kind": "local",
   "channel": "stable",
   "source": {
@@ -14,7 +14,7 @@
     "baseUrl": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower"
   },
   "components": {
-    "skill": "0.1.2",
+    "skill": "0.1.3",
     "runtime": "0.1.1"
   },
   "targets": {
