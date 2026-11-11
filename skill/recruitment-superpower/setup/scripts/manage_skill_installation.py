@@ -66,20 +66,27 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("The release URL redirected. Use its canonical HTTPS address.")
 
 
-def download(url, limit=MAX_DOWNLOAD, timeout=12):
+def download(url, limit=MAX_DOWNLOAD, timeout=60):
     address = urllib.parse.urlsplit(url)
     if address.scheme != "https" or address.netloc != urllib.parse.urlsplit(RELEASE_BASE).netloc:
         raise ValueError("Release downloads must use the configured HTTPS host.")
     if not address.path.startswith(urllib.parse.urlsplit(RELEASE_BASE).path + "/"):
         raise ValueError("Release downloads must stay within the configured release directory.")
-    fetched = subprocess.run([
-        "curl", "-q", "--fail", "--silent", "--show-error", "--proto", "=https",
-        "--connect-timeout", "5", "--max-time", str(timeout), "--max-filesize", str(limit),
-        "--user-agent", "RecruitmentSuperpower/1.0", url,
-    ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout + 2)
-    if fetched.returncode:
-        raise ValueError("Could not download the release over HTTPS: " +
-                         fetched.stderr.decode(errors="replace").strip())
+    for attempt in range(3):
+        fetched = subprocess.run([
+            "curl", "-q", "--fail", "--silent", "--show-error", "--proto", "=https",
+            "--connect-timeout", "5", "--max-time", str(timeout), "--max-filesize", str(limit),
+            "--user-agent", "RecruitmentSuperpower/1.0", url,
+        ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout + 2)
+        if not fetched.returncode:
+            break
+        if fetched.returncode not in (7, 18, 28, 35, 52, 56) or attempt == 2:
+            raise ValueError("Could not download the release over HTTPS: " +
+                             fetched.stderr.decode(errors="replace").strip())
+        if timeout <= 3:
+            raise ValueError("The update check timed out.")
+        print("Download interrupted. Retrying…", file=sys.stderr, flush=True)
+        time.sleep(1)
     content = fetched.stdout
     if len(content) > limit:
         raise ValueError("The release download exceeds the size limit.")
@@ -156,6 +163,7 @@ def ensure_component(home, kind, version, artifact, target):
         if any(prior[key] != artifact[key] for key in ("sha256", "size")):
             raise ValueError(f"The existing {kind} version has different artifact bytes.")
         return destination
+    print(f"Downloading {kind} {version} ({artifact['size'] / 1024:.0f} KiB)…", flush=True)
     content = download(artifact["url"])
     if len(content) != artifact["size"] or hashlib.sha256(content).hexdigest() != artifact["sha256"]:
         raise ValueError(f"The downloaded {kind} size or checksum is invalid.")
