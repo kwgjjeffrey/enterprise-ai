@@ -6,7 +6,8 @@ An applicant tracking workspace for Talent, Jobs, Applications and Leads. Applic
 | --- | --- |
 | `frontend/` | React, React Router, shadcn and assistant-ui |
 | `server/` | Axum HTTP API and PostgreSQL |
-| `daemon/` | Rust bridge to the local Codex runtime |
+| `skill/recruitment-superpower/` | Distributed Skill source, including setup and the Rust `local-runtime/` |
+| `packaging/` | Component archives, HTTPS publishing and release acceptance |
 
 ## Run locally
 
@@ -29,18 +30,17 @@ Open [Talent Pool](http://127.0.0.1:4183/talent). Vite proxies `/api` to `127.0.
 
 ## Local assistant
 
-Install Rust, curl and the Codex CLI on the same machine as the browser, and sign in with `codex login`. Copy the startup command from **Assistant**, or run the launcher from the project root.
+Install Python 3.9+, curl, OpenSSL and the Codex CLI, then sign in with `codex login`. Copy the command from **Assistant**, or run the published installer from any terminal directory:
 
 ```sh
-sh daemon/start.sh
-sh daemon/start.sh https://recruitment.zhiyuanwangluo.online
+curl -fsS https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/install.sh | sh
 ```
 
-The first command uses the local preview origin. The second uses the hosted origin. Use one at a time. The launcher checks that the daemon serves the selected origin and reuses a matching instance. It runs a new daemon in the foreground and reports conflicts on the configured loopback port. To switch origins, stop the running daemon with Ctrl+C and run the command for the other origin. Add `--status` before the optional origin to check without starting.
+The installer verifies and downloads two components, the Skill and the matching platform's compiled Rust runtime. It registers the installed Skill at `~/.agents/skills/recruitment-superpower`. Component versions, data and configuration live under `~/.local/share/recruitment-superpower/`.
 
-The browser defaults to `127.0.0.1:4184`. Custom frontend builds can set `VITE_ATS_DAEMON_URL`; the copied command uses that URL's port. When starting manually for a custom build, set the matching `ATS_DAEMON_PORT`.
+Use the installed Skill's `setup.sh check`, `upgrade`, `rollback`, `status`, `stop` and `restart` commands to manage it. Starting again reuses a matching live runtime and reports port conflicts. The frontend defaults to loopback port `4184`; the copied installer command carries the page's configured port and origin.
 
-The daemon uses the Codex CLI's existing login and `gpt-6-sol`. Codex App Server stores and restores the conversations. The browser keeps messages in memory and puts only the selected thread ID in the URL fragment. The daemon renders generated image payloads and project-local files in `daemon/artifacts/`.
+Codex App Server owns the conversations. The runtime loads the installed Skill's root SKILL.md into `developerInstructions` on ATS thread creation and resume. The browser keeps messages in memory and only the selected thread ID in its URL. Runtime artifacts remain in the external data directory across component updates.
 
 ## Talent API
 
@@ -48,7 +48,7 @@ The daemon uses the Codex CLI's existing login and `gpt-6-sol`. Codex App Server
 - `GET /api/talent/facets`: available locations and directory-wide counts.
 - `GET /api/talent/:id`: contact information and resume details.
 
-A Talent record has a unique normalized phone number, list fields and a JSONB resume for work experience, education and skills. Search covers selected profile and resume fields in PostgreSQL. Search projections and additional indexes can be designed when real data volumes and queries are known. Semantics and page operations are outside the current scope.
+A Talent record has a unique normalized phone number, list fields and a JSONB resume for work experience, education and skills. Search covers selected profile and resume fields in PostgreSQL. Search projections and additional indexes can be designed when real data volumes and queries are known. The bundled Skill can discover the Talent page, apply its filters and read the actual result.
 
 ## Recruiting workflows
 

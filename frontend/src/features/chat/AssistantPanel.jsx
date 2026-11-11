@@ -7,7 +7,7 @@ const daemonUrl = import.meta.env.VITE_ATS_DAEMON_URL || "ws://127.0.0.1:4184/ap
 const daemonAddress = new URL(daemonUrl, window.location.href);
 const daemonPort = daemonAddress.port || (daemonAddress.protocol === "wss:" ? "443" : "80");
 const originArgument = "'" + window.location.origin.replaceAll("'", "'\\''") + "'";
-const startup = `ATS_DAEMON_PORT=${daemonPort} sh daemon/start.sh ${originArgument}`;
+const startup = `curl -fsS https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/install.sh | sh -s -- start --origin ${originArgument} --port ${daemonPort} --no-open`;
 
 function StartDaemon() {
   const [copyStatus, setCopyStatus] = useState("");
@@ -15,7 +15,7 @@ function StartDaemon() {
   async function copy() {
     try {
       await navigator.clipboard.writeText(startup);
-      setCopyStatus("Copied. Paste the command into a terminal at the ATS project root.");
+      setCopyStatus("Copied. Paste the command into your terminal to install and start Recruitment Superpower.");
     } catch {
       setCopyStatus("Clipboard unavailable. You can select the command above and copy it.");
     }

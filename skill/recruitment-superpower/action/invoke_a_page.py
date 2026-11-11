@@ -5,10 +5,13 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import sys
 import time
 from uuid import uuid4
 
-from semantics import view
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from utils.semantic_assets import view
 
 
 def invoke(asset_path, params=None):

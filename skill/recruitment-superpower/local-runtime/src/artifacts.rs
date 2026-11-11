@@ -5,12 +5,8 @@ use tokio::io::AsyncReadExt;
 
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 
-pub fn project_dir() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
-}
-
 pub fn output_dir() -> PathBuf {
-    project_dir().join("daemon/artifacts")
+    crate::runtime::home().join("data/artifacts")
 }
 
 pub fn generated_image(item: &Value) -> Option<Value> {
@@ -42,7 +38,18 @@ pub async fn local_file(reference: &str) -> Option<Value> {
         root.join(path.strip_prefix("daemon/artifacts").unwrap_or(path))
     };
     let path = tokio::fs::canonicalize(path).await.ok()?;
-    if !path.starts_with(&root) {
+    let mut allowed = path.starts_with(&root);
+    for legacy in crate::runtime::legacy_roots() {
+        if let Ok(legacy) = tokio::fs::canonicalize(legacy).await {
+            let artifacts = if legacy.ends_with("daemon/artifacts") {
+                legacy
+            } else {
+                legacy.join("daemon/artifacts")
+            };
+            allowed |= path.starts_with(artifacts);
+        }
+    }
+    if !allowed {
         return None;
     }
     let mut file = tokio::fs::File::open(&path).await.ok()?;

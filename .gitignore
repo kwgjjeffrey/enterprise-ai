@@ -2,6 +2,7 @@
 /frontend/node_modules/
 /frontend/dist/
 /daemon/artifacts/
+/dist/
 .env
 .DS_Store
 __pycache__/

@@ -1,4 +1,4 @@
-use crate::{artifacts, items, page::PageBridge};
+use crate::{artifacts, items, page::PageBridge, runtime};
 use anyhow::{Context, Result, bail};
 use axum::extract::ws::{Message, WebSocket};
 use serde::Deserialize;
@@ -19,7 +19,6 @@ const LIST: u64 = 6;
 const HISTORY: u64 = 7;
 const MODEL: &str = "gpt-6-sol";
 const CLIENT: &str = "ats_workspace";
-const SKILL: &str = include_str!("../../.agents/skills/ats-workspace/SKILL.md");
 
 #[derive(Deserialize)]
 #[serde(
@@ -233,9 +232,12 @@ impl Session {
                     return self.start_turn(input, text).await;
                 }
                 self.pending_text = Some(text);
-                let skill_path = artifacts::project_dir().join(".agents/skills/ats-workspace");
+                let skill_path = runtime::skill_dir();
+                let skill = tokio::fs::read_to_string(skill_path.join("SKILL.md"))
+                    .await
+                    .context("The installed Recruitment Superpower Skill is unavailable")?;
                 let instructions = format!(
-                    "Bundled ATS Skill directory: {}\n\n{SKILL}",
+                    "Installed Recruitment Superpower Skill directory: {}\n\n{skill}",
                     skill_path.display()
                 );
                 let mut settings = json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL,"developerInstructions":instructions});
@@ -538,7 +540,7 @@ async fn list_threads(input: &mut ChildStdin, cursor: &Value) -> Result<()> {
         LIST,
         "thread/list",
         json!({
-            "cwd":[artifacts::project_dir(),artifacts::output_dir()],
+            "cwd":runtime::thread_roots(),
         "sourceKinds":["appServer","vscode"],"limit":50,"sortKey":"updated_at","cursor":cursor
         }),
     )
