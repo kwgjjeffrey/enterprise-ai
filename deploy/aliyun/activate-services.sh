@@ -14,6 +14,8 @@ semantics=/opt/semantics/releases/$revision
 [ -x "$app/ats-server" ] && [ -f "$app/web/index.html" ] && [ -x "$semantics/semantics-service" ] || { echo 'Release is incomplete' >&2; exit 1; }
 # Validate the exact candidate catalog before it can replace the active projection.
 SEMANTICS_CONFIG="$semantics/validate.json" "$semantics/semantics-service" --validate
+# Keep hashed assets available to tabs that loaded the previous HTML.
+if [ -d "$old_app/web/assets" ]; then cp -an "$old_app/web/assets/." "$app/web/assets/"; fi
 ln -sfn /opt/recruitment/downloads "$app/web/downloads"
 chown -R root:recruitment "$app"
 chown -R root:semantics "$semantics"
