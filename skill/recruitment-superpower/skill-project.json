@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "recruitment-superpower",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "sourceDirectory": "skill/recruitment-superpower",
   "releaseChannel": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/stable.json",
   "artifactPaths": [
@@ -15,7 +15,7 @@
     "release/SKILL.md"
   ],
   "componentVersions": {
-    "skill": "0.2.1",
+    "skill": "0.2.2",
     "runtime": "0.2.1"
   }
 }

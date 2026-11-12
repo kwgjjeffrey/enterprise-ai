@@ -94,6 +94,21 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual((self.home / "current").resolve(), first)
         self.assertEqual(data.read_text(), "keep")
 
+    def test_same_runtime_content_can_be_reused_from_a_new_release_url(self):
+        self.install(self.v1)
+        envelope=json.loads(self.downloads[self.v2])
+        manifest=json.loads(base64.b64decode(envelope['payload']))
+        artifact=manifest['components']['runtime']['artifacts'][self.client.target_platform()]
+        new_url=self.client.RELEASE_BASE+'/versions/0.1.1/runtime-identical.tgz'
+        self.downloads[new_url]=self.downloads[artifact['url']]
+        artifact['url']=new_url
+        payload=json.dumps(manifest).encode()
+        signature=subprocess.check_output(['openssl','dgst','-sha256','-sign',str(self.key)],input=payload)
+        self.downloads[self.v2]=json.dumps({'payload':base64.b64encode(payload).decode(),'signature':base64.b64encode(signature).decode()}).encode()
+        installed=self.install(self.v2)
+        self.assertEqual(installed['componentVersions']['runtime'],'0.1.0')
+        self.assertEqual(len(list((self.home/'packages/runtime').iterdir())),1)
+
     def test_corrupt_download_and_bad_signature_keep_active(self):
         self.install(self.v1)
         first = (self.home / "current").resolve()

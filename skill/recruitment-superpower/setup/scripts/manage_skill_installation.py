@@ -167,7 +167,7 @@ def ensure_component(home, kind, version, artifact, target):
     destination = home / "packages" / kind / version / target
     if destination.exists():
         recorded=destination / ".artifact.json"
-        if not recorded.is_file() or read_json(recorded)!=artifact:
+        if not recorded.is_file() or any(read_json(recorded).get(key)!=artifact.get(key) for key in ("size", "sha256")):
             raise ValueError("An existing immutable component has a different artifact identity.")
         required=destination / ("ats-daemon" if kind=="runtime" else "SKILL.md")
         healthy = required.is_file()
@@ -364,63 +364,68 @@ def matching_runtime(home, origin, port):
     return actual
 
 
+def managed_runtime(home):
+    discovery = home / "runtime.json"
+    if not discovery.is_file():
+        return None
+    saved = read_json(discovery)
+    if probe(saved["origin"], saved["port"]) == "stopped":
+        return None
+    return matching_runtime(home, saved["origin"], saved["port"])
+
+
 def start(home, settings, no_open, background=True):
     origin, port = settings["origin"], settings["port"]
-    state = probe(origin, port)
-    if state == "running":
-        matching_runtime(home, origin, port)
-        print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
-        if not no_open:
-            open_page(origin)
-        return
-    if state != "stopped":
-        if shutil.which("lsof"):
-            subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], check=False)
-        raise ValueError(f"Port {port} is occupied ({state}). Stop its owner before starting this runtime.")
-    if not no_open:
-        open_page(origin)
-    release = (home / "current").resolve()
-    binary = release / "skill/local-runtime/bin/ats-daemon"
-    environment = dict(os.environ, RECRUITMENT_HOME=str(home),
-                       RECRUITMENT_SKILL_DIR=str(release / "skill"),
-                       # sys.executable resolves macOS's /usr/bin/python3 launcher before
-                       # the Agent enters its sandbox, where xcrun cannot write caches.
-                       RECRUITMENT_PYTHON=str(Path(sys.executable).resolve()),
-                       ATS_WEB_ORIGIN=origin, ATS_DAEMON_PORT=str(port))
-    if not background:
-        os.execve(binary, [str(binary)], environment)
     with (home / ".startup.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = probe(origin, port)
-        if state == "running":
-            matching_runtime(home, origin, port)
-            print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
-            return
+        running = managed_runtime(home)
+        versions = installed_receipt(home)["componentVersions"]
+        if running:
+            if running["origin"] == origin and running["port"] == port and running.get("runtimeVersion") == versions["runtime"] and running.get("skillVersion") == versions["skill"]:
+                print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
+                if not no_open: open_page(origin)
+                return
+            if running["port"] != port and state != "stopped":
+                raise ValueError(f"Port {port} is occupied ({state}). The existing runtime was retained.")
+            print("Restarting the managed runtime to load selected components or settings…", flush=True)
+            stop(home, settings)
+            state = probe(origin, port)
         if state != "stopped":
+            if shutil.which("lsof"):
+                subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], check=False)
             raise ValueError(f"Port {port} is occupied ({state}). No process was stopped.")
-        log_path=home / "runtime.log"
+        release = (home / "current").resolve()
+        binary = release / "skill/local-runtime/bin/ats-daemon"
+        environment = dict(os.environ, RECRUITMENT_HOME=str(home), RECRUITMENT_SKILL_DIR=str(release / "skill"),
+                           RECRUITMENT_PYTHON=str(Path(sys.executable).resolve()), ATS_WEB_ORIGIN=origin, ATS_DAEMON_PORT=str(port))
+        if not no_open: open_page(origin)
+        if not background:
+            os.execve(binary, [str(binary)], environment)
+        log_path = home / "runtime.log"
         with log_path.open("ab") as log:
             log_path.chmod(0o600)
-            process=subprocess.Popen([str(binary)],env=environment,stdin=subprocess.DEVNULL,stdout=log,stderr=log,start_new_session=True,close_fds=True)
+            process = subprocess.Popen([str(binary)], env=environment, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, close_fds=True)
         for _ in range(100):
-            if probe(origin,port)=="running":
-                print(f"Recruitment runtime started on 127.0.0.1:{port}.",flush=True)
-                return
             if process.poll() is not None:
                 raise ValueError(f"Runtime exited during startup. See {log_path}.")
+            if probe(origin, port) == "running":
+                matching_runtime(home, origin, port)
+                print(f"Recruitment runtime started on 127.0.0.1:{port}.", flush=True)
+                return
             time.sleep(.1)
         raise ValueError(f"Runtime did not become healthy. See {log_path}.")
 
 
 def stop(home, settings):
-    origin, port = settings["origin"], settings["port"]
-    if probe(origin, port) == "stopped":
+    saved = read_json(home / "runtime.json") if (home / "runtime.json").is_file() else settings
+    if probe(saved["origin"], saved["port"]) == "stopped":
         print("Recruitment runtime is already stopped.")
         return
-    actual = matching_runtime(home, origin, port)
+    actual = matching_runtime(home, saved["origin"], saved["port"])
     os.kill(actual["pid"], signal.SIGTERM)
     for _ in range(50):
-        if probe(origin, port) == "stopped":
+        if probe(actual["origin"], actual["port"]) == "stopped":
             print("Recruitment runtime stopped.")
             return
         time.sleep(0.1)

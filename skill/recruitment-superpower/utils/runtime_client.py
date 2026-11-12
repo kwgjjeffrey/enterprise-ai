@@ -26,7 +26,16 @@ def _probe(settings):
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     request = urllib.request.Request(f'http://127.0.0.1:{port}/api/runtime', headers={'Origin': origin})
     try:
-        with opener.open(request, timeout=2) as response:
+        try:
+            response = opener.open(request, timeout=2)
+        except urllib.error.HTTPError as error:
+            saved = json.loads((HOME/'runtime.json').read_text()) if (HOME/'runtime.json').exists() else {}
+            if error.code != 403 or saved.get('port') != port or saved.get('origin') == origin:
+                raise
+            # A managed daemon may still be running with its previous allowed origin.
+            previous = urllib.request.Request(f'http://127.0.0.1:{port}/api/runtime', headers={'Origin': saved['origin']})
+            response = opener.open(previous, timeout=2)
+        with response:
             info = json.load(response)
         if info.get('service') != 'recruitment-superpower':
             raise RuntimeError(f'Port {port} belongs to another service.')
@@ -40,6 +49,18 @@ def _probe(settings):
         return None
 
 
+def _selected_runtime(info, settings):
+    if not info or info.get('protocolVersion', 1) < 2:
+        return False
+    if info.get('origin') != settings.get('origin', info.get('origin')) or info.get('port') != settings.get('port', info.get('port')):
+        return False
+    receipt=HOME/'current/receipt.json'
+    if receipt.is_file():
+        versions=json.loads(receipt.read_text())['componentVersions']
+        return info.get('runtimeVersion')==versions['runtime'] and info.get('skillVersion')==versions['skill']
+    return True
+
+
 def ensure_runtime():
     """Reuse a healthy daemon; serialize repair/start so concurrent CLIs cannot race."""
     HOME.mkdir(parents=True, exist_ok=True)
@@ -47,7 +68,7 @@ def ensure_runtime():
         fcntl.flock(lock, fcntl.LOCK_EX)
         settings = _settings()
         info = _probe(settings)
-        if info and info.get('protocolVersion', 1) >= 2:
+        if _selected_runtime(info, settings):
             return info, settings
         installer = SKILL/'setup/scripts/manage_skill_installation.py'
         binary = HOME/'current/skill/local-runtime/bin/ats-daemon'
