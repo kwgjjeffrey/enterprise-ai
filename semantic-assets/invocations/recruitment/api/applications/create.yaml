@@ -1,0 +1,6 @@
+kind: http
+target: recruitment
+method: POST
+path: /api/applications
+path_params: []
+query: []

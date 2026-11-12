@@ -1,0 +1,7 @@
+kind: http
+target: recruitment
+method: GET
+path: /api/talent/{id}/notes
+path_params:
+- id
+query: []

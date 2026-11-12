@@ -1,3 +1,4 @@
+mod agent;
 pub mod api;
 mod config;
 mod oidc;

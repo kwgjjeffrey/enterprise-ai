@@ -1,0 +1,7 @@
+kind: http
+target: recruitment
+method: POST
+path: /api/leads/{id}/convert
+path_params:
+- id
+query: []

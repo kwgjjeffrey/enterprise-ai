@@ -1,0 +1,15 @@
+type: function
+display_name: Read talent details
+description: Read a single talent record by identifier.
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object
+effect: read

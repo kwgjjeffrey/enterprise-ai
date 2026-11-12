@@ -1,0 +1,7 @@
+kind: http
+target: recruitment
+method: GET
+path: /api/applications/{id}
+path_params:
+- id
+query: []

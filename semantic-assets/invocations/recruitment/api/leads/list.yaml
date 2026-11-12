@@ -1,0 +1,9 @@
+kind: http
+target: recruitment
+method: GET
+path: /api/leads
+path_params: []
+query:
+- q
+- status
+- talentId

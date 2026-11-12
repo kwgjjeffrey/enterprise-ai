@@ -1,0 +1,10 @@
+kind: http
+target: recruitment
+method: GET
+path: /api/talent
+query:
+- q
+- location
+- availability
+- minExperience
+- page

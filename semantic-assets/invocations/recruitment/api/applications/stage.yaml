@@ -1,0 +1,7 @@
+kind: http
+target: recruitment
+method: PATCH
+path: /api/applications/{id}/stage
+path_params:
+- id
+query: []

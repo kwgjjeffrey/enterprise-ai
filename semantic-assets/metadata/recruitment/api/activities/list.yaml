@@ -1,0 +1,17 @@
+type: function
+display_name: Read recruiting activities
+description: Read evaluations, tests, linked interview arrangements and feedback, and offers for one application.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object

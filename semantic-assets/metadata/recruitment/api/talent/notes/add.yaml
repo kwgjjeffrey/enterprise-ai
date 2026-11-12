@@ -1,0 +1,23 @@
+type: function
+display_name: Add talent note
+description: Append communication notes.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    author:
+      type: string
+      maxLength: 120
+    body:
+      type: string
+      minLength: 1
+      maxLength: 12000
+  required:
+  - id
+  - body
+  additionalProperties: false
+outputSchema:
+  type: object

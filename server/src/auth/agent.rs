@@ -1,0 +1,252 @@
+//! First-party native client authorization. Codes use PKCE; refresh credentials rotate.
+use super::{
+    Auth,
+    api::{current_user, same_origin},
+    oidc, store,
+};
+use axum::{
+    Json,
+    extract::State,
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+};
+use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::sync::Arc;
+use uuid::Uuid;
+
+pub struct Keys {
+    signing: EncodingKey,
+    verifying: DecodingKey,
+    pub audience: String,
+    semantics_audience: String,
+}
+impl Keys {
+    pub fn load(origin: &str) -> anyhow::Result<Option<Arc<Self>>> {
+        let Some(private) = std::env::var_os("ATS_AGENT_PRIVATE_KEY") else {
+            return Ok(None);
+        };
+        let public = std::env::var_os("ATS_AGENT_PUBLIC_KEY")
+            .ok_or_else(|| anyhow::anyhow!("ATS_AGENT_PUBLIC_KEY is required"))?;
+        Ok(Some(Arc::new(Self {
+            signing: EncodingKey::from_rsa_pem(&std::fs::read(private)?)?,
+            verifying: DecodingKey::from_rsa_pem(&std::fs::read(public)?)?,
+            audience: origin.to_owned(),
+            semantics_audience: std::env::var("ATS_SEMANTICS_ORIGIN")
+                .unwrap_or_else(|_| "https://semantics.zhiyuanwangluo.online".into()),
+        })))
+    }
+}
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Claims {
+    pub sub: String,
+    pub iss: String,
+    pub aud: Vec<String>,
+    pub exp: u64,
+    pub iat: u64,
+    pub sid: String,
+    pub scope: String,
+    pub assets: Vec<String>,
+}
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("clock")
+        .as_secs()
+}
+fn error(status: StatusCode, message: &str) -> Response {
+    (status, Json(json!({"message":message}))).into_response()
+}
+fn approved(auth: &Auth, user: &store::User) -> bool {
+    auth.0
+        .providers
+        .get(&user.provider_id)
+        .is_some_and(|p| p.allowed_emails.contains(&user.email.to_ascii_lowercase()))
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Authorization {
+    challenge: String,
+    redirect_uri: String,
+    state: String,
+}
+fn valid_callback(value: &str) -> bool {
+    url::Url::parse(value).is_ok_and(|u| {
+        u.scheme() == "http"
+            && u.host_str() == Some("127.0.0.1")
+            && u.port().is_some()
+            && u.path() == "/api/auth/callback"
+            && u.query().is_none()
+            && u.fragment().is_none()
+            && u.username().is_empty()
+            && u.password().is_none()
+    })
+}
+pub async fn authorize(
+    State(auth): State<Option<Auth>>,
+    headers: HeaderMap,
+    Json(input): Json<Authorization>,
+) -> Response {
+    let Some(auth) = auth.filter(|a| a.0.agent.is_some()) else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Native authorization is not configured.",
+        );
+    };
+    if !same_origin(&auth, &headers) {
+        return error(StatusCode::FORBIDDEN, "Invalid origin.");
+    }
+    let user = match current_user(&auth, &headers).await {
+        Ok(Some(u)) => u,
+        _ => {
+            return error(
+                StatusCode::UNAUTHORIZED,
+                "Sign in to connect the local agent.",
+            );
+        }
+    };
+    if input.challenge.len() != 43
+        || !input
+            .challenge
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
+        || input.state.len() < 32
+        || input.state.len() > 128
+        || !valid_callback(&input.redirect_uri)
+    {
+        return error(
+            StatusCode::BAD_REQUEST,
+            "Invalid native authorization request.",
+        );
+    }
+    let result=async {
+        let code=oidc::random()?;
+        sqlx::query("DELETE FROM auth_agent_codes WHERE expires_at <= now()").execute(&auth.0.pool).await?;
+        sqlx::query("INSERT INTO auth_agent_codes (code_hash,user_id,provider_id,challenge,redirect_uri) VALUES ($1,$2,$3,$4,$5)")
+            .bind(oidc::hash(&code)).bind(user.id).bind(user.provider_id).bind(input.challenge).bind(&input.redirect_uri).execute(&auth.0.pool).await?;
+        let mut redirect=url::Url::parse(&input.redirect_uri)?;
+        redirect.query_pairs_mut().append_pair("code",&code).append_pair("state",&input.state);
+        Ok::<_,anyhow::Error>(Json(json!({"redirectUrl":redirect})).into_response())
+    }.await;
+    result.unwrap_or_else(|e| {
+        eprintln!("native authorization failed: {e}");
+        error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "Unable to authorize the local agent.",
+        )
+    })
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TokenRequest {
+    pub code: Option<String>,
+    pub verifier: Option<String>,
+    pub redirect_uri: Option<String>,
+    pub refresh_token: Option<String>,
+}
+#[derive(sqlx::FromRow)]
+struct Code {
+    user_id: Uuid,
+    provider_id: String,
+    challenge: String,
+    redirect_uri: String,
+}
+#[derive(sqlx::FromRow)]
+struct Grant {
+    id: Uuid,
+    user_id: Uuid,
+    provider_id: String,
+}
+async fn profile<'e, E: sqlx::Executor<'e, Database = sqlx::Postgres>>(
+    auth: &Auth,
+    id: Uuid,
+    provider: String,
+    executor: E,
+) -> anyhow::Result<store::User> {
+    let mut u:store::User=sqlx::query_as("SELECT id,email,display_name,avatar_url,''::text AS provider_id FROM auth_users WHERE id=$1").bind(id).fetch_one(executor).await?;
+    u.provider_id = provider;
+    anyhow::ensure!(approved(auth, &u), "account no longer approved");
+    Ok(u)
+}
+pub async fn token(State(auth): State<Option<Auth>>, Json(input): Json<TokenRequest>) -> Response {
+    let Some(auth) = auth.filter(|a| a.0.agent.is_some()) else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Native authorization is not configured.",
+        );
+    };
+    let result=async {
+        let refresh=oidc::random()?;
+        let (grant,user)=if let Some(old)=input.refresh_token {
+            let mut tx=auth.0.pool.begin().await?;
+            let g:Grant=sqlx::query_as("SELECT id,user_id,provider_id FROM auth_agent_grants WHERE refresh_hash=$1 AND NOT revoked AND expires_at>now() FOR UPDATE").bind(oidc::hash(&old)).fetch_one(&mut *tx).await?;
+            let user=profile(&auth,g.user_id,g.provider_id,&mut *tx).await?;
+            sqlx::query("UPDATE auth_agent_grants SET refresh_hash=$1 WHERE id=$2").bind(oidc::hash(&refresh)).bind(g.id).execute(&mut *tx).await?;
+            tx.commit().await?; (g.id,user)
+        } else {
+            let code=input.code.ok_or_else(||anyhow::anyhow!("code required"))?;
+            let verifier=input.verifier.ok_or_else(||anyhow::anyhow!("verifier required"))?;
+            anyhow::ensure!((43..=128).contains(&verifier.len()) && verifier.bytes().all(|c|c.is_ascii_alphanumeric() || b"-._~".contains(&c)),"invalid verifier");
+            let mut tx=auth.0.pool.begin().await?;
+            let c:Code=sqlx::query_as("SELECT user_id,provider_id,challenge,redirect_uri FROM auth_agent_codes WHERE code_hash=$1 AND expires_at>now() FOR UPDATE").bind(oidc::hash(&code)).fetch_one(&mut *tx).await?;
+            anyhow::ensure!(oidc::hash(&verifier)==c.challenge && input.redirect_uri.as_deref()==Some(c.redirect_uri.as_str()),"invalid code binding");
+            let user=profile(&auth,c.user_id,c.provider_id,&mut *tx).await?;
+            sqlx::query("DELETE FROM auth_agent_codes WHERE code_hash=$1").bind(oidc::hash(&code)).execute(&mut *tx).await?;
+            let id:Uuid=sqlx::query_scalar("INSERT INTO auth_agent_grants (user_id,provider_id,refresh_hash) VALUES ($1,$2,$3) RETURNING id").bind(user.id).bind(&user.provider_id).bind(oidc::hash(&refresh)).fetch_one(&mut *tx).await?;
+            tx.commit().await?; (id,user)
+        };
+        let keys=auth.0.agent.as_ref().expect("keys"); let time=now();
+        let claims=Claims { sub:user.id.to_string(),iss:auth.0.origin.clone(),aud:vec![keys.audience.clone(),keys.semantics_audience.clone()],iat:time,exp:time+600,sid:grant.to_string(),scope:"assets:read assets:invoke recruitment:api".into(),assets:vec!["recruitment".into()] };
+        let access=encode(&Header::new(Algorithm::RS256),&claims,&keys.signing)?;
+        Ok::<_,anyhow::Error>(Json(json!({"accessToken":access,"refreshToken":refresh,"expiresAt":claims.exp,"user":user})).into_response())
+    }.await;
+    let mut response = result.unwrap_or_else(|_| {
+        error(
+            StatusCode::UNAUTHORIZED,
+            "Authorization expired or invalid. Reconnect the local agent.",
+        )
+    });
+    response
+        .headers_mut()
+        .insert("cache-control", "no-store".parse().expect("header"));
+    response
+        .headers_mut()
+        .insert("pragma", "no-cache".parse().expect("header"));
+    response
+}
+pub async fn authenticate(auth: &Auth, headers: &HeaderMap) -> anyhow::Result<Option<store::User>> {
+    let Some(value) = headers.get("Authorization").and_then(|v| v.to_str().ok()) else {
+        return Ok(None);
+    };
+    let token = value
+        .strip_prefix("Bearer ")
+        .ok_or_else(|| anyhow::anyhow!("invalid authorization"))?;
+    let keys = auth
+        .0
+        .agent
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("native auth disabled"))?;
+    let mut validation = Validation::new(Algorithm::RS256);
+    validation.set_issuer(&[&auth.0.origin]);
+    validation.set_audience(&[&keys.audience]);
+    validation.leeway = 5;
+    let c = decode::<Claims>(token, &keys.verifying, &validation)?.claims;
+    anyhow::ensure!(
+        c.scope.split_whitespace().any(|s| s == "recruitment:api"),
+        "scope missing"
+    );
+    let id = Uuid::parse_str(&c.sub)?;
+    let sid = Uuid::parse_str(&c.sid)?;
+    let provider:String=sqlx::query_scalar("SELECT provider_id FROM auth_agent_grants WHERE id=$1 AND user_id=$2 AND NOT revoked AND expires_at>now()").bind(sid).bind(id).fetch_one(&auth.0.pool).await?;
+    Ok(Some(profile(auth, id, provider, &auth.0.pool).await?))
+}
+pub async fn me(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
+    let Some(auth) = auth else {
+        return error(StatusCode::UNAUTHORIZED, "Authentication required.");
+    };
+    match authenticate(&auth, &headers).await {
+        Ok(Some(user)) => Json(json!({"active":true,"userId":user.id})).into_response(),
+        _ => error(StatusCode::UNAUTHORIZED, "Authentication required."),
+    }
+}

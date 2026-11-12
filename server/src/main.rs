@@ -9,6 +9,7 @@ mod auth;
 mod http;
 mod job;
 mod lead;
+mod sql;
 mod talent;
 
 #[tokio::main]
@@ -34,6 +35,7 @@ async fn main() -> anyhow::Result<()> {
             "/applications",
             application::api::routes(pool.clone()).merge(activity::api::routes(pool.clone())),
         )
+        .nest("/sql", sql::routes(pool.clone()))
         .nest("/jobs", job::api::routes(pool.clone()))
         .nest("/leads", lead::api::routes(pool.clone()))
         .nest(

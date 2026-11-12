@@ -11,6 +11,9 @@ use serde::{Deserialize, Serialize};
 
 pub fn routes(auth: Option<Auth>) -> Router {
     Router::new()
+        .route("/agent/authorize", post(super::agent::authorize))
+        .route("/agent/token", post(super::agent::token))
+        .route("/agent/me", get(super::agent::me))
         .route("/session", get(session))
         .route("/logout", post(logout))
         .route("/{provider}/login", get(login))
@@ -171,6 +174,25 @@ async fn logout(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Respons
     if !same_origin(&auth, &headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
+    if let Ok(Some(user)) = current_user(&auth, &headers).await {
+        if let Err(error) =
+            sqlx::query("UPDATE auth_agent_grants SET revoked=true WHERE user_id=$1")
+                .bind(user.id)
+                .execute(&auth.0.pool)
+                .await
+        {
+            return internal(error.into());
+        }
+    }
+    if let Ok(Some(user)) = current_user(&auth, &headers).await {
+        if let Err(error) = sqlx::query("DELETE FROM auth_agent_codes WHERE user_id=$1")
+            .bind(user.id)
+            .execute(&auth.0.pool)
+            .await
+        {
+            return internal(error.into());
+        }
+    }
     if let Some(token) = cookie(&headers, auth.session_cookie())
         && let Err(error) = store::logout(&auth.0.pool, &oidc::hash(token)).await
     {
@@ -189,7 +211,15 @@ pub async fn require_session(
     let Some(auth) = auth else {
         return next.run(request).await;
     };
-    let user = match current_user(&auth, request.headers()).await {
+    let bearer = request.headers().contains_key(header::AUTHORIZATION);
+    let resolved = if bearer {
+        super::agent::authenticate(&auth, request.headers())
+            .await
+            .map_err(|_| sqlx::Error::RowNotFound)
+    } else {
+        current_user(&auth, request.headers()).await
+    };
+    let user = match resolved {
         Ok(Some(user)) => user,
         Ok(None) => {
             return (
@@ -198,12 +228,21 @@ pub async fn require_session(
             )
                 .into_response();
         }
+        Err(_) if bearer => {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(serde_json::json!({"message":"Authentication required."})),
+            )
+                .into_response();
+        }
         Err(error) => return internal(error.into()),
     };
-    if !matches!(
-        *request.method(),
-        Method::GET | Method::HEAD | Method::OPTIONS
-    ) && !same_origin(&auth, request.headers())
+    if !bearer
+        && !matches!(
+            *request.method(),
+            Method::GET | Method::HEAD | Method::OPTIONS
+        )
+        && !same_origin(&auth, request.headers())
     {
         return StatusCode::FORBIDDEN.into_response();
     }
@@ -215,7 +254,10 @@ pub async fn require_session(
     response
 }
 
-async fn current_user(auth: &Auth, headers: &HeaderMap) -> sqlx::Result<Option<store::User>> {
+pub(super) async fn current_user(
+    auth: &Auth,
+    headers: &HeaderMap,
+) -> sqlx::Result<Option<store::User>> {
     let Some(token) = cookie(headers, auth.session_cookie()).filter(|token| token.len() == 43)
     else {
         return Ok(None);
@@ -265,7 +307,7 @@ fn set_cookie(response: &mut Response, auth: &Auth, name: &str, value: &str, max
     );
 }
 
-fn same_origin(auth: &Auth, headers: &HeaderMap) -> bool {
+pub(super) fn same_origin(auth: &Auth, headers: &HeaderMap) -> bool {
     headers
         .get(header::ORIGIN)
         .and_then(|value| value.to_str().ok())

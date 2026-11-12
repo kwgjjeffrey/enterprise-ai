@@ -1,0 +1,15 @@
+type: function
+display_name: Read lead
+description: Read a lead, notes and any converted talent link.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object

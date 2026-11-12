@@ -13,6 +13,7 @@ pub(crate) struct Settings {
     pub origin: String,
     pub secure: bool,
     pub providers: HashMap<String, Provider>,
+    pub agent: Option<Arc<super::agent::Keys>>,
 }
 
 #[derive(Deserialize)]
@@ -118,6 +119,7 @@ impl Auth {
             origin: origin.origin().ascii_serialization(),
             secure,
             providers,
+            agent: super::agent::Keys::load(&origin.origin().ascii_serialization())?,
         }))))
     }
 

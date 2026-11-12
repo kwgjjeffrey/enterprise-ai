@@ -1,0 +1,4 @@
+kind: page
+target: recruitment
+route: /jobs
+handler: job

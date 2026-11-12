@@ -1,0 +1,7 @@
+kind: http
+target: recruitment
+method: GET
+path: /api/jobs
+query:
+- q
+- status

@@ -1,0 +1,8 @@
+kind: http
+target: recruitment
+method: PUT
+path: /api/applications/{id}/activities/{activityId}
+path_params:
+- id
+- activityId
+query: []

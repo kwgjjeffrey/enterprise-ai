@@ -1,0 +1,7 @@
+kind: http
+target: recruitment
+method: PUT
+path: /api/leads/{id}
+path_params:
+- id
+query: []

@@ -1,0 +1,1 @@
+ALTER TABLE documents ADD COLUMN snippet TEXT NOT NULL DEFAULT '';

@@ -1,0 +1,17 @@
+type: function
+display_name: Read talent notes
+description: Read communication notes and source snapshots.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object

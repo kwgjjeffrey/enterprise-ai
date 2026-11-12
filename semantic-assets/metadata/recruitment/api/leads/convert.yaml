@@ -1,0 +1,28 @@
+type: function
+display_name: Convert lead to talent
+description: Convert once using a phone number. Lead notes are snapshotted to Talent and become immutable
+  on the lead. Existing talent with the same phone is reused.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    phoneE164:
+      type: string
+    experienceYears:
+      type: integer
+      minimum: 0
+      maximum: 60
+    availability:
+      type: string
+      enum:
+      - open
+      - in_conversation
+      - unavailable
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object

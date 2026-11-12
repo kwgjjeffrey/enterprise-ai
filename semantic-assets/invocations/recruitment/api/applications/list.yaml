@@ -1,0 +1,10 @@
+kind: http
+target: recruitment
+method: GET
+path: /api/applications
+path_params: []
+query:
+- q
+- talentId
+- jobId
+- stage
