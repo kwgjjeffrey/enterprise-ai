@@ -8,4 +8,12 @@ trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$download_dir"
 curl -q --http1.1 --fail --silent --show-error --proto '=https' --tlsv1.2 --max-time 30 \
   'https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/installer.py' \
   -o "$download_dir/installer.py"
-python3 "$download_dir/installer.py" "$@"
+case "${1-}" in
+  install|start|status|check|upgrade|rollback|stop|restart)
+    python3 "$download_dir/installer.py" "$@"
+    exit 0
+    ;;
+esac
+# The web button is one setup command: install current components, then load them.
+python3 "$download_dir/installer.py" install "$@"
+python3 "$download_dir/installer.py" start "$@"
