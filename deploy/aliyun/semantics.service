@@ -1,0 +1,20 @@
+[Unit]
+Description=Independent Semantics service
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=semantics
+Group=semantics
+WorkingDirectory=/opt/semantics/current
+EnvironmentFile=/etc/semantics/semantics.env
+ExecStart=/opt/semantics/current/semantics-service
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

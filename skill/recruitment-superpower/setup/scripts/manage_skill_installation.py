@@ -156,6 +156,13 @@ def extract_package(content, destination):
                 output.chmod(0o755 if entry.mode & 0o111 else 0o644)
 
 
+def required_skill_files(version):
+    files = ["SKILL.md", "setup.sh", "action/invoke_a_page.py", "setup/scripts/manage_skill_installation.py"]
+    if tuple(map(int, version.split('.'))) >= (0, 2, 0):
+        files += ["utils/runtime_client.py", "action/call_a_function.py", "action/run_sql.py"]
+    return files
+
+
 def ensure_component(home, kind, version, artifact, target):
     destination = home / "packages" / kind / version / target
     if destination.exists():
@@ -171,7 +178,7 @@ def ensure_component(home, kind, version, artifact, target):
             except (OSError, subprocess.SubprocessError):
                 healthy = False
         elif healthy:
-            healthy = all((destination / name).is_file() for name in ("setup.sh", "utils/runtime_client.py", "action/invoke_a_page.py", "action/call_a_function.py", "action/run_sql.py"))
+            healthy = all((destination / name).is_file() for name in required_skill_files(version))
         if healthy:
             return destination
         # Preserve a damaged managed package for diagnosis; install a verified replacement.
@@ -197,8 +204,7 @@ def ensure_component(home, kind, version, artifact, target):
             metadata = read_json(staged / "skill-project.json")
             if metadata["name"] != NAME or metadata["version"] != version:
                 raise ValueError("The downloaded Skill identity does not match the release.")
-            for required in ("SKILL.md", "setup.sh", "action/invoke_a_page.py",
-                             "setup/scripts/manage_skill_installation.py", "utils/runtime_client.py", "action/call_a_function.py", "action/run_sql.py"):
+            for required in required_skill_files(version):
                 if not (staged / required).is_file():
                     raise ValueError("The downloaded Skill is incomplete.")
         os.replace(staged, destination)

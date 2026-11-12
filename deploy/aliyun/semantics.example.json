@@ -1,0 +1,13 @@
+{
+  "listen": "127.0.0.1:4210",
+  "asset_dir": "/opt/semantics/current/assets",
+  "issuers": [{
+    "issuer": "https://recruitment.zhiyuanwangluo.online",
+    "audience": "https://semantics.zhiyuanwangluo.online",
+    "public_key": "/etc/semantics/recruitment-public.pem",
+    "asset_prefixes": ["recruitment"],
+    "introspection_url": "http://127.0.0.1:4182/api/auth/agent/me"
+  }],
+  "targets": {"recruitment": "https://recruitment.zhiyuanwangluo.online"},
+  "embedding": null
+}
