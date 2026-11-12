@@ -1,0 +1,73 @@
+{
+  "verified_at": "2026-11-13T01:44:16+08:00",
+  "application_revision": "702e57bf984dc2f2eb263415845bbea8223c452b",
+  "semantics_revision": "b3fdc869970506a8eb14b1396cf35519a9e0509c",
+  "semantics_version": "0.1.1",
+  "metadata_revision": "04225f4088dc53403f6dc37876812d09fbd6c57ca680d7e308890889b9c9a3d6",
+  "release": {
+    "version": "0.2.4",
+    "skill": "0.2.3",
+    "runtime": "0.2.1",
+    "source_commit": "fe888fd0fd45e2eb95faa163fd387a3c8a971922",
+    "targets": [
+      "darwin-arm64"
+    ],
+    "stable_channel_promoted": true,
+    "installed_on_this_mac_from_public_bootstrap": true
+  },
+  "checks": {
+    "rust_unit_tests": 11,
+    "python_packaging_tests": 12,
+    "frontend_typecheck_and_build": "passed",
+    "generated_frontend_contract_matches_metadata": "passed",
+    "https_public_health": "Recruitment and Semantics healthy; anonymous business/metadata APIs return 401",
+    "browser": "Real local frontend, Rust API and Codex App Server using gpt-6-sol; disposable identity and isolated databases. Browser fixture proxy supplies a test session, not a Google login bypass in production. Existing Google-authenticated public browser session was also observed.",
+    "page_results": {
+      "talent_location_and_availability_filter": 3,
+      "other_connected_tab_unchanged": 19,
+      "cross_asset_jobs_page": 2,
+      "jobs_api": 2,
+      "sql_talent_count": 19,
+      "history_restored_from_app_server_after_reload_and_daemon_restart": true,
+      "page_action_after_metadata_only_mapping_change": 3
+    },
+    "native_recovery": [
+      "Healthy same-version reuse",
+      "Stopped daemon and missing executable: verified download, background startup and live Search",
+      "Native origin change and restore",
+      "Foreign port conflict preserves existing process and configuration",
+      "Concurrent starts reuse one instance",
+      "Skill-only upgrade reuses identical native artifact across release URLs",
+      "Public setup command installs and automatically loads the selected components"
+    ],
+    "auth": [
+      "Browser native PKCE authorization",
+      "Rotating refresh credential; reused refresh rejected",
+      "Logout revokes native API and Semantics access"
+    ],
+    "single_source": {
+      "authored_metadata_files": 29,
+      "generated_invocation_records": 29,
+      "separate_mapping_files": 0,
+      "each_stored_mapping_compared_to_metadata": true,
+      "search_and_invocation_publish_in_one_transaction": true,
+      "semantics_only_deploy_retained_recruitment_process": true
+    }
+  },
+  "scope_limits": {
+    "search": "Keyword; no embedding provider configured",
+    "sql": "Read-only, controlled application endpoint",
+    "browser_fixtures": "Synthetic recruiting data; no production native JWT grant created by this verification"
+  },
+  "idle_runtime_measurement": {
+    "runtimeVersion": "0.2.1",
+    "os": "26.5.2",
+    "architecture": "arm64",
+    "cpu": "Apple M3 Pro",
+    "scope": "daemon idle, no browser connections or Codex child process",
+    "rssMiB": 5.59,
+    "threads": 5,
+    "processes": 1,
+    "readyAfterMs": 10.8
+  }
+}
