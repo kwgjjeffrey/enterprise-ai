@@ -30,6 +30,6 @@ function StartDaemon() {
   </div>;
 }
 
-export function AssistantPanel({ closeAction }) {
-  return <CodexChat daemonUrl={daemonUrl} setup={<StartDaemon />} closeAction={closeAction} />;
+export function AssistantPanel({ closeAction, userId }) {
+  return <CodexChat userId={userId} daemonUrl={daemonUrl} setup={<StartDaemon />} closeAction={closeAction} />;
 }

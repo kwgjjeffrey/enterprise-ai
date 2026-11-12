@@ -9,9 +9,10 @@ type Pending = {
 };
 
 export function useAssetPageBridge({
-  asset, params, query, state, error, patch, apply,
+  asset, handler, params, query, state, error, patch, apply,
 }: {
   asset: { asset_path: string; default_view: string };
+  handler?: string;
   params: object;
   query: URLSearchParams;
   state?: object;
@@ -60,12 +61,12 @@ export function useAssetPageBridge({
   });
 
   useEffect(() => {
-    const unregister = bridge?.register(asset.asset_path, (action) => handle(action));
+    const unregister = bridge?.register(handler ?? asset.asset_path, (action) => handle(action));
     return () => {
       unregister?.();
       finish(pageError("PAGE_NOT_ACTIVE", "The target page was closed before it could reply."));
     };
-  }, [bridge, asset.asset_path]);
+  }, [bridge, asset.asset_path, handler]);
 
   useEffect(() => {
     if (!request || pending.current !== request) return;

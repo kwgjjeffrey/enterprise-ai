@@ -12,7 +12,8 @@ import { JobApplications } from "../application/Applications";
 import { PageError } from "../talent/shared";
 import { type Job, type JobSummary, jobStatuses, jobStatusLabel } from "./api";
 import { useAssetPageBridge } from "../chat/use-asset-page";
-import asset from "./page-semantics.json";
+import pageAssets from "../../generated/page-assets.json";
+const asset = pageAssets["recruitment/jobs"];
 
 export function JobList() {
   const { search, hash } = useLocation();
@@ -21,7 +22,7 @@ export function JobList() {
   const query = new URLSearchParams(search);
   const params = { q: query.get("q") ?? "", status: query.get("status") ?? "" };
   useAssetPageBridge({
-    asset, query, params, error: jobs.error,
+    asset, handler:"job", query, params, error: jobs.error,
     state: jobs.data ? { total: jobs.data.length, visibleCount: jobs.data.length } : undefined,
     patch: (values) => {
       const next = new URLSearchParams(search);

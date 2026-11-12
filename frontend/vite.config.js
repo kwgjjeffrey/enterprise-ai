@@ -9,6 +9,6 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   server: {
-    proxy: { "/api": { target: "http://127.0.0.1:4182" } },
+    proxy: { "/api": { target: process.env.ATS_API_PROXY || "http://127.0.0.1:4182" } },
   },
 });

@@ -1,6 +1,7 @@
-import semantics from "./page-semantics.json";
+import pageAssets from "../../generated/page-assets.json";
+const semantics = pageAssets["recruitment/talent"];
 
-// The page and the Skill share this metadata. The URL remains the source of page state.
+// Generated from the same YAML catalog used by Semantics. The URL remains the source of page state.
 export const talentPage = {
   id: "talent",
   views: {

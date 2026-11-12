@@ -17,7 +17,7 @@ function upsert(messages, entry) {
     : [...messages, entry];
 }
 
-export function CodexChat({ daemonUrl, setup, closeAction }) {
+export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const navigate = useNavigate();
   const pageBridge = usePageBridge();
   const [selected, setSelected] = useState(() => new URLSearchParams(location.hash.slice(1)).get("thread") ?? "");
@@ -30,6 +30,7 @@ export function CodexChat({ daemonUrl, setup, closeAction }) {
   const [feedback, setFeedback] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
   const socketRef = useRef(null);
+  const tabId = useRef(crypto.randomUUID());
   const activeTurn = useRef(false);
   const selectedRef = useRef(selected);
 
@@ -47,7 +48,9 @@ export function CodexChat({ daemonUrl, setup, closeAction }) {
     let retry;
 
     function connect() {
-      const socket = new WebSocket(daemonUrl);
+      const address = new URL(daemonUrl);
+      address.searchParams.set("tabId",tabId.current);
+      const socket = new WebSocket(address);
       socketRef.current = socket;
       let reachedDaemon = false;
       let restoreThread = selectedRef.current;
@@ -147,7 +150,7 @@ export function CodexChat({ daemonUrl, setup, closeAction }) {
         setLoadingHistory(false);
         setConnection("offline");
         setHistoryOpen(false);
-        if (!reachedDaemon) retry = setTimeout(connect, 2200);
+        retry = setTimeout(connect, 2200);
       };
     }
 
@@ -184,7 +187,7 @@ export function CodexChat({ daemonUrl, setup, closeAction }) {
 
     const entry = { id: crypto.randomUUID(), role: "user", content: [{ type: "text", text }] };
     socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text,
-      pageContext: describePage(window.location.pathname),
+      pageContext: describePage(window.location.pathname), userId,
     }));
     activeTurn.current = true;
     setMessages((current) => [...current, entry]);

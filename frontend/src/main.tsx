@@ -9,6 +9,7 @@ import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
 import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
+import { AgentConnect } from "./features/auth/AgentConnect";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
@@ -130,10 +131,10 @@ function Workspace({ session }: { session?: SessionControls }) {
     </div>
     <aside ref={assistantPanel} tabIndex={-1} className="workspace-assistant" id="workspace-assistant" hidden={!assistantOpen} aria-label="Codex assistant">
       {assistantMounted && <Suspense fallback={<header className="chat-heading"><p role="status">Loading assistant…</p>{closeAssistant}</header>}>
-        <AssistantPanel closeAction={closeAssistant} />
+        <AssistantPanel userId={session?.user.id} closeAction={closeAssistant} />
       </Suspense>}
     </aside>
   </div></PageBridgeContext.Provider>;
 }
 
-createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => <Workspace session={session} />}</AuthGate></BrowserRouter>);
+createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate></BrowserRouter>);
