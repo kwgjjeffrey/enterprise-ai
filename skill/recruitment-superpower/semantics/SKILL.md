@@ -1,10 +1,13 @@
 # Semantics
 
-Explore data assets when the user's request does not yet identify a suitable page or asset. Search narrows the candidates; view explains the selected asset's views, writable parameters and returned state.
+Find authorized recruiting capabilities and understand their inputs and results. Discovery always uses the local runtime and the independent Semantics service; it does not read a bundled metadata snapshot.
 
 ```sh
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'Talent'
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" root/ats/talent
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'candidate' --kind page
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment/talent#list
 ```
 
-Both commands are read-only and return JSON. An unknown asset exits with an error. When the target asset is already identified, proceed directly to its action with that explicit asset path.
+Search returns asset paths, matching child references, names and descriptions. `--kind` optionally selects page, view, function, table or column. `--mode keyword|hybrid|vector` selects retrieval mode; the response reports the effective mode when vectors are unavailable. View reads an asset, a directory, or a `#view/column` reference. Parent and child definitions include real schemas and business descriptions.
+
+Choose an action using the asset type. When the target is already identified, invoke it directly with its explicit path. Runtime startup and application authorization are automatic for both commands; [Setup](../setup/SKILL.md) owns manual recovery.

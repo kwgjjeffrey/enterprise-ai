@@ -102,8 +102,6 @@ def build(output, targets):
                 if item.is_symlink():
                     raise ValueError("Skill source cannot contain artifact symlinks.")
                 files[item.relative_to(SKILL).as_posix()] = item
-    for page in (ROOT / "frontend/src/features").glob("*/page-semantics.json"):
-        files["semantics/assets/" + page.parent.name + ".json"] = page
     skill_archive = output / f"recruitment-superpower-skill-{config['components']['skill']}.tgz"
     archive(skill_archive, files)
     base_url = config["provider"]["baseUrl"] + "/versions/" + config["version"]
@@ -219,7 +217,7 @@ def accept(output):
         run(*command)
         run(*command)
         skill = root / "skills/recruitment-superpower"
-        run("python3", str(skill / "semantics/search_semantics_assets.py"), "Talent")
+        run("python3", str(skill / "semantics/search_semantics_assets.py"), "--help")
         run(str(skill / "local-runtime/bin/ats-daemon"), "--version")
         receipt = read(root / "store/current/receipt.json")
         assert receipt["sourceCommit"] == state["sourceCommit"]
@@ -228,7 +226,7 @@ def accept(output):
             reservation.bind(("127.0.0.1", 0))
             port = reservation.getsockname()[1]
         start = ["python3", str(skill / "setup/scripts/manage_skill_installation.py"), "start",
-                 "--home", str(root / "store"), "--no-open", "--port", str(port)]
+                 "--home", str(root / "store"), "--no-open", "--foreground", "--port", str(port)]
         with (root / "runtime.log").open("w") as log:
             process = subprocess.Popen(start, stdout=log, stderr=log)
             try:
@@ -241,7 +239,7 @@ def accept(output):
                     time.sleep(0.1)
                 else:
                     raise ValueError("The packaged runtime did not become healthy.")
-                run(*start)
+                run(*[arg for arg in start if arg != "--foreground"])
                 assert (root / "store/runtime.json").is_file()
                 run("python3", str(skill / "setup/scripts/manage_skill_installation.py"), "stop",
                     "--home", str(root / "store"))

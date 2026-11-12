@@ -1,20 +1,22 @@
 use axum::{
-    Router,
+    Json, Router,
     extract::{
-        State,
+        Query, State,
         ws::{Message, WebSocket, WebSocketUpgrade},
     },
     http::{HeaderMap, StatusCode},
     response::IntoResponse,
-    routing::get,
+    routing::{get, post},
 };
 use std::io::ErrorKind;
 
 mod artifacts;
+mod broker;
+mod channel;
 mod codex;
 mod items;
-mod page;
 mod runtime;
+mod store;
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
@@ -56,6 +58,7 @@ async fn main() -> anyhow::Result<()> {
         "service":"recruitment-superpower","pid":std::process::id(),
         "instance":base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, random),
         "port":listener.local_addr()?.port(),"origin":origin,
+        "protocolVersion":2,
         "runtimeVersion":env!("CARGO_PKG_VERSION"),"skillVersion":runtime::skill_version()
     });
     let discovery = runtime::home().join("runtime.json");
@@ -68,12 +71,27 @@ async fn main() -> anyhow::Result<()> {
         .mode(0o600)
         .open(discovery)?;
     file.write_all(identity.to_string().as_bytes())?;
+    let broker = broker::Broker::new(origin.clone(), port)?;
     let router = Router::new()
         .route("/api/status", get(status))
         .route("/api/runtime", get(runtime_info))
         .route("/api/chat", get(chat))
-        .with_state(AppState { origin, identity });
-    axum::serve(listener, router).await?;
+        .route("/api/execute", post(execute))
+        .route("/api/auth/callback", get(callback))
+        .with_state(AppState {
+            origin,
+            identity,
+            broker: broker.clone(),
+        });
+    axum::serve(listener, router)
+        .with_graceful_shutdown(async move {
+            let mut terminate =
+                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+                    .expect("signal");
+            tokio::select! {_=tokio::signal::ctrl_c()=>{},_=terminate.recv()=>{}}
+            let _ = broker.shutdown.send(());
+        })
+        .await?;
     Ok(())
 }
 
@@ -81,6 +99,7 @@ async fn main() -> anyhow::Result<()> {
 struct AppState {
     origin: String,
     identity: serde_json::Value,
+    broker: std::sync::Arc<broker::Broker>,
 }
 
 async fn status(State(state): State<AppState>, headers: HeaderMap) -> impl IntoResponse {
@@ -107,21 +126,29 @@ async fn chat(
     State(state): State<AppState>,
     headers: HeaderMap,
     upgrade: WebSocketUpgrade,
+    Query(query): Query<std::collections::HashMap<String, String>>,
 ) -> impl IntoResponse {
     // The daemon is a user-local bridge. Other websites cannot open its chat socket.
     if !accepts_origin(&headers, &state.origin) {
         return StatusCode::FORBIDDEN.into_response();
     }
 
-    upgrade.max_message_size(64 * 1024).on_upgrade(session)
+    let tab_id = query
+        .get("tabId")
+        .filter(|v| v.len() == 36 && v.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-'))
+        .cloned()
+        .unwrap_or_else(|| broker::random().expect("random"));
+    upgrade
+        .max_message_size(64 * 1024)
+        .on_upgrade(move |socket| session(socket, state.broker, tab_id))
 }
 
 fn accepts_origin(headers: &HeaderMap, origin: &str) -> bool {
     headers.get("origin").and_then(|value| value.to_str().ok()) == Some(origin)
 }
 
-async fn session(mut socket: WebSocket) {
-    if let Err(error) = codex::run(&mut socket).await {
+async fn session(mut socket: WebSocket, broker: std::sync::Arc<broker::Broker>, tab_id: String) {
+    if let Err(error) = codex::run(&mut socket, broker, tab_id).await {
         eprintln!("{error:#}");
         let _ = socket
             .send(Message::Text(
@@ -130,5 +157,48 @@ async fn session(mut socket: WebSocket) {
                     .into(),
             ))
             .await;
+    }
+}
+
+async fn execute(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(request): Json<serde_json::Value>,
+) -> axum::response::Response {
+    let bearer = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("");
+    let expected = format!("Bearer {}", state.broker.local_token);
+    if bearer != expected
+        || (headers.contains_key("origin") && !accepts_origin(&headers, &state.origin))
+    {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    Json(
+        state
+            .broker
+            .execute(
+                request["action"].clone(),
+                broker::Context {
+                    tab: request["tabId"].as_str().map(str::to_owned),
+                    user: request["userId"].as_str().map(str::to_owned),
+                },
+            )
+            .await,
+    )
+    .into_response()
+}
+async fn callback(
+    State(state): State<AppState>,
+    Query(query): Query<std::collections::HashMap<String, String>>,
+) -> axum::response::Response {
+    let result = match (query.get("state"), query.get("code")) {
+        (Some(key), Some(code)) => state.broker.callback(key, code).await,
+        _ => Err(anyhow::anyhow!("Authorization response is incomplete")),
+    };
+    match result {
+        Ok(())=>axum::response::Html("<html><meta name=viewport content='width=device-width'><title>Agent connected</title><body style='font:16px system-ui;max-width:36rem;margin:15vh auto;padding:2rem'><h1>Local agent connected</h1><p>You can return to your recruiting application.</p></body></html>").into_response(),
+        Err(_)=>(StatusCode::BAD_REQUEST,"Authorization could not be completed. Return to the application and try again.").into_response()
     }
 }

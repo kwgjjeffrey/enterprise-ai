@@ -14,10 +14,10 @@ use tokio::{
     io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
 };
 
-const REQUEST_BYTES: u64 = 8192;
-const REPLY_TIMEOUT: Duration = Duration::from_secs(10);
+const REQUEST_BYTES: u64 = 128 * 1024;
+const REPLY_TIMEOUT: Duration = Duration::from_secs(180);
 
-pub struct PageBridge {
+pub struct SkillChannel {
     directory: PathBuf,
     request: File,
     reply: File,
@@ -27,7 +27,7 @@ pub struct PageBridge {
     pub ready: bool,
 }
 
-impl PageBridge {
+impl SkillChannel {
     pub fn new() -> Result<Self> {
         let mut random = [0; 18];
         SystemRandom::new()
@@ -87,6 +87,9 @@ impl PageBridge {
                 .filter(|value| value.len() <= 512)
                 .map_or(Value::Null, |value| json!(value));
         }
+        snapshot["tab_id"] = context["tab_id"].clone();
+        snapshot["user_id"] = context["user_id"].clone();
+        snapshot["daemon_pid"] = json!(std::process::id());
         self.context.set_len(0).await?;
         self.context.seek(SeekFrom::Start(0)).await?;
         self.context
@@ -131,27 +134,22 @@ impl PageBridge {
         self.pending = Some((id.to_owned(), Instant::now()));
 
         let action = &request["action"];
-        if !self.ready {
-            self.fail(
-                "PAGE_UNAVAILABLE",
-                "Reload the ATS tab to connect its page bridge.",
+        if !matches!(
+            action["operation"].as_str(),
+            Some(
+                "runtime.ping"
+                    | "semantics.search"
+                    | "semantics.view"
+                    | "action.page"
+                    | "action.function"
+                    | "action.sql"
             )
-            .await?;
+        ) {
+            self.fail("INVALID_REQUEST", "Unknown Skill operation.")
+                .await?;
             return Ok(None);
         }
-        if !(action["asset_path"].is_string()
-            && matches!(
-                action["method"].as_str(),
-                Some("apply_params" | "get_state")
-            )
-            && action["params"].is_object())
-        {
-            self.fail("INVALID_REQUEST", "Invalid page action.").await?;
-            return Ok(None);
-        }
-        Ok(Some(
-            json!({"type":"page.invoke","requestId":id,"request":action}),
-        ))
+        Ok(Some(json!({"id":id,"action":action})))
     }
 
     pub async fn complete(&mut self, id: &str, result: Value) -> Result<()> {
@@ -162,7 +160,7 @@ impl PageBridge {
         {
             return Ok(());
         }
-        if !result["ok"].is_boolean() {
+        if !result.is_object() {
             return self
                 .fail("INVALID_REPLY", "The page returned an invalid reply.")
                 .await;
@@ -189,7 +187,7 @@ impl PageBridge {
     }
 }
 
-impl Drop for PageBridge {
+impl Drop for SkillChannel {
     fn drop(&mut self) {
         cleanup(&self.directory);
     }

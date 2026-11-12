@@ -1,0 +1,149 @@
+"""Shared native client: recover installation/startup, then execute through one daemon protocol."""
+import fcntl
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from uuid import uuid4
+
+SKILL = Path(__file__).resolve().parents[1]
+HOME = Path(os.environ.get('RECRUITMENT_HOME', str(Path.home()/'.local/share/recruitment-superpower'))).expanduser()
+
+
+def _settings():
+    path = HOME/'settings.json'
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def _probe(settings):
+    origin = settings.get('origin', os.environ.get('ATS_WEB_ORIGIN', 'https://recruitment.zhiyuanwangluo.online'))
+    port = settings.get('port', int(os.environ.get('ATS_DAEMON_PORT', '4184')))
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    request = urllib.request.Request(f'http://127.0.0.1:{port}/api/runtime', headers={'Origin': origin})
+    try:
+        with opener.open(request, timeout=2) as response:
+            info = json.load(response)
+        if info.get('service') != 'recruitment-superpower':
+            raise RuntimeError(f'Port {port} belongs to another service.')
+        saved = HOME/'runtime.json'
+        if not saved.exists() or json.loads(saved.read_text()) != info:
+            raise RuntimeError(f'Port {port} belongs to a different runtime installation.')
+        return info
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f'Port {port} has a service with a different origin or protocol.') from error
+    except (urllib.error.URLError, ConnectionError, TimeoutError):
+        return None
+
+
+def ensure_runtime():
+    """Reuse a healthy daemon; serialize repair/start so concurrent CLIs cannot race."""
+    HOME.mkdir(parents=True, exist_ok=True)
+    with (HOME/'.ensure.lock').open('a+') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        settings = _settings()
+        info = _probe(settings)
+        if info and info.get('protocolVersion', 1) >= 2:
+            return info, settings
+        installer = SKILL/'setup/scripts/manage_skill_installation.py'
+        binary = HOME/'current/skill/local-runtime/bin/ats-daemon'
+        if not binary.is_file() or (info and info.get("protocolVersion",1)<2):
+            print('Installing or repairing the local runtime…', file=sys.stderr, flush=True)
+            subprocess.run([sys.executable, str(installer), 'install', '--home', str(HOME)], check=True, stdout=sys.stderr, timeout=240)
+        command = 'restart' if info else 'start'
+        print('Starting the local runtime…', file=sys.stderr, flush=True)
+        try:
+            subprocess.run([sys.executable, str(installer), command, '--home', str(HOME), '--no-open', '--background'], check=True, stdout=sys.stderr, timeout=30)
+        except subprocess.CalledProcessError:
+            # Check cached executable health and restore a damaged managed package once.
+            subprocess.run([sys.executable, str(installer), 'install', '--home', str(HOME)], check=True, stdout=sys.stderr, timeout=240)
+            subprocess.run([sys.executable, str(installer), 'start', '--home', str(HOME), '--no-open', '--background'], check=True, stdout=sys.stderr, timeout=30)
+        settings = _settings()
+        info = _probe(settings)
+        if not info or info.get('protocolVersion', 1) < 2:
+            raise RuntimeError('The installed runtime uses an older protocol. Run setup.sh upgrade, then retry.')
+        return info, settings
+
+
+def _alive(channel):
+    try:
+        context=json.loads((Path(channel)/'context.json').read_text())
+        os.kill(context['daemon_pid'],0)
+        return True
+    except PermissionError:
+        return True
+    except (OSError, ValueError, KeyError):
+        return False
+
+
+def _ipc(channel, action):
+    directory = Path(channel)
+    request_id = uuid4().hex
+    payload = (json.dumps({'id': request_id, 'action': action}, ensure_ascii=False)+'\n').encode()
+    if len(payload)>128*1024:
+        raise ValueError('Skill request exceeds 128 KiB. Narrow the request.')
+    with (directory/'request').open('r+b') as request, (directory/'reply').open('rb', buffering=0) as response:
+        fcntl.flock(request, fcntl.LOCK_EX)
+        try:
+            request.truncate(0);request.write(payload);request.flush()
+            deadline=time.monotonic()+170
+            while time.monotonic()<deadline:
+                if not _alive(channel):
+                    raise ConnectionError("Runtime stopped during the operation")
+                response.seek(0);data=response.read(2*1024*1024+1)
+                if len(data)>2*1024*1024:
+                    raise RuntimeError('Runtime response is too large.')
+                if data.endswith(b'\n'):
+                    try:
+                        reply=json.loads(data)
+                        if reply.get('id')==request_id:
+                            return reply['result']
+                    except (ValueError,KeyError):
+                        pass
+                time.sleep(.06)
+        finally:
+            request.truncate(0)
+    raise RuntimeError('The runtime did not respond. Reconnect the application; read page state before retrying a page action.')
+
+
+def request(action):
+    channel=os.environ.get('ATS_PAGE_BRIDGE')
+    context={}
+    if channel:
+        try:
+            context=json.loads((Path(channel)/'context.json').read_text())
+        except (OSError,ValueError):
+            pass
+    interrupted = False
+    if channel and (Path(channel)/'request').is_file() and _alive(channel):
+        # This transport works inside Codex's network-disabled shell sandbox.
+        try:
+            return _ipc(channel,action)
+        except ConnectionError:
+            interrupted = True
+    info,settings=ensure_runtime()
+    if interrupted and action.get('operation') == 'action.function':
+        # The API may have committed before its reply was lost. Never replay an unknown write.
+        raise RuntimeError('The runtime restarted during an API operation. Its outcome is unknown; read the actual application state before repeating it.')
+    with sqlite3.connect(f'file:{HOME / "runtime.sqlite3"}?mode=ro', uri=True) as database:
+        row=database.execute("SELECT value FROM settings WHERE key='local_token'").fetchone()
+    if not row:
+        raise RuntimeError('Runtime authorization is missing. Run setup.sh restart.')
+    origin=settings.get('origin',info['origin'])
+    call=urllib.request.Request(f'http://127.0.0.1:{info["port"]}/api/execute',data=json.dumps({'action':action,'tabId':context.get('tab_id'),'userId':context.get('user_id')}).encode(),headers={'Origin':origin,'Authorization':'Bearer '+row[0],'Content-Type':'application/json'},method='POST')
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(call,timeout=170) as response:
+        return json.load(response)
+
+
+def display(action):
+    try:
+        result=request(action)
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        result={'ok':False,'error':{'message':str(error)}}
+    print(json.dumps(result,ensure_ascii=False))
+    return 1 if result.get('ok') is False else 0

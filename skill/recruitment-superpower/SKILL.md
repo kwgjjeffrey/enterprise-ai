@@ -1,39 +1,40 @@
 ---
 name: recruitment-superpower
-description: Fulfil recruiting requests by discovering data assets with search and view, then executing actions against an explicitly identified page asset.
+description: Complete recruiting tasks by exploring authorized page, API and table assets with search/view, then invoking pages, calling functions or querying SQL through the local runtime.
 ---
 
-Use recruiting data assets to complete the user's request and report the actual result. Run bundled Python CLIs with `${RECRUITMENT_PYTHON:-python3}` and the installed Skill path shown below, from any working directory.
+Use the recruiting application's data assets to complete the user's request and report actual results. Every CLI ensures the local runtime is available and requests application authorization when needed. Run bundled scripts with `${RECRUITMENT_PYTHON:-python3}` from the installed directory shown below.
 
 ## Happy path
 
-**The request needs an asset to be found.** Search for suitable assets, inspect a matching asset's definition with view, then execute its action using the declared parameters.
+**Find an appropriate asset, then act.** Search for the required recruiting capability, view the matching definition, and choose its action: page → invoke; function → call; table → SQL query.
 
 ```sh
 "${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'Talent'
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" root/ats/talent
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/talent --params '{"location":"London, UK","availability":"open"}'
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment/talent
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" recruitment/talent --params '{"location":"London, UK","availability":"open"}'
 ```
 
-Search returns asset paths and descriptions. View describes each asset's views, parameters and results. Every page action requires an explicit `asset_path`. It opens that asset in the browser tab owning this chat, applies the parameters and returns the actual loaded result. The target can differ from the page currently displayed in that tab.
+Search and view read the live Semantics service with the user's permissions. View describes parameter names, types and result shapes. Asset identity is its directory path. A reference such as `recruitment/talent#list` identifies a view inside that asset; invoke the parent asset with the view parameter.
 
-**The target asset is already identified.** Invoke it directly. Omit `--params` to read the target page's actual state. For example, open the Jobs asset from a Talent page and filter open positions:
+**The target asset is already identified.** Execute its action directly. Page actions always require an explicit asset path and run in the browser tab owning this conversation; they can navigate to a different asset. Omit `--params` to read the target page's actual state.
 
 ```sh
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/jobs --params '{"status":"open"}'
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/jobs
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" recruitment/jobs --params '{"status":"open"}'
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/call_a_function.py" recruitment/api/talent/list --params '{"location":"London, UK"}'
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/run_sql.py" 'SELECT count(*) FROM "recruitment/tables/talent"'
 ```
 
-For a request about the current page, identify its asset from the conversation or read `"$ATS_PAGE_BRIDGE/context.json"`. This context records the page when the user sent the message. Pass its `asset_path` explicitly to the same action CLI. If it has no asset identifier, the displayed page is not yet exposed for actions; report that limitation. Use the action's result for live state and counts.
+For "the current page", use its asset from the conversation or read `"$ATS_PAGE_BRIDGE/context.json"`; still pass the asset explicitly. This context records page identity when the user sent the message. Get live page state through the action. A null asset means that displayed page is not exposed for actions.
 
-Use [Semantics](semantics/SKILL.md) and [Page actions](action/SKILL.md) for additional inputs and results.
+Use [Semantics](semantics/SKILL.md) for discovery and [Actions](action/SKILL.md) for page/API/SQL calls. Python callers can import `invoke`, `call` or `run` from the corresponding scripts and use the returned dictionary directly.
 
 ## Prerequisite check
 
-Inside ATS, the runtime supplies `RECRUITMENT_SKILL_DIR`, `RECRUITMENT_PYTHON` and the private per-chat page channel. Other agents use the standard installed Skill path. If the installation or channel is unavailable, use [Setup](setup/SKILL.md) to check the installation and connect the runtime. Setup also owns install, update, rollback and opening the application.
+The runtime automatically starts or installs a missing daemon. The first authorized operation may open the application's sign-in/connect page; complete authorization there. The daemon retains application credentials in its private SQLite database. Token refresh, Semantics access and business requests are handled by the daemon.
+
+Inside ATS, the runtime supplies the installed Skill path, Python interpreter and per-conversation channel. See [Setup](setup/SKILL.md) for installation, status, update, restart and recovery when the operating system or network prevents automatic startup.
 
 ## Other outcomes
 
-An action with `ok: false` is a failure. An unknown asset or invalid parameter fails before navigation. After a timeout, read the explicit target asset's actual state before retrying. Report success from the action's returned state.
-
-This release provides Talent and Job list page actions. Component versions and updates are under [Release](release/SKILL.md).
+`ok: false` is a failed operation. Page results describe actual applied parameters and loaded state. API/SQL results contain HTTP status and returned data. An unknown asset, invalid parameter or missing permission is an error. After a page timeout, read the explicit target's state before retrying. Keep the user's requested scope when choosing mutations; read each function's description and declared effect.

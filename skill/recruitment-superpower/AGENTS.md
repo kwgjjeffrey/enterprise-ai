@@ -2,7 +2,7 @@
 
 - Keep the single discovery entry in root SKILL.md. Module SKILL.md files contain consumer instructions without YAML frontmatter. Keep development constraints here and in module AGENTS.md files.
 - The runtime source belongs in local-runtime/. Keep setup, action and semantics operations in their owning modules. Shared helpers go in utils/.
-- Publish an independently versioned Skill archive and per-platform Rust runtime archive. Package only the skill-project.json artifact whitelist and generated semantic assets.
+- Publish an independently versioned Skill archive and per-platform Rust runtime archive. Package only the skill-project.json artifact whitelist ; metadata and invocation bindings stay on the independent Semantics service.
 - Install real downloaded artifacts into an external immutable version store. Never register a source checkout as the installed Skill.
 - Use the configured HTTPS release channel. Signed release manifests record source commits, component versions, artifact sizes and SHA-256. User configuration, conversation artifacts and receipts live outside the immutable packages.
 - Verify first installation, same-version reuse, failure retention, update and rollback from temporary installation directories. Verify chat and page actions against the packaged runtime.

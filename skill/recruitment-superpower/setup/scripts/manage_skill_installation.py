@@ -159,10 +159,25 @@ def extract_package(content, destination):
 def ensure_component(home, kind, version, artifact, target):
     destination = home / "packages" / kind / version / target
     if destination.exists():
-        prior = read_json(destination / ".artifact.json")
-        if any(prior[key] != artifact[key] for key in ("sha256", "size")):
-            raise ValueError(f"The existing {kind} version has different artifact bytes.")
-        return destination
+        recorded=destination / ".artifact.json"
+        if not recorded.is_file() or read_json(recorded)!=artifact:
+            raise ValueError("An existing immutable component has a different artifact identity.")
+        required=destination / ("ats-daemon" if kind=="runtime" else "SKILL.md")
+        healthy = required.is_file()
+        if healthy and kind == "runtime":
+            try:
+                check = subprocess.run([str(required), "--version"], capture_output=True, text=True, timeout=10)
+                healthy = check.returncode == 0 and check.stdout.strip() == f"recruitment-daemon {version}"
+            except (OSError, subprocess.SubprocessError):
+                healthy = False
+        elif healthy:
+            healthy = all((destination / name).is_file() for name in ("setup.sh", "utils/runtime_client.py", "action/invoke_a_page.py", "action/call_a_function.py", "action/run_sql.py"))
+        if healthy:
+            return destination
+        # Preserve a damaged managed package for diagnosis; install a verified replacement.
+        quarantine=home / "cache" / "damaged"
+        quarantine.mkdir(parents=True,exist_ok=True)
+        os.replace(destination,quarantine / (kind+"-"+version+"-"+uuid4().hex))
     print(f"Downloading {kind} {version} ({artifact['size'] / 1024:.0f} KiB)…", flush=True)
     content = download(artifact["url"])
     if len(content) != artifact["size"] or hashlib.sha256(content).hexdigest() != artifact["sha256"]:
@@ -183,7 +198,7 @@ def ensure_component(home, kind, version, artifact, target):
             if metadata["name"] != NAME or metadata["version"] != version:
                 raise ValueError("The downloaded Skill identity does not match the release.")
             for required in ("SKILL.md", "setup.sh", "action/invoke_a_page.py",
-                             "setup/scripts/manage_skill_installation.py", "semantics/assets/talent.json"):
+                             "setup/scripts/manage_skill_installation.py", "utils/runtime_client.py", "action/call_a_function.py", "action/run_sql.py"):
                 if not (staged / required).is_file():
                     raise ValueError("The downloaded Skill is incomplete.")
         os.replace(staged, destination)
@@ -262,7 +277,9 @@ def install(home, target, manifest_url, origin, port):
             if not target.is_symlink() or target.readlink() != home / "current/skill":
                 raise ValueError(f"Another Skill installation exists at {target}.")
         activation.parent.mkdir(parents=True, exist_ok=True)
-        if not activation.exists():
+        required_skill_files = [file.relative_to(skill) for file in skill.rglob('*') if file.is_file()]
+        repair_activation = activation.exists() and any(not (activation / 'skill' / file).is_file() for file in required_skill_files)
+        if not activation.exists() or repair_activation:
             with tempfile.TemporaryDirectory(prefix=".activation-", dir=activation.parent) as temporary:
                 staged = Path(temporary) / "release"
                 staged.mkdir()
@@ -270,7 +287,7 @@ def install(home, target, manifest_url, origin, port):
                 binary = staged / "skill/local-runtime/bin/ats-daemon"
                 binary.parent.mkdir(parents=True)
                 binary.symlink_to(runtime / "ats-daemon")
-                previous = str((home / "current").resolve()) if prior else None
+                previous = prior.get('previous') if repair_activation and prior else str((home / "current").resolve()) if prior else None
                 receipt = {
                     "name": NAME, "manifestSha256": identity, "manifestUrl": manifest_url,
                     "sourceCommit": manifest["sourceCommit"],
@@ -278,7 +295,16 @@ def install(home, target, manifest_url, origin, port):
                     "previous": previous,
                 }
                 atomic_json(staged / "receipt.json", receipt)
-                os.replace(staged, activation)
+                damaged = None
+                if repair_activation:
+                    damaged=home / 'cache/damaged' / ('activation-'+identity+'-'+uuid4().hex)
+                    damaged.parent.mkdir(parents=True,exist_ok=True)
+                    os.replace(activation,damaged)
+                try:
+                    os.replace(staged, activation)
+                except OSError:
+                    if damaged: os.replace(damaged,activation)
+                    raise
         previous = (home / "current").resolve() if prior else None
         try:
             register_skill(home, target)
@@ -319,10 +345,24 @@ def open_page(origin):
     subprocess.run(command + [origin + "/talent"], check=True, timeout=15)
 
 
-def start(home, settings, no_open):
+def matching_runtime(home, origin, port):
+    discovery = home / "runtime.json"
+    if not discovery.is_file():
+        raise ValueError("The port belongs to another or unmanaged runtime installation. No process was stopped.")
+    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/runtime", headers={"Origin": origin})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open(request, timeout=2) as response:
+        actual = json.loads(response.read(8192))
+    if actual != read_json(discovery) or actual.get("service") != NAME:
+        raise ValueError("The listening process does not match this installation's discovery record. No process was stopped.")
+    return actual
+
+
+def start(home, settings, no_open, background=True):
     origin, port = settings["origin"], settings["port"]
     state = probe(origin, port)
     if state == "running":
+        matching_runtime(home, origin, port)
         print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
         if not no_open:
             open_page(origin)
@@ -331,11 +371,6 @@ def start(home, settings, no_open):
         if shutil.which("lsof"):
             subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN"], check=False)
         raise ValueError(f"Port {port} is occupied ({state}). Stop its owner before starting this runtime.")
-    if not shutil.which("codex"):
-        raise ValueError("Install the Codex CLI and run codex login before starting.")
-    login = subprocess.run(["codex", "login", "status"], capture_output=True, timeout=15)
-    if login.returncode:
-        raise ValueError("Sign in using codex login, then start again.")
     if not no_open:
         open_page(origin)
     release = (home / "current").resolve()
@@ -346,7 +381,29 @@ def start(home, settings, no_open):
                        # the Agent enters its sandbox, where xcrun cannot write caches.
                        RECRUITMENT_PYTHON=str(Path(sys.executable).resolve()),
                        ATS_WEB_ORIGIN=origin, ATS_DAEMON_PORT=str(port))
-    os.execve(binary, [str(binary)], environment)
+    if not background:
+        os.execve(binary, [str(binary)], environment)
+    with (home / ".startup.lock").open("a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        state = probe(origin, port)
+        if state == "running":
+            matching_runtime(home, origin, port)
+            print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
+            return
+        if state != "stopped":
+            raise ValueError(f"Port {port} is occupied ({state}). No process was stopped.")
+        log_path=home / "runtime.log"
+        with log_path.open("ab") as log:
+            log_path.chmod(0o600)
+            process=subprocess.Popen([str(binary)],env=environment,stdin=subprocess.DEVNULL,stdout=log,stderr=log,start_new_session=True,close_fds=True)
+        for _ in range(100):
+            if probe(origin,port)=="running":
+                print(f"Recruitment runtime started on 127.0.0.1:{port}.",flush=True)
+                return
+            if process.poll() is not None:
+                raise ValueError(f"Runtime exited during startup. See {log_path}.")
+            time.sleep(.1)
+        raise ValueError(f"Runtime did not become healthy. See {log_path}.")
 
 
 def stop(home, settings):
@@ -354,15 +411,7 @@ def stop(home, settings):
     if probe(origin, port) == "stopped":
         print("Recruitment runtime is already stopped.")
         return
-    if not (home / "runtime.json").is_file():
-        raise ValueError("This daemon predates managed installation. Stop it in its original terminal, then start the installed runtime.")
-    saved = read_json(home / "runtime.json")
-    request = urllib.request.Request(f"http://127.0.0.1:{port}/api/runtime", headers={"Origin": origin})
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(request, timeout=2) as response:
-        actual = json.loads(response.read(8192))
-    if actual != saved or actual.get("service") != NAME:
-        raise ValueError("The listening process does not match this installation's discovery record.")
+    actual = matching_runtime(home, origin, port)
     os.kill(actual["pid"], signal.SIGTERM)
     for _ in range(50):
         if probe(origin, port) == "stopped":
@@ -382,6 +431,8 @@ def main():
     parser.add_argument("--port", type=int)
     parser.add_argument("--manifest-url")
     parser.add_argument("--no-open", action="store_true")
+    parser.add_argument("--background", action="store_true", help="Start a detached runtime (default).")
+    parser.add_argument("--foreground", action="store_true", help="Keep runtime logs in this terminal.")
     args = parser.parse_args()
     home = args.home.expanduser().resolve()
     settings_path = home / "settings.json"
@@ -439,9 +490,9 @@ def main():
     elif args.command in ("stop", "restart"):
         stop(home, settings)
         if args.command == "restart":
-            start(home, settings, args.no_open)
+            start(home, settings, args.no_open, not args.foreground)
     elif args.command == "start":
-        start(home, settings, args.no_open)
+        start(home, settings, args.no_open, not args.foreground)
     else:
         print("Components installed. Start or restart the runtime to load this release.")
 

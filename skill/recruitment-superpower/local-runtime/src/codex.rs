@@ -1,4 +1,4 @@
-use crate::{artifacts, items, page::PageBridge, runtime};
+use crate::{artifacts, channel::SkillChannel, items, runtime};
 use anyhow::{Context, Result, bail};
 use axum::extract::ws::{Message, WebSocket};
 use serde::Deserialize;
@@ -31,6 +31,7 @@ enum Action {
         thread_id: Option<String>,
         text: String,
         page_context: Option<Value>,
+        user_id: Option<String>,
     },
     Stop,
     List,
@@ -61,8 +62,18 @@ struct Session {
     raw_tools: HashMap<String, (String, Value)>,
 }
 
-pub async fn run(socket: &mut WebSocket) -> Result<()> {
-    let mut pages = PageBridge::new()?;
+pub async fn run(
+    socket: &mut WebSocket,
+    broker: std::sync::Arc<crate::broker::Broker>,
+    tab_id: String,
+) -> Result<()> {
+    let mut pages = SkillChannel::new()?;
+    let mut context = crate::broker::Context {
+        tab: Some(tab_id.clone()),
+        user: None,
+    };
+    let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
+    let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
     let python = std::env::var("RECRUITMENT_PYTHON").context(
         "Start the installed runtime through setup.sh so its Python interpreter is configured",
     )?;
@@ -84,6 +95,11 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
         .arg(format!(
             "shell_environment_policy.set.RECRUITMENT_PYTHON={}",
             json!(python)
+        ))
+        .arg("-c")
+        .arg(format!(
+            "shell_environment_policy.set.RECRUITMENT_HOME={}",
+            json!(runtime::home())
         ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -107,25 +123,34 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
     )
     .await?;
 
+    let (tab_id, lease, mut browser_commands) = broker.register(tab_id).await?;
+    let mut shutdown = broker.shutdown.subscribe();
     let mut session = Session {
         page_dir: pages.directory().to_owned(),
         ..Session::default()
     };
     let mut page_poll = tokio::time::interval(std::time::Duration::from_millis(60));
     page_poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    loop {
+    let outcome = async { loop {
         tokio::select! {
+            _ = shutdown.recv() => return Ok(()),
             message = socket.recv() => match message {
                 Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
                     Ok(Action::PageReady) => pages.ready = true,
-                    Ok(Action::PageResult { request_id, result }) => pages.complete(&request_id, result).await?,
+                    Ok(Action::PageResult { request_id, result }) => { if let Some(reply)=browser_replies.remove(&request_id) { let _=reply.send(result); } },
                     Ok(Action::Stop) => {
+                        if let Some(job)=job.take(){job.abort();}
+                        browser_replies.clear();
                         pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?;
                         session.action(socket, &mut input, Action::Stop).await?;
                     }
                     Ok(action @ Action::Send { .. }) if !session.busy => {
-                        if let Action::Send { page_context, .. } = &action {
-                            pages.begin_turn(page_context.as_ref().unwrap_or(&Value::Null)).await?;
+                        if let Action::Send { page_context, user_id, .. } = &action {
+                            context.user=user_id.clone();
+                            let mut snapshot=page_context.clone().unwrap_or_else(||json!({}));
+                            snapshot["tab_id"]=json!(tab_id);
+                            snapshot["user_id"]=json!(context.user);
+                            pages.begin_turn(&snapshot).await?;
                         }
                         session.action(socket, &mut input, action).await?;
                     }
@@ -139,15 +164,33 @@ pub async fn run(socket: &mut WebSocket) -> Result<()> {
                 let Some(line) = line? else { bail!("The local Codex process exited.") };
                 let event = serde_json::from_str::<Value>(&line).context("Codex returned an invalid message")?;
                 session.codex_event(socket, &mut input, event).await?;
-                if !session.busy { pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+                if !session.busy { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
             }
-            _ = page_poll.tick(), if session.busy && !session.stopping => {
-                if let Some(frame) = pages.poll().await? {
-                    emit(socket, frame).await?;
+            Some(command) = browser_commands.recv() => {
+                browser_replies.retain(|_, reply| !reply.is_closed());
+                browser_replies.insert(command.request_id.clone(), command.reply);
+                emit(socket,json!({"type":"page.invoke","requestId":command.request_id,"request":command.request})).await?;
+            }
+            result = async { job.as_mut().expect("job").await }, if job.is_some() => {
+                job = None;
+                match result { Ok((id,result)) => pages.complete(&id,result).await?, Err(_) => pages.fail("OPERATION_FAILED","The Skill operation was interrupted.").await? }
+            }
+            _ = page_poll.tick(), if session.busy && !session.stopping && job.is_none() => {
+                if let Some(request) = pages.poll().await? {
+                    let broker=broker.clone(); let context=context.clone();
+                    job=Some(tokio::spawn(async move {
+                        let result=broker.execute(request["action"].clone(),context).await;
+                        (request["id"].as_str().unwrap_or("").to_owned(),result)
+                    }));
                 }
             }
         }
+    }}.await;
+    if let Some(job) = job {
+        job.abort();
     }
+    broker.unregister(&tab_id, &lease).await;
+    outcome
 }
 
 #[cfg(target_os = "macos")]

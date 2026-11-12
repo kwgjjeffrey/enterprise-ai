@@ -1,20 +1,32 @@
-# Page actions
+# Actions
 
-Invoke an explicitly identified page asset in the browser tab owning this chat. The target asset can differ from the page currently displayed; the action opens the target when needed and returns its actual loaded result.
+Execute a known page, function or table capability with the user's application identity. When the asset is unknown, first use Semantics search and view. All three CLIs reuse the same daemon lifecycle and authorized execution path.
 
-When the asset is unknown, use Semantics search and view first. When the target is already identified, invoke it directly. Every call requires `asset_path`.
-
-```sh
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/talent --params '{"location":"London, UK","availability":"open"}'
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/jobs --params '{"status":"open"}'
-```
-
-Parameters update the target page's URL-backed state. If the target is already open, changed fields merge into its current filters. If navigation is required, they apply to the target's initial state. Clear a filter with an empty string or null. Omit `--params` to read the explicit target page, including manual edits if it is open.
+## Page
 
 ```sh
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" root/ats/talent
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" recruitment/talent --params '{"availability":"open"}'
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/invoke_a_page.py" recruitment/talent
 ```
 
-For "the current page", read `"$ATS_PAGE_BRIDGE/context.json"` if its asset is not already known. Context identifies the page at message time; it is not an implicit action target. Pass the identified asset path explicitly. A null asset means the displayed page is not exposed for actions.
+Every call requires `asset_path`. The conversation connection chooses the browser tab; the explicit asset chooses the target page. The action navigates when needed, then applies parameters or reads current state. Changed parameters merge into the target's existing state if it is open; otherwise they apply to its initial state. An empty string or null clears a filter. Results contain target asset, view, actual parameters and loaded result. If the original tab is disconnected, reconnect it before retrying; another tab is never selected automatically.
 
-Results contain `ok`, the target `asset_path`, `view`, applied `params` and loaded `state`. Talent state includes total matches, page number and visible row count. Job state includes total matches and visible row count. Unknown assets and invalid parameters fail before navigation. After a timeout, read the target's actual state before retrying.
+## Function
+
+```sh
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/call_a_function.py" recruitment/api/jobs/list --params '{"status":"open"}'
+```
+
+Supply the function asset and a JSON object matching its input schema. Semantics resolves method, URL and parameter locations; the daemon injects authorization and executes the HTTP request. The function description and `effect` explain whether it reads or changes data. The returned dictionary contains `ok`, HTTP `status` and `data`.
+
+## SQL
+
+```sh
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/run_sql.py" 'SELECT name, location FROM "recruitment/tables/talent" LIMIT 10'
+```
+
+Use quoted table asset paths discovered through Semantics. Supply one SELECT query against one data source. Semantics parses and resolves table objects; the application SQL API enforces exposed objects, allowed functions, a read-only transaction, timeout and row limit. Results contain `data.rows`, `data.rowCount` and `data.truncated`. Narrow a truncated query. Errors are not successful empty results.
+
+## Python use
+
+Import `invoke(asset_path, params=None)`, `call(asset_path, params=None)` or `run(sql)` from the corresponding scripts. Each returns the same structured dictionary synchronously. Requests share automatic startup and authentication. After an interrupted write request, inspect the business result before deciding whether to repeat it.

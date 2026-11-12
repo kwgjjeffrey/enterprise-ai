@@ -59,7 +59,7 @@ class InstallationTests(unittest.TestCase):
     def release(self, skill_version, runtime_version):
         files = {name: "" for name in (
             "SKILL.md", "setup.sh", "action/invoke_a_page.py",
-            "setup/scripts/manage_skill_installation.py", "semantics/assets/talent.json")}
+            "setup/scripts/manage_skill_installation.py", "utils/runtime_client.py", "action/call_a_function.py", "action/run_sql.py")}
         files["skill-project.json"] = json.dumps({"name": self.client.NAME, "version": skill_version})
         skill = self.entry(skill_version, "skill.tgz", archive(files))
         runtime = self.entry("runtime-" + runtime_version, "runtime.tgz",
@@ -127,6 +127,18 @@ class InstallationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Another Skill"):
             self.install(self.v1)
         self.assertFalse((self.home / "current").exists())
+
+    def test_damaged_managed_components_are_replaced_without_losing_user_data(self):
+        self.install(self.v1)
+        runtime=self.home / "current/skill/local-runtime/bin/ats-daemon"
+        runtime.write_text("broken executable")
+        missing=self.home / "current/skill/action/call_a_function.py"
+        missing.unlink()
+        self.install(self.v1)
+        self.assertTrue(missing.is_file())
+        version=subprocess.check_output([str(runtime),"--version"],text=True).strip()
+        self.assertEqual(version,"recruitment-daemon 0.1.0")
+        self.assertEqual(len(list((self.home / "cache/damaged").iterdir())),2)
 
     def test_shutdown_connection_reset_is_a_transient_probe_result(self):
         with patch.object(self.client.urllib.request, "build_opener") as opener:
