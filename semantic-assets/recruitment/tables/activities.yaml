@@ -1,0 +1,42 @@
+type: table
+display_name: Activities
+description: Resume evaluations, tests, interview feedback and offers
+columns:
+- name: id
+  type: uuid
+  description: Activity identifier
+- name: application_id
+  type: uuid
+  description: Related application
+- name: title
+  type: text
+  description: Title
+- name: notes
+  type: text
+  description: Notes
+- name: details
+  type: jsonb
+  description: Activity details
+- name: kind
+  type: text
+  description: Activity type
+- name: arrangement_id
+  type: uuid
+  description: Arrangement id
+- name: created_at
+  type: timestamp with time zone
+  description: Created at
+- name: updated_at
+  type: timestamp with time zone
+  description: Updated at
+keywords:
+- 招聘活动
+- 面试
+- 评估
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: public
+  table: activities

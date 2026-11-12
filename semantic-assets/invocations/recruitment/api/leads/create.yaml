@@ -1,6 +1,0 @@
-kind: http
-target: recruitment
-method: POST
-path: /api/leads
-path_params: []
-query: []

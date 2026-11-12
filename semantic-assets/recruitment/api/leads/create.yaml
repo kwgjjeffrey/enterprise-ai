@@ -1,0 +1,41 @@
+type: function
+display_name: Create lead
+description: A phone number is optional. Converted leads cannot be edited.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    name:
+      type: string
+      maxLength: 180
+    email:
+      type: string
+      maxLength: 320
+    headline:
+      type: string
+      maxLength: 180
+    company:
+      type: string
+      maxLength: 180
+    location:
+      type: string
+      maxLength: 120
+    source:
+      type: string
+      maxLength: 180
+    phoneE164:
+      type:
+      - string
+      - 'null'
+  required:
+  - name
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/leads
+  path_params: []
+  query: []

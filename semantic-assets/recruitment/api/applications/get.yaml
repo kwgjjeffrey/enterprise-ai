@@ -1,0 +1,23 @@
+type: function
+display_name: Read application
+description: Read an application and its stage history.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/applications/{id}
+  path_params:
+  - id
+  query: []

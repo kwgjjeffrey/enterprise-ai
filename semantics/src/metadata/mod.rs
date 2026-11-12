@@ -1,4 +1,4 @@
-//! Application-supplied YAML metadata and paired invocation bindings.
+//! Complete application-supplied YAML definitions, including invocation declarations.
 mod api;
 mod model;
 mod service;

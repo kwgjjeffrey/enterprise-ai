@@ -1,0 +1,22 @@
+type: function
+display_name: Read jobs details
+description: Read a single jobs record by identifier.
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object
+effect: read
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/jobs/{id}
+  path_params:
+  - id

@@ -1,0 +1,23 @@
+type: function
+display_name: Read lead notes
+description: Read communication notes and source snapshots.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/leads/{id}
+  path_params:
+  - id
+  query: []

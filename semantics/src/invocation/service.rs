@@ -35,19 +35,19 @@ fn scalar(value: &Value) -> Result<String, Error> {
         )),
     }
 }
-fn target(targets: &BTreeMap<String, String>, binding: &Value) -> Result<String, Error> {
-    targets
-        .get(binding["target"].as_str().unwrap_or(""))
-        .cloned()
-        .ok_or_else(|| Error::invalid("The invocation target is not configured."))
-}
-pub fn resolve_request(s: &crate::AppState, p: &Principal, r: Resolve) -> Result<Value, Error> {
+pub fn resolve_request(
+    s: &crate::AppState,
+    p: &Principal,
+    r: Resolve,
+    b: &Value,
+) -> Result<Value, Error> {
     let asset = s.catalog.get(&r.asset_path, &p)?;
     if !p.can_invoke(&r.asset_path) {
         return Err(Error::missing());
     }
-    let b = &asset.binding;
-    let base = target(&s.targets, b)?;
+    let base = b["origin"]
+        .as_str()
+        .ok_or_else(|| Error::invalid("Invocation origin missing"))?;
     if !r.params.is_object() {
         return Err(Error::invalid("Parameters must be an object."));
     }
@@ -161,7 +161,7 @@ pub struct SqlRequest {
 struct Rewrite<'a> {
     catalog: &'a Catalog,
     p: &'a Principal,
-    targets: &'a BTreeMap<String, String>,
+    bindings: &'a BTreeMap<String, Value>,
     endpoint: Option<String>,
     source: Option<String>,
     scopes: Vec<HashSet<String>>,
@@ -193,7 +193,7 @@ impl VisitorMut for Rewrite<'_> {
         if self.scopes.last().is_some_and(|s| s.contains(path)) {
             return ControlFlow::Continue(());
         }
-        let Some(a) = self
+        let Some(_) = self
             .catalog
             .assets
             .get(path)
@@ -201,14 +201,17 @@ impl VisitorMut for Rewrite<'_> {
         else {
             return ControlFlow::Break(format!("Table asset not found or not accessible: {path}"));
         };
-        let b = &a.binding;
+        let Some(b) = self.bindings.get(path) else {
+            return ControlFlow::Break(
+                "The invocation projection is unavailable for this table.".into(),
+            );
+        };
         let source = b["source"].as_str().unwrap_or("").to_owned();
         if self.source.as_ref().is_some_and(|s| s != &source) {
             return ControlFlow::Break("A query must use a single data source.".into());
         }
-        let base = match target(self.targets, b) {
-            Ok(v) => v,
-            Err(e) => return ControlFlow::Break(e.1),
+        let Some(base) = b["origin"].as_str() else {
+            return ControlFlow::Break("SQL invocation origin missing".into());
         };
         let endpoint = match url::Url::parse(&base)
             .and_then(|u| u.join(b["endpoint"].as_str().unwrap_or("")))
@@ -232,7 +235,12 @@ impl VisitorMut for Rewrite<'_> {
         ControlFlow::Continue(())
     }
 }
-pub fn resolve_sql(s: &crate::AppState, p: &Principal, r: SqlRequest) -> Result<Value, Error> {
+pub fn resolve_sql(
+    s: &crate::AppState,
+    p: &Principal,
+    r: SqlRequest,
+    bindings: &BTreeMap<String, Value>,
+) -> Result<Value, Error> {
     if r.sql.len() > 16000 {
         return Err(Error::invalid("SQL is too large."));
     }
@@ -244,7 +252,7 @@ pub fn resolve_sql(s: &crate::AppState, p: &Principal, r: SqlRequest) -> Result<
     let mut rewrite = Rewrite {
         catalog: &s.catalog,
         p: &p,
-        targets: &s.targets,
+        bindings,
         endpoint: None,
         source: None,
         scopes: Vec::new(),
@@ -280,15 +288,29 @@ mod tests {
         )
         .unwrap();
         let targets = BTreeMap::from([("recruitment".into(), "https://app.example".into())]);
-        catalog.validate_targets(&targets).unwrap();
+        crate::invocation::extract(&catalog, &targets).unwrap();
         crate::AppState {
             catalog: std::sync::Arc::new(catalog),
             pool: sqlx::postgres::PgPoolOptions::new()
                 .connect_lazy("postgresql://localhost/unused")
                 .unwrap(),
-            targets: std::sync::Arc::new(targets),
             embedding: None,
         }
+    }
+    fn bindings(s: &crate::AppState) -> BTreeMap<String, Value> {
+        crate::invocation::extract(
+            &s.catalog,
+            &BTreeMap::from([("recruitment".into(), "https://app.example".into())]),
+        )
+        .unwrap()
+    }
+    fn resolve_request(s: &crate::AppState, p: &Principal, r: Resolve) -> Result<Value, Error> {
+        let definitions = bindings(s);
+        let b = definitions.get(&r.asset_path).ok_or_else(Error::missing)?;
+        super::resolve_request(s, p, r, b)
+    }
+    fn resolve_sql(s: &crate::AppState, p: &Principal, r: SqlRequest) -> Result<Value, Error> {
+        super::resolve_sql(s, p, r, &bindings(s))
     }
     fn request(asset: &str, params: Value) -> Resolve {
         Resolve {

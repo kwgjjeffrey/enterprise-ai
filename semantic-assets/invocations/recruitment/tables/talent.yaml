@@ -1,6 +1,0 @@
-kind: sql
-target: recruitment
-source: recruitment
-endpoint: /api/sql/query
-schema: public
-table: talents

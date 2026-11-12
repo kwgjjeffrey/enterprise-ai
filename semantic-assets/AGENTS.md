@@ -1,6 +1,6 @@
-# Recruiting asset supply
+# Recruiting metadata supply
 
-- metadata/ and invocations/ are paired roots. Relative filenames without .yaml define asset paths; no fixed root/ namespace and no runtime IDs inside metadata.
-- Maintain meaningful descriptions and real API/SQL field names. JSON Schema is the input contract. Bindings explicitly describe page handlers or HTTP/SQL destinations.
-- The frontend page parameter contracts are generated from these files. Skill artifacts must not carry stale copies of this catalog.
-- Publish metadata and bindings together. Validate the full catalog before activation.
+- Each YAML is the complete, authoritative asset definition: business semantics, input/output schemas and its invocation declaration. Relative filenames without .yaml define asset paths.
+- Do not add a separately authored invocation directory, registry or mapping file. Semantics Service derives its invocation storage and search index from these files.
+- Maintain meaningful descriptions and real API/SQL fields. Invocation declares page handlers or HTTP/SQL identifiers; deployment configuration supplies target origins.
+- Frontend page contracts are generated from this source. Skill artifacts do not carry catalog copies. Validate the full catalog before activation.

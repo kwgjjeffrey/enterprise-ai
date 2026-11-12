@@ -8,12 +8,25 @@ pub async fn resolve(
     Extension(p): Extension<Principal>,
     Json(r): Json<Resolve>,
 ) -> Result<Json<Value>, Error> {
-    resolve_request(&s, &p, r).map(Json)
+    s.catalog.get(&r.asset_path, &p)?;
+    if !p.can_invoke(&r.asset_path) {
+        return Err(Error::missing());
+    }
+    let binding = super::dao::get(&s.pool, &r.asset_path, &s.catalog.revision).await?;
+    resolve_request(&s, &p, r, &binding).map(Json)
 }
 pub async fn sql(
     State(s): State<AppState>,
     Extension(p): Extension<Principal>,
     Json(r): Json<SqlRequest>,
 ) -> Result<Json<Value>, Error> {
-    resolve_sql(&s, &p, r).map(Json)
+    let allowed = s
+        .catalog
+        .assets
+        .values()
+        .filter(|a| a.document["type"] == "table" && p.can_invoke(&a.asset_path))
+        .map(|a| a.asset_path.clone())
+        .collect::<Vec<_>>();
+    let bindings = super::dao::tables(&s.pool, &allowed, &s.catalog.revision).await?;
+    resolve_sql(&s, &p, r, &bindings).map(Json)
 }

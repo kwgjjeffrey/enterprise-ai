@@ -16,7 +16,6 @@ use std::{collections::BTreeMap, sync::Arc};
 pub struct AppState {
     catalog: Arc<metadata::Catalog>,
     pool: sqlx::PgPool,
-    targets: Arc<BTreeMap<String, String>>,
     embedding: Option<index::Embedding>,
 }
 #[tokio::main(worker_threads = 2)]
@@ -36,9 +35,9 @@ async fn main() -> anyhow::Result<()> {
         {
             let mut views = BTreeMap::new();
             for v in a.document["views"].as_array().expect("validated views") {
-                views.insert(v["view"].as_str().expect("view"),json!({"route":a.binding["route"],"params":v["params"]["properties"],"returns":v["returns"]}));
+                views.insert(v["view"].as_str().expect("view"),json!({"route":a.document["invocation"]["route"],"params":v["params"]["properties"],"returns":v["returns"]}));
             }
-            pages.insert(a.asset_path.clone(),json!({"asset_path":a.asset_path,"type":"page","name":a.document["display_name"],"description":a.document["description"],"default_view":a.document["default_view"],"handler":a.binding["handler"],"views":views}));
+            pages.insert(a.asset_path.clone(),json!({"asset_path":a.asset_path,"type":"page","name":a.document["display_name"],"description":a.document["description"],"default_view":a.document["default_view"],"handler":a.document["invocation"]["handler"],"views":views}));
         }
         let out = std::path::Path::new(&args[3]);
         if let Some(parent) = out.parent() {
@@ -50,7 +49,7 @@ async fn main() -> anyhow::Result<()> {
     let config: config::Config =
         serde_json::from_slice(&std::fs::read(std::env::var("SEMANTICS_CONFIG")?)?)?;
     let catalog = Arc::new(metadata::Catalog::load(&config.asset_dir)?);
-    catalog.validate_targets(&config.targets)?;
+    let bindings = invocation::extract(&catalog, &config.targets)?;
     if std::env::args().any(|a| a == "--validate") {
         println!(
             "{}",
@@ -58,20 +57,24 @@ async fn main() -> anyhow::Result<()> {
         );
         return Ok(());
     }
+    let auth = auth::Auth::load(config.issuers)?;
     let pool = PgPoolOptions::new()
         .max_connections(5)
         .connect(&std::env::var("SEMANTICS_DATABASE_URL")?)
         .await?;
     sqlx::migrate!().run(&pool).await?;
-    index::rebuild(&pool, &catalog, config.embedding.as_ref()).await?;
+    index::prepare(&pool, config.embedding.as_ref()).await?;
+    // Search and invocation are derived from the same complete metadata snapshot.
+    let mut tx = pool.begin().await?;
+    index::project(&mut tx, &catalog).await?;
+    invocation::project(&mut tx, &catalog, &bindings).await?;
+    tx.commit().await?;
     if let Some(embedding) = config.embedding.clone() {
         tokio::spawn(index::embed_pending(pool.clone(), embedding));
     }
-    let auth = auth::Auth::load(config.issuers)?;
     let state = AppState {
         catalog,
         pool,
-        targets: Arc::new(config.targets),
         embedding: config.embedding,
     };
     let protected = Router::new()

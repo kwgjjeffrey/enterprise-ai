@@ -1,6 +1,0 @@
-kind: http
-target: recruitment
-method: GET
-path: /api/jobs/{id}
-path_params:
-- id

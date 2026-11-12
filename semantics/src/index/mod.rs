@@ -2,4 +2,4 @@
 mod api;
 mod service;
 pub use api::search;
-pub use service::{Embedding, embed_pending, rebuild};
+pub use service::{Embedding, embed_pending, prepare, project};

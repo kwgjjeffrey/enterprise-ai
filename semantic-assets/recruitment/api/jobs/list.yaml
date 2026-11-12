@@ -1,0 +1,30 @@
+type: function
+display_name: Search jobs
+description: Search and filter jobs through the recruiting API.
+inputSchema:
+  type: object
+  properties:
+    q:
+      type: string
+      maxLength: 120
+    status:
+      type: string
+      enum:
+      - draft
+      - open
+      - closed
+  required: []
+  additionalProperties: false
+outputSchema:
+  type:
+  - object
+  - array
+effect: read
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/jobs
+  query:
+  - q
+  - status

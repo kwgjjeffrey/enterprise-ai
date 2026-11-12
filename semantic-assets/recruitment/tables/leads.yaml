@@ -1,0 +1,47 @@
+type: table
+display_name: Leads
+description: Talent leads that may not have a phone number
+columns:
+- name: id
+  type: uuid
+  description: Lead identifier
+- name: name
+  type: text
+  description: Lead name
+- name: email
+  type: text
+  description: Email
+- name: phone_e164
+  type: text
+  description: Phone e164
+- name: headline
+  type: text
+  description: Headline
+- name: company
+  type: text
+  description: Company
+- name: location
+  type: text
+  description: Location
+- name: source
+  type: text
+  description: Lead source
+- name: converted_talent_id
+  type: uuid
+  description: Converted candidate, if any
+- name: converted_at
+  type: timestamp with time zone
+  description: Converted at
+- name: created_at
+  type: timestamp with time zone
+  description: Created at
+keywords:
+- 线索
+- 寻访
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: public
+  table: leads

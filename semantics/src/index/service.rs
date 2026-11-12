@@ -101,14 +101,12 @@ fn documents(c: &Catalog) -> Vec<Doc> {
     }
     out
 }
-pub async fn rebuild(
-    pool: &PgPool,
+pub async fn project(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
     c: &Catalog,
-    embedding: Option<&Embedding>,
 ) -> anyhow::Result<()> {
-    let mut tx = pool.begin().await?;
     for a in c.assets.values() {
-        sqlx::query("INSERT INTO assets VALUES ($1,$2,$3,$4) ON CONFLICT(asset_path) DO UPDATE SET kind=EXCLUDED.kind,document=EXCLUDED.document,revision=EXCLUDED.revision").bind(&a.asset_path).bind(a.document["type"].as_str()).bind(&a.document).bind(&c.revision).execute(&mut *tx).await?;
+        sqlx::query("INSERT INTO assets VALUES ($1,$2,$3,$4) ON CONFLICT(asset_path) DO UPDATE SET kind=EXCLUDED.kind,document=EXCLUDED.document,revision=EXCLUDED.revision").bind(&a.asset_path).bind(a.document["type"].as_str()).bind(&a.document).bind(&c.revision).execute(&mut **tx).await?;
     }
     for d in documents(c) {
         let hash = format!(
@@ -117,17 +115,19 @@ pub async fn rebuild(
         );
         sqlx::query("INSERT INTO documents(doc_key,asset_path,fragment,kind,title,body,content_hash,revision,snippet) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(doc_key) DO UPDATE SET fragment=EXCLUDED.fragment,kind=EXCLUDED.kind,title=EXCLUDED.title,body=EXCLUDED.body,snippet=EXCLUDED.snippet,embedding=CASE WHEN documents.content_hash=EXCLUDED.content_hash THEN documents.embedding END,embedding_model=CASE WHEN documents.content_hash=EXCLUDED.content_hash THEN documents.embedding_model END,content_hash=EXCLUDED.content_hash,revision=EXCLUDED.revision")
             .bind(d.key).bind(d.path).bind(d.fragment).bind(d.kind).bind(&d.title).bind(text_tokens(&d.body)).bind(hash).bind(&c.revision)
-            .bind(&d.snippet).execute(&mut *tx).await?;
+            .bind(&d.snippet).execute(&mut **tx).await?;
     }
     sqlx::query("DELETE FROM documents WHERE revision<>$1")
         .bind(&c.revision)
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await?;
     sqlx::query("DELETE FROM assets WHERE revision<>$1")
         .bind(&c.revision)
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await?;
-    tx.commit().await?;
+    Ok(())
+}
+pub async fn prepare(pool: &PgPool, embedding: Option<&Embedding>) -> anyhow::Result<()> {
     if let Some(e) = embedding {
         anyhow::ensure!(
             (1..=2000).contains(&e.dimensions),

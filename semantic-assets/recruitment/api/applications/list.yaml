@@ -1,0 +1,42 @@
+type: function
+display_name: Find applications
+description: List applications by candidate, job or stage. Each application is one talent in one job.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    q:
+      type: string
+      maxLength: 120
+    talentId: &id001
+      type: string
+      format: uuid
+    jobId: *id001
+    stage:
+      type: string
+      enum:
+      - applied
+      - screening
+      - assessment
+      - interview
+      - offer
+      - hired
+      - rejected
+      - withdrawn
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/applications
+  path_params: []
+  query:
+  - q
+  - talentId
+  - jobId
+  - stage

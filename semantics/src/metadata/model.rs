@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 pub struct Asset {
     pub asset_path: String,
     pub document: Value,
-    pub binding: Value,
 }
 #[derive(Clone)]
 pub struct Catalog {

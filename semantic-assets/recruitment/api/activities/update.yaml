@@ -1,0 +1,169 @@
+type: function
+display_name: Update recruiting activity
+description: Record a recruiting activity. Creating interview feedback without arrangementId also creates
+  a completed arrangement. To evaluate a scheduled interview, supply its arrangementId and matching interviewer.
+  New arrangements must have scheduled status.
+effect: write
+inputSchema:
+  oneOf:
+  - type: object
+    properties:
+      id: &id001
+        type: string
+        format: uuid
+      activityId: *id001
+      title: &id002
+        type: string
+        minLength: 1
+        maxLength: 180
+      notes: &id003
+        type: string
+        maxLength: 12000
+      arrangementId: &id004
+        type:
+        - string
+        - 'null'
+        format: uuid
+      kind:
+        const: resume_evaluation
+      reviewer:
+        type: string
+        maxLength: 120
+      outcome: &id005
+        type: string
+        enum:
+        - strong_yes
+        - 'yes'
+        - mixed
+        - 'no'
+    required:
+    - id
+    - activityId
+    - title
+    - kind
+    - outcome
+    additionalProperties: false
+  - type: object
+    properties:
+      id: *id001
+      activityId: *id001
+      title: *id002
+      notes: *id003
+      arrangementId: *id004
+      kind:
+        const: test
+      status:
+        type: string
+        enum:
+        - pending
+        - passed
+        - failed
+      score:
+        type:
+        - integer
+        - 'null'
+        minimum: 0
+        maximum: 100
+    required:
+    - id
+    - activityId
+    - title
+    - kind
+    - status
+    additionalProperties: false
+  - type: object
+    properties:
+      id: *id001
+      activityId: *id001
+      title: *id002
+      notes: *id003
+      arrangementId: *id004
+      kind:
+        const: interview_arrangement
+      interviewer:
+        type: string
+        maxLength: 120
+      scheduledAt:
+        type: integer
+      location:
+        type: string
+        maxLength: 120
+      status:
+        type: string
+        enum:
+        - scheduled
+        - completed
+        - cancelled
+    required:
+    - id
+    - activityId
+    - title
+    - kind
+    - interviewer
+    - scheduledAt
+    - location
+    - status
+    additionalProperties: false
+  - type: object
+    properties:
+      id: *id001
+      activityId: *id001
+      title: *id002
+      notes: *id003
+      arrangementId: *id004
+      kind:
+        const: interview
+      interviewer:
+        type: string
+        maxLength: 120
+      occurredAt:
+        type: integer
+      outcome: *id005
+    required:
+    - id
+    - activityId
+    - title
+    - kind
+    - interviewer
+    - occurredAt
+    - outcome
+    additionalProperties: false
+  - type: object
+    properties:
+      id: *id001
+      activityId: *id001
+      title: *id002
+      notes: *id003
+      arrangementId: *id004
+      kind:
+        const: offer
+      status:
+        type: string
+        enum:
+        - draft
+        - extended
+        - accepted
+        - declined
+        - withdrawn
+      terms:
+        type: string
+        maxLength: 12000
+    required:
+    - id
+    - activityId
+    - title
+    - kind
+    - status
+    - terms
+    additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/applications/{id}/activities/{activityId}
+  path_params:
+  - id
+  - activityId
+  query: []

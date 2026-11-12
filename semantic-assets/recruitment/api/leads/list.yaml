@@ -1,0 +1,34 @@
+type: function
+display_name: Find leads
+description: Find candidate leads, including records without phone numbers and leads converted to a talent.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    q:
+      type: string
+      maxLength: 120
+    status:
+      type: string
+      enum:
+      - open
+      - converted
+    talentId:
+      type: string
+      format: uuid
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/leads
+  path_params: []
+  query:
+  - q
+  - status
+  - talentId

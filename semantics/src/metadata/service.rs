@@ -1,4 +1,4 @@
-//! YAML is authoritative. Files and bindings are validated before a catalog is activated.
+//! Each YAML contains both its semantic contract and invocation declaration.
 use super::model::{Asset, Catalog};
 use crate::{auth::Principal, http::Error};
 use serde_json::{Value, json};
@@ -35,12 +35,12 @@ impl Catalog {
     pub fn load(root: &Path) -> anyhow::Result<Self> {
         let mut assets = BTreeMap::new();
         let mut list = Vec::new();
-        files(&root.join("metadata"), &mut list)?;
+        files(root, &mut list)?;
         list.sort();
         let mut hash = Sha256::new();
         for file in list {
             let path = file
-                .strip_prefix(root.join("metadata"))?
+                .strip_prefix(root)?
                 .with_extension("")
                 .to_string_lossy()
                 .replace('\\', "/");
@@ -57,17 +57,9 @@ impl Catalog {
                 ["page", "function", "table"].contains(&kind),
                 "Unsupported asset type: {path}"
             );
-            let binding_bytes =
-                std::fs::read(root.join("invocations").join(format!("{path}.yaml")))?;
-            let binding: Value = serde_yaml::from_slice(&binding_bytes)?;
-            let expected = match kind {
-                "page" => "page",
-                "function" => "http",
-                _ => "sql",
-            };
             anyhow::ensure!(
-                binding["kind"] == expected,
-                "Binding type mismatch for {path}"
+                document["invocation"].is_object(),
+                "Invocation declaration missing in metadata: {path}"
             );
             if kind == "page" {
                 let views = document["views"]
@@ -94,14 +86,12 @@ impl Catalog {
             }
             hash.update(path.as_bytes());
             hash.update(&bytes);
-            hash.update(&binding_bytes);
             document["asset_path"] = json!(path);
             assets.insert(
                 path.clone(),
                 Asset {
                     asset_path: path,
                     document,
-                    binding,
                 },
             );
         }
@@ -111,65 +101,40 @@ impl Catalog {
             revision: format!("{:x}", hash.finalize()),
         })
     }
-    pub fn validate_targets(&self, targets: &BTreeMap<String, String>) -> anyhow::Result<()> {
-        for a in self.assets.values() {
-            let b = &a.binding;
-            let base = targets
-                .get(b["target"].as_str().unwrap_or(""))
-                .ok_or_else(|| anyhow::anyhow!("Unknown target for {}", a.asset_path))?;
-            let base = url::Url::parse(base)?;
-            anyhow::ensure!(
-                ["https", "http"].contains(&base.scheme())
-                    && base.host_str().is_some()
-                    && base.username().is_empty()
-                    && base.password().is_none(),
-                "Invalid target origin"
-            );
-            let field = match b["kind"].as_str() {
-                Some("page") => "route",
-                Some("sql") => "endpoint",
-                _ => "path",
-            };
-            let route = b[field]
-                .as_str()
-                .ok_or_else(|| anyhow::anyhow!("Missing {field} for {}", a.asset_path))?;
-            anyhow::ensure!(
-                route.starts_with('/')
-                    && !route.starts_with("//")
-                    && base.join(route)?.origin() == base.origin(),
-                "Binding must stay on its target origin"
-            );
-            if b["kind"] == "page" {
-                anyhow::ensure!(
-                    b["handler"].as_str().is_some_and(|h| !h.is_empty()),
-                    "Page handler missing"
-                );
-            }
-            if b["kind"] == "http" {
-                anyhow::ensure!(
-                    b["method"]
-                        .as_str()
-                        .is_some_and(
-                            |m| ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"].contains(&m)
-                        ),
-                    "Invalid HTTP method"
-                );
-            }
-            if b["kind"] == "sql" {
-                for name in ["source", "schema", "table"] {
-                    anyhow::ensure!(
-                        b[name].as_str().is_some_and(|v| !v.is_empty()),
-                        "SQL binding field {name} missing"
-                    );
-                }
-            }
-        }
-        Ok(())
-    }
     pub fn get(&self, path: &str, p: &Principal) -> Result<&Asset, Error> {
         self.assets
             .get(path)
             .filter(|_| p.can_read(path))
             .ok_or_else(Error::missing)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn one_metadata_file_defines_identity_contract_and_invocation() {
+        let root = std::env::temp_dir().join(format!(
+            "semantics-single-source-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(root.join("example")).unwrap();
+        let file = root.join("example/jobs.yaml");
+        let mut document = json!({"type":"function","display_name":"List jobs","inputSchema":{"type":"object","properties":{}},"invocation":{"kind":"http","target":"app","method":"GET","path":"/jobs"}});
+        std::fs::write(&file, document.to_string()).unwrap();
+        let catalog = Catalog::load(&root).unwrap();
+        assert_eq!(catalog.assets.len(), 1);
+        assert_eq!(
+            catalog.assets["example/jobs"].document["invocation"]["path"],
+            "/jobs"
+        );
+        document.as_object_mut().unwrap().remove("invocation");
+        std::fs::write(&file, document.to_string()).unwrap();
+        assert!(Catalog::load(&root).is_err());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
