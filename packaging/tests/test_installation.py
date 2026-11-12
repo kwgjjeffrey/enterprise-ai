@@ -155,6 +155,16 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual(version,"recruitment-daemon 0.1.0")
         self.assertEqual(len(list((self.home / "cache/damaged").iterdir())),2)
 
+    def test_failed_start_does_not_persist_requested_origin_or_port(self):
+        self.install(self.v1)
+        before=(self.home/'settings.json').read_text()
+        for command in ('start','restart'):
+            args=['setup',command,'--home',str(self.home),'--origin','https://changed.example.test','--port','4195','--no-open']
+            with patch.object(sys,'argv',args),patch.object(self.client,'start',side_effect=ValueError('Port is occupied')),patch.object(self.client,'stop') as stop:
+                with self.assertRaisesRegex(ValueError,'occupied'):self.client.main()
+                stop.assert_not_called()
+            self.assertEqual((self.home/'settings.json').read_text(),before)
+
     def test_shutdown_connection_reset_is_a_transient_probe_result(self):
         with patch.object(self.client.urllib.request, "build_opener") as opener:
             opener.return_value.open.side_effect = ConnectionResetError("closing listener")

@@ -374,7 +374,7 @@ def managed_runtime(home):
     return matching_runtime(home, saved["origin"], saved["port"])
 
 
-def start(home, settings, no_open, background=True):
+def start(home, settings, no_open, background=True, force=False):
     origin, port = settings["origin"], settings["port"]
     with (home / ".startup.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -382,7 +382,7 @@ def start(home, settings, no_open, background=True):
         running = managed_runtime(home)
         versions = installed_receipt(home)["componentVersions"]
         if running:
-            if running["origin"] == origin and running["port"] == port and running.get("runtimeVersion") == versions["runtime"] and running.get("skillVersion") == versions["skill"]:
+            if not force and running["origin"] == origin and running["port"] == port and running.get("runtimeVersion") == versions["runtime"] and running.get("skillVersion") == versions["skill"]:
                 print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
                 if not no_open: open_page(origin)
                 return
@@ -464,9 +464,6 @@ def main():
         settings = read_json(settings_path)
     if not receipt:
         raise ValueError("Recruitment Superpower is not installed. Run the published installer.")
-    if args.command in ("start", "restart") and (args.origin is not None or args.port is not None):
-        settings.update(origin=origin, port=port)
-        atomic_json(settings_path, settings)
     versions = receipt["componentVersions"]
     print(f"Recruitment Superpower skill {versions['skill']} · runtime {versions['runtime']}", flush=True)
     if args.command == "start":
@@ -498,14 +495,14 @@ def main():
             print("Activated previous components. Restart a running runtime to load them.")
     elif args.command == "status":
         print(json.dumps({**receipt, "runtime": probe(origin, port)}, indent=2))
-    elif args.command in ("stop", "restart"):
+    elif args.command == "stop":
         stop(home, settings)
-        if args.command == "restart":
-            start(home, settings, args.no_open, not args.foreground)
-    elif args.command == "start":
-        start(home, settings, args.no_open, not args.foreground)
+    elif args.command in ("start", "restart"):
+        start(home, dict(settings, origin=origin, port=port), args.no_open, not args.foreground, force=args.command == "restart")
     else:
         print("Components installed. Start or restart the runtime to load this release.")
+    if args.command in ("start", "restart"):
+        atomic_json(settings_path, dict(settings, origin=origin, port=port))
 
 
 if __name__ == "__main__":
