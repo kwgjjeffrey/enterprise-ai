@@ -78,3 +78,40 @@ pub async fn seed(pool: &PgPool) -> sqlx::Result<()> {
         .await?;
     Ok(())
 }
+
+pub async fn tasks(pool: &PgPool, actor: Uuid) -> sqlx::Result<Vec<super::model::EvaluationTask>> {
+    sqlx::query_as("SELECT t.id,t.application_id,a.talent_id,p.name AS candidate,j.title AS job,u.display_name AS assignee,t.activity_id FROM evaluation_tasks t JOIN applications a ON a.id=t.application_id JOIN talents p ON p.id=a.talent_id JOIN jobs j ON j.id=a.job_id JOIN auth_users u ON u.id=t.assignee_id WHERE t.assignee_id=$1 ORDER BY t.created_at DESC,t.id").bind(actor).fetch_all(pool).await
+}
+pub async fn evaluators(pool: &PgPool) -> sqlx::Result<Vec<super::model::Evaluator>> {
+    sqlx::query_as("SELECT id,display_name,email FROM auth_users ORDER BY display_name,email")
+        .fetch_all(pool)
+        .await
+}
+pub async fn assign_task(
+    pool: &PgPool,
+    actor: Uuid,
+    input: super::model::EvaluationAssignment,
+) -> sqlx::Result<Uuid> {
+    sqlx::query_scalar("INSERT INTO evaluation_tasks(application_id,assignee_id,assigned_by) VALUES($1,$2,$3) ON CONFLICT (application_id,assignee_id) WHERE completed_at IS NULL DO UPDATE SET assignee_id=excluded.assignee_id RETURNING id").bind(input.application_id).bind(input.assignee_id).bind(actor).fetch_one(pool).await
+}
+pub async fn lock_task(
+    conn: &mut PgConnection,
+    actor: Uuid,
+    id: Uuid,
+) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar("SELECT application_id FROM evaluation_tasks WHERE id=$1 AND assignee_id=$2 AND completed_at IS NULL FOR UPDATE").bind(id).bind(actor).fetch_optional(conn).await
+}
+pub async fn finish_task(conn: &mut PgConnection, id: Uuid, activity: Uuid) -> sqlx::Result<()> {
+    sqlx::query("UPDATE evaluation_tasks SET activity_id=$2,completed_at=now() WHERE id=$1")
+        .bind(id)
+        .bind(activity)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+pub async fn reviewer_name(pool: &PgPool, id: Uuid) -> sqlx::Result<String> {
+    sqlx::query_scalar("SELECT display_name FROM auth_users WHERE id=$1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+}

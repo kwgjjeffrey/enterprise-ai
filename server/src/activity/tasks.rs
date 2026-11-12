@@ -1,0 +1,71 @@
+use super::model::{EvaluationAssignment as Assignment, EvaluationTask as Task, Evaluator};
+use crate::http::ApiError;
+use axum::{
+    Extension, Json, Router,
+    extract::{Path, State},
+    routing::get,
+};
+use sqlx::PgPool;
+use uuid::Uuid;
+
+pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
+    let reasons = super::service::evaluation_reasons()?;
+    Ok(Router::new()
+        .route("/evaluation-tasks", get(list).post(assign))
+        .route(
+            "/evaluation-tasks/{id}/complete",
+            axum::routing::post(complete),
+        )
+        .route("/evaluators", get(evaluators))
+        .route(
+            "/evaluation-reasons",
+            get(move || {
+                let reasons = reasons.clone();
+                async move { Json(reasons) }
+            }),
+        )
+        .with_state(pool))
+}
+async fn list(
+    State(pool): State<PgPool>,
+    actor: Option<Extension<Uuid>>,
+) -> Result<Json<Vec<Task>>, ApiError> {
+    let Some(Extension(actor)) = actor else {
+        return Ok(Json(vec![]));
+    };
+    Ok(Json(super::dao::tasks(&pool, actor).await?))
+}
+async fn evaluators(State(pool): State<PgPool>) -> Result<Json<Vec<Evaluator>>, ApiError> {
+    Ok(Json(super::dao::evaluators(&pool).await?))
+}
+async fn assign(
+    State(pool): State<PgPool>,
+    actor: Option<Extension<Uuid>>,
+    Json(input): Json<Assignment>,
+) -> Result<Json<Uuid>, ApiError> {
+    let actor = actor
+        .ok_or(ApiError::Invalid("Sign in to assign an evaluation.".into()))?
+        .0;
+    Ok(Json(
+        super::service::assign_task(&pool, actor, input).await?,
+    ))
+}
+async fn complete(
+    State(pool): State<PgPool>,
+    Extension(actor): Extension<Uuid>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::model::ActivityInput>,
+) -> Result<Json<super::model::Activity>, ApiError> {
+    let mut input = input;
+    super::api::identify(&pool, Some(Extension(actor)), &mut input).await?;
+    super::service::validate(&mut input)?;
+    if !matches!(
+        input.details,
+        super::model::ActivityDetails::ResumeEvaluation { .. }
+    ) {
+        return Err(ApiError::Invalid("Expected a resume evaluation.".into()));
+    }
+    Ok(Json(
+        super::service::complete_task(&pool, actor, id, input).await?,
+    ))
+}

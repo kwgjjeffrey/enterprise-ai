@@ -164,10 +164,9 @@
 .profile-stage-control { flex-shrink: 0; max-width: 55%; }
 .profile-stage-control .workflow-error { max-width: 24ch; font-size: 12px; }
 .profile-tabs { flex-direction: column; min-width: 0; }
-.profile-tab-strip { overflow-x: auto; border-bottom: 1px solid #dce4dc; padding: 2px 3px 4px; }
+.profile-tab-strip { overflow-x: auto; border-bottom: 1px solid #dce4dc; padding: 0; }
 .profile-tab-strip [data-slot="tabs-list"] { justify-content: flex-start; min-width: max-content; height: 36px; }
 .profile-tab-strip [data-slot="tabs-trigger"] { padding-inline: 10px; }
-.profile-tab-strip [data-slot="tabs-trigger"][aria-selected="true"] { box-shadow: inset 0 -2px #397952; color: #24583f; }
 .activity-panel { display: grid; gap: 12px; }
 .profile-topline h1 {
   flex: 1 1 220px; min-width: 0; margin-block: 0; color: #17271e; font-size: clamp(27px, 5cqi, 42px);
@@ -310,3 +309,11 @@
 .auth-card [data-slot="card-header"], .auth-card [data-slot="card-content"] { padding-inline: 22px; }
 .auth-card h1 { font-size: 22px; font-weight: 700; letter-spacing: -.025em; }
 .auth-brand { width: 37px; margin-bottom: 9px; }
+
+.profile-tab-strip [data-slot="tabs-list"] { padding: 0; }
+.profile-tab-strip [data-slot="tabs-trigger"] { height: 36px; border-radius: 0; }
+.profile-tab-strip [data-slot="tabs-trigger"]::after { bottom: -1px; background: currentColor; }
+.evaluation-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 20px; align-items: start; }
+.evaluation-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
+.task-list { display: grid; gap: 10px; }
+@media (max-width: 900px) { .evaluation-layout { grid-template-columns: minmax(0, 1fr); } }

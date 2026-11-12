@@ -31,7 +31,7 @@ export const offerStatuses = [
 
 type Recommendation = typeof recommendations[number]["value"];
 export type ActivityDetails =
-  | { kind: "resume_evaluation"; reviewer: string; outcome: Recommendation }
+  | { kind: "resume_evaluation"; reviewer: string; reviewerId?: string; reasons: string[]; outcome: Recommendation }
   | { kind: "test"; status: typeof testStatuses[number]["value"]; score: number | null }
   | { kind: "interview_arrangement"; interviewer: string; scheduledAt: number; location: string;
       status: typeof arrangementStatuses[number]["value"] | "completed" }

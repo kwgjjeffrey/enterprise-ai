@@ -12,7 +12,7 @@ import { TalentNotes } from "../lead/Notes";
 import { useApi, type TalentDetail as TalentProfile } from "./api";
 import { AvailabilityBadge, PageError } from "./shared";
 
-export function TalentDetail() {
+export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
   const { id, applicationId } = useParams();
   const profile = useApi<TalentProfile>("/api/talent/" + encodeURIComponent(id ?? ""));
 
@@ -24,11 +24,11 @@ export function TalentDetail() {
     ) : profile.status === 404 ? (
       <Card><div className="state-panel"><strong>Profile not found</strong><p>This candidate could not be found in the talent pool.</p></div></Card>
     ) : profile.error ? <Card><PageError message={profile.error} retry={profile.retry} /></Card>
-      : profile.data && <Profile key={profile.data.id} person={profile.data} applicationId={applicationId} />}
+      : profile.data && <Profile key={profile.data.id} person={profile.data} applicationId={applicationId} currentUserId={currentUserId} />}
   </div>;
 }
 
-function Profile({ person, applicationId }: { person: TalentProfile; applicationId?: string }) {
+function Profile({ person, applicationId, currentUserId }: { person: TalentProfile; applicationId?: string; currentUserId?: string }) {
   const applications = useApi<ApplicationSummary[]>("/api/applications?talentId=" + person.id);
   const selected = applications.data?.find((item) => item.id === applicationId);
   return <>
@@ -64,7 +64,7 @@ function Profile({ person, applicationId }: { person: TalentProfile; application
       </div>
       <TabsContent value="resume"><Resume person={person} /></TabsContent>
       {activityTabs.map(({ value }) => <TabsContent key={value} value={value}>
-        {selected ? <Activities key={selected.id} applicationId={selected.id} tab={value} />
+        {selected ? <Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} />
           : <Card><CardContent className="workflow-muted">{applications.loading ? "Loading applications…" : "Select an application to view its activities."}</CardContent></Card>}
       </TabsContent>)}
       <TabsContent value="notes" keepMounted><TalentNotes talentId={person.id} /></TabsContent>
@@ -72,7 +72,7 @@ function Profile({ person, applicationId }: { person: TalentProfile; application
   </>;
 }
 
-function Resume({ person }: { person: TalentProfile }) {
+export function Resume({ person }: { person: TalentProfile }) {
   return <div className="profile-content">
     <Card>
       <CardHeader><CardTitle><h2>Overview</h2></CardTitle></CardHeader>

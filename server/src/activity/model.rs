@@ -48,6 +48,10 @@ pub enum ActivityDetails {
         #[serde(default)]
         reviewer: String,
         outcome: Recommendation,
+        #[serde(default)]
+        reasons: Vec<String>,
+        #[serde(default)]
+        reviewer_id: Option<Uuid>,
     },
     Test {
         status: TestStatus,
@@ -92,4 +96,29 @@ pub struct Activity {
     pub created_at: i64,
     #[serde(flatten)]
     pub details: Json<ActivityDetails>,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluationTask {
+    pub id: Uuid,
+    pub application_id: Uuid,
+    pub talent_id: Uuid,
+    pub candidate: String,
+    pub job: String,
+    pub assignee: String,
+    pub activity_id: Option<Uuid>,
+}
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Evaluator {
+    pub id: Uuid,
+    pub display_name: String,
+    pub email: String,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluationAssignment {
+    pub application_id: Uuid,
+    pub assignee_id: Uuid,
 }

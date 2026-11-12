@@ -122,6 +122,20 @@ pub async fn update(
     let previous = dao::lock(&mut tx, app_id, id)
         .await?
         .ok_or(ApiError::NotFound("Activity not found."))?;
+    if let (
+        ActivityDetails::ResumeEvaluation {
+            reviewer_id: old, ..
+        },
+        ActivityDetails::ResumeEvaluation {
+            reviewer_id: new, ..
+        },
+    ) = (&previous.details.0, &input.details)
+        && old != new
+    {
+        return Err(ApiError::Conflict(
+            "Only the original evaluator can edit this evaluation.",
+        ));
+    }
     if std::mem::discriminant(&previous.details.0) != std::mem::discriminant(&input.details)
         || input.arrangement_id != previous.arrangement_id
     {
@@ -151,12 +165,31 @@ pub async fn update(
     Ok(activity)
 }
 
-fn validate(input: &mut ActivityInput) -> Result<(), ApiError> {
+pub(super) fn validate(input: &mut ActivityInput) -> Result<(), ApiError> {
     text(&mut input.title, "Activity title", 180, true)?;
     text(&mut input.notes, "Notes", 12_000, false)?;
     match &mut input.details {
-        ActivityDetails::ResumeEvaluation { reviewer, .. } => {
-            text(reviewer, "Reviewer", 120, false)
+        ActivityDetails::ResumeEvaluation {
+            reviewer,
+            outcome,
+            reasons,
+            ..
+        } => {
+            if !matches!(
+                outcome,
+                super::model::Recommendation::Yes | super::model::Recommendation::No
+            ) {
+                return Err(ApiError::Invalid("Decision must be Yes or No.".into()));
+            }
+            if reasons.len() > 30 {
+                return Err(ApiError::Invalid("Choose at most 30 reasons.".into()));
+            }
+            for reason in reasons.iter_mut() {
+                text(reason, "Reason", 120, true)?;
+            }
+            reasons.sort();
+            reasons.dedup();
+            text(reviewer, "Reviewer", 120, true)
         }
         ActivityDetails::Test { score, .. } => {
             if score.is_some_and(|score| !(0..=100).contains(&score)) {
@@ -193,4 +226,110 @@ fn validate_timestamp(timestamp: i64) -> Result<(), ApiError> {
         return Err(ApiError::Invalid("Enter a valid date and time.".to_owned()));
     }
     Ok(())
+}
+
+pub async fn assign_task(
+    pool: &PgPool,
+    actor: Uuid,
+    input: super::model::EvaluationAssignment,
+) -> Result<Uuid, ApiError> {
+    if !dao::application_exists(pool, input.application_id).await? {
+        return Err(APP_MISSING);
+    }
+    if !dao::evaluators(pool)
+        .await?
+        .iter()
+        .any(|u| u.id == input.assignee_id)
+    {
+        return Err(ApiError::Invalid("Evaluator not found.".into()));
+    }
+    Ok(dao::assign_task(pool, actor, input).await?)
+}
+pub async fn complete_task(
+    pool: &PgPool,
+    actor: Uuid,
+    id: Uuid,
+    input: ActivityInput,
+) -> Result<Activity, ApiError> {
+    if input.arrangement_id.is_some() {
+        return Err(ApiError::Invalid(
+            "An evaluation cannot reference an interview.".into(),
+        ));
+    }
+    let mut tx = pool.begin().await?;
+    let app = dao::lock_task(&mut tx, actor, id)
+        .await?
+        .ok_or(ApiError::Conflict(
+            "Task is no longer pending or belongs to another evaluator.",
+        ))?;
+    let activity = dao::insert(&mut tx, app, input).await?;
+    dao::finish_task(&mut tx, id, activity.id).await?;
+    tx.commit().await?;
+    Ok(activity)
+}
+
+pub fn evaluation_reasons() -> anyhow::Result<Vec<String>> {
+    let bytes = if let Ok(path) = std::env::var("ATS_EVALUATION_REASONS_FILE") {
+        std::fs::read(path)?
+    } else {
+        include_bytes!("../../config/evaluation-reasons.json").to_vec()
+    };
+    let mut reasons: Vec<String> = serde_json::from_slice(&bytes)?;
+    for reason in &mut reasons {
+        *reason = reason.trim().to_owned();
+        anyhow::ensure!(
+            !reason.is_empty() && reason.chars().count() <= 120,
+            "Invalid evaluation reason configuration"
+        );
+    }
+    let mut seen = std::collections::HashSet::new();
+    reasons.retain(|reason| seen.insert(reason.clone()));
+    Ok(reasons)
+}
+
+#[cfg(test)]
+mod evaluation_tests {
+    use super::*;
+
+    fn evaluation(outcome: &str, reasons: serde_json::Value) -> ActivityInput {
+        serde_json::from_value(serde_json::json!({
+            "kind": "resume_evaluation", "title": "Resume evaluation", "notes": "",
+            "reviewer": "Test evaluator", "outcome": outcome, "reasons": reasons
+        }))
+        .expect("valid input shape")
+    }
+
+    #[test]
+    fn rejects_ambiguous_resume_decisions() {
+        for outcome in ["mixed", "strong_yes"] {
+            assert!(validate(&mut evaluation(outcome, serde_json::json!([]))).is_err());
+        }
+        for outcome in ["yes", "no"] {
+            assert!(validate(&mut evaluation(outcome, serde_json::json!([]))).is_ok());
+        }
+    }
+
+    #[test]
+    fn accepts_and_normalizes_ad_hoc_reasons() {
+        let mut input = evaluation(
+            "yes",
+            serde_json::json!([" Custom reason ", "Custom reason"]),
+        );
+        validate(&mut input).expect("custom labels are allowed");
+        let ActivityDetails::ResumeEvaluation { reasons, .. } = input.details else {
+            panic!("expected evaluation")
+        };
+        assert_eq!(reasons, vec!["Custom reason"]);
+    }
+
+    #[test]
+    fn rejects_invalid_reasons() {
+        for reasons in [
+            serde_json::json!([" "]),
+            serde_json::json!(["x".repeat(121)]),
+            serde_json::json!(vec!["reason"; 31]),
+        ] {
+            assert!(validate(&mut evaluation("no", reasons)).is_err());
+        }
+    }
 }

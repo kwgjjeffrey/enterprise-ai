@@ -31,6 +31,7 @@ async fn main() -> anyhow::Result<()> {
 
     let auth = auth::Auth::load(pool.clone())?;
     let resources = Router::new()
+        .merge(activity::tasks::routes(pool.clone())?)
         .nest(
             "/applications",
             application::api::routes(pool.clone()).merge(activity::api::routes(pool.clone())),

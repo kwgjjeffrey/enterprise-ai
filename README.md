@@ -59,3 +59,11 @@ A Talent record has a unique normalized phone number, list fields and a JSONB re
 SQLx records applied migrations in the database. To run an earlier Git checkpoint, use a database snapshot from that checkpoint or run it against a fresh development database.
 
 See [Aliyun deployment](deploy/aliyun/README.md) for the hosted preview and Google login configuration. The [Agent semantics design](docs/agent-semantics.md) describes the planned discovery and action interfaces.
+
+## Resume evaluation tasks
+
+**Send for evaluation** assigns an application to a registered user. **My Tasks** shows that user's pending and completed resume evaluations. The task workspace displays the resume alongside the same Decision / Reasons / Notes form used by **Add evaluation**. Decisions are Yes or No; custom reasons can be added with Enter. Saving a task records its evaluation and completion atomically, and concurrent submissions cannot create duplicate evaluations.
+
+Evaluation authors come from the authenticated session, never from client-provided names. Only the author can edit their evaluation. Older records without a verified author are displayed as **Unknown evaluator (legacy record)**. Evaluation writes require sign-in even when anonymous local browsing is enabled.
+
+The default reason labels are in `server/config/evaluation-reasons.json`. Set `ATS_EVALUATION_REASONS_FILE` to an absolute path to a deployment-specific JSON array of strings. The server validates and loads this configuration at startup; restart it after editing. No tenant identifiers or configuration UI are introduced.

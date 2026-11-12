@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
 import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
@@ -17,6 +18,7 @@ import "./styles.css";
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 
 const sections = [
+  { path: "/tasks", label: "My Tasks", detail: "Task", icon: ClipboardList },
   { path: "/talent", label: "Talent Pool", detail: "Profile", icon: UsersRound },
   { path: "/jobs", label: "Jobs", detail: "Job", icon: BriefcaseBusiness },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
@@ -38,7 +40,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   const assistantPanel = useRef<HTMLElement>(null);
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const moveAssistantFocus = useRef(false);
-  const section = sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[0];
+  const section = sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
   const isDetail = location.pathname.startsWith(section.path + "/");
   let detailLabel = section.detail;
   if (location.pathname.includes("/applications/")) detailLabel = "Application";
@@ -113,9 +115,10 @@ function Workspace({ session }: { session?: SessionControls }) {
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
+          <Route path="/tasks" element={<MyTasks />} />
           <Route path="/talent" element={<TalentList />} />
-          <Route path="/talent/:id" element={<TalentDetail />} />
-          <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail />} />
+          <Route path="/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
+          <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/applications" element={<ApplicationList />} />
           <Route path="/jobs" element={<JobList />} />
           <Route path="/jobs/new" element={<EditJob />} />

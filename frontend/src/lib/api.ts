@@ -69,6 +69,7 @@ export function useApi<T>(path: string | null) {
     error: result?.key === key ? result.error : undefined,
     status: result?.key === key ? result.status : undefined,
     loading: Boolean(path) && result?.key !== key,
+    setData: (data: T) => setResult({ key, data }),
     retry: () => setAttempt((value) => value + 1),
   };
 }
