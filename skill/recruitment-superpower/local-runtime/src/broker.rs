@@ -246,9 +246,7 @@ impl Broker {
                 ["action.page", "action.function"].contains(&op),
                 "Unknown Skill operation"
             );
-            let mut params = action["params"].as_object().cloned().unwrap_or_default();
-            let view = params.remove("view");
-            let request = json!({"asset_path":action["asset_path"],"params":params,"view":view,"operation":if action["params"].is_null(){"get_state"}else{"apply_params"}});
+            let request = resolution_request(&action, op)?;
             self.semantics("/invocations/resolve", Some(&request), &context)
                 .await?
         };
@@ -314,5 +312,35 @@ impl Broker {
             result["asset_path"] = action["asset_path"].clone();
         }
         Ok(result)
+    }
+}
+
+// `view` is a page selector, never a reserved business API parameter.
+fn resolution_request(action: &Value, operation: &str) -> Result<Value> {
+    let page = operation == "action.page";
+    ensure!(
+        action["params"].is_object() || (page && action["params"].is_null()),
+        "Parameters must be an object"
+    );
+    let mut params = action["params"].as_object().cloned().unwrap_or_default();
+    let view = if page { params.remove("view") } else { None };
+    Ok(
+        json!({"asset_path":action["asset_path"],"params":params,"view":view,"operation":if page && action["params"].is_null(){"get_state"}else{"apply_params"}}),
+    )
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn page_selectors_do_not_consume_api_arguments() {
+        let action = json!({"asset_path":"application/asset","params":{"view":"full","q":"test"}});
+        let api = resolution_request(&action, "action.function").unwrap();
+        assert_eq!(api["params"]["view"], "full");
+        assert!(api["view"].is_null());
+        let page = resolution_request(&action, "action.page").unwrap();
+        assert_eq!(page["view"], "full");
+        assert!(page["params"].get("view").is_none());
+        assert!(resolution_request(&json!({"params":[]}), "action.function").is_err());
+        assert!(resolution_request(&json!({"params":null}), "action.page").is_ok());
     }
 }
