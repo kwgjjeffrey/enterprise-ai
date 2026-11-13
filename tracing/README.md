@@ -23,7 +23,7 @@ node ~/.codex/skills/trace/trace.mjs executions --operation ats.page.navigate --
 node ~/.codex/skills/trace/trace.mjs trace --id TRACE_ID --repo "$PWD" --config /private/ats/connection.json
 ```
 
-`window.atsPerformance.recent()` returns the last 50 page timings/trace IDs for diagnostics; `flush()` requests an exporter flush and `clock()` returns calibration quality. These contain no business content and are not persisted. Root timing waits for React effects and commit; loading/error/cancellation cases must be exercised against a real API. A trace intake 200 is not proof of provider delivery: read the exact trace back and inspect browser → client → server → query parent IDs.
+`window.atsPerformance.recent()` returns the last 50 page timings/trace IDs for diagnostics; `state()` exposes the active operation/pending-request count without business values; `flush()` requests an exporter flush and `clock()` returns calibration quality. These contain no business content and are not persisted. Root timing waits for React effects and commit; loading/error/cancellation cases must be exercised against a real API. A trace intake 200 is not proof of provider delivery: read the exact trace back and inspect browser → client → server → query parent IDs.
 
 Reads use a 10-second, 64-entry memory cache and share in-flight requests. Any successful mutation clears it and refreshes mounted consumers; explicit Retry and window focus refresh bypass it. A request abandoned by every consumer is cancelled. Auth/session responses are never cached, and sign-out/session expiry clears cached records. No background storage is used. External changes can remain cached for at most 10 seconds; focused-window refresh and existing activity-specific reconciliation remain in place.
 

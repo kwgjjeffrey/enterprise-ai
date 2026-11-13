@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-11-13T14:30:21+08:00",
+  "verifiedAt": "2026-11-13T14:48:24+08:00",
   "release": "208e0c7-compat-b6ee48581aa9",
   "performanceSourceCommit": "208e0c722ede1c94288385398101f7341d87f8e1",
   "sourceSnapshot": {
@@ -109,13 +109,15 @@
     "verifiedLocalChain": "page root -> HTTP client -> Rust HTTP -> SQL; parent IDs and distinct concurrent traces checked from decoded OTLP/protobuf, not merely intake status",
     "clockTests": "Injected 120-second host skew, wall-clock jump, recalibration/recovery; four-timestamp handling subtraction and uncertainty.",
     "productionCloudEnabled": false,
-    "reason": "Existing Grafana write/read credentials returned 401; replacement requested from user. No cloud delivery or provider population statistics claimed."
+    "reason": "Existing Grafana write/read credentials returned 401; replacement requested from user. No cloud delivery or provider population statistics claimed.",
+    "pendingActivationReadinessFix": "Ignore permanent grid aria-live announcements and prevent continuous decorative mutations from starving page completion; validated locally, cloud-enabled web build awaits replacement credentials."
   },
   "verification": [
     "Frozen performance source: typecheck, schema tests, build, cargo fmt, workspace clippy -D warnings.",
     "Real local API: shared/cached reads, superseded navigation, handled failure and Retry, successful create/update invalidation, 15-second timeout root.",
     "Production: filtered application detail and breadcrumb return preserve filter; filter select/clear/Escape; all four directories desktop/narrow; signed-out API 401; public health and Server-Timing; origin immutable cache headers.",
-    "Deployment preflight rejects a candidate missing the already-applied migration 14 without restarting or switching the public service. Compatible candidate passed the same production preflight before activation."
+    "Deployment preflight rejects a candidate missing the already-applied migration 14 without restarting or switching the public service. Compatible candidate passed the same production preflight before activation.",
+    "Production Applications/Talent/Jobs/Leads filters: select a value, clear it, Escape and focus return all passed. A permanent grid live region is excluded from page-loading detection; real local Leads root completion verified."
   ],
   "before": {
     "at": "2026-11-13T05:48:50.991Z",

@@ -45,7 +45,7 @@ function begin(id: string, initial = false) {
 }
 function finish(operation: PageOperation, outcome: string) {
   if (active !== operation) return;
-  clearTimeout(operation.deadline); clearTimeout(quiet);
+  clearTimeout(operation.deadline); clearTimeout(quiet); quiet = undefined;
   const ms = performance.now() - operation.started;
   operation.span.setAttributes({ "trace.outcome": outcome, "trace.duration_ms": ms });
   if (outcome === "failure") operation.span.setStatus({ code: SpanStatusCode.ERROR });
@@ -69,22 +69,27 @@ export function observePageCommit() {
   settle();
 }
 function settle() {
-  clearTimeout(quiet);
   const operation = active;
-  if (!operation || operation.pending || operation.awaitingFilter) return;
+  if (!operation || operation.pending || operation.awaitingFilter) { clearTimeout(quiet); quiet = undefined; return; }
+  // Do not debounce forever on a grid's continuous live-region/virtualization
+  // mutations. Network starts cancel this check; decorative mutations do not.
+  if (quiet !== undefined) return;
   // Wait for effects and nested route components to start their requests, then
   // finish after the committed DOM has no loading state. No network-idle proxy.
-  quiet = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+  quiet = setTimeout(() => { quiet = undefined; requestAnimationFrame(() => requestAnimationFrame(() => {
     if (active !== operation || operation.pending) return;
     const main = document.querySelector("#main-content");
-    if (!main || main.querySelector('[aria-busy="true"], [role="status"], [data-slot="skeleton"]')) return;
+    if (!main || main.querySelector('[aria-busy="true"], [data-slot="skeleton"]')) return;
+    // Grids keep an aria-live status region mounted for selection announcements.
+    // Only actual load messages block a page; a permanent live region is not a loader.
+    if ([...main.querySelectorAll('[role="status"]')].some(node => /^(Loading|Searching|Checking your session)/.test(node.textContent?.trim() ?? ""))) return;
     finish(operation, operation.failed ? "failure" : "success");
-  })), 60);
+  })); }, 60);
 }
 export function startRequest(path: string, method: string) {
   const parent = active;
   if (!provider || !path.startsWith("/api/") || path.startsWith("/api/telemetry/")) return undefined;
-  if (parent) { parent.pending++; clearTimeout(quiet); }
+  if (parent) { parent.pending++; clearTimeout(quiet); quiet = undefined; }
   const start = performance.now(), epoch = clock.now();
   const span = tracer().startSpan("ats.http.client", { kind: SpanKind.CLIENT, startTime: epoch, attributes: {
     "trace.entry.id": parent?.id ?? "ats.http.request", "trace.operation.id": "ats.http.client",
@@ -124,5 +129,5 @@ export function initializePerformance() {
   }, true);
   window.addEventListener("popstate", beginNavigation);
   new MutationObserver(settle).observe(document.getElementById("root")!, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy"] });
-  Object.defineProperty(window, "atsPerformance", { value: { recent: () => [...recent], flush: () => provider?.forceFlush(), clock: () => clock.quality() }, configurable: true });
+  Object.defineProperty(window, "atsPerformance", { value: { recent: () => [...recent], state: () => ({ operation: active?.id, pending: active?.pending, failed: active?.failed }), flush: () => provider?.forceFlush(), clock: () => clock.quality() }, configurable: true });
 }
