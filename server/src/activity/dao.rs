@@ -115,3 +115,11 @@ pub async fn reviewer_name(pool: &PgPool, id: Uuid) -> sqlx::Result<String> {
         .fetch_one(pool)
         .await
 }
+
+pub async fn pending_evaluations(
+    pool: &PgPool,
+    app_id: Uuid,
+) -> sqlx::Result<Vec<super::model::PendingEvaluation>> {
+    sqlx::query_as("SELECT t.id,t.assignee_id,u.display_name AS assignee,assigner.display_name AS assigned_by,(extract(epoch FROM t.created_at)*1000)::bigint AS created_at FROM evaluation_tasks t JOIN auth_users u ON u.id=t.assignee_id JOIN auth_users assigner ON assigner.id=t.assigned_by WHERE t.application_id=$1 AND t.completed_at IS NULL ORDER BY t.created_at DESC,t.id")
+        .bind(app_id).fetch_all(pool).await
+}

@@ -44,3 +44,7 @@ export type Activity = ActivityDetails & {
 export type Arrangement = Extract<Activity, { kind: "interview_arrangement" }>;
 export const optionLabel = (options: ReadonlyArray<{ value: string; label: string }>, value: string) =>
   options.find((option) => option.value === value)?.label ?? value;
+
+export type PendingEvaluation = {
+  id: string; assigneeId: string; assignee: string; assignedBy: string; createdAt: number;
+};

@@ -333,3 +333,13 @@ mod evaluation_tests {
         }
     }
 }
+
+pub async fn pending_evaluations(
+    pool: &PgPool,
+    app_id: Uuid,
+) -> Result<Vec<super::model::PendingEvaluation>, ApiError> {
+    if !dao::application_exists(pool, app_id).await? {
+        return Err(APP_MISSING);
+    }
+    Ok(dao::pending_evaluations(pool, app_id).await?)
+}

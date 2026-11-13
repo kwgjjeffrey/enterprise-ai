@@ -16,6 +16,10 @@ pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
             "/evaluation-tasks/{id}/complete",
             axum::routing::post(complete),
         )
+        .route(
+            "/applications/{id}/pending-evaluations",
+            get(pending_evaluations),
+        )
         .route("/evaluators", get(evaluators))
         .route(
             "/evaluation-reasons",
@@ -67,5 +71,14 @@ async fn complete(
     }
     Ok(Json(
         super::service::complete_task(&pool, actor, id, input).await?,
+    ))
+}
+
+async fn pending_evaluations(
+    State(pool): State<PgPool>,
+    Path(app_id): Path<Uuid>,
+) -> Result<Json<Vec<super::model::PendingEvaluation>>, ApiError> {
+    Ok(Json(
+        super::service::pending_evaluations(&pool, app_id).await?,
     ))
 }

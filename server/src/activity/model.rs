@@ -122,3 +122,13 @@ pub struct EvaluationAssignment {
     pub application_id: Uuid,
     pub assignee_id: Uuid,
 }
+
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingEvaluation {
+    pub id: Uuid,
+    pub assignee_id: Uuid,
+    pub assignee: String,
+    pub assigned_by: String,
+    pub created_at: i64,
+}

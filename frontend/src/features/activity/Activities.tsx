@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { AssignmentForm } from "./Tasks";
 import { Plus } from "lucide-react";
@@ -31,6 +31,7 @@ import {
   testStatuses,
   type Activity,
   type Arrangement,
+  type PendingEvaluation,
 } from "./api";
 
 type ActivityKind = Activity["kind"];
@@ -58,6 +59,13 @@ export function Activities({
 }) {
   const path = `/api/applications/${applicationId}/activities`;
   const activities = useApi<Activity[]>(path);
+  const pendingEvaluations = useApi<PendingEvaluation[]>(tab === "resume_evaluation" ? `/api/applications/${applicationId}/pending-evaluations` : null);
+  useEffect(() => {
+    if (tab !== "resume_evaluation") return;
+    const refresh = () => { pendingEvaluations.retry(); activities.retry(); };
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [applicationId, tab]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [assignmentSent, setAssignmentSent] = useState(false);
   const [assigning, setAssigning] = useState(false);
@@ -148,10 +156,25 @@ export function Activities({
             onClose={(sent) => {
               setAssigning(false);
               setAssignmentSent(sent);
+              if (sent) pendingEvaluations.retry();
             }}
           />
         )}
         <FormError message={action.error} />
+        {tab === "resume_evaluation" && <>
+          {pendingEvaluations.loading && <p role="status">Loading evaluation assignments…</p>}
+          {pendingEvaluations.error && <PageError message={pendingEvaluations.error} retry={pendingEvaluations.retry} />}
+          {Boolean(pendingEvaluations.data?.length) && <ol className="activity-list" aria-label="Pending resume evaluations">
+            {pendingEvaluations.data?.map(task => <li key={task.id}>
+              <article className="activity-item">
+                <div className="activity-meta"><Badge variant="secondary">Awaiting feedback</Badge><span>{task.assignee}</span></div>
+                <p className="workflow-muted">Assigned by {task.assignedBy}</p>
+                <time className="workflow-muted" dateTime={new Date(task.createdAt).toISOString()}>{formatDate(task.createdAt)}</time>
+              </article>
+            </li>)}
+          </ol>}
+        </>}
+
         {activities.loading ? (
           <p role="status">Loading…</p>
         ) : activities.error ? (
@@ -236,7 +259,7 @@ export function Activities({
             })}
           </ol>
         ) : (
-          <p className="workflow-muted">No records yet.</p>
+          !(tab === "resume_evaluation" && (pendingEvaluations.loading || pendingEvaluations.error || pendingEvaluations.data?.length)) && <p className="workflow-muted">No records yet.</p>
         )}
       </CardContent>
     </Card>
