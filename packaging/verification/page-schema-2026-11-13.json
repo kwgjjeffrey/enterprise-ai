@@ -1,0 +1,65 @@
+{
+  "sourceRevision": "074e72c4b92612c805892835480bdf51b8482dd6",
+  "checkpointRevision": "7a515d4",
+  "date": "2026-11-13",
+  "scope": [
+    "Existing recruitment/talent list page",
+    "Existing recruitment/jobs list page",
+    "Shared schema-driven params, shadcn filters, URL state and page observation",
+    "Application build-time page metadata derivation"
+  ],
+  "checks": {
+    "cleanCommitNpmCi": "passed",
+    "typecheck": "passed",
+    "pageContractTests": 5,
+    "semanticsTests": 9,
+    "productionBuild": "passed",
+    "staleGeneratedMetadataRejected": "passed"
+  },
+  "browser": {
+    "localApi": "real Rust API on isolated PostgreSQL fixture database; disposable browser identity via fixture proxy",
+    "agent": "signed installed Skill 0.2.3 / runtime 0.2.1, real Codex App Server, gpt-6-sol",
+    "actions": [
+      "manual Talent availability and location filters",
+      "Skill search/view discovery of Jobs",
+      "cross-asset page invocation Jobs -> Talent in the originating tab",
+      "actual loaded job and candidate rows returned through declared returns",
+      "valid minExperience 7 outside UI presets displayed and applied",
+      "read Talent through no-params invocation",
+      "invalid Job status rejected without navigation",
+      "Codex history restored after browser reload",
+      "another browser tab retained its independent filters"
+    ],
+    "narrow": {
+      "viewport": {
+        "width": 400,
+        "height": 850
+      },
+      "pages": [
+        "Jobs with Backend + open: one real row",
+        "Talent list with schema-driven filters"
+      ],
+      "documentWidth": 400,
+      "documentScrollWidth": 400
+    },
+    "production": [
+      "Google-authenticated existing Chrome session: Talent open + London -> three actual candidates",
+      "Jobs open + Backend -> Staff Backend Engineer"
+    ],
+    "productionAgentGrant": "No production native authorization created; complete Agent round trip verified in the isolated local environment."
+  },
+  "deployment": {
+    "firstActivated": "074e72c4b92612c805892835480bdf51b8482dd6",
+    "recruitmentPrevious": "7db264b60ddc2980d1c09efdcf1640bfd5fda40a",
+    "semanticsPrevious": "b3fdc869970506a8eb14b1396cf35519a9e0509c",
+    "recruitmentUrl": "https://recruitment.zhiyuanwangluo.online",
+    "semanticsUrl": "https://semantics.zhiyuanwangluo.online",
+    "subsequentActiveRevision": "0589edebfbd5b042b23516bcec551f6ff06b361f",
+    "note": "A separate recruiting feature release subsequently included this refactor unchanged. Verified both generated page metadata files retain identical hashes.",
+    "pageMetadataSha256": {
+      "recruitment/talent": "b566adc5d09d3ce6ad0f8ae6648be9ce6ba139060f0186d7a0c73588fd91c541",
+      "recruitment/jobs": "735cc0e6a7c4475299fc99e83dcf8e903ea13abc817e80fcd86d2603cc4bc336"
+    },
+    "rollback": "git revert 074e72c for the refactor; immutable previous service directories and database backups retained"
+  }
+}
