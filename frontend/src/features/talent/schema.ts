@@ -1,13 +1,18 @@
+import { talentNotesView } from "../lead/schema";
+import { talentViews } from "./form.schema";
 import type { PageSchema } from "../../lib/pages/schema";
 
 /** Authoring source for Talent page inputs, UI hints, observation and invocation. */
 export const talentPage = {
+  screen: "talent-list",
   asset_path: "recruitment/talent",
   display_name: "Talent Pool",
   description: "Browse candidate profiles, search and filter the talent pool in the requesting browser tab.",
   default_view: "list",
   invocation: { kind: "page", target: "recruitment", route: "/talent", handler: "talent" },
   views: {
+    ...talentViews,
+    notes: talentNotesView,
     list: {
       description: "Search names, companies, roles and resume text. Combine location, availability and minimum experience filters. Read the loaded candidate rows and pagination. Parameters update the current filters; null resets a filter.",
       resetOnChange: ["page"],

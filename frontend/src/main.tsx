@@ -1,3 +1,6 @@
+import { pageRoutes } from "./lib/pages/catalog";
+import type { ScreenId } from "./screen-ids";
+import { type ReactNode } from "react";
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -36,7 +39,8 @@ function Workspace({ session }: { session?: SessionControls }) {
   navigateRef.current = navigate;
   // Routing belongs to this browser tab; the requested asset chooses the page.
   const [pageBridge] = useState(() => createPageBridge((route) => {
-    navigateRef.current({ pathname: route, search: "", hash: window.location.hash });
+    const target = new URL(route, window.location.origin);
+    navigateRef.current({ pathname: target.pathname, search: target.search, hash: window.location.hash });
   }));
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
@@ -104,6 +108,12 @@ function Workspace({ session }: { session?: SessionControls }) {
   </Button>;
   const navAction = navCollapsed ? "Expand navigation" : "Collapse navigation";
 
+  const screens: Record<ScreenId,ReactNode> = {
+    "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,
+    "talent-editor":<EditTalent/>,"application-list":<ApplicationList/>,
+    "job-list":<JobList/>,"job-detail":<JobDetail/>,"job-editor":<EditJob/>,
+    "lead-list":<LeadList/>,"lead-profile":<LeadDetail/>,"lead-editor":<EditLead/>,
+  };
   return <PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
     <a href="#main-content" className="skip-link" onClick={(event) => {
       event.preventDefault();
@@ -145,24 +155,9 @@ function Workspace({ session }: { session?: SessionControls }) {
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
-          <Route path="/tasks" element={<MyTasks />} />
-          <Route path={talentPage.invocation.route} element={<TalentList />} />
-          <Route path="/talent/new" element={<EditTalent />} />
-          <Route path="/talent/:id/edit" element={<EditTalent />} />
-          <Route path="/applications/new" element={<Navigate to="/talent/new" replace />} />
-          <Route path="/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
-          <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail currentUserId={session?.user.id} />} />
-          <Route path="/applications/:applicationId/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
-          <Route path="/applications" element={<ApplicationList />} />
-          <Route path={jobPage.invocation.route} element={<JobList />} />
-          <Route path="/jobs/new" element={<EditJob />} />
-          <Route path="/jobs/:id" element={<JobDetail />} />
-          <Route path="/jobs/:id/edit" element={<EditJob />} />
-          <Route path="/leads" element={<LeadList />} />
-          <Route path="/leads/new" element={<EditLead />} />
-          <Route path="/leads/:id" element={<LeadDetail />} />
-          <Route path="/leads/:id/edit" element={<EditLead />} />
-          <Route path="*" element={<Navigate to={talentLink} replace />} />
+          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={screens[route.screen]}/>)}
+          <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
+          <Route path="*" element={<Navigate to={talentLink} replace/>}/>
         </Routes>
       </main>
     </div>

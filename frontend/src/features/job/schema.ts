@@ -1,12 +1,15 @@
+import { jobViews } from "./form.schema";
 import type { PageSchema } from "../../lib/pages/schema";
 
 /** Job page behavior and published semantics are derived from this declaration. */
 export const jobPage = {
+  screen:"job-list",
   asset_path: "recruitment/jobs", display_name: "Jobs",
   description: "Browse recruiting positions, search jobs and filter their status in the requesting browser tab.",
   default_view: "list",
   invocation: { kind: "page", target: "recruitment", route: "/jobs", handler: "job" },
   views: {
+    ...jobViews,
     list: {
       description: "Search positions and filter draft, open or closed jobs. Read the actual loaded jobs. Parameters update current filters; null resets a filter.",
       params: {

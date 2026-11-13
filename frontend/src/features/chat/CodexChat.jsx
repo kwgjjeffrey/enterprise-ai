@@ -187,7 +187,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
     const entry = { id: crypto.randomUUID(), role: "user", content: [{ type: "text", text }] };
     socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text,
-      pageContext: describePage(window.location.pathname), userId,
+      pageContext: describePage(window.location.pathname, window.location.search), userId,
     }));
     activeTurn.current = true;
     setMessages((current) => [...current, entry]);

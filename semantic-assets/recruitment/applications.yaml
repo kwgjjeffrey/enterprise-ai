@@ -1,0 +1,2936 @@
+# Generated from frontend page schema.ts declarations by npm run derive. Do not edit.
+type: page
+display_name: Applications
+description: Recruiting flows for Talent and Jobs, with resume, evaluation, test, interview, offer
+  and communication views.
+default_view: list
+views:
+  - view: list
+    description: Search candidates or jobs and filter recruiting stage, Talent or Job.
+    params:
+      type: object
+      description: Application filters.
+      required: []
+      additionalProperties: false
+      properties:
+        q:
+          type: string
+          description: Search applications.
+          default: ""
+          maxLength: 120
+        stage:
+          type:
+            - string
+            - "null"
+          description: Application stage.
+          default: null
+          enum:
+            - null
+            - applied
+            - screening
+            - assessment
+            - interview
+            - offer
+            - hired
+            - rejected
+            - withdrawn
+        talentId:
+          type: string
+          description: Talent filter.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        jobId:
+          type: string
+          description: Job filter.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+    returns:
+      type: object
+      description: Loaded applications.
+      required:
+        - items
+        - total
+        - visibleCount
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Visible applications.
+          items:
+            type: object
+            description: Application flow.
+            required: &a1
+              - id
+              - talentId
+              - talentName
+              - jobId
+              - jobTitle
+              - stage
+              - updatedAt
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Application identifier.
+              talentId:
+                type: string
+                description: Talent identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              talentName:
+                type: string
+                description: Candidate.
+                default: ""
+                maxLength: 180
+              jobId:
+                type: string
+                description: Job identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              jobTitle:
+                type: string
+                description: Job.
+                default: ""
+                maxLength: 180
+              stage:
+                type: string
+                description: Stage.
+                enum: &a2
+                  - applied
+                  - screening
+                  - assessment
+                  - interview
+                  - offer
+                  - hired
+                  - rejected
+                  - withdrawn
+                default: applied
+              updatedAt:
+                type: integer
+                description: Last update timestamp.
+              stageHistory:
+                type: array
+                description: Persisted stage transitions.
+                items:
+                  type: object
+                  description: Stage transition.
+                  required: &a3
+                    - id
+                    - fromStage
+                    - toStage
+                    - changedAt
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: integer
+                      description: Transition identifier.
+                    fromStage:
+                      type: &a4
+                        - string
+                        - "null"
+                      description: Previous stage.
+                    toStage:
+                      type: string
+                      description: New stage.
+                      default: ""
+                      maxLength: 180
+                    changedAt:
+                      type: integer
+                      description: Change timestamp.
+        total:
+          type: integer
+          description: Matching rows.
+        visibleCount:
+          type: integer
+          description: Displayed rows.
+  - view: detail
+    description: Read the candidate resume and the selected recruiting flow. The stage parameter is a
+      draft until action change_stage.
+    params:
+      type: object
+      description: Application location and stage selection.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        stage:
+          type: string
+          description: Application stage.
+          enum:
+            - applied
+            - screening
+            - assessment
+            - interview
+            - offer
+            - hired
+            - rejected
+            - withdrawn
+          default: applied
+        action:
+          type: string
+          enum:
+            - change_stage
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Actual candidate and selected recruiting flow.
+      required:
+        - record
+        - application
+      additionalProperties: false
+      properties:
+        record:
+          type: object
+          description: Loaded Talent profile.
+          required:
+            - id
+            - name
+            - phoneE164
+            - email
+            - headline
+            - company
+            - location
+            - experienceYears
+            - availability
+            - tags
+            - resume
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+            name:
+              type: string
+              description: Name.
+              default: ""
+              maxLength: 180
+            phoneE164:
+              type: string
+              description: Phone.
+              default: ""
+              maxLength: 50
+            email:
+              type:
+                - string
+                - "null"
+              description: Email.
+              default: ""
+              maxLength: 320
+            headline:
+              type: string
+              description: Role.
+              default: ""
+              maxLength: 180
+            company:
+              type: string
+              description: Company.
+              default: ""
+              maxLength: 180
+            location:
+              type: string
+              description: Location.
+              default: ""
+              maxLength: 120
+            experienceYears:
+              type: integer
+              description: Years of experience.
+              default: 0
+              minimum: 0
+              maximum: 60
+            availability:
+              type: string
+              description: Availability.
+              default: open
+              enum:
+                - open
+                - in_conversation
+                - unavailable
+            tags:
+              type: array
+              description: General candidate tags, not limited to skills.
+              default: []
+              items:
+                type: string
+                description: Tag.
+                default: ""
+                maxLength: 120
+            resume:
+              type: object
+              description: Structured resume.
+              required: &a19
+                - summary
+                - skills
+                - experience
+                - education
+              additionalProperties: false
+              default: &a20
+                summary: ""
+                skills: []
+                experience: []
+                education: []
+              properties:
+                summary:
+                  type: string
+                  description: Summary.
+                  default: ""
+                  maxLength: 12000
+                skills:
+                  type: array
+                  description: Resume skills.
+                  default: &a21 []
+                  items:
+                    type: string
+                    description: Skill.
+                    default: ""
+                    maxLength: 120
+                experience:
+                  type: array
+                  description: Work history, most recent first.
+                  default: &a22 []
+                  items:
+                    type: object
+                    description: Work experience.
+                    required: &a23
+                      - role
+                      - company
+                      - start
+                      - end
+                      - description
+                    additionalProperties: false
+                    properties:
+                      role:
+                        type: string
+                        description: Role.
+                        default: ""
+                        maxLength: 180
+                      company:
+                        type: string
+                        description: Company.
+                        default: ""
+                        maxLength: 180
+                      start:
+                        type: string
+                        description: Start month.
+                        default: ""
+                        maxLength: 40
+                      end:
+                        type: &a24
+                          - string
+                          - "null"
+                        description: End date, or null for the current role.
+                        default: null
+                        maxLength: 40
+                      description:
+                        type: string
+                        description: Description.
+                        default: ""
+                        maxLength: 12000
+                education:
+                  type: array
+                  description: Education history.
+                  default: &a25 []
+                  items:
+                    type: object
+                    description: Education entry.
+                    required: &a26
+                      - school
+                      - degree
+                      - field
+                      - graduationYear
+                    additionalProperties: false
+                    properties:
+                      school:
+                        type: string
+                        description: School.
+                        default: ""
+                        maxLength: 180
+                      degree:
+                        type: string
+                        description: Degree.
+                        default: ""
+                        maxLength: 180
+                      field:
+                        type: string
+                        description: Field.
+                        default: ""
+                        maxLength: 180
+                      graduationYear:
+                        type: integer
+                        description: Graduation year.
+                        default: 0
+                        minimum: 0
+                        maximum: 9999
+        application:
+          type: object
+          description: Application flow.
+          required: *a1
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Application identifier.
+            talentId:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            talentName:
+              type: string
+              description: Candidate.
+              default: ""
+              maxLength: 180
+            jobId:
+              type: string
+              description: Job identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            jobTitle:
+              type: string
+              description: Job.
+              default: ""
+              maxLength: 180
+            stage:
+              type: string
+              description: Stage.
+              enum: *a2
+              default: applied
+            updatedAt:
+              type: integer
+              description: Last update timestamp.
+            stageHistory:
+              type: array
+              description: Persisted stage transitions.
+              items:
+                type: object
+                description: Stage transition.
+                required: *a3
+                additionalProperties: false
+                properties:
+                  id:
+                    type: integer
+                    description: Transition identifier.
+                  fromStage:
+                    type: *a4
+                    description: Previous stage.
+                  toStage:
+                    type: string
+                    description: New stage.
+                    default: ""
+                    maxLength: 180
+                  changedAt:
+                    type: integer
+                    description: Change timestamp.
+    actions:
+      change_stage:
+        description: Persist the selected stage using the same concurrency-checked handler as the stage control.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: &a5
+            - id
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: new
+    description: Add the Talent to an open Job, excluding existing applications.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - jobId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        jobId:
+          type: string
+          description: Job identifier. Available choices are returned in state.options.jobs.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - jobId
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            jobId:
+              type: string
+              description: Job identifier. Available choices are returned in state.options.jobs.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: new_for_job
+    description: Add an existing Talent to this open Job. Search to select the same candidate offered by
+      the page.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - talentId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Job identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        q:
+          type: string
+          description: Find a candidate.
+          default: ""
+          maxLength: 120
+        talentId:
+          type: string
+          description: Talent identifier. Available choices are returned in state.options.candidates.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - q
+            - talentId
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Job identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            q:
+              type: string
+              description: Find a candidate.
+              default: ""
+              maxLength: 120
+            talentId:
+              type: string
+              description: Talent identifier. Available choices are returned in state.options.candidates.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: resume_evaluation
+    description: Read actual resume evaluation records for the selected Application.
+    params:
+      type: object
+      description: Application location.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+    returns:
+      type: object
+      description: Loaded activity tab.
+      required:
+        - items
+        - pending
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Visible activity records and linked interview feedback.
+          items:
+            type: object
+            description: Loaded recruiting activity.
+            required: &a6
+              - id
+              - applicationId
+              - kind
+              - title
+              - notes
+              - arrangementId
+              - createdAt
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Activity identifier.
+              applicationId:
+                type: string
+                description: Application identifier.
+              kind:
+                type: string
+                description: Activity kind.
+                default: ""
+                maxLength: 180
+              title:
+                type: string
+                description: Activity title.
+                default: ""
+                maxLength: 180
+              notes:
+                type: string
+                description: Notes.
+                default: ""
+                maxLength: 12000
+              arrangementId:
+                type: &a7
+                  - string
+                  - "null"
+                description: Related interview arrangement.
+              createdAt:
+                type: integer
+                description: Creation timestamp.
+              outcome:
+                type: string
+                description: Result.
+                default: ""
+                maxLength: 180
+              status:
+                type: string
+                description: Status.
+                default: ""
+                maxLength: 180
+              reviewer:
+                type: string
+                description: Reviewer.
+                default: ""
+                maxLength: 180
+              reviewerId:
+                type: &a8
+                  - string
+                  - "null"
+                description: Reviewer account.
+              reasons:
+                type: array
+                description: Evaluation reasons.
+                items:
+                  type: string
+                  description: Reason.
+                  default: ""
+                  maxLength: 120
+              score:
+                type: &a9
+                  - integer
+                  - "null"
+                description: Score out of 100.
+              interviewer:
+                type: string
+                description: Interviewer.
+                default: ""
+                maxLength: 120
+              scheduledAt:
+                type: integer
+                description: Scheduled timestamp.
+              occurredAt:
+                type: integer
+                description: Interview timestamp.
+              location:
+                type: string
+                description: Meeting location.
+                default: ""
+                maxLength: 500
+              mode:
+                type: string
+                description: Interview format.
+                default: ""
+                maxLength: 180
+              endsAt:
+                type: &a10
+                  - integer
+                  - "null"
+                description: End timestamp.
+              timeZone:
+                type: string
+                description: Time zone.
+                default: ""
+                maxLength: 180
+              building:
+                type: string
+                description: Building.
+                default: ""
+                maxLength: 180
+              floor:
+                type: string
+                description: Floor.
+                default: ""
+                maxLength: 180
+              meetingRoom:
+                type: string
+                description: Meeting room.
+                default: ""
+                maxLength: 180
+              minutes:
+                type: string
+                description: Interview minutes.
+                default: ""
+                maxLength: 12000
+              terms:
+                type: string
+                description: Offer terms.
+                default: ""
+                maxLength: 12000
+        pending:
+          type: array
+          description: Awaiting evaluations.
+          items:
+            type: object
+            description: Pending evaluation request.
+            required: &a11
+              - id
+              - assigneeId
+              - assignee
+              - assignedById
+              - assignedBy
+              - createdAt
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Request identifier.
+              assigneeId:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignee:
+                type: string
+                description: Evaluator.
+                default: ""
+                maxLength: 180
+              assignedById:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignedBy:
+                type: string
+                description: Assigned by.
+                default: ""
+                maxLength: 180
+              createdAt:
+                type: integer
+                description: Assignment timestamp.
+  - view: test
+    description: Read actual test records for the selected Application.
+    params:
+      type: object
+      description: Application location.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+    returns:
+      type: object
+      description: Loaded activity tab.
+      required:
+        - items
+        - pending
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Visible activity records and linked interview feedback.
+          items:
+            type: object
+            description: Loaded recruiting activity.
+            required: *a6
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Activity identifier.
+              applicationId:
+                type: string
+                description: Application identifier.
+              kind:
+                type: string
+                description: Activity kind.
+                default: ""
+                maxLength: 180
+              title:
+                type: string
+                description: Activity title.
+                default: ""
+                maxLength: 180
+              notes:
+                type: string
+                description: Notes.
+                default: ""
+                maxLength: 12000
+              arrangementId:
+                type: *a7
+                description: Related interview arrangement.
+              createdAt:
+                type: integer
+                description: Creation timestamp.
+              outcome:
+                type: string
+                description: Result.
+                default: ""
+                maxLength: 180
+              status:
+                type: string
+                description: Status.
+                default: ""
+                maxLength: 180
+              reviewer:
+                type: string
+                description: Reviewer.
+                default: ""
+                maxLength: 180
+              reviewerId:
+                type: *a8
+                description: Reviewer account.
+              reasons:
+                type: array
+                description: Evaluation reasons.
+                items:
+                  type: string
+                  description: Reason.
+                  default: ""
+                  maxLength: 120
+              score:
+                type: *a9
+                description: Score out of 100.
+              interviewer:
+                type: string
+                description: Interviewer.
+                default: ""
+                maxLength: 120
+              scheduledAt:
+                type: integer
+                description: Scheduled timestamp.
+              occurredAt:
+                type: integer
+                description: Interview timestamp.
+              location:
+                type: string
+                description: Meeting location.
+                default: ""
+                maxLength: 500
+              mode:
+                type: string
+                description: Interview format.
+                default: ""
+                maxLength: 180
+              endsAt:
+                type: *a10
+                description: End timestamp.
+              timeZone:
+                type: string
+                description: Time zone.
+                default: ""
+                maxLength: 180
+              building:
+                type: string
+                description: Building.
+                default: ""
+                maxLength: 180
+              floor:
+                type: string
+                description: Floor.
+                default: ""
+                maxLength: 180
+              meetingRoom:
+                type: string
+                description: Meeting room.
+                default: ""
+                maxLength: 180
+              minutes:
+                type: string
+                description: Interview minutes.
+                default: ""
+                maxLength: 12000
+              terms:
+                type: string
+                description: Offer terms.
+                default: ""
+                maxLength: 12000
+        pending:
+          type: array
+          description: Awaiting evaluations.
+          items:
+            type: object
+            description: Pending evaluation request.
+            required: *a11
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Request identifier.
+              assigneeId:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignee:
+                type: string
+                description: Evaluator.
+                default: ""
+                maxLength: 180
+              assignedById:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignedBy:
+                type: string
+                description: Assigned by.
+                default: ""
+                maxLength: 180
+              createdAt:
+                type: integer
+                description: Assignment timestamp.
+  - view: interview
+    description: Read actual interview records for the selected Application.
+    params:
+      type: object
+      description: Application location.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Scheduled interview to cancel.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        action:
+          type: string
+          enum:
+            - cancel_interview
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Loaded activity tab.
+      required:
+        - items
+        - pending
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Visible activity records and linked interview feedback.
+          items:
+            type: object
+            description: Loaded recruiting activity.
+            required: *a6
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Activity identifier.
+              applicationId:
+                type: string
+                description: Application identifier.
+              kind:
+                type: string
+                description: Activity kind.
+                default: ""
+                maxLength: 180
+              title:
+                type: string
+                description: Activity title.
+                default: ""
+                maxLength: 180
+              notes:
+                type: string
+                description: Notes.
+                default: ""
+                maxLength: 12000
+              arrangementId:
+                type: *a7
+                description: Related interview arrangement.
+              createdAt:
+                type: integer
+                description: Creation timestamp.
+              outcome:
+                type: string
+                description: Result.
+                default: ""
+                maxLength: 180
+              status:
+                type: string
+                description: Status.
+                default: ""
+                maxLength: 180
+              reviewer:
+                type: string
+                description: Reviewer.
+                default: ""
+                maxLength: 180
+              reviewerId:
+                type: *a8
+                description: Reviewer account.
+              reasons:
+                type: array
+                description: Evaluation reasons.
+                items:
+                  type: string
+                  description: Reason.
+                  default: ""
+                  maxLength: 120
+              score:
+                type: *a9
+                description: Score out of 100.
+              interviewer:
+                type: string
+                description: Interviewer.
+                default: ""
+                maxLength: 120
+              scheduledAt:
+                type: integer
+                description: Scheduled timestamp.
+              occurredAt:
+                type: integer
+                description: Interview timestamp.
+              location:
+                type: string
+                description: Meeting location.
+                default: ""
+                maxLength: 500
+              mode:
+                type: string
+                description: Interview format.
+                default: ""
+                maxLength: 180
+              endsAt:
+                type: *a10
+                description: End timestamp.
+              timeZone:
+                type: string
+                description: Time zone.
+                default: ""
+                maxLength: 180
+              building:
+                type: string
+                description: Building.
+                default: ""
+                maxLength: 180
+              floor:
+                type: string
+                description: Floor.
+                default: ""
+                maxLength: 180
+              meetingRoom:
+                type: string
+                description: Meeting room.
+                default: ""
+                maxLength: 180
+              minutes:
+                type: string
+                description: Interview minutes.
+                default: ""
+                maxLength: 12000
+              terms:
+                type: string
+                description: Offer terms.
+                default: ""
+                maxLength: 12000
+        pending:
+          type: array
+          description: Awaiting evaluations.
+          items:
+            type: object
+            description: Pending evaluation request.
+            required: *a11
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Request identifier.
+              assigneeId:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignee:
+                type: string
+                description: Evaluator.
+                default: ""
+                maxLength: 180
+              assignedById:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignedBy:
+                type: string
+                description: Assigned by.
+                default: ""
+                maxLength: 180
+              createdAt:
+                type: integer
+                description: Assignment timestamp.
+    actions:
+      cancel_interview:
+        description: Cancel the selected scheduled interview using the same handler as its card button.
+        returns:
+          type: object
+          description: Cancelled arrangement.
+          required:
+            - id
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Arrangement identifier.
+  - view: offer
+    description: Read actual offer records for the selected Application.
+    params:
+      type: object
+      description: Application location.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+    returns:
+      type: object
+      description: Loaded activity tab.
+      required:
+        - items
+        - pending
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Visible activity records and linked interview feedback.
+          items:
+            type: object
+            description: Loaded recruiting activity.
+            required: *a6
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Activity identifier.
+              applicationId:
+                type: string
+                description: Application identifier.
+              kind:
+                type: string
+                description: Activity kind.
+                default: ""
+                maxLength: 180
+              title:
+                type: string
+                description: Activity title.
+                default: ""
+                maxLength: 180
+              notes:
+                type: string
+                description: Notes.
+                default: ""
+                maxLength: 12000
+              arrangementId:
+                type: *a7
+                description: Related interview arrangement.
+              createdAt:
+                type: integer
+                description: Creation timestamp.
+              outcome:
+                type: string
+                description: Result.
+                default: ""
+                maxLength: 180
+              status:
+                type: string
+                description: Status.
+                default: ""
+                maxLength: 180
+              reviewer:
+                type: string
+                description: Reviewer.
+                default: ""
+                maxLength: 180
+              reviewerId:
+                type: *a8
+                description: Reviewer account.
+              reasons:
+                type: array
+                description: Evaluation reasons.
+                items:
+                  type: string
+                  description: Reason.
+                  default: ""
+                  maxLength: 120
+              score:
+                type: *a9
+                description: Score out of 100.
+              interviewer:
+                type: string
+                description: Interviewer.
+                default: ""
+                maxLength: 120
+              scheduledAt:
+                type: integer
+                description: Scheduled timestamp.
+              occurredAt:
+                type: integer
+                description: Interview timestamp.
+              location:
+                type: string
+                description: Meeting location.
+                default: ""
+                maxLength: 500
+              mode:
+                type: string
+                description: Interview format.
+                default: ""
+                maxLength: 180
+              endsAt:
+                type: *a10
+                description: End timestamp.
+              timeZone:
+                type: string
+                description: Time zone.
+                default: ""
+                maxLength: 180
+              building:
+                type: string
+                description: Building.
+                default: ""
+                maxLength: 180
+              floor:
+                type: string
+                description: Floor.
+                default: ""
+                maxLength: 180
+              meetingRoom:
+                type: string
+                description: Meeting room.
+                default: ""
+                maxLength: 180
+              minutes:
+                type: string
+                description: Interview minutes.
+                default: ""
+                maxLength: 12000
+              terms:
+                type: string
+                description: Offer terms.
+                default: ""
+                maxLength: 12000
+        pending:
+          type: array
+          description: Awaiting evaluations.
+          items:
+            type: object
+            description: Pending evaluation request.
+            required: *a11
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Request identifier.
+              assigneeId:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignee:
+                type: string
+                description: Evaluator.
+                default: ""
+                maxLength: 180
+              assignedById:
+                type: string
+                description: Record identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              assignedBy:
+                type: string
+                description: Assigned by.
+                default: ""
+                maxLength: 180
+              createdAt:
+                type: integer
+                description: Assignment timestamp.
+  - view: record_resume_evaluation
+    description: Create or edit Resume evaluation. Interview feedback may reference an arrangement or
+      create one automatically.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+        - outcome
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Existing activity to edit; empty creates a new record.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        arrangementId:
+          type: string
+          description: Scheduled interview to evaluate; optional.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        outcome:
+          type: string
+          description: Decision.
+          enum: &a12
+            - ""
+            - yes
+            - no
+          default: ""
+        reasons:
+          type: array
+          description: Evaluation reasons; choose presets or add custom reasons. Available choices are
+            returned in state.options.reasons.
+          default: &a13 []
+          items:
+            type: string
+            description: Reason.
+            default: ""
+            maxLength: 120
+        notes:
+          type: string
+          description: Notes.
+          default: ""
+          maxLength: 12000
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - activityId
+            - arrangementId
+            - outcome
+            - reasons
+            - notes
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            activityId:
+              type: string
+              description: Existing activity to edit; empty creates a new record.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            arrangementId:
+              type: string
+              description: Scheduled interview to evaluate; optional.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            outcome:
+              type: string
+              description: Decision.
+              enum: *a12
+              default: ""
+            reasons:
+              type: array
+              description: Evaluation reasons; choose presets or add custom reasons. Available choices are
+                returned in state.options.reasons.
+              default: *a13
+              items:
+                type: string
+                description: Reason.
+                default: ""
+                maxLength: 120
+            notes:
+              type: string
+              description: Notes.
+              default: ""
+              maxLength: 12000
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: record_test
+    description: Create or edit Test. Interview feedback may reference an arrangement or create one
+      automatically.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Existing activity to edit; empty creates a new record.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        arrangementId:
+          type: string
+          description: Scheduled interview to evaluate; optional.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        status:
+          type: string
+          description: Result.
+          enum: &a14
+            - pending
+            - passed
+            - failed
+          default: pending
+        score:
+          type: &a15
+            - integer
+            - "null"
+          description: Optional score, out of 100.
+          default: null
+          minimum: 0
+          maximum: 100
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - activityId
+            - arrangementId
+            - status
+            - score
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            activityId:
+              type: string
+              description: Existing activity to edit; empty creates a new record.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            arrangementId:
+              type: string
+              description: Scheduled interview to evaluate; optional.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            status:
+              type: string
+              description: Result.
+              enum: *a14
+              default: pending
+            score:
+              type: *a15
+              description: Optional score, out of 100.
+              default: null
+              minimum: 0
+              maximum: 100
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: record_interview_arrangement
+    description: Create or edit Interview arrangement. Interview feedback may reference an arrangement
+      or create one automatically.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+        - interviewer
+        - date
+        - timeZone
+        - startTime
+        - endTime
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Existing activity to edit; empty creates a new record.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        arrangementId:
+          type: string
+          description: Scheduled interview to evaluate; optional.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        mode:
+          type: string
+          description: Interview format.
+          enum: &a16
+            - on_site
+            - remote
+          default: on_site
+        interviewer:
+          type: string
+          description: Interviewer. Available choices are returned in state.options.interviewers.
+          default: ""
+          maxLength: 120
+        date:
+          type: string
+          description: Date.
+          default: ""
+          maxLength: 10
+        timeZone:
+          type: string
+          description: Time zone. Available choices are returned in state.options.timeZones.
+          default: ""
+          maxLength: 120
+        startTime:
+          type: string
+          description: Start time.
+          default: ""
+          maxLength: 5
+        endTime:
+          type: string
+          description: End time.
+          default: ""
+          maxLength: 5
+        building:
+          type: string
+          description: Building. Available choices are returned in state.options.buildings.
+          default: ""
+          maxLength: 180
+        floor:
+          type: string
+          description: Floor. Available choices are returned in state.options.floors.
+          default: ""
+          maxLength: 180
+        meetingRoom:
+          type: string
+          description: Meeting room. Available choices are returned in state.options.rooms.
+          default: ""
+          maxLength: 180
+        location:
+          type: string
+          description: Venue.
+          default: ""
+          maxLength: 500
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - activityId
+            - arrangementId
+            - mode
+            - interviewer
+            - date
+            - timeZone
+            - startTime
+            - endTime
+            - building
+            - floor
+            - meetingRoom
+            - location
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            activityId:
+              type: string
+              description: Existing activity to edit; empty creates a new record.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            arrangementId:
+              type: string
+              description: Scheduled interview to evaluate; optional.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            mode:
+              type: string
+              description: Interview format.
+              enum: *a16
+              default: on_site
+            interviewer:
+              type: string
+              description: Interviewer. Available choices are returned in state.options.interviewers.
+              default: ""
+              maxLength: 120
+            date:
+              type: string
+              description: Date.
+              default: ""
+              maxLength: 10
+            timeZone:
+              type: string
+              description: Time zone. Available choices are returned in state.options.timeZones.
+              default: ""
+              maxLength: 120
+            startTime:
+              type: string
+              description: Start time.
+              default: ""
+              maxLength: 5
+            endTime:
+              type: string
+              description: End time.
+              default: ""
+              maxLength: 5
+            building:
+              type: string
+              description: Building. Available choices are returned in state.options.buildings.
+              default: ""
+              maxLength: 180
+            floor:
+              type: string
+              description: Floor. Available choices are returned in state.options.floors.
+              default: ""
+              maxLength: 180
+            meetingRoom:
+              type: string
+              description: Meeting room. Available choices are returned in state.options.rooms.
+              default: ""
+              maxLength: 180
+            location:
+              type: string
+              description: Venue.
+              default: ""
+              maxLength: 500
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: record_interview
+    description: Create or edit Interview feedback. Interview feedback may reference an arrangement or
+      create one automatically.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+        - interviewer
+        - outcome
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Existing activity to edit; empty creates a new record.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        arrangementId:
+          type: string
+          description: Scheduled interview to evaluate; optional.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        outcome:
+          type: string
+          description: Result.
+          enum: &a17
+            - ""
+            - strong_yes
+            - yes
+            - mixed
+            - no
+          default: ""
+        notes:
+          type: string
+          description: Feedback.
+          default: ""
+          maxLength: 12000
+        interviewer:
+          type: string
+          description: Interviewer. Available choices are returned in state.options.interviewers.
+          default: ""
+          maxLength: 120
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - activityId
+            - arrangementId
+            - outcome
+            - notes
+            - interviewer
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            activityId:
+              type: string
+              description: Existing activity to edit; empty creates a new record.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            arrangementId:
+              type: string
+              description: Scheduled interview to evaluate; optional.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            outcome:
+              type: string
+              description: Result.
+              enum: *a17
+              default: ""
+            notes:
+              type: string
+              description: Feedback.
+              default: ""
+              maxLength: 12000
+            interviewer:
+              type: string
+              description: Interviewer. Available choices are returned in state.options.interviewers.
+              default: ""
+              maxLength: 120
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: record_offer
+    description: Create or edit Offer. Interview feedback may reference an arrangement or create one
+      automatically.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Existing activity to edit; empty creates a new record.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        arrangementId:
+          type: string
+          description: Scheduled interview to evaluate; optional.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        status:
+          type: string
+          description: Status.
+          enum: &a18
+            - draft
+            - extended
+            - accepted
+            - declined
+            - withdrawn
+          default: draft
+        terms:
+          type: string
+          description: Offer terms.
+          default: ""
+          maxLength: 12000
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - activityId
+            - arrangementId
+            - status
+            - terms
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            activityId:
+              type: string
+              description: Existing activity to edit; empty creates a new record.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            arrangementId:
+              type: string
+              description: Scheduled interview to evaluate; optional.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            status:
+              type: string
+              description: Status.
+              enum: *a18
+              default: draft
+            terms:
+              type: string
+              description: Offer terms.
+              default: ""
+              maxLength: 12000
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: assignment
+    description: Assign or reassign an outstanding resume evaluation. Only the original assigner can reassign.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+        - assigneeId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        taskId:
+          type: string
+          description: Existing evaluation request, when changing evaluator.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        assigneeId:
+          type: string
+          description: Evaluator account. Available choices are returned in state.options.evaluators.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - taskId
+            - assigneeId
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            taskId:
+              type: string
+              description: Existing evaluation request, when changing evaluator.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            assigneeId:
+              type: string
+              description: Evaluator account. Available choices are returned in state.options.evaluators.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: withdraw
+    description: Withdraw an outstanding evaluation request assigned by the current user.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+        - taskId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        taskId:
+          type: string
+          description: Evaluation request to withdraw.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - taskId
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            taskId:
+              type: string
+              description: Evaluation request to withdraw.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: interview_minutes
+    description: Read and save human interview minutes. AI transcription is coming soon.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - id
+        - applicationId
+        - activityId
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        activityId:
+          type: string
+          description: Interview arrangement identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        minutes:
+          type: string
+          description: Interview minutes.
+          default: ""
+          maxLength: 12000
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Current form values. These are drafts until the explicit save action succeeds.
+      required:
+        - values
+        - pending
+        - error
+        - options
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - id
+            - applicationId
+            - activityId
+            - minutes
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            activityId:
+              type: string
+              description: Interview arrangement identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            minutes:
+              type: string
+              description: Interview minutes.
+              default: ""
+              maxLength: 12000
+        pending:
+          type: boolean
+          description: Whether a submission is running.
+        error:
+          type: string
+          description: Visible validation or submission error.
+        options:
+          type: object
+          description: Actual available choices keyed by the field's option source. Each choice has value and
+            label.
+          additionalProperties: true
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+  - view: notes
+    description: Read communication history and related Leads; add a new Talent note.
+    params:
+      type: object
+      description: Application location and communication draft.
+      required:
+        - id
+        - applicationId
+        - body
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          description: Talent identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        applicationId:
+          type: string
+          description: Application identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        body:
+          type: string
+          description: Note.
+          default: ""
+          maxLength: 12000
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Actual Talent notes and draft.
+      required:
+        - values
+        - pending
+        - error
+        - notes
+        - leads
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current note draft.
+          required:
+            - id
+            - body
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Record identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            body:
+              type: string
+              description: Note.
+              default: ""
+              maxLength: 12000
+        pending:
+          type: boolean
+          description: Submission in progress.
+        error:
+          type: string
+          description: Visible error.
+          default: ""
+          maxLength: 180
+        notes:
+          type: array
+          description: Loaded communication history including Lead snapshots.
+          items:
+            type: object
+            description: Communication note.
+            required: &a27
+              - id
+              - author
+              - body
+              - createdAt
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Note identifier.
+              author:
+                type: string
+                description: Author.
+                default: ""
+                maxLength: 120
+              body:
+                type: string
+                description: Note.
+                default: ""
+                maxLength: 12000
+              createdAt:
+                type: integer
+                description: Creation timestamp in milliseconds.
+              updatedAt:
+                type: integer
+                description: Update timestamp in milliseconds.
+              sourceLeadId:
+                type: &a28
+                  - string
+                  - "null"
+                description: Lead from which this note was copied.
+              sourceCreatedAt:
+                type: &a29
+                  - integer
+                  - "null"
+                description: Original Lead note timestamp.
+        leads:
+          type: array
+          description: Related Lead sources.
+          items:
+            type: object
+            description: Actual loaded Lead.
+            required:
+              - id
+              - name
+              - headline
+              - company
+              - location
+              - email
+              - phoneE164
+              - source
+              - resume
+              - convertedTalentId
+              - convertedAt
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Lead identifier.
+              name:
+                type: string
+                description: Name.
+                default: ""
+                maxLength: 180
+              headline:
+                type: string
+                description: Role.
+                default: ""
+                maxLength: 180
+              company:
+                type: string
+                description: Company.
+                default: ""
+                maxLength: 180
+              location:
+                type: string
+                description: Location.
+                default: ""
+                maxLength: 120
+              email:
+                type: string
+                description: Email.
+                default: ""
+                maxLength: 320
+              phoneE164:
+                type:
+                  - string
+                  - "null"
+                description: Phone (optional).
+                default: ""
+                maxLength: 50
+              source:
+                type: string
+                description: Source.
+                default: ""
+                maxLength: 180
+              resume:
+                type: object
+                description: Structured resume.
+                required: *a19
+                additionalProperties: false
+                default: *a20
+                properties:
+                  summary:
+                    type: string
+                    description: Summary.
+                    default: ""
+                    maxLength: 12000
+                  skills:
+                    type: array
+                    description: Resume skills.
+                    default: *a21
+                    items:
+                      type: string
+                      description: Skill.
+                      default: ""
+                      maxLength: 120
+                  experience:
+                    type: array
+                    description: Work history, most recent first.
+                    default: *a22
+                    items:
+                      type: object
+                      description: Work experience.
+                      required: *a23
+                      additionalProperties: false
+                      properties:
+                        role:
+                          type: string
+                          description: Role.
+                          default: ""
+                          maxLength: 180
+                        company:
+                          type: string
+                          description: Company.
+                          default: ""
+                          maxLength: 180
+                        start:
+                          type: string
+                          description: Start month.
+                          default: ""
+                          maxLength: 40
+                        end:
+                          type: *a24
+                          description: End date, or null for the current role.
+                          default: null
+                          maxLength: 40
+                        description:
+                          type: string
+                          description: Description.
+                          default: ""
+                          maxLength: 12000
+                  education:
+                    type: array
+                    description: Education history.
+                    default: *a25
+                    items:
+                      type: object
+                      description: Education entry.
+                      required: *a26
+                      additionalProperties: false
+                      properties:
+                        school:
+                          type: string
+                          description: School.
+                          default: ""
+                          maxLength: 180
+                        degree:
+                          type: string
+                          description: Degree.
+                          default: ""
+                          maxLength: 180
+                        field:
+                          type: string
+                          description: Field.
+                          default: ""
+                          maxLength: 180
+                        graduationYear:
+                          type: integer
+                          description: Graduation year.
+                          default: 0
+                          minimum: 0
+                          maximum: 9999
+              convertedTalentId:
+                type:
+                  - string
+                  - "null"
+                description: Linked Talent after conversion.
+              convertedAt:
+                type:
+                  - integer
+                  - "null"
+                description: Conversion timestamp.
+              notes:
+                type: array
+                description: Lead notes. Locked after conversion.
+                items:
+                  type: object
+                  description: Communication note.
+                  required: *a27
+                  additionalProperties: false
+                  properties:
+                    id:
+                      type: string
+                      description: Note identifier.
+                    author:
+                      type: string
+                      description: Author.
+                      default: ""
+                      maxLength: 120
+                    body:
+                      type: string
+                      description: Note.
+                      default: ""
+                      maxLength: 12000
+                    createdAt:
+                      type: integer
+                      description: Creation timestamp in milliseconds.
+                    updatedAt:
+                      type: integer
+                      description: Update timestamp in milliseconds.
+                    sourceLeadId:
+                      type: *a28
+                      description: Lead from which this note was copied.
+                    sourceCreatedAt:
+                      type: *a29
+                      description: Original Lead note timestamp.
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required: *a5
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications
+  handler: application
+  views:
+    list:
+      route: /applications
+      navigation: {}
+    detail:
+      route: /applications/:applicationId/talent/:id
+      navigation: {}
+    new:
+      route: /talent/:id
+      navigation:
+        panel: add_application
+    new_for_job:
+      route: /jobs/:id
+      navigation:
+        panel: add_candidate
+    resume_evaluation:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: resume_evaluation
+    test:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: test
+    interview:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: interview
+    offer:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: offer
+    record_resume_evaluation:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: resume_evaluation
+        editor: resume_evaluation
+    record_test:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: test
+        editor: test
+    record_interview_arrangement:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: interview
+        editor: interview_arrangement
+    record_interview:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: interview
+        editor: interview
+    record_offer:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: offer
+        editor: offer
+    assignment:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: resume_evaluation
+        editor: assignment
+    withdraw:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: resume_evaluation
+        editor: withdraw
+    interview_minutes:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: interview
+        editor: minutes
+    notes:
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: notes

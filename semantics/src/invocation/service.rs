@@ -85,8 +85,9 @@ pub fn resolve_request(
                 .collect();
             validate(&schema, &Value::Object(values))?;
         }
+        let binding = b["views"].get(view).unwrap_or(b);
         return Ok(
-            json!({"kind":"page","asset_path":r.asset_path,"view":view,"method":r.operation,"params":r.params,"schema":definition["params"],"target":{"origin":base,"route":b["route"],"handler":b["handler"]},"revision":s.catalog.revision}),
+            json!({"kind":"page","asset_path":r.asset_path,"view":view,"method":r.operation,"params":r.params,"schema":definition["params"],"target":{"origin":base,"route":binding["route"],"navigation":binding["navigation"],"handler":b["handler"]},"revision":s.catalog.revision}),
         );
     }
     if b["kind"] != "http" {
@@ -331,6 +332,19 @@ mod tests {
         assert_eq!(out["target"]["route"], "/jobs");
         assert_eq!(out["target"]["handler"], "job");
         assert_eq!(out["asset_path"], "recruitment/jobs");
+    }
+    #[tokio::test]
+    async fn nested_view_navigation_and_explicit_actions_come_from_metadata() {
+        let mut r = request("recruitment/applications", json!({"action":"save","outcome":"yes"}));
+        r.view = Some("record_resume_evaluation".into());
+        let out = resolve_request(&state(), &principal(), r).unwrap();
+        assert_eq!(out["target"]["route"], "/applications/:applicationId/talent/:id");
+        assert_eq!(out["target"]["navigation"]["tab"], "resume_evaluation");
+        assert_eq!(out["target"]["navigation"]["editor"], "resume_evaluation");
+        assert_eq!(out["params"]["action"], "save");
+        let mut r = request("recruitment/applications", json!({"action":"invented"}));
+        r.view = Some("record_resume_evaluation".into());
+        assert!(resolve_request(&state(), &principal(), r).is_err());
     }
     #[tokio::test]
     async fn page_rejects_unknown_fields_and_invalid_values_but_can_clear_filters() {

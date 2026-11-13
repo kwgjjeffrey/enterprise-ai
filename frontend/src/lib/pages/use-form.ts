@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useParams } from "react-router-dom";
+import { accept, assertSubmission, assertValue, defaults } from "./contract";
+import { useViewBinding } from "./use-binding";
+import type { PageSchema, PageView, Params } from "./schema";
+import { describePage } from "../../features/chat/page-bridge";
+export type PageActions = Record<string, (values: Record<string, unknown>) => Promise<object>>;
+export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch }: {
+  page: PageSchema; view: string; initial?: Record<string, unknown>; ready?: boolean; error?: string;
+  actions: PageActions; loaded?: object; enabled?: boolean;
+  options?: () => Record<string, ReadonlyArray<{value:string;label:string}>>;
+  /** Business-dependent defaults are applied identically to controls and Agent patches. */
+  preparePatch?: (patch: Record<string, unknown>, current: Record<string, unknown>) => Record<string, unknown>;
+}) {
+  const view = page.views[name];
+  const path = useParams();
+  const location = useLocation();
+  const active = describePage(location.pathname, location.search);
+  const context = new URLSearchParams(location.search);
+  const contextKey = (view.query ?? []).map(key => key + "=" + (context.get(key) ?? "")).join("&");
+  const identity = page.asset_path + "#" + name + ":" + location.pathname + "?" + contextKey;
+  const select = (input: Record<string, unknown>) => Object.fromEntries(Object.entries(input).filter(([key]) => Object.hasOwn(view.params.properties, key)));
+  const makeInitial = () => accept(view, defaults(view), select({ ...initial, ...Object.fromEntries((view.query ?? []).map(key => [key, context.get(key) ?? view.params.properties[key].default])), ...path }));
+  const [draft, setDraft] = useState(() => ({ identity: ready ? identity : "", values: makeInitial() }));
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState("");
+  const lock = useRef(false);
+  const latest = useRef({ view, values: draft.values, actions, ready, preparePatch });
+  latest.current = { view, values: draft.values, actions, ready, preparePatch };
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => {
+    if (ready && draft.identity !== identity) setDraft({ identity, values: makeInitial() });
+  });
+  const values = draft.values;
+  const available = ready && draft.identity === identity;
+  const patchValues = (patch: Record<string, unknown>) => {
+    const current = latest.current;
+    return accept(current.view, current.values as Params<PageView>, current.preparePatch?.(patch, current.values) ?? patch);
+  };
+  const change = (patch: Record<string, unknown>) => {
+    try { const next = patchValues(patch); setDraft({ identity, values: next }); setFailure(""); }
+    catch (failure) { setFailure((failure as Error).message); }
+  };
+  async function run(name: string, patch?: Record<string, unknown>) {
+    const current = latest.current;
+    if (patch) { current.values = patchValues(patch); setDraft({identity,values:current.values}); }
+    if (!current.ready || error) throw new Error(error ?? "The form is not ready.");
+    if (lock.current) throw new Error("An operation is already in progress.");
+    if (!current.view.actions?.[name] || !current.actions[name]) throw new Error("This page action is unavailable.");
+    lock.current = true; setPending(true); setFailure("");
+    try {
+      if (name === "save") assertSubmission(current.view, current.values);
+      const result = await current.actions[name](current.values);
+      assertValue(current.view.actions[name].returns, result);
+      return result;
+    } catch (failure) { if (mounted.current) setFailure((failure as Error).message); throw failure; }
+    finally { lock.current = false; if (mounted.current) setPending(false); }
+  }
+  useViewBinding({ page, view: name, params: values,
+    patch: patchValues,
+    apply: params => { setDraft({ identity, values: params }); setFailure(""); },
+    loaded: () => available ? { values, pending, error: failure, options: options?.() ?? {}, ...loaded } : undefined, error, run,
+    enabled: enabled && active.asset_path === page.asset_path && active.view === name && (draft.identity === identity || Boolean(error)),
+  });
+  return { view, values, change, pending, error: failure || error || "", ready: available, run, getOptions: () => options?.() ?? {},
+    invoke: (name = "save") => { void run(name).catch(() => {}); },
+  };
+}
+export type FormController = ReturnType<typeof usePageForm>;

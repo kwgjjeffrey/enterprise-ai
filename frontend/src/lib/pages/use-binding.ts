@@ -1,0 +1,61 @@
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { bindingKey, pageError, usePageBridge, type PageRequest, type PageResult } from "../../features/chat/page-bridge";
+import { provide, assertValue } from "./contract";
+import type { PageSchema } from "./schema";
+import { bindingRoute } from "./routes";
+type Pending = { from: string; expected: string; action?: string; running?: boolean; resolve: (result: PageResult) => void };
+/** Shared accept/provide lifecycle for URL state and controlled form drafts. */
+export function useViewBinding({ page, view: name, params, patch, apply, loaded, error, run, enabled = true }: {
+  page: PageSchema; view: string; params: Record<string, unknown>;
+  patch: (patch: Record<string, unknown>) => Record<string, unknown>;
+  apply: (params: Record<string, unknown>) => void;
+  loaded?: object | (() => object | undefined); error?: string; run?: (action: string) => Promise<object>; enabled?: boolean;
+}) {
+  const bridge = usePageBridge();
+  const { pathname, search } = useLocation();
+  const view = page.views[name];
+  const route = bindingRoute(view, pathname, search);
+  const key = JSON.stringify(params);
+  const pending = useRef<Pending | null>(null);
+  const [request, setRequest] = useState<Pending | null>(null);
+  const finish = (result: PageResult) => { const p = pending.current; if (p) { pending.current = null; p.resolve(result); } };
+  const handle = useEffectEvent((message: PageRequest) => {
+    if (pending.current) return pageError("PAGE_BUSY", "This view is processing another request.");
+    if (message.asset_path !== page.asset_path || message.view !== name) return pageError("UNKNOWN_VIEW", "The request does not match the active view.");
+    const { action, ...values } = message.params;
+    let next: Record<string, unknown>;
+    try {
+      if (action !== undefined && (typeof action !== "string" || !view.actions?.[action] || !run)) throw new Error("This action is unavailable.");
+      next = message.method === "get_state" ? params : patch(values);
+    } catch (failure) { return pageError("INVALID_PARAMS", (failure as Error).message); }
+    return new Promise<PageResult>(resolve => {
+      const value: Pending = { from: key, expected: JSON.stringify(next), action: action as string | undefined, resolve };
+      pending.current = value; setRequest(value);
+      if (message.method === "apply_params") apply(next);
+    });
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    return bridge?.register(bindingKey(page.asset_path, name, route), message => handle(message));
+  }, [bridge, page, name, route, enabled]);
+  useEffect(() => () => {
+    // A save can legitimately navigate after committing. Its own promise supplies the result.
+    if (!pending.current?.running) finish(pageError("PAGE_NOT_ACTIVE", "The view was closed before it could reply."));
+  }, [page, name, route, enabled]);
+  useEffect(() => {
+    if (!request || pending.current !== request || request.running) return;
+    if (key !== request.expected) { if (key !== request.from) finish(pageError("PAGE_CHANGED", "The page values changed during the request.")); return; }
+    if (error) { finish(pageError("LOAD_FAILED", error)); return; }
+    const observed = typeof loaded === "function" ? loaded() : loaded;
+    if (!observed) return;
+    let state: object;
+    try { state = provide(view, observed); } catch (failure) { finish(pageError("INVALID_OUTPUT", (failure as Error).message)); return; }
+    if (!request.action) { finish({ ok: true, asset_path: page.asset_path, view: name, params, state }); return; }
+    request.running = true;
+    void run!(request.action).then(result => {
+      assertValue(view.actions![request.action!].returns, result);
+      finish({ ok: true, asset_path: page.asset_path, view: name, params, state, result });
+    }).catch(failure => finish(pageError("ACTION_FAILED", failure instanceof Error ? failure.message : "The operation failed.")));
+  }, [request, key, loaded, error, params, page, name, run, view]);
+}

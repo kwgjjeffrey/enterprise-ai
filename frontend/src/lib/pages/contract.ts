@@ -17,7 +17,7 @@ export function defaults<V extends PageView>(view: V): Params<V> {
   return Object.fromEntries(Object.entries(view.params.properties).map(([key, field]) => {
     if (field.default === undefined) throw new Error(`Page parameter "${key}" needs a default.`);
     assertValue(field, field.default);
-    return [key, field.default];
+    return [key, structuredClone(field.default)];
   })) as Params<V>;
 }
 
@@ -43,7 +43,9 @@ export function accept<V extends PageView>(view: V, current: Params<V>, patch: R
   for (const [name, value] of Object.entries(patch)) {
     if (!Object.hasOwn(fields, name)) throw new Error(`Unknown page parameter "${name}".`);
     const field = fields[name];
-    const next = value === null || value === "" ? field.default : value;
+    const next = value === null || value === "" ? structuredClone(field.default) : value;
+    if (field.ui?.readOnlyWhen?.some(key => current[key]) && JSON.stringify(next) !== JSON.stringify(current[name]))
+      throw new Error(`The field "${name}" is fixed by its linked record.`);
     try { assertValue(field, next); }
     catch (error) { throw new Error(`Invalid page parameter "${name}": ${(error as Error).message}`); }
     result[name] = next;
@@ -58,10 +60,20 @@ export function accept<V extends PageView>(view: V, current: Params<V>, patch: R
 export function queryFor<V extends PageView>(view: V, params: Params<V>): URLSearchParams {
   const query = new URLSearchParams();
   for (const [name, field] of Object.entries(view.params.properties)) {
+    if (view.query ? !view.query.includes(name) : view.mode === "form" || view.route?.includes(":" + name)) continue;
     const value = params[name as keyof typeof params];
     if (value !== field.default && value !== null && value !== undefined && value !== "") query.set(name, String(value));
   }
   return query;
+}
+
+export function assertSubmission(view: PageView, params: Record<string, unknown>) {
+  assertValue(view.params, params);
+  for (const name of view.params.required) {
+    const value = params[name];
+    if (value === null || value === undefined || typeof value === "string" && !value.trim() || Array.isArray(value) && !value.length)
+      throw new Error(`${view.params.properties[name].ui?.label ?? name} is required.`);
+  }
 }
 
 function project(schema: FieldSchema, value: unknown): unknown {

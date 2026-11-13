@@ -1,10 +1,15 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { accept, defaults, provide, queryFor, readParams } from "../src/lib/pages/contract";
+import { accept, defaults, provide, queryFor, readParams, assertSubmission } from "../src/lib/pages/contract";
 import { pageMetadata } from "../src/lib/pages/schema";
 import { talentPage } from "../src/features/talent/schema";
 import { jobPage } from "../src/features/job/schema";
-import { createPageBridge, type PageRequest } from "../src/features/chat/page-bridge";
+import { createPageBridge, bindingKey, describePage, type PageRequest } from "../src/features/chat/page-bridge";
+import { applicationPage } from "../src/features/application/schema";
+import { leadPage } from "../src/features/lead/schema";
+import { taskPage } from "../src/features/activity/tasks.schema";
+import { bindingRoute, fillRoute } from "../src/lib/pages/routes";
+import { pages, pageRoutes } from "../src/lib/pages/catalog";
 
 const talent = talentPage.views.list;
 test("manual and Agent patches share schema validation, clearing and pagination", () => {
@@ -36,9 +41,10 @@ test("schema change changes runtime acceptance and derived semantics together", 
   (changed.views.list.params.properties.q as { maxLength: number }).maxLength = 3;
   assert.throws(() => accept(changed.views.list, defaults(changed.views.list), { q: "four" }));
   const metadata = pageMetadata(changed);
-  assert.equal((metadata.views[0].params.properties as Record<string, { maxLength?: number }>).q.maxLength, 3);
+  assert.equal((metadata.views.find(item => item.view === "list")!.params.properties as Record<string, { maxLength?: number }>).q.maxLength, 3);
   assert.equal(JSON.stringify(metadata).includes('"ui"'), false);
-  assert.deepEqual(metadata.invocation, jobPage.invocation);
+  assert.equal(metadata.invocation.handler, jobPage.invocation.handler);
+  assert.equal(metadata.invocation.views.list.route, jobPage.invocation.route);
 });
 
 test("provide returns actual rows in order, strips undeclared fields and rejects broken output", () => {
@@ -54,18 +60,64 @@ test("provide returns actual rows in order, strips undeclared fields and rejects
 });
 
 test("page identity, view and target are checked independently", async () => {
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { origin: "https://app.example" }, setTimeout, clearTimeout } });
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { origin: "https://app.example", pathname: "/talent", search: "" }, setTimeout, clearTimeout } });
   const opened: string[] = [];
   const bridge = createPageBridge((route) => opened.push(route));
   const request: PageRequest = { asset_path: "recruitment/talent", view: "list", method: "get_state", params: {}, target: { origin: "https://app.example", route: "/talent", handler: "talent" } };
   let runs = 0;
-  bridge.register("talent", () => { runs++; return { ok: true, asset_path: "recruitment/talent", view: "list", params: {}, state: { total: 3 } }; });
+  bridge.register(bindingKey("recruitment/talent", "list", "/talent"), () => { runs++; return { ok: true, asset_path: "recruitment/talent", view: "list", params: {}, state: { total: 3 } }; });
   for (const invalid of [{ ...request, asset_path: "recruitment/jobs" }, { ...request, view: "missing" }, { ...request, target: { ...request.target, origin: "https://foreign.example" } }])
     assert.equal((await bridge.invoke(invalid)).ok, false);
   assert.equal(runs, 0);
   assert.equal((await bridge.invoke(request)).ok, true);
   const navigate = bridge.invoke({ ...request, asset_path: "recruitment/jobs", target: { ...request.target, route: "/jobs", handler: "job" } });
   assert.deepEqual(opened, ["/jobs"]);
-  bridge.register("job", () => ({ ok: true, asset_path: "recruitment/jobs", view: "list", params: {}, state: { total: 2 } }));
+  bridge.register(bindingKey("recruitment/jobs", "list", "/jobs"), () => ({ ok: true, asset_path: "recruitment/jobs", view: "list", params: {}, state: { total: 2 } }));
   assert.equal((await navigate).ok, true);
+});
+
+const candidate="11111111-1111-4111-8111-111111111111";
+const application="22222222-2222-4222-8222-222222222222";
+test("all business screens and nested editors resolve from explicit schema views",()=>{
+  const cases=[
+    ["/talent/new","",talentPage,"new"],[`/talent/${candidate}/edit`,"",talentPage,"edit"],
+    [`/jobs/${candidate}`,"",jobPage,"detail"],["/jobs/new","",jobPage,"new"],
+    ["/applications","",applicationPage,"list"],[`/talent/${candidate}/applications/${application}`,"?tab=interview",applicationPage,"interview"],
+    [`/applications/${application}/talent/${candidate}`,"?tab=interview&editor=interview",applicationPage,"record_interview"],
+    [`/applications/${application}/talent/${candidate}`,"?tab=interview&editor=minutes",applicationPage,"interview_minutes"],
+    [`/talent/${candidate}`,"?tab=notes",talentPage,"notes"],
+    [`/leads/${candidate}`,"?panel=convert",leadPage,"convert"],[`/leads/${candidate}`,"?panel=notes",leadPage,"notes"],
+    ["/tasks","?mode=review&task="+application,taskPage,"review"],
+  ] as const;
+  for(const [route,search,page,view] of cases){
+    const active=describePage(route,search);
+    assert.equal(active.asset_path,page.asset_path,route+search);
+    assert.equal(active.view,view,route+search);
+  }
+  for(const route of ["/talent/new","/jobs/:id/edit","/leads/:id/edit","/tasks","/applications/:applicationId/talent/:id"])
+    assert(pageRoutes.some(item=>item.path===route),"Missing composed route "+route);
+  for(const page of pages)assert(Object.keys(page.views).length>=2);
+});
+
+test("form drafts stay out of URLs, nested validation is atomic and save is explicit",()=>{
+  const view=talentPage.views.new;
+  const draft=accept(view,defaults(view),{name:"New candidate",phoneE164:"13800000000",tags:["Referred","Design lead"],resume:{summary:"",skills:[],experience:[{company:"Example",role:"Engineer",start:"2020-01",end:null,description:""}],education:[]}});
+  assert.equal(queryFor(view,draft).size,0);
+  assert.doesNotThrow(()=>assertSubmission(view,draft));
+  assert.throws(()=>assertSubmission(view,defaults(view)));
+  assert.throws(()=>accept(view,draft,{name:"Bad",resume:{summary:"",skills:[],experience:[{company:"Example",role:"Engineer",start:"2020-01",end:null,description:"",invented:true}],education:[]}}));
+  assert.equal(draft.name,"New candidate");
+  const metadata=pageMetadata(talentPage).views.find(item=>item.view==="new")!;
+  assert.deepEqual((metadata.params.properties as Record<string,{enum?:string[]}>).action.enum,["save"]);
+  assert.equal(Object.hasOwn(view.params.properties,"action"),false);
+});
+
+test("same-path editors are distinguished by record locators rather than draft values",()=>{
+  const view=leadPage.views.notes;
+  const first=bindingRoute(view,"/leads/"+candidate,"?panel=notes&noteId="+application);
+  const second=bindingRoute(view,"/leads/"+candidate,"?panel=notes&noteId="+candidate);
+  assert.notEqual(first,second);
+  assert.equal(bindingRoute(view,"/leads/"+candidate,"?panel=notes"),"/leads/"+candidate);
+  assert.equal(fillRoute("/applications/:applicationId/talent/:id",{id:candidate,applicationId:application}),`/applications/${application}/talent/${candidate}`);
+  assert.throws(()=>fillRoute("/leads/:id",{}));
 });

@@ -1,0 +1,442 @@
+# Generated from frontend page schema.ts declarations by npm run derive. Do not edit.
+type: page
+display_name: My Tasks
+description: Tasks assigned to the signed-in user and their resume evaluation form.
+default_view: list
+views:
+  - view: list
+    description: Read the current user's pending or completed resume evaluation tasks.
+    params:
+      type: object
+      description: Task filters.
+      required: []
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          description: Task status.
+          enum: &a1
+            - pending
+            - completed
+          default: pending
+    returns:
+      type: object
+      description: Actual visible tasks.
+      required:
+        - items
+        - total
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          description: Assigned evaluation tasks.
+          items:
+            type: object
+            description: Resume evaluation task.
+            required: &a4
+              - id
+              - applicationId
+              - talentId
+              - candidate
+              - job
+              - assignee
+              - activityId
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Task identifier.
+              applicationId:
+                type: string
+                description: Application identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              talentId:
+                type: string
+                description: Talent identifier.
+                default: ""
+                maxLength: 36
+                pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+              candidate:
+                type: string
+                description: Candidate.
+                default: ""
+                maxLength: 180
+              job:
+                type: string
+                description: Job.
+                default: ""
+                maxLength: 180
+              assignee:
+                type: string
+                description: Evaluator.
+                default: ""
+                maxLength: 180
+              activityId:
+                type: &a5
+                  - string
+                  - "null"
+                description: Saved evaluation, or null while pending.
+        total:
+          type: integer
+          description: Visible tasks.
+  - view: review
+    description: Read the task candidate's resume and complete the assigned evaluation. The server
+      verifies task ownership.
+    params:
+      type: object
+      description: Editable draft and record location.
+      required:
+        - task
+        - outcome
+      additionalProperties: false
+      properties:
+        task:
+          type: string
+          description: Pending evaluation task identifier.
+          default: ""
+          maxLength: 36
+          pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+        status:
+          type: string
+          description: Task status.
+          enum: *a1
+          default: pending
+        outcome:
+          type: string
+          description: Decision.
+          enum: &a2
+            - ""
+            - yes
+            - no
+          default: ""
+        reasons:
+          type: array
+          description: Evaluation reasons; choose presets or add custom reasons. Available choices are
+            returned in state.options.reasons.
+          default: &a3 []
+          items:
+            type: string
+            description: Reason.
+            default: ""
+            maxLength: 120
+        notes:
+          type: string
+          description: Notes.
+          default: ""
+          maxLength: 12000
+        action:
+          type: string
+          enum:
+            - save
+          description: Explicit page action. Omit to only fill fields or read the view. Saving performs the
+            same operation as the visible submit button.
+    returns:
+      type: object
+      description: Task resume and evaluation draft.
+      required:
+        - values
+        - pending
+        - error
+        - task
+        - record
+      additionalProperties: false
+      properties:
+        values:
+          type: object
+          description: Current draft.
+          required:
+            - task
+            - status
+            - outcome
+            - reasons
+            - notes
+          additionalProperties: false
+          properties:
+            task:
+              type: string
+              description: Record identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            status:
+              type: string
+              description: Task status.
+              enum: *a1
+              default: pending
+            outcome:
+              type: string
+              description: Decision.
+              enum: *a2
+              default: ""
+            reasons:
+              type: array
+              description: Evaluation reasons; choose presets or add custom reasons. Available choices are
+                returned in state.options.reasons.
+              default: *a3
+              items:
+                type: string
+                description: Reason.
+                default: ""
+                maxLength: 120
+            notes:
+              type: string
+              description: Notes.
+              default: ""
+              maxLength: 12000
+        pending:
+          type: boolean
+          description: Submission in progress.
+        error:
+          type: string
+          description: Visible error.
+          default: ""
+          maxLength: 180
+        task:
+          type: object
+          description: Resume evaluation task.
+          required: *a4
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Task identifier.
+            applicationId:
+              type: string
+              description: Application identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            talentId:
+              type: string
+              description: Talent identifier.
+              default: ""
+              maxLength: 36
+              pattern: ^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+            candidate:
+              type: string
+              description: Candidate.
+              default: ""
+              maxLength: 180
+            job:
+              type: string
+              description: Job.
+              default: ""
+              maxLength: 180
+            assignee:
+              type: string
+              description: Evaluator.
+              default: ""
+              maxLength: 180
+            activityId:
+              type: *a5
+              description: Saved evaluation, or null while pending.
+        record:
+          type: object
+          description: Loaded Talent profile.
+          required:
+            - id
+            - name
+            - phoneE164
+            - email
+            - headline
+            - company
+            - location
+            - experienceYears
+            - availability
+            - tags
+            - resume
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Talent identifier.
+            name:
+              type: string
+              description: Name.
+              default: ""
+              maxLength: 180
+            phoneE164:
+              type: string
+              description: Phone.
+              default: ""
+              maxLength: 50
+            email:
+              type:
+                - string
+                - "null"
+              description: Email.
+              default: ""
+              maxLength: 320
+            headline:
+              type: string
+              description: Role.
+              default: ""
+              maxLength: 180
+            company:
+              type: string
+              description: Company.
+              default: ""
+              maxLength: 180
+            location:
+              type: string
+              description: Location.
+              default: ""
+              maxLength: 120
+            experienceYears:
+              type: integer
+              description: Years of experience.
+              default: 0
+              minimum: 0
+              maximum: 60
+            availability:
+              type: string
+              description: Availability.
+              default: open
+              enum:
+                - open
+                - in_conversation
+                - unavailable
+            tags:
+              type: array
+              description: General candidate tags, not limited to skills.
+              default: []
+              items:
+                type: string
+                description: Tag.
+                default: ""
+                maxLength: 120
+            resume:
+              type: object
+              description: Structured resume.
+              required:
+                - summary
+                - skills
+                - experience
+                - education
+              additionalProperties: false
+              default:
+                summary: ""
+                skills: []
+                experience: []
+                education: []
+              properties:
+                summary:
+                  type: string
+                  description: Summary.
+                  default: ""
+                  maxLength: 12000
+                skills:
+                  type: array
+                  description: Resume skills.
+                  default: []
+                  items:
+                    type: string
+                    description: Skill.
+                    default: ""
+                    maxLength: 120
+                experience:
+                  type: array
+                  description: Work history, most recent first.
+                  default: []
+                  items:
+                    type: object
+                    description: Work experience.
+                    required:
+                      - role
+                      - company
+                      - start
+                      - end
+                      - description
+                    additionalProperties: false
+                    properties:
+                      role:
+                        type: string
+                        description: Role.
+                        default: ""
+                        maxLength: 180
+                      company:
+                        type: string
+                        description: Company.
+                        default: ""
+                        maxLength: 180
+                      start:
+                        type: string
+                        description: Start month.
+                        default: ""
+                        maxLength: 40
+                      end:
+                        type:
+                          - string
+                          - "null"
+                        description: End date, or null for the current role.
+                        default: null
+                        maxLength: 40
+                      description:
+                        type: string
+                        description: Description.
+                        default: ""
+                        maxLength: 12000
+                education:
+                  type: array
+                  description: Education history.
+                  default: []
+                  items:
+                    type: object
+                    description: Education entry.
+                    required:
+                      - school
+                      - degree
+                      - field
+                      - graduationYear
+                    additionalProperties: false
+                    properties:
+                      school:
+                        type: string
+                        description: School.
+                        default: ""
+                        maxLength: 180
+                      degree:
+                        type: string
+                        description: Degree.
+                        default: ""
+                        maxLength: 180
+                      field:
+                        type: string
+                        description: Field.
+                        default: ""
+                        maxLength: 180
+                      graduationYear:
+                        type: integer
+                        description: Graduation year.
+                        default: 0
+                        minimum: 0
+                        maximum: 9999
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        returns:
+          type: object
+          description: Persisted record returned by the same action used by the page button.
+          required:
+            - id
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /tasks
+  handler: task
+  views:
+    list:
+      route: /tasks
+      navigation: {}
+    review:
+      route: /tasks
+      navigation:
+        mode: review

@@ -49,6 +49,33 @@ pub fn extract(
                 b["handler"].as_str().is_some_and(|h| !h.is_empty()),
                 "Page handler missing"
             );
+            if let Some(views) = b["views"].as_object() {
+                for (name, view) in views {
+                    anyhow::ensure!(
+                        a.document["views"]
+                            .as_array()
+                            .is_some_and(|items| items.iter().any(|item| item["view"] == *name)),
+                        "Unknown invocation view"
+                    );
+                    let route = view["route"]
+                        .as_str()
+                        .ok_or_else(|| anyhow::anyhow!("Missing view route"))?;
+                    anyhow::ensure!(
+                        route.starts_with('/')
+                            && !route.starts_with("//")
+                            && !route.contains(['?', '#'])
+                            && base.join(route)?.origin() == base.origin(),
+                        "Invalid view route"
+                    );
+                    anyhow::ensure!(
+                        view["navigation"].is_null()
+                            || view["navigation"]
+                                .as_object()
+                                .is_some_and(|query| query.values().all(|value| value.is_string())),
+                        "Invalid view navigation"
+                    );
+                }
+            }
         }
         if b["kind"] == "http" {
             anyhow::ensure!(
