@@ -1,0 +1,203 @@
+{
+  "traceId": "13258d615fd387d4f5f3c22b785d231f",
+  "grafanaUrl": "https://calmbeech1555.grafana.net/explore?schemaVersion=1&panes=%7B%22A%22%3A%7B%22datasource%22%3A%22grafanacloud-traces%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22grafanacloud-traces%22%7D%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%2213258d615fd387d4f5f3c22b785d231f%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D",
+  "spans": [
+    {
+      "id": "1IJiM4XqZqc=",
+      "name": "ats.page.load",
+      "kind": "SPAN_KIND_INTERNAL",
+      "service": "ats-web",
+      "durationMs": 3252.5,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.page.load",
+        "code.file.path": "frontend/src/lib/performance.ts",
+        "code.function.name": "initializePerformance",
+        "code.revision": "bootstrap-trace-career-20261113",
+        "trace.clock.offset_ms": "0",
+        "trace.clock.quality": "uncalibrated",
+        "trace.clock.uncertainty_ms": "0",
+        "trace.outcome": "success",
+        "trace.duration_ms": 3252.5,
+        "http.route": "/applications"
+      },
+      "depth": 0,
+      "parentAvailable": true
+    },
+    {
+      "id": "KkDV3ei1WAw=",
+      "parentId": "1IJiM4XqZqc=",
+      "name": "ats.http.client",
+      "kind": "SPAN_KIND_CLIENT",
+      "service": "ats-web",
+      "durationMs": 478.300049,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.http.client",
+        "code.file.path": "frontend/src/lib/api.ts",
+        "code.function.name": "request",
+        "code.revision": "bootstrap-trace-career-20261113",
+        "trace.clock.offset_ms": "0",
+        "trace.clock.quality": "uncalibrated",
+        "trace.outcome": "success",
+        "http.request.method": "GET",
+        "http.response.status_code": "200",
+        "http.route": "/api/applications"
+      },
+      "depth": 1,
+      "parentAvailable": true
+    },
+    {
+      "id": "GUadoBCS5Wo=",
+      "parentId": "KkDV3ei1WAw=",
+      "name": "ats.http.server",
+      "kind": "SPAN_KIND_SERVER",
+      "service": "ats-server",
+      "durationMs": 3.27906,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.http.server",
+        "code.file.path": "server/src/telemetry.rs",
+        "code.function.name": "http_trace",
+        "code.revision": "unknown",
+        "http.request.method": "GET",
+        "http.response.status_code": "200",
+        "http.route": "/api/applications"
+      },
+      "depth": 2,
+      "parentAvailable": true
+    },
+    {
+      "id": "NNBj2QwDgjo=",
+      "parentId": "GUadoBCS5Wo=",
+      "name": "ats.auth.session",
+      "kind": "SPAN_KIND_INTERNAL",
+      "service": "ats-server",
+      "durationMs": 1.320363,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.auth.session",
+        "code.file.path": "server/src/auth/api.rs",
+        "code.function.name": "current_user",
+        "code.revision": "unknown"
+      },
+      "depth": 3,
+      "parentAvailable": true
+    },
+    {
+      "id": "MJMYvj6CIBw=",
+      "parentId": "GUadoBCS5Wo=",
+      "name": "ats.db.application.list",
+      "kind": "SPAN_KIND_INTERNAL",
+      "service": "ats-server",
+      "durationMs": 1.889129,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.db.application.list",
+        "code.file.path": "server/src/application/dao.rs",
+        "code.function.name": "list",
+        "code.revision": "unknown"
+      },
+      "depth": 3,
+      "parentAvailable": true
+    },
+    {
+      "id": "5ZNSedn1QlM=",
+      "parentId": "1IJiM4XqZqc=",
+      "name": "ats.http.client",
+      "kind": "SPAN_KIND_CLIENT",
+      "service": "ats-web",
+      "durationMs": 932.899903,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.http.client",
+        "code.file.path": "frontend/src/lib/api.ts",
+        "code.function.name": "request",
+        "code.revision": "bootstrap-trace-career-20261113",
+        "trace.clock.offset_ms": "0",
+        "trace.clock.quality": "uncalibrated",
+        "trace.outcome": "success",
+        "http.request.method": "GET",
+        "http.response.status_code": "200",
+        "http.route": "/api/auth/session"
+      },
+      "depth": 1,
+      "parentAvailable": true
+    },
+    {
+      "id": "vlqpZPr4tOI=",
+      "parentId": "5ZNSedn1QlM=",
+      "name": "ats.http.server",
+      "kind": "SPAN_KIND_SERVER",
+      "service": "ats-server",
+      "durationMs": 0.326979,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.http.server",
+        "code.file.path": "server/src/telemetry.rs",
+        "code.function.name": "http_trace",
+        "code.revision": "unknown",
+        "http.request.method": "GET",
+        "http.response.status_code": "200",
+        "http.route": "/api/auth/session"
+      },
+      "depth": 2,
+      "parentAvailable": true
+    },
+    {
+      "id": "wyhkhhA/dk4=",
+      "parentId": "vlqpZPr4tOI=",
+      "name": "ats.auth.session",
+      "kind": "SPAN_KIND_INTERNAL",
+      "service": "ats-server",
+      "durationMs": 0.259762,
+      "attributes": {
+        "trace.entry.id": "ats.page.load",
+        "trace.operation.id": "ats.auth.session",
+        "code.file.path": "server/src/auth/api.rs",
+        "code.function.name": "current_user",
+        "code.revision": "unknown"
+      },
+      "depth": 3,
+      "parentAvailable": true
+    }
+  ],
+  "layers": [
+    {
+      "service": "ats-server",
+      "semantics": "inclusive boundary durations; do not add nested layers or parallel requests",
+      "boundaries": [
+        {
+          "spanId": "GUadoBCS5Wo=",
+          "name": "ats.http.server",
+          "durationMs": 3.27906,
+          "outcome": null,
+          "phase": null,
+          "entryId": "ats.page.load"
+        },
+        {
+          "spanId": "vlqpZPr4tOI=",
+          "name": "ats.http.server",
+          "durationMs": 0.326979,
+          "outcome": null,
+          "phase": null,
+          "entryId": "ats.page.load"
+        }
+      ]
+    },
+    {
+      "service": "ats-web",
+      "semantics": "inclusive boundary durations; do not add nested layers or parallel requests",
+      "boundaries": [
+        {
+          "spanId": "1IJiM4XqZqc=",
+          "name": "ats.page.load",
+          "durationMs": 3252.5,
+          "outcome": null,
+          "phase": null,
+          "entryId": "ats.page.load"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-11-13T14:48:24+08:00",
+  "verifiedAt": "2026-11-13T15:33:10.331107+08:00",
   "release": "208e0c7-compat-b6ee48581aa9",
   "performanceSourceCommit": "208e0c722ede1c94288385398101f7341d87f8e1",
   "sourceSnapshot": {
@@ -23,7 +23,8 @@
     "10-second, 64-entry memory read cache, shared in-flight requests, abort when all consumers leave, no session caching.",
     "Successful writes invalidate cached and mounted business reads, but do not unmount AuthGate; Retry and focus refresh bypass cached data.",
     "15-second network deadline with recoverable error.",
-    "Hashed assets immutable for one year, HTML revalidation, gzip/Brotli, authenticated API Server-Timing."
+    "Hashed assets immutable for one year, HTML revalidation, gzip/Brotli, authenticated API Server-Timing.",
+    "Initial protected list read starts alongside session validation and is shared with the mounted list; speculative 401 does not trigger an auth loop."
   ],
   "comparison": {
     "firstUncachedApplicationDetailMs": {
@@ -108,16 +109,28 @@
     "registry": "tracing/registry.yaml",
     "verifiedLocalChain": "page root -> HTTP client -> Rust HTTP -> SQL; parent IDs and distinct concurrent traces checked from decoded OTLP/protobuf, not merely intake status",
     "clockTests": "Injected 120-second host skew, wall-clock jump, recalibration/recovery; four-timestamp handling subtraction and uncertainty.",
-    "productionCloudEnabled": false,
-    "reason": "Existing Grafana write/read credentials returned 401; replacement requested from user. No cloud delivery or provider population statistics claimed.",
-    "pendingActivationReadinessFix": "Ignore permanent grid aria-live announcements and prevent continuous decorative mutations from starving page completion; validated locally, cloud-enabled web build awaits replacement credentials."
+    "productionCloudEnabled": true,
+    "productionCloudVerification": {
+      "traceId": "13258d615fd387d4f5f3c22b785d231f",
+      "grafanaUrl": "https://calmbeech1555.grafana.net/explore?schemaVersion=1&panes=%7B%22A%22%3A%7B%22datasource%22%3A%22grafanacloud-traces%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22grafanacloud-traces%22%7D%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%2213258d615fd387d4f5f3c22b785d231f%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D",
+      "spanCount": 8,
+      "allParentsAvailable": true,
+      "chain": "ats.page.load -> ats.http.client -> ats.http.server -> ats.db.application.list",
+      "acceptedBatches": 3,
+      "deliveredBatches": 3,
+      "droppedBatches": 0,
+      "tokenExpiration": "Never",
+      "serverRevisionLimitation": "Preserved career-bab1503c binary reports code.revision unknown; source attribution is not exact for server spans. Frontend reports bootstrap-trace-career-20261113.",
+      "clockLimitation": "Initial root is uncalibrated; no cross-host timing-gap inference."
+    }
   },
   "verification": [
     "Frozen performance source: typecheck, schema tests, build, cargo fmt, workspace clippy -D warnings.",
     "Real local API: shared/cached reads, superseded navigation, handled failure and Retry, successful create/update invalidation, 15-second timeout root.",
     "Production: filtered application detail and breadcrumb return preserve filter; filter select/clear/Escape; all four directories desktop/narrow; signed-out API 401; public health and Server-Timing; origin immutable cache headers.",
     "Deployment preflight rejects a candidate missing the already-applied migration 14 without restarting or switching the public service. Compatible candidate passed the same production preflight before activation.",
-    "Production Applications/Talent/Jobs/Leads filters: select a value, clear it, Escape and focus return all passed. A permanent grid live region is excluded from page-loading detection; real local Leads root completion verified."
+    "Production Applications/Talent/Jobs/Leads filters: select a value, clear it, Escape and focus return all passed. A permanent grid live region is excluded from page-loading detection; real local Leads root completion verified.",
+    "Production cloud-enabled startup, application detail and breadcrumb return tested in signed-in Chrome; Tempo returned complete 8-span browser/client/server/DAO trace."
   ],
   "before": {
     "at": "2026-11-13T05:48:50.991Z",
@@ -1048,5 +1061,16 @@
         "requests": []
       }
     ]
+  },
+  "latestRelease": "bootstrap-trace-career-20261113",
+  "latestPreservedBackend": "career-bab1503c",
+  "latestColdSample": {
+    "durationMs": 3252.5,
+    "samples": 1,
+    "boundary": "SDK initialization to committed page; excludes prior document/JS download and is not directly comparable to earlier coldDocumentToApplicationsMs",
+    "applicationClientMs": 478.300049,
+    "applicationServerMs": 3.27906,
+    "applicationDaoMs": 1.889129,
+    "sessionClientMs": 932.899903
   }
 }
