@@ -15,9 +15,9 @@ use uuid::Uuid;
 
 pub fn routes(pool: PgPool) -> Router {
     Router::new()
-        .route("/", get(list))
+        .route("/", get(list).post(create))
         .route("/facets", get(facets))
-        .route("/{id}", get(detail))
+        .route("/{id}", get(detail).put(update))
         .with_state(TalentService::new(pool))
 }
 
@@ -57,4 +57,18 @@ impl IntoResponse for TalentError {
         };
         (status, Json(json!({ "message": message }))).into_response()
     }
+}
+
+async fn create(
+    State(service): State<TalentService>,
+    Json(input): Json<super::model::TalentInput>,
+) -> Result<(StatusCode, Json<TalentDetail>), crate::http::ApiError> {
+    Ok((StatusCode::CREATED, Json(service.save(None, input).await?)))
+}
+async fn update(
+    State(service): State<TalentService>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::model::TalentInput>,
+) -> Result<Json<TalentDetail>, crate::http::ApiError> {
+    Ok(Json(service.save(Some(id), input).await?))
 }

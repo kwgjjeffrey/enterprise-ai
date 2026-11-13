@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { LeadGrid } from "./LeadGrid";
+import { ResumeEditor, emptyResume } from "../talent/ResumeEditor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Choice, DirectoryFilters, Field, FormError, formatDate, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
 import { availabilityLabel } from "../talent/schema";
@@ -13,22 +13,14 @@ import { leadStatuses, type Lead, type LeadSummary } from "./api";
 import { LeadNotes } from "./Notes";
 
 export function LeadList() {
-  const { search, hash } = useLocation();
+  const { search } = useLocation();
   const leads = useApi<LeadSummary[]>("/api/leads" + search);
   return <div className="talent-content workflow-page">
     <Card className="directory-card workflow-directory">
-      <DirectoryFilters searchLabel="Search leads" filterLabel="Status" options={leadStatuses} actions={<WorkflowLink to="/leads/new"><Plus aria-hidden="true" /> New lead</WorkflowLink>} />
+      <DirectoryFilters searchLabel="Search leads" filterLabel="Status" options={leadStatuses} />
       {leads.loading ? <p className="workflow-message" role="status">Loading leads…</p>
         : leads.error ? <PageError message={leads.error} retry={leads.retry} />
-        : leads.data?.length ? <Table aria-label="Leads" className="workflow-table">
-          <TableHeader><TableRow><TableHead>Lead</TableHead><TableHead>Source</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
-          <TableBody>{leads.data.map((lead) => <TableRow key={lead.id}>
-            <TableCell><Link className="candidate-name" to={"/leads/" + lead.id + hash}>{lead.name}</Link>
-              {(lead.headline || lead.company) && <p>{[lead.headline, lead.company].filter(Boolean).join(" · ")}</p>}</TableCell>
-            <TableCell>{lead.source || "—"}</TableCell>
-            <TableCell><LeadStatus lead={lead} /></TableCell>
-          </TableRow>)}</TableBody>
-        </Table> : <p className="workflow-message">No leads found.</p>}
+        : leads.data?.length ? <LeadGrid rows={leads.data} refresh={saved => leads.setData(leads.data!.map(row => row.id === saved.id ? saved : row))} /> : <p className="workflow-message">No leads found.</p>}
     </Card>
   </div>;
 }
@@ -114,6 +106,7 @@ export function EditLead() {
 }
 
 function LeadForm({ lead }: { lead?: Lead }) {
+  const [resume, setResume] = useState(lead?.resume ?? emptyResume());
   const action = useAction();
   const navigate = useNavigate();
   const { hash } = useLocation();
@@ -124,7 +117,7 @@ function LeadForm({ lead }: { lead?: Lead }) {
       const result = await send<Lead>(lead ? `/api/leads/${lead.id}` : "/api/leads", lead ? "PUT" : "POST", {
         name: inputText(form, "name"), email: inputText(form, "email"), phoneE164: inputText(form, "phone"),
         headline: inputText(form, "headline"), company: inputText(form, "company"),
-        location: inputText(form, "location"), source: inputText(form, "source"),
+        location: inputText(form, "location"), source: inputText(form, "source"), resume,
       });
       navigate(`/leads/${result.id}${hash}`, { replace: true });
     });
@@ -140,6 +133,7 @@ function LeadForm({ lead }: { lead?: Lead }) {
         <Field label="Location"><Input name="location" maxLength={120} defaultValue={lead?.location} /></Field>
         <Field label="Source"><Input name="source" maxLength={180} defaultValue={lead?.source} /></Field>
       </div>
+      <h2>Structured resume</h2><ResumeEditor value={resume} onChange={setResume} />
       <FormError message={action.error} />
       <div className="workflow-actions"><Button type="submit" disabled={action.pending}>{action.pending ? "Saving…" : lead ? "Save changes" : "Create lead"}</Button></div>
     </form>

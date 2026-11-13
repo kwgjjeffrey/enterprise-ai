@@ -1,6 +1,7 @@
 type: function
 display_name: Update lead
-description: A phone number is optional. Converted leads cannot be edited.
+description: Create or update a lead with optional contact details and a complete
+  structured resume. Converted lead notes remain read only.
 effect: write
 inputSchema:
   type: object
@@ -30,6 +31,55 @@ inputSchema:
       type:
       - string
       - 'null'
+    resume:
+      type: object
+      properties:
+        summary: &id001
+          type: string
+        skills:
+          type: array
+          items: *id001
+        experience:
+          type: array
+          items:
+            type: object
+            properties:
+              role: *id001
+              company: *id001
+              start: *id001
+              end:
+                type:
+                - string
+                - 'null'
+              description: *id001
+            required:
+            - role
+            - company
+            - start
+            - description
+            additionalProperties: false
+        education:
+          type: array
+          items:
+            type: object
+            properties:
+              school: *id001
+              degree: *id001
+              field: *id001
+              graduationYear:
+                type: integer
+            required:
+            - school
+            - degree
+            - field
+            - graduationYear
+            additionalProperties: false
+      required:
+      - summary
+      - skills
+      - experience
+      - education
+      additionalProperties: false
   required:
   - name
   - id

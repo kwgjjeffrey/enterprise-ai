@@ -100,6 +100,7 @@ pub async fn convert(
             location: &lead.location,
             experience_years: input.experience_years,
             availability,
+            resume: &lead.resume,
         },
     )
     .await?;
@@ -132,7 +133,7 @@ fn validate_note(input: &mut NoteInput) -> Result<(), ApiError> {
     text(&mut input.body, "Note", 12_000, true)
 }
 
-fn normalize_phone(phone: Option<&str>) -> Result<Option<String>, ApiError> {
+pub(crate) fn normalize_phone(phone: Option<&str>) -> Result<Option<String>, ApiError> {
     let Some(phone) = phone.filter(|phone| !phone.trim().is_empty()) else {
         return Ok(None);
     };
@@ -150,4 +151,39 @@ fn normalize_phone(phone: Option<&str>) -> Result<Option<String>, ApiError> {
         ));
     }
     Ok(Some(normalized))
+}
+
+pub async fn update_cell(
+    pool: &PgPool,
+    id: Uuid,
+    input: super::model::LeadCellInput,
+) -> Result<Lead, ApiError> {
+    use super::model::LeadCellInput;
+    let (column, value) = match input {
+        LeadCellInput::Resume(resume) => (
+            "resume",
+            serde_json::to_value(resume).expect("Resume serializes to JSON"),
+        ),
+        LeadCellInput::PhoneE164(phone) => (
+            "phone_e164",
+            serde_json::json!(normalize_phone(Some(&phone))?),
+        ),
+        input => {
+            let (column, label, mut value, max, required) = match input {
+                LeadCellInput::Name(value) => ("name", "Name", value, 180, true),
+                LeadCellInput::Email(value) => ("email", "Email", value, 320, false),
+                LeadCellInput::Headline(value) => ("headline", "Role", value, 180, false),
+                LeadCellInput::Company(value) => ("company", "Company", value, 180, false),
+                LeadCellInput::Location(value) => ("location", "Location", value, 120, false),
+                LeadCellInput::Source(value) => ("source", "Source", value, 180, false),
+                _ => unreachable!(),
+            };
+            text(&mut value, label, max, required)?;
+            (column, serde_json::json!(value))
+        }
+    };
+    if !dao::update_cell(pool, id, column, value).await? {
+        return Err(MISSING);
+    }
+    get(pool, id).await
 }

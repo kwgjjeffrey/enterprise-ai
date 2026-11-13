@@ -1,0 +1,110 @@
+type: function
+display_name: Update Talent
+description: Save Talent profile details and the complete structured resume. Phone
+  is required and unique. Updates replace the submitted profile fields.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    name:
+      type: string
+      maxLength: 180
+    email:
+      type:
+      - string
+      - 'null'
+      maxLength: 320
+    headline:
+      type: string
+      maxLength: 180
+    company:
+      type: string
+      maxLength: 180
+    location:
+      type: string
+      maxLength: 120
+    phoneE164:
+      type: string
+      description: Unique international E.164 phone number
+    resume:
+      type: object
+      properties:
+        summary: &id001
+          type: string
+        skills:
+          type: array
+          items: *id001
+        experience:
+          type: array
+          items:
+            type: object
+            properties:
+              role: *id001
+              company: *id001
+              start: *id001
+              end:
+                type:
+                - string
+                - 'null'
+              description: *id001
+            required:
+            - role
+            - company
+            - start
+            - description
+            additionalProperties: false
+        education:
+          type: array
+          items:
+            type: object
+            properties:
+              school: *id001
+              degree: *id001
+              field: *id001
+              graduationYear:
+                type: integer
+            required:
+            - school
+            - degree
+            - field
+            - graduationYear
+            additionalProperties: false
+      required:
+      - summary
+      - skills
+      - experience
+      - education
+      additionalProperties: false
+    experienceYears:
+      type: integer
+      minimum: 0
+      maximum: 60
+    availability:
+      type: string
+      enum:
+      - open
+      - in_conversation
+      - unavailable
+    tags:
+      type: array
+      items:
+        type: string
+    id:
+      type: string
+      format: uuid
+  required:
+  - name
+  - phoneE164
+  - availability
+  - id
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/talent/{id}
+  path_params:
+  - id
+  query: []

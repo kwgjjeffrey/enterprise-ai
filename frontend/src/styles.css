@@ -325,3 +325,17 @@
 .workflow-table td { padding-block: 12px; font-size: 12px; vertical-align: top; }
 .workflow-table tbody tr { border-color: #e8ede5; transition: background-color .12s ease; }
 .workflow-table tbody tr:hover { background: #f6f9f4; }
+
+.create-menu { position: relative; }
+.create-options { position: absolute; right: 0; top: 100%; z-index: 40; padding: 6px; min-width: 180px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-popover); box-shadow: 0 8px 24px #0002; }
+.create-options a { display: block; padding: 9px 12px; border-radius: 4px; }
+.create-options a:hover, .create-options a:focus-visible { background: var(--color-muted); outline: 2px solid var(--color-ring); }
+.lead-grid-caption { display: flex; justify-content: space-between; gap: 12px; padding: 12px 20px; font-size: 12px; color: var(--color-muted-foreground); }
+.lead-grid { height: min(70vh, 720px); min-height: 300px; border-inline: 0; --rdg-font-size: 13px; --rdg-border-color: var(--color-border); --rdg-header-background-color: var(--color-muted); --rdg-selection-color: var(--color-ring); }
+.lead-grid [role="gridcell"], .lead-grid [role="columnheader"] { padding-inline: 12px; }
+.resume-dialog { width: 760px; max-width: calc(100vw - 32px); max-height: 88dvh; overflow-y: auto; }
+.resume-textarea { width: 100%; min-height: 90px; resize: vertical; border: 1px solid var(--color-border); border-radius: 6px; padding: 10px; background: var(--color-background); }
+.resume-editor h3 { font-weight: 600; }
+.lead-grid [role="gridcell"], .lead-grid [role="columnheader"] { border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.lead-grid [role="gridcell"][aria-selected="true"] { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+.lead-grid [role="gridcell"] a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }

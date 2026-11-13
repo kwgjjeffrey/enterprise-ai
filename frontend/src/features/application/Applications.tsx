@@ -200,3 +200,13 @@ function ApplicationStage({ selected }: { selected: ApplicationSummary }) {
     {current.error && <Button type="button" size="sm" variant="ghost" onClick={current.retry}>Retry stage</Button>}
   </div>;
 }
+
+export function NewApplication() {
+  const jobs = useApi<JobSummary[]>("/api/jobs?status=open");
+  const [jobId, setJobId] = useState("");
+  const existing = useApi<ApplicationSummary[]>(jobId ? "/api/applications?jobId=" + jobId : null);
+  return <div className="talent-content workflow-page"><h1>New application</h1><Card><CardContent className="workflow-form">
+    {jobs.loading ? <p role="status">Loading open jobs…</p> : jobs.error ? <PageError message={jobs.error} retry={jobs.retry} /> : <Choice label="Job" value={jobId} onChange={setJobId} options={[{ value: "", label: "Select an open job" }, ...(jobs.data ?? []).map(job => ({ value: job.id, label: job.title }))]} />}
+    {existing.loading ? <p role="status">Loading applications…</p> : existing.error ? <PageError message={existing.error} retry={existing.retry} /> : jobId && existing.data && <AddCandidate key={jobId} jobId={jobId} existing={existing.data} onCancel={() => setJobId("")} />}
+  </CardContent></Card></div>;
+}

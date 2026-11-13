@@ -9,7 +9,9 @@ import { TalentList } from "./features/talent/TalentList";
 import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
 import { jobPage } from "./features/job/schema";
 import { talentPage } from "./features/talent/schema";
-import { ApplicationList } from "./features/application/Applications";
+import { CreateMenu } from "./components/create-menu";
+import { EditTalent } from "./features/talent/EditTalent";
+import { ApplicationList, NewApplication } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
 import { AgentConnect } from "./features/auth/AgentConnect";
@@ -128,6 +130,7 @@ function Workspace({ session }: { session?: SessionControls }) {
             : <span aria-current="page">{section.label}</span>}
         </nav>
         <div className="workspace-header-actions">
+          <CreateMenu />
           {!assistantOpen && <Button ref={assistantTrigger} type="button" variant="outline" size="sm" onClick={openAssistant}
             aria-expanded={false} aria-controls="workspace-assistant">
             <PanelRight data-icon="inline-start" aria-hidden="true" />Assistant
@@ -138,6 +141,9 @@ function Workspace({ session }: { session?: SessionControls }) {
         <Routes>
           <Route path="/tasks" element={<MyTasks />} />
           <Route path={talentPage.invocation.route} element={<TalentList />} />
+          <Route path="/talent/new" element={<EditTalent />} />
+          <Route path="/talent/:id/edit" element={<EditTalent />} />
+          <Route path="/applications/new" element={<NewApplication />} />
           <Route path="/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/applications/:applicationId/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />

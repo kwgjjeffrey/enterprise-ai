@@ -106,6 +106,7 @@ pub async fn seed(pool: &PgPool) -> anyhow::Result<()> {
 }
 
 pub struct TalentFromLead<'a> {
+    pub resume: &'a Resume,
     pub phone: &'a str,
     pub name: &'a str,
     pub email: &'a str,
@@ -123,7 +124,7 @@ pub async fn find_or_create_from_lead(
     let created = sqlx::query_scalar("INSERT INTO talents (phone_e164,name,email,headline,company,location,experience_years,availability,resume)
         VALUES ($1,$2,NULLIF($3,''),$4,$5,$6,$7,$8,$9) ON CONFLICT (phone_e164) DO NOTHING RETURNING id")
         .bind(input.phone).bind(input.name).bind(input.email).bind(input.headline).bind(input.company)
-        .bind(input.location).bind(input.experience_years).bind(input.availability).bind(Json(Resume::default()))
+        .bind(input.location).bind(input.experience_years).bind(input.availability).bind(Json(input.resume))
         .fetch_optional(&mut *conn).await?;
     if let Some(id) = created {
         return Ok(id);
@@ -132,5 +133,31 @@ pub async fn find_or_create_from_lead(
     sqlx::query_scalar("SELECT id FROM talents WHERE phone_e164=$1 FOR KEY SHARE")
         .bind(input.phone)
         .fetch_one(conn)
+        .await
+}
+
+pub async fn save(
+    pool: &PgPool,
+    id: Option<Uuid>,
+    input: super::model::TalentInput,
+) -> sqlx::Result<Option<Uuid>> {
+    let query = if id.is_some() {
+        "UPDATE talents SET name=$2,phone_e164=$3,email=$4,headline=$5,company=$6,location=$7,experience_years=$8,availability=$9,tags=$10,resume=$11 WHERE id=$1 RETURNING id"
+    } else {
+        "INSERT INTO talents (id,name,phone_e164,email,headline,company,location,experience_years,availability,tags,resume) VALUES (COALESCE($1,gen_random_uuid()),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id"
+    };
+    sqlx::query_scalar(query)
+        .bind(id)
+        .bind(input.name)
+        .bind(input.phone_e164)
+        .bind(input.email)
+        .bind(input.headline)
+        .bind(input.company)
+        .bind(input.location)
+        .bind(input.experience_years)
+        .bind(input.availability)
+        .bind(input.tags)
+        .bind(Json(input.resume))
+        .fetch_optional(pool)
         .await
 }

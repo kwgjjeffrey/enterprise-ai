@@ -10,6 +10,7 @@ import { TalentApplicationControls } from "../application/Applications";
 import type { ApplicationSummary } from "../application/api";
 import { TalentNotes } from "../lead/Notes";
 import { useApi, type TalentDetail as TalentProfile } from "./api";
+import { WorkflowLink } from "@/components/workflow";
 import { AvailabilityBadge, PageError } from "./shared";
 
 export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
@@ -34,7 +35,7 @@ function Profile({ person, applicationId, currentUserId }: { person: TalentProfi
   return <>
     <Card className="profile-hero">
       <div className="profile-topline">
-        <h1>{person.name}</h1>
+        <h1>{person.name}</h1><WorkflowLink to={"/talent/" + person.id + "/edit"}>Edit Talent</WorkflowLink>
         <TalentApplicationControls talentId={person.id} applications={applications} selected={selected} />
       </div>
       <div className="profile-title">

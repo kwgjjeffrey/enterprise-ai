@@ -4,7 +4,8 @@ use super::model::{
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-const LEAD_FIELDS: &str = "id, name, headline, company, location, source, converted_talent_id,
+const LEAD_FIELDS: &str =
+    "id, name, email, phone_e164, resume, headline, company, location, source, converted_talent_id,
     (extract(epoch from converted_at)*1000)::bigint AS converted_at";
 const LEAD_NOTE_FIELDS: &str =
     "id, author, body, (extract(epoch from created_at)*1000)::bigint AS created_at,
@@ -24,7 +25,7 @@ pub async fn list(pool: &PgPool, query: LeadQuery) -> sqlx::Result<Vec<LeadSumma
 }
 
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Lead>> {
-    sqlx::query_as(&format!("SELECT {LEAD_FIELDS}, email, phone_e164,
+    sqlx::query_as(&format!("SELECT {LEAD_FIELDS},
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', n.id, 'author', n.author, 'body', n.body,
             'createdAt', (extract(epoch from n.created_at)*1000)::bigint, 'updatedAt', (extract(epoch from n.updated_at)*1000)::bigint)
             ORDER BY n.created_at DESC,n.id) FROM lead_notes n WHERE n.lead_id=leads.id), '[]'::jsonb) AS notes
@@ -34,8 +35,8 @@ pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Lead>> {
 
 pub async fn create(pool: &PgPool, input: LeadInput) -> sqlx::Result<Uuid> {
     sqlx::query_scalar(
-        "INSERT INTO leads (name,email,phone_e164,headline,company,location,source)
-        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
+        "INSERT INTO leads (name,email,phone_e164,headline,company,location,source,resume)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
     )
     .bind(input.name)
     .bind(input.email)
@@ -44,18 +45,19 @@ pub async fn create(pool: &PgPool, input: LeadInput) -> sqlx::Result<Uuid> {
     .bind(input.company)
     .bind(input.location)
     .bind(input.source)
+    .bind(sqlx::types::Json(input.resume.unwrap_or_default()))
     .fetch_one(pool)
     .await
 }
 
 pub async fn update(pool: &PgPool, id: Uuid, input: LeadInput) -> sqlx::Result<Option<Uuid>> {
-    sqlx::query_scalar("UPDATE leads SET name=$2,email=$3,phone_e164=$4,headline=$5,company=$6,location=$7,source=$8 WHERE id=$1 RETURNING id")
+    sqlx::query_scalar("UPDATE leads SET name=$2,email=$3,phone_e164=$4,headline=$5,company=$6,location=$7,source=$8,resume=COALESCE($9,resume) WHERE id=$1 RETURNING id")
         .bind(id).bind(input.name).bind(input.email).bind(input.phone_e164).bind(input.headline)
-        .bind(input.company).bind(input.location).bind(input.source).fetch_optional(pool).await
+        .bind(input.company).bind(input.location).bind(input.source).bind(input.resume.map(sqlx::types::Json)).fetch_optional(pool).await
 }
 
 pub async fn lock(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<LockedLead>> {
-    sqlx::query_as("SELECT name,email,phone_e164,headline,company,location,converted_talent_id FROM leads WHERE id=$1 FOR UPDATE")
+    sqlx::query_as("SELECT resume,name,email,phone_e164,headline,company,location,converted_talent_id FROM leads WHERE id=$1 FOR UPDATE")
         .bind(id).fetch_optional(conn).await
 }
 
@@ -144,4 +146,27 @@ pub async fn seed(pool: &PgPool) -> sqlx::Result<()> {
         .execute(pool)
         .await?;
     Ok(())
+}
+
+pub async fn update_cell(
+    pool: &PgPool,
+    id: Uuid,
+    column: &str,
+    value: serde_json::Value,
+) -> sqlx::Result<bool> {
+    // Column is selected exclusively by the typed service match, never by client text.
+    let expression = if column == "resume" {
+        "$2"
+    } else {
+        "$2 #>> '{}'"
+    };
+    Ok(sqlx::query(&format!(
+        "UPDATE leads SET {column}={expression} WHERE id=$1"
+    ))
+    .bind(id)
+    .bind(sqlx::types::Json(value))
+    .execute(pool)
+    .await?
+    .rows_affected()
+        == 1)
 }

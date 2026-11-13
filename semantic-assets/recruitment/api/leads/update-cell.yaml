@@ -1,0 +1,88 @@
+type: function
+display_name: Update lead cell
+description: Atomically update one lead field without overwriting edits to other fields
+  by people or agents.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    field:
+      type: string
+      enum:
+      - name
+      - email
+      - phoneE164
+      - headline
+      - company
+      - location
+      - source
+      - resume
+    value:
+      oneOf:
+      - &id001
+        type: string
+      - type: object
+        properties:
+          summary: *id001
+          skills:
+            type: array
+            items: *id001
+          experience:
+            type: array
+            items:
+              type: object
+              properties:
+                role: *id001
+                company: *id001
+                start: *id001
+                end:
+                  type:
+                  - string
+                  - 'null'
+                description: *id001
+              required:
+              - role
+              - company
+              - start
+              - description
+              additionalProperties: false
+          education:
+            type: array
+            items:
+              type: object
+              properties:
+                school: *id001
+                degree: *id001
+                field: *id001
+                graduationYear:
+                  type: integer
+              required:
+              - school
+              - degree
+              - field
+              - graduationYear
+              additionalProperties: false
+        required:
+        - summary
+        - skills
+        - experience
+        - education
+        additionalProperties: false
+  required:
+  - id
+  - field
+  - value
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: PATCH
+  path: /api/leads/{id}
+  path_params:
+  - id
+  query: []

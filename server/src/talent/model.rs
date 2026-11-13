@@ -133,3 +133,24 @@ pub struct TalentFacets {
     pub open: i64,
     pub in_conversation: i64,
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TalentInput {
+    pub name: String,
+    pub phone_e164: String,
+    pub email: Option<String>,
+    #[serde(default)]
+    pub headline: String,
+    #[serde(default)]
+    pub company: String,
+    #[serde(default)]
+    pub location: String,
+    #[serde(default)]
+    pub experience_years: i16,
+    pub availability: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub resume: Resume,
+}

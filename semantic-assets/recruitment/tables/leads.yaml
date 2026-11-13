@@ -35,6 +35,9 @@ columns:
 - name: created_at
   type: timestamp with time zone
   description: Created at
+- name: resume
+  type: jsonb
+  description: 'Complete structured resume: summary, skills, experience and education'
 keywords:
 - 线索
 - 寻访

@@ -27,6 +27,7 @@ pub struct LeadQuery {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LeadInput {
+    pub resume: Option<crate::talent::model::Resume>,
     pub name: String,
     #[serde(default)]
     pub email: String,
@@ -44,6 +45,9 @@ pub struct LeadInput {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct LeadSummary {
+    pub email: String,
+    pub phone_e164: Option<String>,
+    pub resume: Json<crate::talent::model::Resume>,
     pub id: Uuid,
     pub name: String,
     pub headline: String,
@@ -60,8 +64,6 @@ pub struct Lead {
     #[serde(flatten)]
     #[sqlx(flatten)]
     pub summary: LeadSummary,
-    pub email: String,
-    pub phone_e164: Option<String>,
     pub notes: Json<Vec<LeadNote>>,
 }
 
@@ -99,6 +101,7 @@ pub struct Conversion {
 
 #[derive(sqlx::FromRow)]
 pub struct LockedLead {
+    pub resume: Json<crate::talent::model::Resume>,
     pub name: String,
     pub email: String,
     pub phone_e164: Option<String>,
@@ -117,4 +120,17 @@ pub struct TalentNote {
     pub created_at: i64,
     pub source_lead_id: Option<Uuid>,
     pub source_created_at: Option<i64>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "field", content = "value", rename_all = "camelCase")]
+pub enum LeadCellInput {
+    Name(String),
+    Email(String),
+    PhoneE164(String),
+    Headline(String),
+    Company(String),
+    Location(String),
+    Source(String),
+    Resume(crate::talent::model::Resume),
 }

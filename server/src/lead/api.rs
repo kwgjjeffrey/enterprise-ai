@@ -18,7 +18,7 @@ use uuid::Uuid;
 pub fn routes(pool: PgPool) -> Router {
     Router::new()
         .route("/", get(list).post(create))
-        .route("/{id}", get(detail).put(update))
+        .route("/{id}", get(detail).put(update).patch(update_cell))
         .route("/{id}/notes", post(add_note))
         .route("/{id}/notes/{note_id}", put(update_note))
         .route("/{id}/convert", post(convert))
@@ -105,4 +105,12 @@ async fn add_talent_note(
         StatusCode::CREATED,
         Json(service::add_talent_note(&pool, id, input).await?),
     ))
+}
+
+async fn update_cell(
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::model::LeadCellInput>,
+) -> Result<Json<Lead>, ApiError> {
+    Ok(Json(service::update_cell(&pool, id, input).await?))
 }

@@ -32,6 +32,49 @@ impl TalentService {
         Self(pool)
     }
 
+    pub async fn save(
+        &self,
+        id: Option<Uuid>,
+        mut input: super::model::TalentInput,
+    ) -> Result<TalentDetail, crate::http::ApiError> {
+        use crate::http::{ApiError, text};
+        text(&mut input.name, "Name", 180, true)?;
+        text(&mut input.headline, "Role", 180, false)?;
+        text(&mut input.company, "Company", 180, false)?;
+        text(&mut input.location, "Location", 120, false)?;
+        if let Some(email) = &mut input.email {
+            text(email, "Email", 320, false)?;
+        }
+        input.phone_e164 = crate::lead::service::normalize_phone(Some(&input.phone_e164))?
+            .ok_or_else(|| ApiError::Invalid("Phone is required.".into()))?;
+        if !(0..=60).contains(&input.experience_years)
+            || !matches!(
+                input.availability.as_str(),
+                "open" | "in_conversation" | "unavailable"
+            )
+        {
+            return Err(ApiError::Invalid(
+                "Check experience and availability.".into(),
+            ));
+        }
+        let saved = dao::save(&self.0, id, input)
+            .await
+            .map_err(|error| {
+                if error
+                    .as_database_error()
+                    .is_some_and(|error| error.is_unique_violation())
+                {
+                    ApiError::Conflict("A Talent profile with this phone already exists.")
+                } else {
+                    ApiError::Database(error)
+                }
+            })?
+            .ok_or(ApiError::NotFound("Talent profile not found."))?;
+        dao::get(&self.0, saved)
+            .await?
+            .ok_or(ApiError::NotFound("Talent profile not found."))
+    }
+
     pub async fn list(&self, mut query: ListQuery) -> Result<TalentPage, TalentError> {
         query.q = query
             .q
