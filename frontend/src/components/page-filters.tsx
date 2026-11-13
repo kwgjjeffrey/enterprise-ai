@@ -1,4 +1,4 @@
-import { beginFilter } from "../lib/performance";
+import { beginFilter, filterApplied } from "../lib/performance";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "./ui/button";
@@ -55,10 +55,10 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
       <Search size={17} aria-hidden="true" />
       <Input ref={input} aria-label={search[1].ui!.label} placeholder={search[1].ui!.placeholder} maxLength={search[1].maxLength}
         value={draft} onChange={(event) => {
-          beginFilter();
+          beginFilter(true);
           const value = event.target.value;
           setDraft(value); clearTimeout(timer.current);
-          timer.current = setTimeout(() => current.current.change({ [search[0]]: value.trim() }), 220);
+          timer.current = setTimeout(() => { filterApplied(); current.current.change({ [search[0]]: value.trim() }); }, 220);
         }} />
       {draft ? <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear search" onClick={() => { setDraft(""); apply({ [search[0]]: "" }); }}><X aria-hidden="true" /></Button> : <kbd aria-hidden="true">/</kbd>}
     </form>}

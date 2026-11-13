@@ -20,7 +20,7 @@ let active: PageOperation | undefined;
 let quiet: ReturnType<typeof setTimeout> | undefined;
 let sequence = 0;
 const recent: { id: string; traceId: string; ms: number; outcome: string }[] = [];
-type PageOperation = { id: string; span: Span; context: Context; started: number; epoch: number; pending: number; failed: boolean; sequence: number; deadline: ReturnType<typeof setTimeout>; route: string };
+type PageOperation = { id: string; span: Span; context: Context; started: number; epoch: number; pending: number; failed: boolean; sequence: number; deadline: ReturnType<typeof setTimeout>; route: string; awaitingFilter?: boolean };
 export function routeTemplate(path: string) {
   const segments = new Set(["api", "auth", "session", "logout", "talent", "facets", "applications", "jobs", "leads", "tasks", "notes", "stage", "activities", "pending-evaluations", "evaluation-tasks", "evaluators", "evaluation-reasons", "config", "offices", "new", "edit", "complete", "withdraw"]);
   return path.split("/").map(segment => !segment || segments.has(segment) ? segment : ":id").join("/");
@@ -57,7 +57,8 @@ function finish(operation: PageOperation, outcome: string) {
 // A page root is the single navigation in this tab. Every async request captures its
 // own parent once; completing an old request can never finish a newer operation.
 export function beginNavigation() { if (provider) begin("ats.page.navigate"); }
-export function beginFilter() { if (provider) begin("ats.page.filter"); }
+export function beginFilter(deferred = false) { if (provider) begin("ats.page.filter").awaitingFilter = deferred; }
+export function filterApplied() { if (active?.id === "ats.page.filter") { active.awaitingFilter = false; settle(); } }
 export function observePageCommit() {
   if (!provider) return;
   const route = location.pathname + location.search;
@@ -70,16 +71,15 @@ export function observePageCommit() {
 function settle() {
   clearTimeout(quiet);
   const operation = active;
-  if (!operation || operation.pending) return;
+  if (!operation || operation.pending || operation.awaitingFilter) return;
   // Wait for effects and nested route components to start their requests, then
   // finish after the committed DOM has no loading state. No network-idle proxy.
-  const delay = operation.id === "ats.page.filter" ? Math.max(60, 280 - (performance.now() - operation.started)) : 60;
   quiet = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     if (active !== operation || operation.pending) return;
     const main = document.querySelector("#main-content");
     if (!main || main.querySelector('[aria-busy="true"], [role="status"], [data-slot="skeleton"]')) return;
     finish(operation, operation.failed ? "failure" : "success");
-  })), delay);
+  })), 60);
 }
 export function startRequest(path: string, method: string) {
   const parent = active;
