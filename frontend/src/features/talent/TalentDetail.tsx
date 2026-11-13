@@ -1,4 +1,9 @@
-import { useParams } from "react-router-dom";
+import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
+import { ViewFailure } from "@/lib/pages/view-failure";
+import { describePage } from "../chat/page-bridge";
+import { talentPage } from "./schema";
+import { applicationPage } from "../application/schema";
+import { useParams, useLocation, useSearchParams, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,8 +21,14 @@ import { AvailabilityBadge, PageError } from "./shared";
 export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
   const { id, applicationId } = useParams();
   const profile = useApi<TalentProfile>("/api/talent/" + encodeURIComponent(id ?? ""));
+  const location=useLocation(),active=describePage(location.pathname,location.search);
+  const controls=usePageParams(talentPage,"detail");
+  usePageObservation(talentPage,"detail",controls,profile.data?{record:profile.data}:undefined,profile.error,{
+    enabled:!applicationId&&active.view==="detail",
+  });
 
   return <div className="talent-content profile-content">
+    {profile.error&&active.asset_path===applicationPage.asset_path&&<ViewFailure page={applicationPage} view={active.view??"detail"} error={profile.error}/>}
     {profile.loading ? (
       <Card className="profile-hero" aria-label="Loading profile" aria-busy="true">
         <div className="grid flex-1 gap-3"><Skeleton className="h-8 w-44" /><Skeleton className="h-4 w-56" /></div>
@@ -32,11 +43,20 @@ export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
 function Profile({ person, applicationId, currentUserId }: { person: TalentProfile; applicationId?: string; currentUserId?: string }) {
   const applications = useApi<ApplicationSummary[]>("/api/applications?talentId=" + person.id);
   const selected = applications.data?.find((item) => item.id === applicationId);
+  const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();
+  const tab=query.get("tab")??"resume";
+  const active=describePage(location.pathname,location.search);
+  function selectTab(value:string){
+    const next=new URLSearchParams(query);
+    if(value==="resume")next.delete("tab");else next.set("tab",value);
+    for(const key of ["editor","activityId","arrangementId","taskId","panel"])next.delete(key);
+    navigate({pathname:location.pathname,search:next.toString(),hash:window.location.hash});
+  }
   return <>
     <Card className="profile-hero">
       <div className="profile-topline">
         <h1>{person.name}</h1><WorkflowLink to={"/talent/" + person.id + "/edit"}>Edit Talent</WorkflowLink>
-        <TalentApplicationControls talentId={person.id} applications={applications} selected={selected} />
+        <TalentApplicationControls talentId={person.id} applications={applications} selected={selected} person={person} />
       </div>
       <div className="profile-title">
         {(person.headline || person.company) && <p>{person.headline}{person.headline && person.company && <span> at </span>}{person.company}</p>}
@@ -54,8 +74,8 @@ function Profile({ person, applicationId, currentUserId }: { person: TalentProfi
         </div>}
       </div>
     </Card>
-    {applicationId && applications.data && !selected && <p role="alert" className="workflow-error">This application could not be found for this candidate.</p>}
-    <Tabs defaultValue="resume" className="profile-tabs">
+    {applicationId && applications.data && !selected && <><ViewFailure page={applicationPage} view={active.view??"detail"} error="This application could not be found for this candidate."/><p role="alert" className="workflow-error">This application could not be found for this candidate.</p></>}
+    <Tabs value={tab} onValueChange={selectTab} className="profile-tabs">
       <div className="profile-tab-strip">
         <TabsList variant="line" aria-label="Candidate details">
           <TabsTrigger value="resume">Resume</TabsTrigger>
@@ -68,7 +88,7 @@ function Profile({ person, applicationId, currentUserId }: { person: TalentProfi
         {selected ? <Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} />
           : <Card><CardContent className="workflow-muted">{applications.loading ? "Loading applications…" : "Select an application to view its activities."}</CardContent></Card>}
       </TabsContent>)}
-      <TabsContent value="notes" keepMounted><TalentNotes talentId={person.id} /></TabsContent>
+      <TabsContent value="notes" keepMounted><TalentNotes talentId={person.id} applicationId={applicationId} active={tab==="notes"} /></TabsContent>
     </Tabs>
   </>;
 }
