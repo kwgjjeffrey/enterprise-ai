@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-13",
+  "sourceRevision": "2195210de4135a1e9b757bd7ecaa2af4d071009e",
+  "checkpointRevision": "4e8d96b",
+  "scope": {
+    "pageAssets": [
+      "recruitment/talent",
+      "recruitment/jobs",
+      "recruitment/applications",
+      "recruitment/leads",
+      "recruitment/tasks"
+    ],
+    "views": 34,
+    "coverage": "Lists, details, profile tabs, create/edit forms and explicit workflow actions; Vacancy remains outside scope."
+  },
+  "commits": [
+    "d0d7058",
+    "c256532",
+    "6a7b0c8",
+    "211263d",
+    "1c0aa6e",
+    "3171424",
+    "09bde42",
+    "2195210"
+  ],
+  "checks": {
+    "cleanSourceNpmCi": "passed",
+    "typecheck": "passed",
+    "pageContractTests": 8,
+    "semanticsTests": 10,
+    "serverTests": 7,
+    "interviewTimeTests": 2,
+    "productionFrontendBuild": "passed",
+    "cargoFmt": "passed",
+    "workspaceClippyWarningsDenied": "passed",
+    "metadataCatalogValidation": {
+      "assets": 37,
+      "revision": "15553748abee7e32694f83affabf4cf786b4986138e44b4aaa01f6efd748c7fa"
+    }
+  },
+  "browser": {
+    "environment": "Real Rust API / isolated PostgreSQL fixture and disposable test identity; signed installed Skill 0.2.3 and Rust runtime 0.2.1 with real Codex App Server gpt-6-sol.",
+    "passed": [
+      "Chat invokes installed Skill and reads Leads count",
+      "Agent creates Application through visible Add candidate form",
+      "Agent saves Test result through visible form",
+      "Lead creation, manual company edit, Skill saves the same draft, persisted readback",
+      "Lead note snapshot on conversion; subsequent Talent notes and related Lead link",
+      "Converted Lead note modification rejected explicitly",
+      "Talent direct create and nested resume edit including general tags, work and education",
+      "Job creation and edit; Lead edit",
+      "Application from both Job and Talent entry points; stage update",
+      "Resume evaluation, Test, Offer create and observed persisted records",
+      "Interview arrangement and linked feedback; minutes save and readback",
+      "Task assignment to test account, My Tasks review submission and completed list",
+      "Two notes at the same path edited by explicit noteId without affecting the other note",
+      "All five list assets searched/read through the installed CLI; history restored after reload"
+    ],
+    "narrow": {
+      "width": 400,
+      "height": 850,
+      "documentScrollWidth": 400,
+      "result": "passed"
+    },
+    "productionNativeGrant": "No production native grant created; writes and complete Agent round trips verified only on isolated fixtures.",
+    "production": [
+      "Google authenticated Applications list, Application details and evaluation editor with schema-driven decision controls",
+      "Leads editable grid",
+      "My Tasks list"
+    ]
+  },
+  "metadataSha256": {
+    "recruitment/talent": "36a6e354cdf798c23c4a10b5f97315c2d8b870c31c4e71798e412a1192cf40f9",
+    "recruitment/jobs": "2a3c3d45713e76753b44371c392a66c8d20a4ea54236f6d5bb7084e356b962e3",
+    "recruitment/applications": "9b859280a541271235c79e207c738a2e4cfbd60c569e24600daaa56e36febc07",
+    "recruitment/leads": "cce8b513eca7ea38621d4b1a625a13d19d5aae60b3239c1885dd06f6681fa2ea",
+    "recruitment/tasks": "d3823d757fc2309f0d5af76d892b752f44fdcd627ff89145b9ef2ef9b20dc7ae"
+  },
+  "deployment": {
+    "firstActivatedRevision": "2195210de4135a1e9b757bd7ecaa2af4d071009e",
+    "currentRevision": "faeefc5ae4cc7c53717c64e757673c532a4637bb",
+    "currentIncludesSourceRevision": true,
+    "note": "A subsequent browser-video preview release extends this exact source commit. Verified all 34 original view contracts remain equal; the Interview tab adds one join_video action.",
+    "assetDirectory": "/opt/semantics/current/assets",
+    "recruitmentUrl": "https://recruitment.zhiyuanwangluo.online",
+    "semanticsUrl": "https://semantics.zhiyuanwangluo.online",
+    "publishedOriginalViews": 34,
+    "unauthenticatedApiStatus": 401,
+    "unauthenticatedSemanticsStatus": 401,
+    "previousRelease": "2fd54e6077fc46d5a2aae7b20bbc2cf2e982f1f4-interview-277fefef",
+    "backups": "Both PostgreSQL databases backed up before activation; immutable prior service directories retained."
+  }
+}
