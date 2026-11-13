@@ -336,6 +336,11 @@ pub async fn http_trace(request: Request, next: Next) -> Response {
         })
         .unwrap_or("ats.http.request")
         .to_owned();
+    let operation = if parent.span().span_context().is_valid() {
+        "ats.http.server"
+    } else {
+        "ats.http.request"
+    };
     let route = request
         .extensions()
         .get::<MatchedPath>()
@@ -346,7 +351,7 @@ pub async fn http_trace(request: Request, next: Next) -> Response {
     let mut span = tracer
         .span_builder("ats.http.server")
         .with_kind(SpanKind::Server)
-        .with_attributes(attributes("ats.http.server", &entry))
+        .with_attributes(attributes(operation, &entry))
         .start_with_context(&tracer, &parent);
     span.set_attribute(KeyValue::new("http.route", route));
     span.set_attribute(KeyValue::new(
@@ -377,9 +382,9 @@ pub async fn step<T, E>(
     id: &'static str,
     future: impl Future<Output = Result<T, E>>,
 ) -> Result<T, E> {
-    let (parent, entry) = CURRENT
-        .try_with(Clone::clone)
-        .unwrap_or((Context::new(), "ats.http.request".to_owned()));
+    let Ok((parent, entry)) = CURRENT.try_with(Clone::clone) else {
+        return future.await;
+    };
     let tracer = global::tracer("ats.server");
     let span = tracer
         .span_builder(id)

@@ -10,6 +10,6 @@ test('injected host skew calibrates, expires on wall-clock jump and recovers',as
  assert.equal(clock.quality().quality,'uncalibrated');await clock.calibrate();
  assert.ok(Math.abs(clock.quality().offsetMs-120000)<20);
  const original=Date.now;Date.now=()=>original()+600000;
- try{assert.equal(clock.quality().quality,'uncalibrated')}finally{Date.now=original}
+ try{assert.equal(clock.quality().quality,'uncalibrated');await clock.calibrate();assert.equal(clock.quality().quality,'estimated');assert.ok(Math.abs(clock.quality().offsetMs-120000)<20)}finally{Date.now=original}
  await clock.calibrate();assert.equal(clock.quality().quality,'estimated');
 });
