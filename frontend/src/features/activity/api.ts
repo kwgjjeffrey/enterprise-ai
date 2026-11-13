@@ -46,5 +46,5 @@ export const optionLabel = (options: ReadonlyArray<{ value: string; label: strin
   options.find((option) => option.value === value)?.label ?? value;
 
 export type PendingEvaluation = {
-  id: string; assigneeId: string; assignee: string; assignedBy: string; createdAt: number;
+  id: string; assigneeId: string; assignee: string; assignedById: string; assignedBy: string; createdAt: number;
 };

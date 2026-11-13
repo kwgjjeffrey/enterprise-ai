@@ -18,6 +18,7 @@ import { send, useAction, useApi } from "@/lib/api";
 import { Resume } from "../talent/TalentDetail";
 import type { TalentDetail } from "../talent/api";
 import { ActivityForm } from "./Activities";
+import type { PendingEvaluation } from "./api";
 
 type Task = {
   id: string;
@@ -31,30 +32,33 @@ type Task = {
 
 export function AssignmentForm({
   applicationId,
+  existing,
   onClose,
 }: {
   applicationId: string;
+  existing?: PendingEvaluation;
   onClose: (sent: boolean) => void;
 }) {
   const people =
     useApi<{ id: string; displayName: string; email: string }[]>(
       "/api/evaluators",
     );
-  const [assignee, setAssignee] = useState<string | null>(null);
+  const [assignee, setAssignee] = useState<string | null>(existing?.assigneeId ?? null);
   const action = useAction();
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void action.run(async () => {
-      await send("/api/evaluation-tasks", "POST", {
-        applicationId,
-        assigneeId: assignee,
-      });
+      if (existing) {
+        await send(`/api/evaluation-tasks/${existing.id}`, "PATCH", { expectedAssigneeId: existing.assigneeId, assigneeId: assignee });
+      } else {
+        await send("/api/evaluation-tasks", "POST", { applicationId, assigneeId: assignee });
+      }
       onClose(true);
     });
   }
   return (
     <form className="workflow-form workflow-inset" onSubmit={submit}>
-      <h3>Send for evaluation</h3>
+      <h3>{existing ? "Change evaluator" : "Send for evaluation"}</h3>
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="evaluation-assignee">Evaluator</FieldLabel>
@@ -86,8 +90,8 @@ export function AssignmentForm({
         {people.data?.length === 0 && <p>No registered evaluators yet.</p>}
         <FormError message={action.error || people.error || ""} />
         <div className="workflow-actions">
-          <Button type="submit" disabled={action.pending || !assignee}>
-            {action.pending ? "Sending…" : "Send"}
+          <Button type="submit" disabled={action.pending || !assignee || Boolean(existing && assignee === existing.assigneeId)}>
+            {action.pending ? "Saving…" : existing ? "Save changes" : "Send"}
           </Button>
           <Button
             type="button"

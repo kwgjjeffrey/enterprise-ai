@@ -126,9 +126,27 @@ pub struct EvaluationAssignment {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct PendingEvaluation {
+    pub assigned_by_id: Uuid,
     pub id: Uuid,
     pub assignee_id: Uuid,
     pub assignee: String,
     pub assigned_by: String,
     pub created_at: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluationTaskChange {
+    pub expected_assignee_id: Uuid,
+    pub assignee_id: Uuid,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluationTaskWithdrawal {
+    pub expected_assignee_id: Uuid,
+}
+#[derive(sqlx::FromRow)]
+pub struct ManagedEvaluation {
+    pub assignee_id: Uuid,
+    pub assigned_by: Uuid,
 }

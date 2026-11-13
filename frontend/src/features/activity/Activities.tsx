@@ -60,6 +60,7 @@ export function Activities({
   const path = `/api/applications/${applicationId}/activities`;
   const activities = useApi<Activity[]>(path);
   const pendingEvaluations = useApi<PendingEvaluation[]>(tab === "resume_evaluation" ? `/api/applications/${applicationId}/pending-evaluations` : null);
+  const dataRevision = useRef(0);
   const refreshedData = useRef({ activities: activities.setData, pending: pendingEvaluations.setData });
   refreshedData.current = { activities: activities.setData, pending: pendingEvaluations.setData };
   useEffect(() => {
@@ -69,11 +70,12 @@ export function Activities({
       controller?.abort();
       controller = new AbortController();
       const signal = controller.signal;
+      const revision = dataRevision.current;
       void Promise.all([
         request<Activity[]>(`/api/applications/${applicationId}/activities`, { signal }),
         request<PendingEvaluation[]>(`/api/applications/${applicationId}/pending-evaluations`, { signal }),
       ]).then(([records, assignments]) => {
-        if (signal.aborted) return;
+        if (signal.aborted || revision !== dataRevision.current) return;
         refreshedData.current.activities(records);
         refreshedData.current.pending(assignments);
       }).catch(() => { /* Keep the current content when a background refresh fails. */ });
@@ -82,7 +84,9 @@ export function Activities({
     return () => { controller?.abort(); window.removeEventListener("focus", refresh); };
   }, [applicationId, tab]);
   const [editor, setEditor] = useState<Editor | null>(null);
-  const [assignmentSent, setAssignmentSent] = useState(false);
+  const [assignmentMessage, setAssignmentMessage] = useState("");
+  const [editingAssignment, setEditingAssignment] = useState<PendingEvaluation | null>(null);
+  const [withdrawing, setWithdrawing] = useState<PendingEvaluation | null>(null);
   const [assigning, setAssigning] = useState(false);
   const action = useAction();
   const items = activities.data ?? [];
@@ -116,6 +120,7 @@ export function Activities({
             {...editor}
             onCancel={() => setEditor(null)}
             onSaved={(saved) => {
+              dataRevision.current++;
               setEditor(null);
               if (saved.kind === "resume_evaluation") {
                 activities.setData([saved, ...items.filter(item => item.id !== saved.id)]);
@@ -154,7 +159,8 @@ export function Activities({
               size="sm"
               variant="outline"
               onClick={() => {
-                setAssignmentSent(false);
+                setAssignmentMessage("");
+                setEditingAssignment(null);
                 setAssigning(true);
               }}
             >
@@ -164,14 +170,17 @@ export function Activities({
             </div>
           )
         )}
-        {assignmentSent && <p role="status">Evaluation task sent.</p>}
-        {assigning && (
+        {assignmentMessage && <p role="status">{assignmentMessage}</p>}
+        {(assigning || editingAssignment) && (
           <AssignmentForm
+            key={editingAssignment?.id ?? "new-assignment"}
             applicationId={applicationId}
+            existing={editingAssignment ?? undefined}
             onClose={(sent) => {
               setAssigning(false);
-              setAssignmentSent(sent);
-              if (sent) pendingEvaluations.retry();
+              setAssignmentMessage(sent ? (editingAssignment ? "Evaluator updated." : "Evaluation task sent.") : "");
+              setEditingAssignment(null);
+              if (sent) { dataRevision.current++; pendingEvaluations.retry(); }
             }}
           />
         )}
@@ -182,7 +191,27 @@ export function Activities({
           {Boolean(pendingEvaluations.data?.length) && <ol className="activity-list" aria-label="Pending resume evaluations">
             {pendingEvaluations.data?.map(task => <li key={task.id}>
               <article className="activity-item">
-                <div className="activity-meta"><Badge variant="secondary">Awaiting feedback</Badge><span>{task.assignee}</span></div>
+                <div className="workflow-section-heading">
+                  <div className="activity-meta"><Badge variant="secondary">Awaiting feedback</Badge><span>{task.assignee}</span></div>
+                  {task.assignedById === currentUserId && <div className="workflow-actions">
+                    <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => { setAssigning(false); setEditingAssignment(task); setWithdrawing(null); setAssignmentMessage(""); }}>Change evaluator</Button>
+                    <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => { setWithdrawing(task); setAssignmentMessage(""); }}>Withdraw</Button>
+                  </div>}
+                </div>
+                {withdrawing?.id === task.id && <div className="workflow-inset">
+                  <p>Withdraw this evaluation request from {task.assignee}?</p>
+                  <div className="workflow-actions">
+                    <Button size="sm" variant="outline" disabled={action.pending} onClick={() => { void action.run(async () => {
+                      await send(`/api/evaluation-tasks/${task.id}/withdraw`, "POST", { expectedAssigneeId: task.assigneeId });
+                      dataRevision.current++;
+                      pendingEvaluations.setData((pendingEvaluations.data ?? []).filter(item => item.id !== task.id));
+                      setWithdrawing(null);
+                      if (editingAssignment?.id === task.id) setEditingAssignment(null);
+                      setAssignmentMessage("Evaluation request withdrawn.");
+                    }); }}>{action.pending ? "Withdrawing…" : "Withdraw request"}</Button>
+                    <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => setWithdrawing(null)}>Keep arrangement</Button>
+                  </div>
+                </div>}
                 <p className="workflow-muted">Assigned by {task.assignedBy}</p>
                 <time className="workflow-muted" dateTime={new Date(task.createdAt).toISOString()}>{formatDate(task.createdAt)}</time>
               </article>

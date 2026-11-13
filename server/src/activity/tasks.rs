@@ -20,6 +20,14 @@ pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
             "/applications/{id}/pending-evaluations",
             get(pending_evaluations),
         )
+        .route(
+            "/evaluation-tasks/{id}",
+            axum::routing::patch(change_evaluator),
+        )
+        .route(
+            "/evaluation-tasks/{id}/withdraw",
+            axum::routing::post(withdraw),
+        )
         .route("/evaluators", get(evaluators))
         .route(
             "/evaluation-reasons",
@@ -81,4 +89,30 @@ async fn pending_evaluations(
     Ok(Json(
         super::service::pending_evaluations(&pool, app_id).await?,
     ))
+}
+
+async fn change_evaluator(
+    State(pool): State<PgPool>,
+    Extension(actor): Extension<Uuid>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::model::EvaluationTaskChange>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    super::service::manage_evaluation(
+        &pool,
+        actor,
+        id,
+        input.expected_assignee_id,
+        Some(input.assignee_id),
+    )
+    .await?;
+    Ok(Json(serde_json::json!({"updated":true})))
+}
+async fn withdraw(
+    State(pool): State<PgPool>,
+    Extension(actor): Extension<Uuid>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::model::EvaluationTaskWithdrawal>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    super::service::manage_evaluation(&pool, actor, id, input.expected_assignee_id, None).await?;
+    Ok(Json(serde_json::json!({"withdrawn":true})))
 }

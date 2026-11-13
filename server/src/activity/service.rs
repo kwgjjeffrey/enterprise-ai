@@ -297,6 +297,55 @@ pub async fn pending_evaluations(
     Ok(dao::pending_evaluations(pool, app_id).await?)
 }
 
+pub async fn manage_evaluation(
+    pool: &PgPool,
+    actor: Uuid,
+    id: Uuid,
+    expected_assignee: Uuid,
+    new_assignee: Option<Uuid>,
+) -> Result<(), ApiError> {
+    let mut tx = pool.begin().await?;
+    let task = dao::lock_managed_evaluation(&mut tx, id)
+        .await?
+        .ok_or(ApiError::Conflict(
+            "This evaluation has already been completed or withdrawn. Refresh the application.",
+        ))?;
+    if task.assigned_by != actor {
+        return Err(ApiError::Conflict(
+            "Only the person who arranged this evaluation can change or withdraw it.",
+        ));
+    }
+    if task.assignee_id != expected_assignee {
+        return Err(ApiError::Conflict(
+            "The evaluator has changed. Refresh the application before editing this arrangement.",
+        ));
+    }
+    if let Some(assignee) = new_assignee {
+        if !dao::evaluators(pool)
+            .await?
+            .iter()
+            .any(|user| user.id == assignee)
+        {
+            return Err(ApiError::Invalid("Evaluator not found.".into()));
+        }
+        if let Err(error) = dao::change_evaluator(&mut tx, id, assignee).await {
+            if error
+                .as_database_error()
+                .is_some_and(|error| error.code().as_deref() == Some("23505"))
+            {
+                return Err(ApiError::Conflict(
+                    "This person already has a pending evaluation for this application.",
+                ));
+            }
+            return Err(error.into());
+        }
+    } else {
+        dao::withdraw_evaluation(&mut tx, id).await?;
+    }
+    tx.commit().await?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod evaluation_tests {
     use super::*;
