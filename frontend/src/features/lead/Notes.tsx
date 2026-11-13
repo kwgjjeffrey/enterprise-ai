@@ -39,6 +39,7 @@ export function LeadNotes({ lead, refresh }: { lead: Lead; refresh: () => void }
   const note=lead.notes.find(item=>item.id===query.get("noteId"));
   const writable=!lead.convertedTalentId;
   const form=usePageForm({page:leadPage,view:"notes",initial:note?{...note,noteId:note.id}:{},enabled:editing,
+    error:!writable?"Converted Lead notes are locked. Add new notes on Talent.":query.get("noteId")&&!note?"Note not found on this Lead.":undefined,
     loaded:{notes:lead.notes,writable},actions:{save:async values=>{
       if(!writable)throw new Error("Converted Lead notes are locked. Add new notes on Talent.");
       const noteId=String(values.noteId??"");

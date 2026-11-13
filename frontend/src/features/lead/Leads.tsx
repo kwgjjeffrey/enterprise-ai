@@ -10,6 +10,7 @@ import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
 import { usePageForm } from "@/lib/pages/use-form";
 import { useViewNavigation } from "@/lib/pages/navigation";
 import { describePage } from "../chat/page-bridge";
+import { ViewFailure } from "@/lib/pages/view-failure";
 import { PageError } from "../talent/shared";
 import { type Lead, type LeadSummary } from "./api";
 import { leadPage } from "./schema";
@@ -36,6 +37,7 @@ function LeadProfile({lead,refresh}:{lead:Lead;refresh:()=>void}){
   const go=useViewNavigation(),location=useLocation();
   const converting=new URLSearchParams(location.search).get("panel")==="convert";
   return <>
+    {converting&&lead.convertedTalentId&&<ViewFailure page={leadPage} view="convert" error="This Lead has already been converted."/>}
     <WorkflowHeader title={lead.name} description={[lead.headline,lead.company,lead.location].filter(Boolean).join(" · ")}
       actions={<><Status value={lead.convertedTalentId?"converted":"open"}>{lead.convertedTalentId?"Converted":"Open"}</Status><WorkflowLink to={"/leads/"+lead.id+"/edit"}>Edit lead</WorkflowLink></>}/>
     <Card><CardHeader><CardTitle><h2>Lead details</h2></CardTitle></CardHeader><CardContent className="workflow-form">
