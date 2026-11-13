@@ -1,0 +1,31 @@
+type: function
+display_name: Save interview minutes
+description: Save human notes on an interview arrangement, including completed interviews, independently of feedback. AI transcription is not available yet.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    activityId:
+      type: string
+      format: uuid
+    minutes:
+      type: string
+      maxLength: 12000
+  required: [id, activityId, minutes]
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+  required: [id]
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/applications/{id}/activities/{activityId}/minutes
+  path_params: [id, activityId]
+  query: []

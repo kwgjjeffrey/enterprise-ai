@@ -1,7 +1,7 @@
 type: function
 display_name: Update recruiting activity
 description: Record a recruiting activity. Creating interview feedback without arrangementId also creates
-  a completed arrangement. To evaluate a scheduled interview, supply its arrangementId and matching interviewer.
+  a completed arrangement. To evaluate a scheduled interview, supply its arrangementId. The feedback author may differ from the scheduled interviewer.
   New arrangements must have scheduled status.
 effect: write
 inputSchema:
@@ -85,9 +85,31 @@ inputSchema:
         maxLength: 120
       scheduledAt:
         type: integer
-      location:
+      endsAt:
+        type: [integer, 'null']
+        description: End timestamp in Unix milliseconds; must follow scheduledAt.
+      mode:
+        type: string
+        enum: ['', on_site, remote]
+      timeZone:
         type: string
         maxLength: 120
+      building:
+        type: string
+        maxLength: 180
+      floor:
+        type: string
+        maxLength: 180
+      meetingRoom:
+        type: string
+        maxLength: 180
+      minutes:
+        type: string
+        maxLength: 12000
+        description: Human interview minutes. Use the dedicated minutes action to edit existing notes.
+      location:
+        type: string
+        maxLength: 500
       status:
         type: string
         enum:

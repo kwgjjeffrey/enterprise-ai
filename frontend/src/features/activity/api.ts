@@ -34,7 +34,7 @@ export type ActivityDetails =
   | { kind: "resume_evaluation"; reviewer: string; reviewerId?: string; reasons: string[]; outcome: Recommendation }
   | { kind: "test"; status: typeof testStatuses[number]["value"]; score: number | null }
   | { kind: "interview_arrangement"; interviewer: string; scheduledAt: number; location: string;
-      status: typeof arrangementStatuses[number]["value"] | "completed" }
+      status: typeof arrangementStatuses[number]["value"] | "completed"; mode?: string; endsAt?: number | null; timeZone?: string; building?: string; floor?: string; meetingRoom?: string; minutes?: string }
   | { kind: "interview"; interviewer: string; occurredAt: number; outcome: Recommendation }
   | { kind: "offer"; status: typeof offerStatuses[number]["value"]; terms: string };
 

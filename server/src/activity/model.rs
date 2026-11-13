@@ -62,6 +62,20 @@ pub enum ActivityDetails {
         scheduled_at: i64,
         location: String,
         status: ArrangementStatus,
+        #[serde(default)]
+        mode: String,
+        #[serde(default)]
+        ends_at: Option<i64>,
+        #[serde(default)]
+        time_zone: String,
+        #[serde(default)]
+        building: String,
+        #[serde(default)]
+        floor: String,
+        #[serde(default)]
+        meeting_room: String,
+        #[serde(default)]
+        minutes: String,
     },
     Interview {
         interviewer: String,

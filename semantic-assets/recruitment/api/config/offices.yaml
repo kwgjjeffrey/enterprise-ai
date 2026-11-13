@@ -1,0 +1,37 @@
+type: function
+display_name: Read office buildings
+description: Read configured office buildings with names, addresses, floors and meeting rooms for on-site interviews. An empty list means offices have not been configured.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object
+    properties:
+      name:
+        type: string
+      address:
+        type: string
+      floors:
+        type: array
+        items:
+          type: object
+          properties:
+            name:
+              type: string
+            rooms:
+              type: array
+              items:
+                type: string
+          required: [name, rooms]
+    required: [name, address, floors]
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/config/offices
+  path_params: []
+  query: []

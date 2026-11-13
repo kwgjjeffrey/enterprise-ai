@@ -9,6 +9,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
+    let offices = super::service::offices()?;
     let reasons = super::service::evaluation_reasons()?;
     Ok(Router::new()
         .route("/evaluation-tasks", get(list).post(assign))
@@ -27,6 +28,13 @@ pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
         .route(
             "/evaluation-tasks/{id}/withdraw",
             axum::routing::post(withdraw),
+        )
+        .route(
+            "/config/offices",
+            get(move || {
+                let offices = offices.clone();
+                async move { Json(offices) }
+            }),
         )
         .route("/evaluators", get(evaluators))
         .route(

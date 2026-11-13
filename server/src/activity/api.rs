@@ -16,6 +16,7 @@ pub fn routes(pool: PgPool) -> Router {
     Router::new()
         .route("/{id}/activities", get(list).post(create))
         .route("/{id}/activities/{activity_id}", put(update))
+        .route("/{id}/activities/{activity_id}/minutes", put(save_minutes))
         .with_state(pool)
 }
 
@@ -67,4 +68,20 @@ pub(super) async fn identify(
         *reviewer_id = Some(id);
     }
     Ok(())
+}
+
+#[derive(serde::Deserialize)]
+struct MinutesInput {
+    minutes: String,
+}
+async fn save_minutes(
+    State(pool): State<PgPool>,
+    Path((app_id, id)): Path<(Uuid, Uuid)>,
+    Json(mut input): Json<MinutesInput>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    crate::http::text(&mut input.minutes, "Interview minutes", 12000, false)?;
+    if !super::dao::save_minutes(&pool, app_id, id, &input.minutes).await? {
+        return Err(ApiError::NotFound("Interview arrangement not found."));
+    }
+    Ok(Json(serde_json::json!({"id": id})))
 }

@@ -1,315 +1,114 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Badge } from "@/components/ui/badge";
-import { AssignmentForm } from "./Tasks";
+import { useEffect, useRef } from "react";
+import { useLocation, useParams } from "react-router-dom";
 import { Plus } from "lucide-react";
+import { InterviewForm, InterviewMinutes } from "./InterviewForm";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import {
-  FieldGroup,
-  Field as FormField,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Field,
-  FormError,
-  formatDate,
-  inputText,
-  Status,
-} from "@/components/workflow";
+import { SchemaForm } from "@/components/schema-fields";
+import { FormError, formatDate, Status } from "@/components/workflow";
 import { request, send, useAction, useApi } from "@/lib/api";
+import { usePageForm } from "@/lib/pages/use-form";
+import { useViewNavigation } from "@/lib/pages/navigation";
+import { ViewFailure } from "@/lib/pages/view-failure";
+import type { PageSchema } from "@/lib/pages/schema";
+import { describePage } from "../chat/page-bridge";
+import { applicationPage } from "../application/schema";
 import { PageError } from "../talent/shared";
-import {
-  activityKinds,
-  type ActivityTab,
-  arrangementStatuses,
-  offerStatuses,
-  optionLabel,
-  recommendations,
-  testStatuses,
-  type Activity,
-  type Arrangement,
-  type PendingEvaluation,
-} from "./api";
-
-type ActivityKind = Activity["kind"];
-type Editor = {
-  kind: ActivityKind;
-  existing?: Activity;
-  arrangement?: Arrangement;
-};
-const addLabels: Record<ActivityKind, string> = {
-  resume_evaluation: "Add evaluation",
-  test: "Add test result",
-  interview_arrangement: "Schedule interview",
-  interview: "Record feedback",
-  offer: "Add offer",
-};
-
-export function Activities({
-  applicationId,
-  tab,
-  currentUserId,
-}: {
-  applicationId: string;
-  tab: ActivityTab;
-  currentUserId?: string;
-}) {
-  const path = `/api/applications/${applicationId}/activities`;
-  const activities = useApi<Activity[]>(path);
-  const pendingEvaluations = useApi<PendingEvaluation[]>(tab === "resume_evaluation" ? `/api/applications/${applicationId}/pending-evaluations` : null);
-  const dataRevision = useRef(0);
-  const refreshedData = useRef({ activities: activities.setData, pending: pendingEvaluations.setData });
-  refreshedData.current = { activities: activities.setData, pending: pendingEvaluations.setData };
-  useEffect(() => {
-    if (tab !== "resume_evaluation") return;
-    let controller: AbortController | undefined;
-    const refresh = () => {
-      controller?.abort();
-      controller = new AbortController();
-      const signal = controller.signal;
-      const revision = dataRevision.current;
-      void Promise.all([
-        request<Activity[]>(`/api/applications/${applicationId}/activities`, { signal }),
-        request<PendingEvaluation[]>(`/api/applications/${applicationId}/pending-evaluations`, { signal }),
-      ]).then(([records, assignments]) => {
-        if (signal.aborted || revision !== dataRevision.current) return;
-        refreshedData.current.activities(records);
-        refreshedData.current.pending(assignments);
-      }).catch(() => { /* Keep the current content when a background refresh fails. */ });
+import { AssignmentForm } from "./Tasks";
+import { activityForms } from "./schema";
+import { activityKinds, type ActivityTab, arrangementStatuses, offerStatuses, optionLabel, recommendations, testStatuses,
+  type Activity, type Arrangement, type PendingEvaluation } from "./api";
+type ActivityKind=Activity["kind"];
+type Editor={kind:ActivityKind;existing?:Activity;arrangement?:Arrangement};
+const addLabels:Record<ActivityKind,string>={resume_evaluation:"Add evaluation",test:"Add test result",interview_arrangement:"Schedule interview",interview:"Record feedback",offer:"Add offer"};
+export function Activities({applicationId,tab,currentUserId}:{applicationId:string;tab:ActivityTab;currentUserId?:string}){
+  const path="/api/applications/"+applicationId+"/activities",location=useLocation(),route=useParams(),go=useViewNavigation();
+  const activities=useApi<Activity[]>(path);
+  const pendingEvaluations=useApi<PendingEvaluation[]>(tab==="resume_evaluation"?"/api/applications/"+applicationId+"/pending-evaluations":null);
+  const revision=useRef(0),fresh=useRef({activities:activities.setData,pending:pendingEvaluations.setData});
+  fresh.current={activities:activities.setData,pending:pendingEvaluations.setData};
+  useEffect(()=>{
+    if(tab!=="resume_evaluation")return;
+    let controller:AbortController|undefined;
+    const refresh=()=>{
+      controller?.abort();controller=new AbortController();const signal=controller.signal,before=revision.current;
+      void Promise.all([request<Activity[]>(path,{signal}),request<PendingEvaluation[]>("/api/applications/"+applicationId+"/pending-evaluations",{signal})]).then(([records,pending])=>{
+        if(!signal.aborted&&revision.current===before){fresh.current.activities(records);fresh.current.pending(pending);}
+      }).catch(()=>{});
     };
-    window.addEventListener("focus", refresh);
-    return () => { controller?.abort(); window.removeEventListener("focus", refresh); };
-  }, [applicationId, tab]);
-  const [editor, setEditor] = useState<Editor | null>(null);
-  const [assignmentMessage, setAssignmentMessage] = useState("");
-  const [editingAssignment, setEditingAssignment] = useState<PendingEvaluation | null>(null);
-  const [withdrawing, setWithdrawing] = useState<PendingEvaluation | null>(null);
-  const [assigning, setAssigning] = useState(false);
-  const action = useAction();
-  const items = activities.data ?? [];
-  const feedbackByArrangement = new Map(
-    items
-      .filter((item) => item.kind === "interview")
-      .map((item) => [item.arrangementId, item]),
-  );
-  const visible = items.filter(
-    (item) =>
-      item.kind === (tab === "interview" ? "interview_arrangement" : tab),
-  );
-
-  function cancelInterview(item: Arrangement) {
-    void action.run(async () => {
-      await send<Activity>(`${path}/${item.id}`, "PUT", {
-        ...item,
-        status: "cancelled",
-      });
-      activities.retry();
-    });
+    window.addEventListener("focus",refresh);return()=>{controller?.abort();window.removeEventListener("focus",refresh);};
+  },[applicationId,tab,path]);
+  const query=new URLSearchParams(location.search),requestedEditor=query.get("editor"),activityId=query.get("activityId"),arrangementId=query.get("arrangementId"),taskId=query.get("taskId");
+  // Tabs may keep outgoing panels mounted during their transition. Only the owner
+  // of an editor can mount its form or register its Agent binding.
+  const editorTab=requestedEditor==="interview_arrangement"||requestedEditor==="minutes"?"interview":requestedEditor==="assignment"||requestedEditor==="withdraw"?"resume_evaluation":requestedEditor;
+  const editorKind=editorTab===tab?requestedEditor:null;
+  const items=activities.data??[],pending=pendingEvaluations.data??[];
+  const existing=items.find(item=>item.id===activityId),arrangement=items.find(item=>item.id===arrangementId&&item.kind==="interview_arrangement") as Arrangement|undefined;
+  const assignment=pending.find(item=>item.id===taskId);
+  const editor=editorKind&&Object.hasOwn(activityForms,editorKind)?{kind:editorKind as ActivityKind,existing,arrangement}:null;
+  const minutes=editorKind==="minutes"&&existing?.kind==="interview_arrangement"?existing:null;
+  const active=describePage(location.pathname,location.search);
+  const visible=items.filter(item=>item.kind===(tab==="interview"?"interview_arrangement":tab));
+  const feedbackByArrangement=new Map(items.filter(item=>item.kind==="interview").map(item=>[item.arrangementId,item]));
+  const action=useAction();
+  const context={id:route.id,applicationId};
+  function close(){go(applicationPage,tab,context);}
+  function edit(value:Editor){go(applicationPage,"record_"+value.kind,{...context,activityId:value.existing?.id??"",arrangementId:value.arrangement?.id??""});}
+  async function cancelInterview(item:Arrangement){
+    await send<Activity>(path+"/"+item.id,"PUT",{...item,status:"cancelled"});activities.retry();return {id:item.id};
   }
-
-  return (
-    <Card>
-      <CardContent className="activity-panel">
-        {editor ? (
-          <ActivityForm
-            key={editor.existing?.id ?? editor.arrangement?.id ?? editor.kind}
-            path={path}
-            {...editor}
-            onCancel={() => setEditor(null)}
-            onSaved={(saved) => {
-              dataRevision.current++;
-              setEditor(null);
-              if (saved.kind === "resume_evaluation") {
-                activities.setData([saved, ...items.filter(item => item.id !== saved.id)]);
-              } else { activities.retry(); }
-            }}
-          />
-        ) : (
-          !activities.loading &&
-          !activities.error && (
-            <div className="workflow-actions">
-              {tab === "interview" ? (
-                <>
-                  <Button
-                    size="sm"
-                    onClick={() => setEditor({ kind: "interview_arrangement" })}
-                  >
-                    <Plus aria-hidden="true" />
-                    Schedule interview
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setEditor({ kind: "interview" })}
-                  >
-                    Record feedback directly
-                  </Button>
-                </>
-              ) : (
-                <Button size="sm" onClick={() => setEditor({ kind: tab })}>
-                  <Plus aria-hidden="true" />
-                  {addLabels[tab]}
-                </Button>
-              )}
-        {tab === "resume_evaluation" && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                setAssignmentMessage("");
-                setEditingAssignment(null);
-                setAssigning(true);
-              }}
-            >
-              Send for evaluation
-            </Button>
-        )}
-            </div>
-          )
-        )}
-        {assignmentMessage && <p role="status">{assignmentMessage}</p>}
-        {(assigning || editingAssignment) && (
-          <AssignmentForm
-            key={editingAssignment?.id ?? "new-assignment"}
-            applicationId={applicationId}
-            existing={editingAssignment ?? undefined}
-            onClose={(sent) => {
-              setAssigning(false);
-              setAssignmentMessage(sent ? (editingAssignment ? "Evaluator updated." : "Evaluation task sent.") : "");
-              setEditingAssignment(null);
-              if (sent) { dataRevision.current++; pendingEvaluations.retry(); }
-            }}
-          />
-        )}
-        <FormError message={action.error} />
-        {tab === "resume_evaluation" && <>
-          {pendingEvaluations.loading && <p role="status">Loading evaluation assignments…</p>}
-          {pendingEvaluations.error && <PageError message={pendingEvaluations.error} retry={pendingEvaluations.retry} />}
-          {Boolean(pendingEvaluations.data?.length) && <ol className="activity-list" aria-label="Pending resume evaluations">
-            {pendingEvaluations.data?.map(task => <li key={task.id}>
-              <article className="activity-item">
-                <div className="workflow-section-heading">
-                  <div className="activity-meta"><Badge variant="secondary">Awaiting feedback</Badge><span>{task.assignee}</span></div>
-                  {task.assignedById === currentUserId && <div className="workflow-actions">
-                    <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => { setAssigning(false); setEditingAssignment(task); setWithdrawing(null); setAssignmentMessage(""); }}>Change evaluator</Button>
-                    <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => { setWithdrawing(task); setAssignmentMessage(""); }}>Withdraw</Button>
-                  </div>}
-                </div>
-                {withdrawing?.id === task.id && <div className="workflow-inset">
-                  <p>Withdraw this evaluation request from {task.assignee}?</p>
-                  <div className="workflow-actions">
-                    <Button size="sm" variant="outline" disabled={action.pending} onClick={() => { void action.run(async () => {
-                      await send(`/api/evaluation-tasks/${task.id}/withdraw`, "POST", { expectedAssigneeId: task.assigneeId });
-                      dataRevision.current++;
-                      pendingEvaluations.setData((pendingEvaluations.data ?? []).filter(item => item.id !== task.id));
-                      setWithdrawing(null);
-                      if (editingAssignment?.id === task.id) setEditingAssignment(null);
-                      setAssignmentMessage("Evaluation request withdrawn.");
-                    }); }}>{action.pending ? "Withdrawing…" : "Withdraw request"}</Button>
-                    <Button size="sm" variant="ghost" disabled={action.pending} onClick={() => setWithdrawing(null)}>Keep arrangement</Button>
-                  </div>
-                </div>}
-                <p className="workflow-muted">Assigned by {task.assignedBy}</p>
-                <time className="workflow-muted" dateTime={new Date(task.createdAt).toISOString()}>{formatDate(task.createdAt)}</time>
-              </article>
-            </li>)}
-          </ol>}
-        </>}
-
-        {activities.loading ? (
-          <p role="status">Loading…</p>
-        ) : activities.error ? (
-          <PageError message={activities.error} retry={activities.retry} />
-        ) : visible.length ? (
-          <ol className="activity-list">
-            {visible.map((item) => {
-              const isArrangement = item.kind === "interview_arrangement";
-              const feedback = isArrangement
-                ? feedbackByArrangement.get(item.id)
-                : undefined;
-              return (
-                <li key={item.id}>
-                  <ActivityItem
-                    activity={item}
-                    actions={
-                      <>
-                        {isArrangement && item.status === "scheduled" && (
-                          <>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() =>
-                                setEditor({
-                                  kind: "interview",
-                                  arrangement: item,
-                                })
-                              }
-                            >
-                              Record feedback
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={action.pending}
-                              onClick={() => cancelInterview(item)}
-                            >
-                              Cancel interview
-                            </Button>
-                          </>
-                        )}
-                        {(!isArrangement || item.status !== "completed") && (item.kind !== "resume_evaluation" || item.reviewerId === currentUserId && Boolean(currentUserId)) && (
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                              setEditor({ kind: item.kind, existing: item })
-                            }
-                            aria-label={`Edit ${item.title}`}
-                          >
-                            {isArrangement && item.status === "cancelled"
-                              ? "Reschedule"
-                              : "Edit"}
-                          </Button>
-                        )}
-                      </>
-                    }
-                  />
-                  {feedback && (
-                    <div className="interview-feedback">
-                      <ActivityItem
-                        activity={feedback}
-                        actions={
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() =>
-                              setEditor({
-                                kind: "interview",
-                                existing: feedback,
-                              })
-                            }
-                          >
-                            Edit feedback
-                          </Button>
-                        }
-                      />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          !(tab === "resume_evaluation" && (pendingEvaluations.loading || pendingEvaluations.error || pendingEvaluations.data?.length)) && <p className="workflow-muted">No records yet.</p>
-        )}
-      </CardContent>
-    </Card>
-  );
+  const observer=usePageForm({page:applicationPage,view:tab,enabled:active.view===tab,ready:!activities.loading&&!pendingEvaluations.loading,error:activities.error||pendingEvaluations.error,
+    loaded:{items:tab==="interview"?items.filter(item=>item.kind==="interview"||item.kind==="interview_arrangement"):visible,pending},
+    actions:{cancel_interview:async values=>{
+      const selected=items.find(item=>item.id===values.activityId&&item.kind==="interview_arrangement") as Arrangement|undefined;
+      if(!selected||selected.status!=="scheduled")throw new Error("Select a scheduled interview from this Application.");
+      return cancelInterview(selected);
+    }},
+  });
+  const loaded=()=>{revision.current++;activities.retry();pendingEvaluations.retry();close();};
+  const recordError=activityId&&!existing?"Activity not found on this Application.":arrangementId&&!arrangement?"Interview arrangement not found.":undefined;
+  return <div className={minutes?"interview-layout interview-layout-open":"interview-layout"}><Card><CardContent className="activity-content">
+    {editorKind==="minutes"&&!activities.loading&&!minutes&&<ViewFailure page={applicationPage} view="interview_minutes" error={activities.error??"Interview arrangement not found on this Application."}/>}
+    {!editor&&editorKind!=="assignment"&&editorKind!=="withdraw"&&<div className="workflow-actions">
+      <Button size="sm" variant="outline" onClick={()=>edit({kind:tab==="interview"?"interview_arrangement":tab})}><Plus aria-hidden="true"/>{addLabels[tab==="interview"?"interview_arrangement":tab]}</Button>
+      {tab==="interview"&&<Button size="sm" variant="outline" onClick={()=>edit({kind:"interview"})}>Record feedback</Button>}
+      {tab==="resume_evaluation"&&<Button size="sm" variant="outline" onClick={()=>go(applicationPage,"assignment",context)}>Send for evaluation</Button>}
+    </div>}
+    {editor&&!activities.loading&&<ActivityForm key={editor.kind+":"+activityId+":"+arrangementId} {...editor} path={path} error={recordError} onCancel={close} onSaved={loaded}/>}
+    {editorKind==="assignment"&&!pendingEvaluations.loading&&<AssignmentForm applicationId={applicationId} existing={assignment}
+      error={taskId&&!assignment?"Evaluation request not found.":assignment&&assignment.assignedById!==currentUserId?"Only the original assigner can change this request.":undefined} onClose={sent=>{if(sent)loaded();else close();}}/>}
+    {editorKind==="withdraw"&&!pendingEvaluations.loading&&<WithdrawRequest task={assignment} allowed={assignment?.assignedById===currentUserId} onClose={close} onSaved={loaded}/>}
+    {pendingEvaluations.loading&&<p role="status">Loading evaluation requests…</p>}
+    <FormError message={pendingEvaluations.error||action.error}/>
+    {pending.map(task=><article key={task.id} className="activity-item"><div className="workflow-section-heading">
+      <div className="activity-meta"><Badge variant="secondary">Awaiting feedback</Badge><span>{task.assignee}</span></div>
+      {task.assignedById===currentUserId&&<div className="workflow-actions">
+        <Button size="sm" variant="ghost" onClick={()=>go(applicationPage,"assignment",{...context,taskId:task.id})}>Change evaluator</Button>
+        <Button size="sm" variant="ghost" onClick={()=>go(applicationPage,"withdraw",{...context,taskId:task.id})}>Withdraw</Button>
+      </div>}
+    </div><p className="workflow-muted">Assigned by {task.assignedBy}</p><time className="workflow-muted">{formatDate(task.createdAt)}</time></article>)}
+    {activities.loading?<p role="status">Loading…</p>:activities.error?<PageError message={activities.error} retry={activities.retry}/>:
+      visible.length?<ol className="activity-list">{visible.map(item=>{
+        const feedback=item.kind==="interview_arrangement"?feedbackByArrangement.get(item.id):undefined;
+        return <li key={item.id}><ActivityItem activity={item} actions={<>
+          {item.kind==="interview_arrangement"&&<Button size="sm" variant="outline" onClick={()=>go(applicationPage,"interview_minutes",{...context,activityId:item.id})}>Interview minutes</Button>}
+          {item.kind==="interview_arrangement"&&item.status==="scheduled"&&<><Button size="sm" variant="outline" onClick={()=>edit({kind:"interview",arrangement:item})}>Record feedback</Button>
+            <Button size="sm" variant="ghost" disabled={action.pending} onClick={()=>void action.run(async()=>{await cancelInterview(item);})}>Cancel interview</Button></>}
+          {(item.kind!=="interview_arrangement"||item.status!=="completed")&&(item.kind!=="resume_evaluation"||item.reviewerId===currentUserId&&Boolean(currentUserId))&&
+            <Button size="sm" variant="ghost" aria-label={"Edit "+item.title} onClick={()=>edit({kind:item.kind,existing:item})}>{item.kind==="interview_arrangement"&&item.status==="cancelled"?"Reschedule":"Edit"}</Button>}
+        </>}/>{feedback&&<div className="interview-feedback"><ActivityItem activity={feedback} actions={<Button size="sm" variant="ghost" onClick={()=>edit({kind:"interview",existing:feedback})}>Edit feedback</Button>}/></div>}</li>;
+      })}</ol>:!pending.length&&!pendingEvaluations.loading&&<p className="workflow-muted">No records yet.</p>}
+  </CardContent></Card>{minutes&&<InterviewMinutes key={minutes.id} path={path} arrangement={minutes} onClose={close} onSaved={()=>activities.retry()}/>}</div>;
 }
-
+function WithdrawRequest({task,allowed,onClose,onSaved}:{task?:PendingEvaluation;allowed:boolean;onClose:()=>void;onSaved:()=>void}){
+  const form=usePageForm({page:applicationPage,view:"withdraw",error:!task?"Evaluation request not found.":!allowed?"Only the original assigner can withdraw this request.":undefined,
+    actions:{save:async()=>{
+      await send("/api/evaluation-tasks/"+task!.id+"/withdraw","POST",{expectedAssigneeId:task!.assigneeId});onSaved();return{id:task!.id};
+    }}});
+  return <div className="workflow-form"><p>Withdraw this evaluation request from {task?.assignee}?</p><SchemaForm controller={form} label="Withdraw request" onCancel={onClose}/></div>;
+}
 function ActivityItem({
   activity,
   actions,
@@ -381,7 +180,11 @@ function activitySummary(activity: Activity) {
             ? "Completed"
             : optionLabel(arrangementStatuses, activity.status),
         info: [
-          formatDate(activity.scheduledAt),
+          new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short",timeZone:activity.timeZone||undefined}).format(activity.scheduledAt),
+          activity.endsAt ? "– " + new Intl.DateTimeFormat(undefined,{timeStyle:"short",timeZone:activity.timeZone||undefined}).format(activity.endsAt) : "",
+          activity.timeZone,
+          activity.mode === "remote" ? "Remote" : activity.mode === "on_site" ? "On site" : "",
+          activity.building, activity.floor, activity.meetingRoom,
           activity.interviewer,
           activity.location,
         ]
@@ -403,320 +206,30 @@ function activitySummary(activity: Activity) {
   }
 }
 
-function localDate(timestamp: number) {
-  const date = new Date(timestamp);
-  return new Date(timestamp - date.getTimezoneOffset() * 60000)
-    .toISOString()
-    .slice(0, 16);
-}
-
-function defaultSelection(kind: ActivityKind, existing?: Activity) {
-  if (existing)
-    return "status" in existing ? existing.status : existing.outcome;
-  if (kind === "test") return "pending";
-  if (kind === "offer") return "draft";
-  return "";
-}
-
-export function ActivityForm({
-  kind,
-  path,
-  existing,
-  arrangement,
-  onCancel,
-  onSaved,
-}: Editor & {
-  path: string;
-  onCancel: () => void;
-  onSaved: (activity: Activity) => void;
-}) {
-  const presets = useApi<string[]>(
-    kind === "resume_evaluation" ? "/api/evaluation-reasons" : null,
-  );
-  const [reasons, setReasons] = useState<string[]>(
-    existing?.kind === "resume_evaluation" ? (existing.reasons ?? []) : [],
-  );
-  const [reasonInput, setReasonInput] = useState("");
-  const [selection, setSelection] = useState<string>(() =>
-    defaultSelection(kind, existing),
-  );
-  const action = useAction();
-  const evaluating = kind === "resume_evaluation" || kind === "interview";
-  const recordingInterview = kind === "interview" && !existing;
-
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const common = {
-      kind,
-      title: existing?.title ?? optionLabel(activityKinds, kind),
-      notes: evaluating ? inputText(form, "notes") : (existing?.notes ?? ""),
-      arrangementId: existing?.arrangementId ?? arrangement?.id ?? null,
-    };
-    void action.run(async () => {
-      let details;
-      switch (kind) {
-        case "resume_evaluation":
-          details = {
-            reviewer: existing?.kind === kind ? existing.reviewer : "",
-            outcome: selection,
-            reasons,
-          };
-          break;
-        case "test": {
-          const score = inputText(form, "score");
-          details = {
-            status: selection,
-            score: score === "" ? null : Number(score),
-          };
-          break;
-        }
-        case "interview_arrangement": {
-          const scheduledAt = new Date(inputText(form, "time")).getTime();
-          if (!Number.isFinite(scheduledAt))
-            throw new Error("Enter a valid date and time.");
-          details = {
-            interviewer: inputText(form, "interviewer"),
-            scheduledAt,
-            location: inputText(form, "location"),
-            status: "scheduled",
-          };
-          break;
-        }
-        case "interview":
-          details = {
-            interviewer:
-              existing?.kind === kind
-                ? existing.interviewer
-                : (arrangement?.interviewer ?? inputText(form, "interviewer")),
-            occurredAt:
-              existing?.kind === kind
-                ? existing.occurredAt
-                : (arrangement?.scheduledAt ?? Date.now()),
-            outcome: selection,
-          };
-          break;
-        case "offer":
-          details = { status: selection, terms: inputText(form, "terms") };
-          break;
+function LegacyActivityForm({kind,path,existing,arrangement,onCancel,onSaved,page=applicationPage,view="record_"+kind,ready=true,error,loaded}:Editor&{
+  path:string;onCancel:()=>void;onSaved:(activity:Activity)=>void;page?:PageSchema;view?:string;ready?:boolean;error?:string;loaded?:object;
+}){
+  const presets=useApi<string[]>(kind==="resume_evaluation"?"/api/evaluation-reasons":null);
+  const initial:Record<string,unknown>={...existing,activityId:existing?.id??"",arrangementId:arrangement?.id??existing?.arrangementId??""};
+  if(kind==="interview")initial.interviewer=existing?.kind===kind?existing.interviewer:arrangement?.interviewer??"";
+  const form=usePageForm({page,view,initial,ready,error,loaded,options:()=>({reasons:(presets.data??[]).map(value=>({value,label:value}))}),
+    actions:{save:async values=>{
+      const common={kind,title:existing?.title??optionLabel(activityKinds,kind),notes:kind==="resume_evaluation"||kind==="interview"?String(values.notes??""):existing?.notes??"",arrangementId:existing?.arrangementId??arrangement?.id??null};
+      let details:Record<string,unknown>;
+      switch(kind){
+        case"resume_evaluation":details={reviewer:existing?.kind===kind?existing.reviewer:"",outcome:values.outcome,reasons:values.reasons};break;
+        case"test":details={status:values.status,score:values.score};break;
+        case"interview_arrangement":details={interviewer:values.interviewer,scheduledAt:values.scheduledAt,location:values.location,status:"scheduled"};break;
+        case"interview":details={interviewer:values.interviewer,occurredAt:existing?.kind===kind?existing.occurredAt:arrangement?.scheduledAt??Date.now(),outcome:values.outcome};break;
+        case"offer":details={status:values.status,terms:values.terms};break;
       }
-      const saved = await send<Activity>(
-        existing ? `${path}/${existing.id}` : path,
-        existing ? "PUT" : "POST",
-        { ...common, ...details },
-      );
-      onSaved(saved);
-    });
-  }
-
-  return (
-    <form className="workflow-form workflow-inset" onSubmit={save}>
-      <FieldGroup>
-        {kind === "interview" && (
-          <h3 className="font-semibold">
-            {existing ? "Edit feedback" : "Record feedback"}
-          </h3>
-        )}
-        {recordingInterview && arrangement && (
-          <p className="workflow-muted">
-            {arrangement.interviewer} · {formatDate(arrangement.scheduledAt)}
-          </p>
-        )}
-        {kind === "interview_arrangement" && (
-          <>
-            <div className="workflow-fields">
-              <Field label="Interviewer">
-                <Input
-                  name="interviewer"
-                  required
-                  maxLength={120}
-                  defaultValue={
-                    existing?.kind === kind ? existing.interviewer : ""
-                  }
-                />
-              </Field>
-              <Field label="Scheduled time">
-                <Input
-                  name="time"
-                  type="datetime-local"
-                  required
-                  defaultValue={
-                    existing?.kind === kind
-                      ? localDate(existing.scheduledAt)
-                      : ""
-                  }
-                />
-              </Field>
-            </div>
-            <Field label="Location or meeting link">
-              <Input
-                name="location"
-                maxLength={500}
-                defaultValue={existing?.kind === kind ? existing.location : ""}
-              />
-            </Field>
-          </>
-        )}
-        {recordingInterview && !arrangement && (
-          <Field label="Interviewer">
-            <Input name="interviewer" required maxLength={120} />
-          </Field>
-        )}
-        {evaluating && (
-          <>
-            <PillChoice
-              label={
-                kind === "resume_evaluation" ? "Decision" : "Recommendation"
-              }
-              value={selection}
-              options={
-                kind === "resume_evaluation"
-                  ? recommendations.filter(
-                      (item) => item.value === "yes" || item.value === "no",
-                    )
-                  : recommendations
-              }
-              onChange={setSelection}
-            />
-            {kind === "resume_evaluation" && (
-              <FormField>
-                <FieldLabel htmlFor="evaluation-reason">Reasons</FieldLabel>
-                <ToggleGroup
-                  multiple
-                  value={reasons}
-                  onValueChange={setReasons}
-                  variant="outline"
-                  size="sm"
-                  className="flex-wrap"
-                  aria-label="Reasons"
-                >
-                  {Array.from(
-                    new Set([...(presets.data ?? []), ...reasons]),
-                  ).map((reason) => (
-                    <ToggleGroupItem key={reason} value={reason}>
-                      {reason}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-                <Input
-                  id="evaluation-reason"
-                  value={reasonInput}
-                  maxLength={120}
-                  placeholder="Add a reason and press Enter"
-                  onChange={(event) => setReasonInput(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") {
-                      event.preventDefault();
-                      const value = reasonInput.trim();
-                      if (value)
-                        setReasons((values) =>
-                          Array.from(new Set([...values, value])),
-                        );
-                      setReasonInput("");
-                    }
-                  }}
-                />
-              </FormField>
-            )}
-            <Field label={kind === "interview" ? "Feedback" : "Notes"}>
-              <Textarea
-                className=""
-                name="notes"
-                maxLength={12000}
-                defaultValue={existing?.notes}
-              />
-            </Field>
-          </>
-        )}
-        {kind === "test" && (
-          <div className="workflow-fields">
-            <PillChoice
-              label="Result"
-              value={selection}
-              options={testStatuses}
-              onChange={setSelection}
-            />
-            <Field label="Score (optional)">
-              <Input
-                name="score"
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                defaultValue={
-                  existing?.kind === kind ? (existing.score ?? "") : ""
-                }
-              />
-            </Field>
-          </div>
-        )}
-        {kind === "offer" && (
-          <>
-            <PillChoice
-              label="Status"
-              value={selection}
-              options={offerStatuses}
-              onChange={setSelection}
-            />
-            <Field label="Offer terms">
-              <Textarea
-                className=""
-                name="terms"
-                maxLength={12000}
-                defaultValue={existing?.kind === kind ? existing.terms : ""}
-              />
-            </Field>
-          </>
-        )}
-        <FormError message={action.error} />
-        <div className="workflow-actions">
-          <Button
-            type="submit"
-            disabled={action.pending || (evaluating && !selection)}
-          >
-            {action.pending ? "Saving…" : "Save"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={action.pending}
-            onClick={onCancel}
-          >
-            Cancel
-          </Button>
-        </div>
-      </FieldGroup>
-    </form>
-  );
+      const saved=await send<Activity>(existing?path+"/"+existing.id:path,existing?"PUT":"POST",{...common,...details});
+      onSaved(saved);return{id:saved.id};
+    }},
+  });
+  return <><FormError message={presets.error??""}/><SchemaForm controller={form} label="Save" options={{reasons:(presets.data??[]).map(value=>({value,label:value}))}} onCancel={onCancel}/></>;
 }
 
-function PillChoice({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  onChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="workflow-field">
-      <span id={id}>{label}</span>
-      <ToggleGroup
-        aria-labelledby={id}
-        value={value ? [value] : []}
-        onValueChange={(values) => onChange(values[0] ?? "")}
-        variant="outline"
-      >
-        {options.map((option) => (
-          <ToggleGroupItem key={option.value} value={option.value}>
-            {option.label}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
-  );
+export function ActivityForm(props: Editor & {path:string;onCancel:()=>void;onSaved:(activity:Activity)=>void;page?:PageSchema;view?:string;ready?:boolean;error?:string;loaded?:object}) {
+  return props.kind === "interview" || props.kind === "interview_arrangement" ? <InterviewForm {...props} kind={props.kind}/> : <LegacyActivityForm {...props}/>;
 }

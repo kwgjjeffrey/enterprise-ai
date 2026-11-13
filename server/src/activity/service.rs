@@ -42,17 +42,19 @@ pub async fn create(
                     scheduled_at,
                     location,
                     status: ArrangementStatus::Scheduled,
+                    mode,
+                    ends_at,
+                    time_zone,
+                    building,
+                    floor,
+                    meeting_room,
+                    minutes,
                 } = scheduled.details.0
                 else {
                     return Err(ApiError::Conflict(
                         "Feedback can only be recorded for a scheduled interview.",
                     ));
                 };
-                if interviewer != &assigned {
-                    return Err(ApiError::Conflict(
-                        "The interviewer changed. Reload the arrangement before recording feedback.",
-                    ));
-                }
                 dao::update(
                     &mut tx,
                     id,
@@ -65,6 +67,13 @@ pub async fn create(
                             scheduled_at,
                             location,
                             status: ArrangementStatus::Completed,
+                            mode,
+                            ends_at,
+                            time_zone,
+                            building,
+                            floor,
+                            meeting_room,
+                            minutes,
                         },
                     },
                 )
@@ -83,6 +92,13 @@ pub async fn create(
                             scheduled_at: *occurred_at,
                             location: String::new(),
                             status: ArrangementStatus::Completed,
+                            mode: String::new(),
+                            ends_at: None,
+                            time_zone: String::new(),
+                            building: String::new(),
+                            floor: String::new(),
+                            meeting_room: String::new(),
+                            minutes: String::new(),
                         },
                     },
                 )
@@ -160,6 +176,13 @@ pub async fn update(
             "Completed arrangements are linked to interview feedback.",
         ));
     }
+    if let (
+        ActivityDetails::InterviewArrangement { minutes: old, .. },
+        ActivityDetails::InterviewArrangement { minutes: new, .. },
+    ) = (&previous.details.0, &mut input.details)
+    {
+        *new = old.clone();
+    }
     let activity = dao::update(&mut tx, id, input).await?;
     tx.commit().await?;
     Ok(activity)
@@ -203,8 +226,29 @@ pub(super) fn validate(input: &mut ActivityInput) -> Result<(), ApiError> {
             interviewer,
             scheduled_at,
             location,
+            mode,
+            ends_at,
+            time_zone,
+            building,
+            floor,
+            meeting_room,
+            minutes,
             ..
         } => {
+            if !["", "on_site", "remote"].contains(&mode.as_str()) {
+                return Err(ApiError::Invalid("Invalid interview mode.".into()));
+            }
+            if let Some(end) = ends_at {
+                validate_timestamp(*end)?;
+                if *end <= *scheduled_at {
+                    return Err(ApiError::Invalid("End time must follow start time.".into()));
+                }
+            }
+            text(time_zone, "Time zone", 120, false)?;
+            text(building, "Building", 180, false)?;
+            text(floor, "Floor", 180, false)?;
+            text(meeting_room, "Meeting room", 180, false)?;
+            text(minutes, "Interview minutes", 12000, false)?;
             text(interviewer, "Interviewer", 120, true)?;
             text(location, "Location or meeting link", 500, false)?;
             validate_timestamp(*scheduled_at)
@@ -359,6 +403,31 @@ mod evaluation_tests {
     }
 
     #[test]
+    fn interview_schedule_validates_duration_and_preserves_legacy_shape() {
+        let legacy = serde_json::json!({"kind":"interview_arrangement", "title":"Interview", "interviewer":"QA", "scheduledAt":1000, "location":"", "status":"scheduled"});
+        let mut input: ActivityInput = serde_json::from_value(legacy.clone()).unwrap();
+        assert!(validate(&mut input).is_ok());
+        for extra in [
+            serde_json::json!({"endsAt":1000}),
+            serde_json::json!({"endsAt":999}),
+            serde_json::json!({"mode":"unsupported"}),
+            serde_json::json!({"minutes":"x".repeat(12001)}),
+        ] {
+            let mut value = legacy.clone();
+            value
+                .as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            let mut input: ActivityInput = serde_json::from_value(value).unwrap();
+            assert!(validate(&mut input).is_err());
+        }
+        let mut value = legacy;
+        value["endsAt"] = serde_json::json!(3601000);
+        let mut input: ActivityInput = serde_json::from_value(value).unwrap();
+        assert!(validate(&mut input).is_ok());
+    }
+
+    #[test]
     fn rejects_ambiguous_resume_decisions() {
         for outcome in ["mixed", "strong_yes"] {
             assert!(validate(&mut evaluation(outcome, serde_json::json!([]))).is_err());
@@ -391,4 +460,49 @@ mod evaluation_tests {
             assert!(validate(&mut evaluation("no", reasons)).is_err());
         }
     }
+}
+
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct Office {
+    name: String,
+    address: String,
+    floors: Vec<Floor>,
+}
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct Floor {
+    name: String,
+    rooms: Vec<String>,
+}
+pub fn offices() -> anyhow::Result<Vec<Office>> {
+    let bytes = if let Ok(path) = std::env::var("ATS_OFFICES_FILE") {
+        std::fs::read(path)?
+    } else {
+        include_bytes!("../../config/offices.json").to_vec()
+    };
+    let offices: Vec<Office> = serde_json::from_slice(&bytes)?;
+    let mut names = std::collections::HashSet::new();
+    for office in &offices {
+        anyhow::ensure!(
+            !office.name.trim().is_empty()
+                && !office.address.trim().is_empty()
+                && names.insert(&office.name),
+            "Invalid or duplicate office"
+        );
+        let mut floors = std::collections::HashSet::new();
+        for floor in &office.floors {
+            anyhow::ensure!(
+                !floor.name.trim().is_empty() && floors.insert(&floor.name),
+                "Invalid or duplicate floor"
+            );
+            let mut rooms = std::collections::HashSet::new();
+            anyhow::ensure!(
+                floor
+                    .rooms
+                    .iter()
+                    .all(|room| !room.trim().is_empty() && rooms.insert(room)),
+                "Invalid or duplicate room"
+            );
+        }
+    }
+    Ok(offices)
 }

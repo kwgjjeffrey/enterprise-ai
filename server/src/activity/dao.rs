@@ -150,3 +150,13 @@ pub async fn withdraw_evaluation(conn: &mut PgConnection, id: Uuid) -> sqlx::Res
         .await?;
     Ok(())
 }
+
+pub async fn save_minutes(
+    pool: &PgPool,
+    app_id: Uuid,
+    id: Uuid,
+    minutes: &str,
+) -> sqlx::Result<bool> {
+    Ok(sqlx::query("UPDATE activities SET details = jsonb_set(details, '{minutes}', to_jsonb($3::text)), updated_at = now() WHERE id = $1 AND application_id = $2 AND details->>'kind' = 'interview_arrangement'")
+        .bind(id).bind(app_id).bind(minutes).execute(pool).await?.rows_affected() == 1)
+}
