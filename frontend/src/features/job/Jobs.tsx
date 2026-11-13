@@ -1,17 +1,17 @@
-import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Textarea } from "@/components/ui/textarea";
-import { Choice, Field, FormError, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
-import { send, useAction, useApi } from "@/lib/api";
+import { Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
+import { request, send, useApi } from "@/lib/api";
 import { JobApplications } from "../application/Applications";
 import { PageError } from "../talent/shared";
 import { type Job, type JobSummary, jobStatuses, jobStatusLabel } from "./api";
 import { jobPage } from "./schema";
+import { SchemaForm } from "@/components/schema-fields";
+import { usePageForm } from "@/lib/pages/use-form";
+import { describePage } from "../chat/page-bridge";
 import { PageFilters } from "@/components/page-filters";
 import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
 
@@ -42,6 +42,9 @@ export function JobList() {
 export function JobDetail() {
   const { id } = useParams();
   const job = useApi<Job>("/api/jobs/" + id);
+  const location = useLocation();
+  const controls = usePageParams(jobPage, "detail");
+  usePageObservation(jobPage,"detail",controls,job.data?{record:job.data}:undefined,job.error,{enabled:describePage(location.pathname,location.search).asset_path===jobPage.asset_path});
   return <div className="talent-content workflow-page">
 
     {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : job.data && <>
@@ -54,46 +57,22 @@ export function JobDetail() {
   </div>;
 }
 
-function JobForm({ job }: { job?: Job }) {
-  const [status, setStatus] = useState<string>(job?.status ?? "draft");
-  const navigate = useNavigate();
-  const { hash } = useLocation();
-  const action = useAction();
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void action.run(async () => {
-      const result = await send<Job>(job ? "/api/jobs/" + job.id : "/api/jobs", job ? "PUT" : "POST", {
-        title: inputText(form, "title"), department: inputText(form, "department"),
-        location: inputText(form, "location"), employmentType: inputText(form, "employmentType"),
-        description: inputText(form, "description"), requirements: inputText(form, "requirements"), status,
-      });
-      navigate("/jobs/" + result.id + hash, { replace: true });
-    });
-  }
-  return <Card><CardContent>
-    <form onSubmit={save} className="workflow-form">
-      <Field label="Job title"><Input name="title" required maxLength={180} defaultValue={job?.title} /></Field>
-      <div className="workflow-fields">
-        <Field label="Department"><Input name="department" maxLength={120} defaultValue={job?.department} /></Field>
-        <Field label="Location"><Input name="location" maxLength={120} defaultValue={job?.location} /></Field>
-        <Field label="Employment type"><Input name="employmentType" maxLength={80} defaultValue={job?.employmentType} /></Field>
-        <Choice label="Status" value={status} options={jobStatuses} onChange={setStatus} />
-      </div>
-      <Field label="Description"><Textarea className="" name="description" maxLength={12000} defaultValue={job?.description} /></Field>
-      <Field label="Requirements"><Textarea className="" name="requirements" maxLength={12000} defaultValue={job?.requirements} /></Field>
-      <FormError message={action.error} />
-      <div className="workflow-actions"><Button type="submit" disabled={action.pending}>{action.pending ? "Saving…" : job ? "Save changes" : "Create job"}</Button></div>
-    </form>
-  </CardContent></Card>;
-}
-
 export function EditJob() {
   const { id } = useParams();
   const job = useApi<Job>(id ? "/api/jobs/" + id : null);
+  const navigate=useNavigate();
+  const {hash}=useLocation();
+  const form=usePageForm({page:jobPage,view:id?"edit":"new",initial:job.data?{...job.data}:{},ready:!job.loading,error:job.error,
+    actions:{save:async values=>{
+      const {id:_id,...draft}=values;
+      const result=await send<Job>(id?"/api/jobs/"+id:"/api/jobs",id?"PUT":"POST",draft);
+      await request("/api/jobs/"+result.id);
+      navigate("/jobs/"+result.id+window.location.hash,{replace:true});return {id:result.id};
+    }},
+  });
   return <div className="talent-content workflow-page">
 
     <WorkflowHeader title={id ? "Edit job" : "New job"} />
-    {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : <JobForm key={id ?? "new"} job={job.data} />}
+    {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : <Card><CardContent><SchemaForm controller={form} label={id ? "Save changes" : "Create job"} /></CardContent></Card>}
   </div>;
 }
