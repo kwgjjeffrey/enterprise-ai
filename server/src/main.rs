@@ -11,9 +11,11 @@ mod job;
 mod lead;
 mod sql;
 mod talent;
+mod telemetry;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    let telemetry = telemetry::Telemetry::initialize()?;
     let database_url = std::env::var("DATABASE_URL")?;
     let pool = PgPoolOptions::new()
         .max_connections(10)
@@ -31,6 +33,7 @@ async fn main() -> anyhow::Result<()> {
 
     let auth = auth::Auth::load(pool.clone())?;
     let resources = Router::new()
+        .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(activity::tasks::routes(pool.clone())?)
         .nest(
             "/applications",
@@ -59,6 +62,10 @@ async fn main() -> anyhow::Result<()> {
             ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html"))),
         );
     }
+    app = app
+        .layer(tower_http::compression::CompressionLayer::new())
+        .layer(axum::middleware::from_fn(telemetry::static_cache))
+        .layer(axum::middleware::from_fn(telemetry::http_trace));
     let address: SocketAddr = std::env::var("ATS_SERVER_ADDR")
         .unwrap_or_else(|_| "127.0.0.1:4182".to_owned())
         .parse()?;
@@ -69,5 +76,6 @@ async fn main() -> anyhow::Result<()> {
             let _ = tokio::signal::ctrl_c().await;
         })
         .await?;
+    telemetry.shutdown();
     Ok(())
 }

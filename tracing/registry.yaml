@@ -1,0 +1,6 @@
+schemaVersion: 1
+project:
+  id: ats
+registries:
+  - ../frontend/tracing/registry.json
+  - ../server/tracing/registry.json

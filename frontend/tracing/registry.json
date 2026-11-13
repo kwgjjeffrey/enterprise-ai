@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "unit": "ats-web",
+  "operations": [
+    {
+      "id": "ats.page.load",
+      "description": "Open a workspace page including session, data and committed content",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "ATS recruiting workspace",
+        "target": "Browser navigation"
+      },
+      "completion": {
+        "success": "Route data settled and React committed the visible result",
+        "failure": "A required API request failed or the render deadline elapsed",
+        "cancelled": "Superseded by a subsequent navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "initializePerformance"
+      }
+    },
+    {
+      "id": "ats.page.navigate",
+      "description": "Navigate between recruiting lists, records and tabs until data is committed",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "ATS recruiting workspace",
+        "target": "Links and browser history"
+      },
+      "completion": {
+        "success": "Route data settled and React committed the visible result",
+        "failure": "A required API request failed or the render deadline elapsed",
+        "cancelled": "Superseded by a subsequent navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "beginNavigation"
+      }
+    },
+    {
+      "id": "ats.page.filter",
+      "description": "Apply list search or filters, including debounce and committed results",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "ATS recruiting workspace",
+        "target": "Search and filter controls"
+      },
+      "completion": {
+        "success": "Route data settled and React committed the visible result",
+        "failure": "A required API request failed or the render deadline elapsed",
+        "cancelled": "Superseded by a subsequent navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "beginFilter"
+      }
+    }
+  ],
+  "spans": [
+    {
+      "id": "ats.http.client",
+      "description": "Fetch and decode JSON; URL queries and record identifiers omitted",
+      "source": {
+        "path": "frontend/src/lib/api.ts",
+        "function": "request"
+      }
+    }
+  ]
+}

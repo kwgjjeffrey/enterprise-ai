@@ -15,6 +15,7 @@ const TALENT_NOTE_FIELDS: &str =
     source_lead_id, (extract(epoch from source_created_at)*1000)::bigint AS source_created_at";
 
 pub async fn list(pool: &PgPool, query: LeadQuery) -> sqlx::Result<Vec<LeadSummary>> {
+    crate::telemetry::step("ats.db.lead.list", async {
     sqlx::query_as(&format!("SELECT {LEAD_FIELDS} FROM leads
         WHERE ($1 = '' OR strpos(lower(concat_ws(' ', name, email, headline, company, location, source, phone_e164)),lower($1)) > 0)
           AND ($2::boolean IS NULL OR (converted_talent_id IS NOT NULL)=$2)
@@ -22,6 +23,8 @@ pub async fn list(pool: &PgPool, query: LeadQuery) -> sqlx::Result<Vec<LeadSumma
         ORDER BY created_at DESC,id"))
         .bind(query.q).bind(query.status.as_ref().map(|status| status.converted())).bind(query.talent_id)
         .fetch_all(pool).await
+
+    }).await
 }
 
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Lead>> {

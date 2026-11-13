@@ -1,3 +1,4 @@
+import { startRequest } from "./performance";
 import { useEffect, useRef, useState } from "react";
 
 export class ApiError extends Error {
@@ -7,16 +8,32 @@ export class ApiError extends Error {
 }
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(path, options);
-  if (!response.ok) {
-    if (response.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("ats:session-expired"));
-    const body = await response.text();
-    let message = "Unable to complete this request.";
-    try { message = JSON.parse(body)?.message ?? message; }
-    catch { if (response.status < 500 && body) message = body; }
-    throw new ApiError(message, response.status);
+  const span = startRequest(path, options?.method ?? "GET");
+  const headers = new Headers(options?.headers);
+  for (const [key, value] of Object.entries(span?.headers ?? {})) headers.set(key, value);
+  const deadline = AbortSignal.timeout(15000);
+  const signal = options?.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
+  let status = 0;
+  try {
+    const response = await fetch(path, { ...options, headers, signal });
+    status = response.status;
+    if (!response.ok) {
+      if (response.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("ats:session-expired"));
+      const body = await response.text();
+      let message = "Unable to complete this request.";
+      try { message = JSON.parse(body)?.message ?? message; }
+      catch { if (response.status < 500 && body) message = body; }
+      throw new ApiError(message, response.status);
+    }
+    const data = await response.json() as T;
+    span?.end(status, "success");
+    if (options?.method && options.method !== "GET" && options.method !== "HEAD") invalidateReads();
+    return data;
+  } catch (error) {
+    span?.end(status, options?.signal?.aborted ? "cancelled" : "failure");
+    if (deadline.aborted && !options?.signal?.aborted) throw new ApiError("The request timed out. Please retry.", 408);
+    throw error;
   }
-  return response.json() as Promise<T>;
 }
 
 export function send<T>(path: string, method: "POST" | "PUT" | "PATCH", data: unknown) {
@@ -44,32 +61,92 @@ export function useAction() {
 }
 
 type Result<T> = { key: string; data?: T; error?: string; status?: number };
+const cache = new Map<string, { data: unknown; expires: number }>();
+const flights = new Map<string, { controller: AbortController; promise: Promise<unknown>; users: number }>();
+const cacheable = (path: string) => /^\/api\/(talent|applications|jobs|leads|config|evaluators|evaluation-reasons)([/?]|$)/.test(path);
+function cached(path: string | null) {
+  if (!path || !cacheable(path)) return undefined;
+  const value = cache.get(path);
+  if (value && value.expires > Date.now()) return value.data;
+  cache.delete(path);
+  return undefined;
+}
+function remember(path: string, data: unknown) {
+  if (!cacheable(path)) return;
+  cache.delete(path);
+  if (cache.size >= 64) cache.delete(cache.keys().next().value!);
+  cache.set(path, { data, expires: Date.now() + 10000 });
+}
+export function invalidateReads() {
+  cache.clear();
+  // Discard reads started before a write; a stale response must not repopulate
+  // the cache or overwrite data observed after the mutation.
+  for (const [path, flight] of flights) {
+    if (path.startsWith("/api/auth/")) continue;
+    flight.controller.abort(); flights.delete(path);
+  }
+  window.dispatchEvent(new Event("ats:reads-invalidated"));
+}
+window.addEventListener("focus", invalidateReads);
+window.addEventListener("ats:session-expired", () => { cache.clear(); });
+function acquire(path: string) {
+  let flight = flights.get(path);
+  if (!flight || flight.controller.signal.aborted) {
+    const controller = new AbortController();
+    const created = { controller, users: 0, promise: Promise.resolve() as Promise<unknown> };
+    created.promise = request(path, { signal: controller.signal }).then(data => {
+      if (!controller.signal.aborted) remember(path, data);
+      return data;
+    }).finally(() => { if (flights.get(path) === created) flights.delete(path); });
+    flights.set(path, created);
+    flight = created;
+  }
+  flight.users++;
+  const owned = flight;
+  return { promise: owned.promise, release() {
+    owned.users--;
+    // React can replace a consumer within the same commit. Do not abort the
+    // shared request while another consumer still needs it.
+    queueMicrotask(() => { if (!owned.users) { owned.controller.abort(); if (flights.get(path) === owned) flights.delete(path); } });
+  } };
+}
 
 export function useApi<T>(path: string | null) {
   const [result, setResult] = useState<Result<T> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const key = path + "#" + attempt;
-
+  const hit = attempt === 0 ? cached(path) as T | undefined : undefined;
+  useEffect(() => {
+    // A business write must not reload AuthGate and unmount the active editor.
+    if (path?.startsWith("/api/auth/")) return;
+    const refresh = () => setAttempt(value => value + 1);
+    window.addEventListener("ats:reads-invalidated", refresh);
+    return () => window.removeEventListener("ats:reads-invalidated", refresh);
+  }, [path]);
   useEffect(() => {
     if (!path) return;
-    const controller = new AbortController();
-    request<T>(path, { signal: controller.signal }).then((data) => {
-      if (!controller.signal.aborted) setResult({ key, data });
-    }).catch((error) => {
-      if (!controller.signal.aborted) setResult({ key,
+    const data = attempt === 0 ? cached(path) as T | undefined : undefined;
+    if (data !== undefined) { setResult({ key, data }); return; }
+    let live = true;
+    const flight = acquire(path);
+    flight.promise.then(data => {
+      if (live) setResult({ key, data: data as T });
+    }).catch(error => {
+      if (live && error?.name !== "AbortError") setResult({ key,
         status: error instanceof ApiError ? error.status : undefined,
         error: error instanceof ApiError ? error.message : "Could not reach the ATS service.",
       });
     });
-    return () => controller.abort();
-  }, [path, key]);
+    return () => { live = false; flight.release(); };
+  }, [path, key, attempt]);
 
+  const current = result?.key === key ? result : hit === undefined ? undefined : { data: hit };
   return {
-    data: result?.key === key ? result.data : undefined,
-    error: result?.key === key ? result.error : undefined,
-    status: result?.key === key ? result.status : undefined,
-    loading: Boolean(path) && result?.key !== key,
-    setData: (data: T) => setResult({ key, data }),
-    retry: () => setAttempt((value) => value + 1),
+    data: current?.data,
+    error: current && "error" in current ? current.error : undefined,
+    status: current && "status" in current ? current.status : undefined,
+    loading: Boolean(path) && !current,
+    setData: (data: T) => { if (path) remember(path, data); setResult({ key, data }); },
+    retry: () => { if (path) cache.delete(path); setAttempt(value => value + 1); },
   };
 }

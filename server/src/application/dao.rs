@@ -3,24 +3,28 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 pub async fn list(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<ApplicationSummary>> {
-    sqlx::query_as(
-        "SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
+    crate::telemetry::step("ats.db.application.list", async {
+        sqlx::query_as(
+            "SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
         stage, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at
         FROM applications a JOIN talents t ON t.id=a.talent_id JOIN jobs j ON j.id=a.job_id
         WHERE ($1::uuid IS NULL OR talent_id=$1) AND ($2::uuid IS NULL OR job_id=$2)
           AND ($3::text IS NULL OR stage=$3)
           AND ($4 = '' OR strpos(lower(concat_ws(' ',t.name,j.title)),lower($4)) > 0)
         ORDER BY a.updated_at DESC, a.id",
-    )
-    .bind(query.talent_id)
-    .bind(query.job_id)
-    .bind(query.stage.map(|stage| stage.as_str()))
-    .bind(query.q)
-    .fetch_all(pool)
+        )
+        .bind(query.talent_id)
+        .bind(query.job_id)
+        .bind(query.stage.map(|stage| stage.as_str()))
+        .bind(query.q)
+        .fetch_all(pool)
+        .await
+    })
     .await
 }
 
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Application>> {
+    crate::telemetry::step("ats.db.application.get", async {
     sqlx::query_as("SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
         stage, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', h.id, 'fromStage', h.from_stage, 'toStage', h.to_stage,
@@ -28,6 +32,8 @@ pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Application>> {
         FROM application_stage_changes h WHERE h.application_id=a.id), '[]'::jsonb) AS stage_history
         FROM applications a JOIN talents t ON t.id=a.talent_id JOIN jobs j ON j.id=a.job_id WHERE a.id=$1")
         .bind(id).fetch_optional(pool).await
+
+    }).await
 }
 
 pub async fn job_status(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<String>> {

@@ -1,9 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [tailwindcss()],
+  define: { __ATS_REVISION__: JSON.stringify(process.env.ATS_CODE_REVISION || execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()) },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     dedupe: ["react", "react-dom"],

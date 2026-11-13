@@ -59,8 +59,8 @@ export function LeadNotes({ lead, refresh }: { lead: Lead; refresh: () => void }
 
 export function TalentNotes({ talentId, applicationId, active = true }: { talentId: string; applicationId?: string; active?: boolean }) {
   const path = `/api/talent/${talentId}/notes`;
-  const notes = useApi<TalentNote[]>(path);
-  const leads = useApi<LeadSummary[]>("/api/leads?talentId=" + talentId);
+  const notes = useApi<TalentNote[]>(active ? path : null);
+  const leads = useApi<LeadSummary[]>(active ? "/api/leads?talentId=" + talentId : null);
 
   const { hash } = useLocation();
 

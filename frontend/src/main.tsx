@@ -1,3 +1,4 @@
+import { initializePerformance, observePageCommit } from "./lib/performance";
 import { pageRoutes } from "./lib/pages/catalog";
 import type { ScreenId } from "./screen-ids";
 import { type ReactNode } from "react";
@@ -34,6 +35,7 @@ const sections = [
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+  useLayoutEffect(observePageCommit, [location.pathname, location.search]);
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
   navigateRef.current = navigate;
@@ -169,4 +171,5 @@ function Workspace({ session }: { session?: SessionControls }) {
   </div></PageBridgeContext.Provider>;
 }
 
+initializePerformance();
 createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate></BrowserRouter>);

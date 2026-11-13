@@ -8,6 +8,7 @@ pub async fn list(
     offset: i64,
     limit: i64,
 ) -> sqlx::Result<(Vec<TalentListRow>, i64)> {
+    crate::telemetry::step("ats.db.talent.list", async {
     // One statement keeps the count and page on the same PostgreSQL snapshot.
     let row = sqlx::query(
         "WITH matches AS (
@@ -39,19 +40,25 @@ pub async fn list(
         row.try_get::<Json<Vec<TalentListRow>>, _>("items")?.0,
         row.try_get("total")?,
     ))
+
+    }).await
 }
 
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<TalentDetail>> {
-    sqlx::query_as(
-        "SELECT id, name, headline, company, location, experience_years,
+    crate::telemetry::step("ats.db.talent.get", async {
+        sqlx::query_as(
+            "SELECT id, name, headline, company, location, experience_years,
         availability, tags, phone_e164, email, resume FROM talents WHERE id = $1",
-    )
-    .bind(id)
-    .fetch_optional(pool)
+        )
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+    })
     .await
 }
 
 pub async fn facets(pool: &PgPool) -> sqlx::Result<TalentFacets> {
+    crate::telemetry::step("ats.db.talent.facets", async {
     let row = sqlx::query("SELECT COALESCE(array_agg(DISTINCT location ORDER BY location) FILTER (WHERE btrim(location) <> ''), ARRAY[]::text[]) AS locations,
         count(*) AS total, count(*) FILTER (WHERE availability = 'open') AS open,
         count(*) FILTER (WHERE availability = 'in_conversation') AS in_conversation FROM talents")
@@ -62,6 +69,8 @@ pub async fn facets(pool: &PgPool) -> sqlx::Result<TalentFacets> {
         open: row.try_get("open")?,
         in_conversation: row.try_get("in_conversation")?,
     })
+
+    }).await
 }
 
 #[derive(serde::Deserialize)]

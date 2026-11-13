@@ -1,3 +1,4 @@
+import { beginFilter } from "../lib/performance";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "./ui/button";
@@ -44,6 +45,7 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
     return () => window.removeEventListener("keydown", focus);
   }, []);
   function apply(patch: Record<string, unknown>) {
+    beginFilter();
     clearTimeout(timer.current);
     current.current.change({ ...(search ? { [search[0]]: draft.trim() } : {}), ...patch });
   }
@@ -53,6 +55,7 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
       <Search size={17} aria-hidden="true" />
       <Input ref={input} aria-label={search[1].ui!.label} placeholder={search[1].ui!.placeholder} maxLength={search[1].maxLength}
         value={draft} onChange={(event) => {
+          beginFilter();
           const value = event.target.value;
           setDraft(value); clearTimeout(timer.current);
           timer.current = setTimeout(() => current.current.change({ [search[0]]: value.trim() }), 220);

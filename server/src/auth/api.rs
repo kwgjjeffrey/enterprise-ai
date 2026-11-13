@@ -260,7 +260,11 @@ pub(super) async fn current_user(
     else {
         return Ok(None);
     };
-    let user = store::session(&auth.0.pool, &oidc::hash(token)).await?;
+    let user = crate::telemetry::step(
+        "ats.auth.session",
+        store::session(&auth.0.pool, &oidc::hash(token)),
+    )
+    .await?;
     Ok(user.filter(|user| {
         auth.0
             .providers

@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "unit": "ats-server",
+  "operations": [
+    {
+      "id": "ats.http.request",
+      "description": "Direct API request without a browser operation parent",
+      "owner": "server",
+      "status": "active",
+      "entry": {
+        "kind": "internal"
+      },
+      "completion": {
+        "success": "HTTP handler response completed",
+        "failure": "HTTP handler returned an error"
+      },
+      "source": {
+        "path": "server/src/telemetry.rs",
+        "function": "http_trace"
+      }
+    }
+  ],
+  "spans": [
+    {
+      "id": "ats.http.server",
+      "description": "ats.http.server",
+      "source": {
+        "path": "server/src/telemetry.rs",
+        "function": "http_trace"
+      }
+    },
+    {
+      "id": "ats.auth.session",
+      "description": "ats.auth.session",
+      "source": {
+        "path": "server/src/auth/api.rs",
+        "function": "current_user"
+      }
+    },
+    {
+      "id": "ats.db.talent.list",
+      "description": "ats.db.talent.list",
+      "source": {
+        "path": "server/src/talent/dao.rs",
+        "function": "list"
+      }
+    },
+    {
+      "id": "ats.db.talent.get",
+      "description": "ats.db.talent.get",
+      "source": {
+        "path": "server/src/talent/dao.rs",
+        "function": "get"
+      }
+    },
+    {
+      "id": "ats.db.talent.facets",
+      "description": "ats.db.talent.facets",
+      "source": {
+        "path": "server/src/talent/dao.rs",
+        "function": "facets"
+      }
+    },
+    {
+      "id": "ats.db.application.list",
+      "description": "ats.db.application.list",
+      "source": {
+        "path": "server/src/application/dao.rs",
+        "function": "list"
+      }
+    },
+    {
+      "id": "ats.db.application.get",
+      "description": "ats.db.application.get",
+      "source": {
+        "path": "server/src/application/dao.rs",
+        "function": "get"
+      }
+    },
+    {
+      "id": "ats.db.job.list",
+      "description": "ats.db.job.list",
+      "source": {
+        "path": "server/src/job/dao.rs",
+        "function": "list"
+      }
+    },
+    {
+      "id": "ats.db.lead.list",
+      "description": "ats.db.lead.list",
+      "source": {
+        "path": "server/src/lead/dao.rs",
+        "function": "list"
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Page performance
+
+Use the installed Agent Dev Suite with `--repo` pointing at this checkout. The index references the unchanged unit registries shipped in the web/server artifacts.
+
+The implemented boundary is **page interaction to committed data**: initial load (including session), route/history navigation, and schema-driven search/filter application (including debounce). Client JSON decode, authenticated HTTP handling, session lookup and the main recruiting read queries retain the same W3C trace ID. Each asynchronous request captures its own parent. Superseded operations are cancelled; handled API errors fail the page root. Forms, background refreshes without a current page operation, video/WS sessions and chat/agent executions are not claimed as complete user-operation coverage. Their ordinary HTTP calls can appear as transport spans.
+
+`VITE_ATS_TRACING_ENABLED=1` enables the web SDK at build time. With no configured server destination tracing stays disabled by default. Set `ATS_CODE_REVISION` for both builds. The server consumes its own registry via `include_str!`; the frontend imports its owning registry. The server uses the official OTel SDK and OTLP HTTP/protobuf exporter. The authenticated browser intake accepts bounded protobuf batches and forwards them on a bounded background queue. Provider credentials belong only in the root-owned server environment.
+
+Server settings:
+
+- `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`: full `/v1/traces` endpoint.
+- `OTEL_EXPORTER_OTLP_TRACES_HEADERS`: protected authorization header.
+- `OTEL_BSP_MAX_QUEUE_SIZE=512`, `OTEL_BSP_MAX_EXPORT_BATCH_SIZE=64`, `OTEL_BSP_SCHEDULE_DELAY=1000` are suggested bounded server settings.
+
+Intake limits: 64 KiB body, 64 spans/batch, 60 batches/minute/account, 32 queued batches, one delivery worker, 5-second timeout and at most one retry. `/api/telemetry/status` reports accepted, delivered, dropped and queued **browser batches** separately. SDK export errors are not inferred from acceptance. The intake allowlists metadata, drops events, links and status messages, and never captures business values or prompt bodies. Paths are templated; search queries and identities are omitted. Browser clock calibration uses three four-timestamp probes, refreshes every four minutes and on online/resume, expires after five minutes or a wall-clock jump, and exposes uncertainty. Do not infer network latency from uncertain cross-host timestamps; `Server-Timing: app` and same-clock client durations are independent measurements.
+
+Checks:
+
+```sh
+node ~/.codex/skills/trace/trace.mjs check --repo "$PWD"
+node --test tracing/scripts/clock.test.mjs
+node ~/.codex/skills/trace/trace.mjs executions --operation ats.page.navigate --repo "$PWD" --config /private/ats/connection.json
+node ~/.codex/skills/trace/trace.mjs trace --id TRACE_ID --repo "$PWD" --config /private/ats/connection.json
+```
+
+`window.atsPerformance.recent()` returns the last 50 page timings/trace IDs for diagnostics; `flush()` requests an exporter flush and `clock()` returns calibration quality. These contain no business content and are not persisted. Root timing waits for React effects and commit; loading/error/cancellation cases must be exercised against a real API. A trace intake 200 is not proof of provider delivery: read the exact trace back and inspect browser → client → server → query parent IDs.
+
+Reads use a 10-second, 64-entry memory cache and share in-flight requests. Any successful mutation clears it and refreshes mounted consumers; explicit Retry and window focus refresh bypass it. A request abandoned by every consumer is cancelled. Auth/session responses are never cached, and sign-out/session expiry clears cached records. No background storage is used. External changes can remain cached for at most 10 seconds; focused-window refresh and existing activity-specific reconciliation remain in place.

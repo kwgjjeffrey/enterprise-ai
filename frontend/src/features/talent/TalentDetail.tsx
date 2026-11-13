@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Activities } from "../activity/Activities";
 import { activityTabs } from "../activity/api";
 import { TalentApplicationControls } from "../application/Applications";
-import type { ApplicationSummary } from "../application/api";
+import type { Application, ApplicationSummary } from "../application/api";
 import { TalentNotes } from "../lead/Notes";
 import { useApi, type TalentDetail as TalentProfile } from "./api";
 import { WorkflowLink } from "@/components/workflow";
@@ -20,6 +20,10 @@ import { AvailabilityBadge, PageError } from "./shared";
 
 export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
   const { id, applicationId } = useParams();
+  // Warm the selected application alongside the profile; the stage control
+  // shares this request/cache rather than adding a third network round trip.
+  useApi<Application>(applicationId ? "/api/applications/" + applicationId : null);
+  const applications = useApi<ApplicationSummary[]>(id ? "/api/applications?talentId=" + id : null);
   const profile = useApi<TalentProfile>("/api/talent/" + encodeURIComponent(id ?? ""));
   const location=useLocation(),active=describePage(location.pathname,location.search);
   const controls=usePageParams(talentPage,"detail");
@@ -36,12 +40,11 @@ export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
     ) : profile.status === 404 ? (
       <Card><div className="state-panel"><strong>Profile not found</strong><p>This candidate could not be found in the talent pool.</p></div></Card>
     ) : profile.error ? <Card><PageError message={profile.error} retry={profile.retry} /></Card>
-      : profile.data && <Profile key={profile.data.id} person={profile.data} applicationId={applicationId} currentUserId={currentUserId} />}
+      : profile.data && <Profile key={profile.data.id} person={profile.data} applications={applications} applicationId={applicationId} currentUserId={currentUserId} />}
   </div>;
 }
 
-function Profile({ person, applicationId, currentUserId }: { person: TalentProfile; applicationId?: string; currentUserId?: string }) {
-  const applications = useApi<ApplicationSummary[]>("/api/applications?talentId=" + person.id);
+function Profile({ person, applications, applicationId, currentUserId }: { person: TalentProfile; applications: ReturnType<typeof useApi<ApplicationSummary[]>>; applicationId?: string; currentUserId?: string }) {
   const selected = applications.data?.find((item) => item.id === applicationId);
   const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();
   const tab=query.get("tab")??"resume";
