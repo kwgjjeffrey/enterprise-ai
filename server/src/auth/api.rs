@@ -174,24 +174,22 @@ async fn logout(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Respons
     if !same_origin(&auth, &headers) {
         return StatusCode::FORBIDDEN.into_response();
     }
-    if let Ok(Some(user)) = current_user(&auth, &headers).await {
-        if let Err(error) =
+    if let Ok(Some(user)) = current_user(&auth, &headers).await
+        && let Err(error) =
             sqlx::query("UPDATE auth_agent_grants SET revoked=true WHERE user_id=$1")
                 .bind(user.id)
                 .execute(&auth.0.pool)
                 .await
-        {
-            return internal(error.into());
-        }
+    {
+        return internal(error.into());
     }
-    if let Ok(Some(user)) = current_user(&auth, &headers).await {
-        if let Err(error) = sqlx::query("DELETE FROM auth_agent_codes WHERE user_id=$1")
+    if let Ok(Some(user)) = current_user(&auth, &headers).await
+        && let Err(error) = sqlx::query("DELETE FROM auth_agent_codes WHERE user_id=$1")
             .bind(user.id)
             .execute(&auth.0.pool)
             .await
-        {
-            return internal(error.into());
-        }
+    {
+        return internal(error.into());
     }
     if let Some(token) = cookie(&headers, auth.session_cookie())
         && let Err(error) = store::logout(&auth.0.pool, &oidc::hash(token)).await

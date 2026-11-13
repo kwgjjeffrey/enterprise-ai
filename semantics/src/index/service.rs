@@ -182,32 +182,31 @@ pub async fn search(s: &crate::AppState, p: &Principal, q: Search) -> Result<Val
         .collect::<Vec<_>>()
         .join(" | ");
     let mut keyword = true;
-    if requested != "keyword" {
-        if let Some(e) = &s.embedding {
-            if let Ok(v) = e.embed(&q.q).await {
-                mode = if requested == "vector" {
-                    "vector"
-                } else {
-                    "hybrid"
-                };
-                keyword = requested != "vector";
-                let sql = format!(
-                    "SELECT doc_key,asset_path,fragment,kind,title,snippet FROM documents WHERE asset_path=ANY($1) AND ($2::text IS NULL OR kind=$2) AND embedding_model=$3 AND embedding IS NOT NULL ORDER BY embedding::vector({}) <=> $4::vector({}) LIMIT 100",
-                    e.dimensions, e.dimensions
-                );
-                for (i, r) in sqlx::query(&sql)
-                    .bind(&allowed)
-                    .bind(&q.kind)
-                    .bind(e.identity())
-                    .bind(vector_literal(&v))
-                    .fetch_all(&s.pool)
-                    .await?
-                    .iter()
-                    .enumerate()
-                {
-                    add(&mut scores, r, i);
-                }
-            }
+    if requested != "keyword"
+        && let Some(e) = &s.embedding
+        && let Ok(v) = e.embed(&q.q).await
+    {
+        mode = if requested == "vector" {
+            "vector"
+        } else {
+            "hybrid"
+        };
+        keyword = requested != "vector";
+        let sql = format!(
+            "SELECT doc_key,asset_path,fragment,kind,title,snippet FROM documents WHERE asset_path=ANY($1) AND ($2::text IS NULL OR kind=$2) AND embedding_model=$3 AND embedding IS NOT NULL ORDER BY embedding::vector({}) <=> $4::vector({}) LIMIT 100",
+            e.dimensions, e.dimensions
+        );
+        for (i, r) in sqlx::query(&sql)
+            .bind(&allowed)
+            .bind(&q.kind)
+            .bind(e.identity())
+            .bind(vector_literal(&v))
+            .fetch_all(&s.pool)
+            .await?
+            .iter()
+            .enumerate()
+        {
+            add(&mut scores, r, i);
         }
     }
     if keyword {

@@ -41,7 +41,7 @@ pub fn resolve_request(
     r: Resolve,
     b: &Value,
 ) -> Result<Value, Error> {
-    let asset = s.catalog.get(&r.asset_path, &p)?;
+    let asset = s.catalog.get(&r.asset_path, p)?;
     if !p.can_invoke(&r.asset_path) {
         return Err(Error::missing());
     }
@@ -116,12 +116,12 @@ pub fn resolve_request(
     if path.contains(['{', '}']) {
         return Err(Error::invalid("Unresolved HTTP path parameter"));
     }
-    let mut url = url::Url::parse(&base)
+    let mut url = url::Url::parse(base)
         .map_err(|_| Error::invalid("Invalid target URL"))?
         .join(&path)
         .map_err(|_| Error::invalid("Invalid invocation path"))?;
     if url.origin()
-        != url::Url::parse(&base)
+        != url::Url::parse(base)
             .map_err(|_| Error::invalid("Invalid target URL"))?
             .origin()
     {
@@ -214,7 +214,7 @@ impl VisitorMut for Rewrite<'_> {
         let Some(base) = b["origin"].as_str() else {
             return ControlFlow::Break("SQL invocation origin missing".into());
         };
-        let endpoint = match url::Url::parse(&base)
+        let endpoint = match url::Url::parse(base)
             .and_then(|u| u.join(b["endpoint"].as_str().unwrap_or("")))
         {
             Ok(u) => u.to_string(),
@@ -252,7 +252,7 @@ pub fn resolve_sql(
     }
     let mut rewrite = Rewrite {
         catalog: &s.catalog,
-        p: &p,
+        p,
         bindings,
         endpoint: None,
         source: None,
@@ -335,10 +335,16 @@ mod tests {
     }
     #[tokio::test]
     async fn nested_view_navigation_and_explicit_actions_come_from_metadata() {
-        let mut r = request("recruitment/applications", json!({"action":"save","outcome":"yes"}));
+        let mut r = request(
+            "recruitment/applications",
+            json!({"action":"save","outcome":"yes"}),
+        );
         r.view = Some("record_resume_evaluation".into());
         let out = resolve_request(&state(), &principal(), r).unwrap();
-        assert_eq!(out["target"]["route"], "/applications/:applicationId/talent/:id");
+        assert_eq!(
+            out["target"]["route"],
+            "/applications/:applicationId/talent/:id"
+        );
         assert_eq!(out["target"]["navigation"]["tab"], "resume_evaluation");
         assert_eq!(out["target"]["navigation"]["editor"], "resume_evaluation");
         assert_eq!(out["params"]["action"], "save");

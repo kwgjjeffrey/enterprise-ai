@@ -86,7 +86,7 @@ impl Auth {
             .get("Authorization")
             .and_then(|v| v.to_str().ok())
             .and_then(|v| v.strip_prefix("Bearer "))
-            .ok_or_else(|| invalid())?;
+            .ok_or_else(invalid)?;
         for issuer in self.issuers.iter() {
             let mut v = Validation::new(Algorithm::RS256);
             v.set_issuer(&[&issuer.config.issuer]);
