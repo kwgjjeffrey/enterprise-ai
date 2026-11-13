@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { TalentDetail } from './api';
 import { Button } from '@/components/ui/button';
+import { MonthPicker } from '@/components/month-picker';
 import { Input } from '@/components/ui/input';
 import { Field, FormError } from '@/components/workflow';
 
@@ -15,7 +16,6 @@ function validResume(value: unknown): value is StructuredResume {
     && Array.isArray(r.experience) && r.experience.every(e => strings(e, ['role', 'company', 'start', 'description']) && (e.end == null || typeof e.end === 'string'))
     && Array.isArray(r.education) && r.education.every(e => strings(e, ['school', 'degree', 'field']) && Number.isInteger(e.graduationYear));
 }
-const monthValue = (value: string | null) => value ? (/^\d{4}$/.test(value) ? value + '-01' : value.slice(0, 7)) : '';
 
 export function ResumeEditor({ value, onChange }: { value: StructuredResume; onChange: (value: StructuredResume) => void }) {
   const [jsonMode, setJsonMode] = useState(false);
@@ -43,10 +43,9 @@ export function ResumeEditor({ value, onChange }: { value: StructuredResume; onC
         return <section key={index} className="workflow-form resume-entry">
           <div className="resume-section-heading"><h4>Experience {index + 1}</h4><Button size="sm" type="button" variant="ghost" onClick={() => onChange({ ...value, experience: value.experience.filter((_, i) => i !== index) })}>Remove experience</Button></div>
           <div className="resume-field-grid"><Field label="Role"><Input value={item.role} onChange={e => update({ role: e.target.value })} /></Field><Field label="Company"><Input value={item.company} onChange={e => update({ company: e.target.value })} /></Field>
-            <Field label="Start month"><Input type="month" value={monthValue(item.start)} onChange={e => update({ start: e.target.value })} /></Field>
-            <Field label="End month"><Input type="month" disabled={item.end === null} value={monthValue(item.end)} onChange={e => update({ end: e.target.value })} /></Field>
+            <Field label="Start month"><MonthPicker label="Start month" value={item.start} onChange={start => update({ start: start ?? "" })} /></Field>
+            <Field label="End month"><MonthPicker label="End month" value={item.end} allowPresent onChange={end => update({ end })} /></Field>
           </div>
-          <label className="resume-current"><input type="checkbox" checked={item.end === null} onChange={e => update({ end: e.target.checked ? null : '' })} />I currently work here</label>
           <Field label="Description"><textarea className="resume-textarea" value={item.description} onChange={e => update({ description: e.target.value })} /></Field>
         </section>;
       })}
