@@ -61,6 +61,1572 @@
         "path": "frontend/src/lib/performance.ts",
         "function": "beginFilter"
       }
+    },
+    {
+      "id": "ats.gui.talent.list.main",
+      "description": "Open Talent Pool / main: Search names, companies, roles and resume text. Combine location, availability and minimum experience filters. Read the loaded candidate rows and pagination. Parameters update the current filters; null resets a filter.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Talent Pool",
+        "target": "ats.gui.talent.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.talent.list.main\"]",
+        "match": {
+          "routes": [
+            "/talent"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/talent\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.list.main.filter",
+      "description": "Search/filter Talent Pool; includes debounce and committed results",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Talent Pool",
+        "target": "ats.gui.talent.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.talent.list.main\"] .directory-toolbar",
+        "match": {
+          "routes": [
+            "/talent"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "control",
+          "region": "ats.gui.talent.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/talent\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Filter debounce, read and rendered results completed",
+        "failure": "Read failed or render deadline elapsed",
+        "cancelled": "Superseded by another input"
+      },
+      "source": {
+        "path": "frontend/src/components/page-filters.tsx",
+        "function": "PageFilters"
+      }
+    },
+    {
+      "id": "ats.gui.talent.create.main",
+      "description": "Open Create talent / main: Create a canonical Talent profile. A phone value is required; no international phone format is imposed. Role, company and years of experience are derived from resume.experience on save, never filled separately. Filling is a draft until action save.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Create talent",
+        "target": "ats.gui.talent.create.main",
+        "selector": "[data-trace-surface=\"ats.gui.talent.create.main\"]",
+        "match": {
+          "routes": [
+            "/talent/new"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.create.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][aria-controls=\"create-options\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.create.main\"]"
+            },
+            {
+              "selector": "[data-trace-nav][href=\"/talent/new\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.create.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.edit.main",
+      "description": "Open Edit talent / main: Edit the candidate profile and nested resume. Role, company and years of experience are derived from resume.experience on save, never filled separately.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Edit talent",
+        "target": "ats.gui.talent.edit.main",
+        "selector": "[data-trace-surface=\"ats.gui.talent.edit.main\"]",
+        "match": {
+          "routes": [
+            "/talent/:id/edit"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.edit.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/talent\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.edit.main\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/talent/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.edit.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.jobs.list.main",
+      "description": "Open Jobs / main: Search positions and filter draft, open or closed jobs. Read the actual loaded jobs. Parameters update current filters; null resets a filter.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Jobs",
+        "target": "ats.gui.jobs.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.jobs.list.main\"]",
+        "match": {
+          "routes": [
+            "/jobs"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.jobs.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/jobs\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.jobs.list.main.filter",
+      "description": "Search/filter Jobs; includes debounce and committed results",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Jobs",
+        "target": "ats.gui.jobs.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.jobs.list.main\"] .directory-toolbar",
+        "match": {
+          "routes": [
+            "/jobs"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "control",
+          "region": "ats.gui.jobs.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/jobs\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Filter debounce, read and rendered results completed",
+        "failure": "Read failed or render deadline elapsed",
+        "cancelled": "Superseded by another input"
+      },
+      "source": {
+        "path": "frontend/src/components/page-filters.tsx",
+        "function": "PageFilters"
+      }
+    },
+    {
+      "id": "ats.gui.jobs.create.main",
+      "description": "Open Create job / main: Create a job. Filling only changes the visible draft; action save persists it.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Create job",
+        "target": "ats.gui.jobs.create.main",
+        "selector": "[data-trace-surface=\"ats.gui.jobs.create.main\"]",
+        "match": {
+          "routes": [
+            "/jobs/new"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.jobs.create.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][aria-controls=\"create-options\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.create.main\"]"
+            },
+            {
+              "selector": "[data-trace-nav][href=\"/jobs/new\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.create.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.jobs.edit.main",
+      "description": "Open Edit job / main: Edit an existing job and its recruiting requirements.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Edit job",
+        "target": "ats.gui.jobs.edit.main",
+        "selector": "[data-trace-surface=\"ats.gui.jobs.edit.main\"]",
+        "match": {
+          "routes": [
+            "/jobs/:id/edit"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.jobs.edit.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/jobs\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.edit.main\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/jobs/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.edit.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.leads.list.main",
+      "description": "Open Lead list / main: Search leads and filter open or converted leads. Read the editable grid rows.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Lead list",
+        "target": "ats.gui.leads.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.leads.list.main\"]",
+        "match": {
+          "routes": [
+            "/leads"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.leads.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/leads\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.leads.list.main.filter",
+      "description": "Search/filter Lead list; includes debounce and committed results",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Lead list",
+        "target": "ats.gui.leads.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.leads.list.main\"] .directory-toolbar",
+        "match": {
+          "routes": [
+            "/leads"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "control",
+          "region": "ats.gui.leads.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/leads\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Filter debounce, read and rendered results completed",
+        "failure": "Read failed or render deadline elapsed",
+        "cancelled": "Superseded by another input"
+      },
+      "source": {
+        "path": "frontend/src/components/page-filters.tsx",
+        "function": "PageFilters"
+      }
+    },
+    {
+      "id": "ats.gui.leads.create.main",
+      "description": "Open Create lead / main: Create a Lead. Phone is optional.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Create lead",
+        "target": "ats.gui.leads.create.main",
+        "selector": "[data-trace-surface=\"ats.gui.leads.create.main\"]",
+        "match": {
+          "routes": [
+            "/leads/new"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.leads.create.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][aria-controls=\"create-options\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.create.main\"]"
+            },
+            {
+              "selector": "[data-trace-nav][href=\"/leads/new\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.create.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.leads.edit.main",
+      "description": "Open Edit lead / main: Edit Lead contact details and structured resume.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Edit lead",
+        "target": "ats.gui.leads.edit.main",
+        "selector": "[data-trace-surface=\"ats.gui.leads.edit.main\"]",
+        "match": {
+          "routes": [
+            "/leads/:id/edit"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.leads.edit.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/leads\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.edit.main\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/leads/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.edit.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.applications.list.main",
+      "description": "Open Applications / main: Search candidates or jobs and filter recruiting stage, Talent or Job.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Applications",
+        "target": "ats.gui.applications.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.applications.list.main\"]",
+        "match": {
+          "routes": [
+            "/applications"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.applications.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/applications\"]",
+              "unless": "[data-trace-surface=\"ats.gui.applications.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.applications.list.main.filter",
+      "description": "Search/filter Applications; includes debounce and committed results",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Applications",
+        "target": "ats.gui.applications.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.applications.list.main\"] .directory-toolbar",
+        "match": {
+          "routes": [
+            "/applications"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "control",
+          "region": "ats.gui.applications.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/applications\"]",
+              "unless": "[data-trace-surface=\"ats.gui.applications.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Filter debounce, read and rendered results completed",
+        "failure": "Read failed or render deadline elapsed",
+        "cancelled": "Superseded by another input"
+      },
+      "source": {
+        "path": "frontend/src/components/page-filters.tsx",
+        "function": "PageFilters"
+      }
+    },
+    {
+      "id": "ats.gui.jobs.detail.main",
+      "description": "Open Job details / main: Read the actual job definition and hiring requirements.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Job details",
+        "target": "ats.gui.jobs.detail.main",
+        "selector": "[data-trace-surface=\"ats.gui.jobs.detail.main\"]",
+        "match": {
+          "routes": [
+            "/jobs/:id"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.jobs.detail.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/jobs\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.detail.main\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/jobs/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.jobs.detail.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.jobs.detail.add_candidate",
+      "description": "Open Job details / add_candidate: Add an existing Talent to this open Job. Search to select the same candidate offered by the page.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Job details",
+        "target": "ats.gui.jobs.detail.add_candidate",
+        "selector": "[data-trace-surface=\"ats.gui.jobs.detail.add_candidate\"]",
+        "match": {
+          "routes": [
+            "/jobs/:id"
+          ],
+          "navigation": {
+            "panel": "add_candidate"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.jobs.detail.add_candidate",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.leads.detail.main",
+      "description": "Open Lead details / main: Read Lead contact data, conversion link and communication notes. Open Edit Lead for the structured resume.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Lead details",
+        "target": "ats.gui.leads.detail.main",
+        "selector": "[data-trace-surface=\"ats.gui.leads.detail.main\"]",
+        "match": {
+          "routes": [
+            "/leads/:id"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.leads.detail.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/leads\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.detail.main\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/leads/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.leads.detail.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.leads.detail.convert",
+      "description": "Open Lead details / convert: Convert the Lead to Talent using a phone value. Existing Talent is reused by phone; Lead notes are snapshotted and locked.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Lead details",
+        "target": "ats.gui.leads.detail.convert",
+        "selector": "[data-trace-surface=\"ats.gui.leads.detail.convert\"]",
+        "match": {
+          "routes": [
+            "/leads/:id"
+          ],
+          "navigation": {
+            "panel": "convert"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.leads.detail.convert",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.leads.detail.write_note",
+      "description": "Open Lead details / write_note: Create or edit a communication note on an unconverted Lead. Converted notes are immutable.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Lead details",
+        "target": "ats.gui.leads.detail.write_note",
+        "selector": "[data-trace-surface=\"ats.gui.leads.detail.write_note\"]",
+        "match": {
+          "routes": [
+            "/leads/:id"
+          ],
+          "navigation": {
+            "panel": "notes"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.leads.detail.write_note",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.resume",
+      "description": "Open Candidate profile / resume: Candidate resume, contacts and selected Application. Change stage only with action change_stage.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.resume",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.resume\"]",
+        "match": {
+          "routes": [
+            "/talent/:id",
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.resume",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/talent\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.resume\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/talent/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.resume\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.resume_evaluation",
+      "description": "Open Candidate profile / resume_evaluation: Read actual resume evaluation records for the selected Application.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.resume_evaluation",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.resume_evaluation\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "resume_evaluation"
+          },
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.resume_evaluation",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/applications\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.resume_evaluation\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/applications/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.resume_evaluation\"]"
+            },
+            {
+              "selector": "[data-trace-nav][data-trace-tab=\"resume_evaluation\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.resume_evaluation\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.test",
+      "description": "Open Candidate profile / test: Read actual test records for the selected Application.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.test",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.test\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "test"
+          },
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.test",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/applications\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.test\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/applications/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.test\"]"
+            },
+            {
+              "selector": "[data-trace-nav][data-trace-tab=\"test\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.test\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.interview",
+      "description": "Open Candidate profile / interview: Read actual interview records for the selected Application.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.interview",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.interview\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "interview"
+          },
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.interview",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/applications\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.interview\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/applications/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.interview\"]"
+            },
+            {
+              "selector": "[data-trace-nav][data-trace-tab=\"interview\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.interview\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.offer",
+      "description": "Open Candidate profile / offer: Read actual offer records for the selected Application.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.offer",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.offer\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "offer"
+          },
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.offer",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/applications\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.offer\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/applications/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.offer\"]"
+            },
+            {
+              "selector": "[data-trace-nav][data-trace-tab=\"offer\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.offer\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.notes",
+      "description": "Open Candidate profile / notes: Read communication history and related Leads; add a new Talent note.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.notes",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.notes\"]",
+        "match": {
+          "routes": [
+            "/talent/:id",
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "notes"
+          },
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.notes",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/talent\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.notes\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/talent/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.notes\"]"
+            },
+            {
+              "selector": "[data-trace-nav][data-trace-tab=\"notes\"]",
+              "unless": "[data-trace-surface=\"ats.gui.talent.detail.notes\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.add_to_job",
+      "description": "Open Candidate profile / add_to_job: Add the Talent to an open Job, excluding existing applications.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.add_to_job",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.add_to_job\"]",
+        "match": {
+          "routes": [
+            "/talent/:id",
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "panel": "add_application"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.add_to_job",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.record_evaluation",
+      "description": "Open Candidate profile / record_evaluation: Create or edit Resume evaluation.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.record_evaluation",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.record_evaluation\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "resume_evaluation",
+            "editor": "resume_evaluation"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.record_evaluation",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.record_test",
+      "description": "Open Candidate profile / record_test: Create or edit Test.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.record_test",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.record_test\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "test",
+            "editor": "test"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.record_test",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.schedule_interview",
+      "description": "Open Candidate profile / schedule_interview: Create or edit Interview arrangement.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.schedule_interview",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.schedule_interview\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "interview",
+            "editor": "interview_arrangement"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.schedule_interview",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.record_feedback",
+      "description": "Open Candidate profile / record_feedback: Create or edit Interview feedback. Reference a scheduled arrangement to evaluate it, or omit arrangementId to record feedback directly and create its arrangement automatically.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.record_feedback",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.record_feedback\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "interview",
+            "editor": "interview"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.record_feedback",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.record_offer",
+      "description": "Open Candidate profile / record_offer: Create or edit Offer.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.record_offer",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.record_offer\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "offer",
+            "editor": "offer"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.record_offer",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.assign_evaluator",
+      "description": "Open Candidate profile / assign_evaluator: Assign or reassign an outstanding resume evaluation. Only the original assigner can reassign.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.assign_evaluator",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.assign_evaluator\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "resume_evaluation",
+            "editor": "assignment"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.assign_evaluator",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.withdraw_evaluation",
+      "description": "Open Candidate profile / withdraw_evaluation: Withdraw an outstanding evaluation request assigned by the current user.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.withdraw_evaluation",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.withdraw_evaluation\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "tab": "resume_evaluation",
+            "editor": "withdraw"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.withdraw_evaluation",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.talent.detail.save_minutes",
+      "description": "Open Candidate profile / save_minutes: Read and save human interview minutes. AI transcription is coming soon.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Candidate profile",
+        "target": "ats.gui.talent.detail.save_minutes",
+        "selector": "[data-trace-surface=\"ats.gui.talent.detail.save_minutes\"]",
+        "match": {
+          "routes": [
+            "/applications/:applicationId/talent/:id",
+            "/talent/:id",
+            "/talent/:id/applications/:applicationId"
+          ],
+          "navigation": {
+            "editor": "minutes"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.talent.detail.save_minutes",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.tasks.list.main",
+      "description": "Open My tasks / main: Read the current user's resume evaluation and interview tasks. Scheduled interviews are pending until feedback is recorded; cancelled interviews are excluded.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "My tasks",
+        "target": "ats.gui.tasks.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.tasks.list.main\"]",
+        "match": {
+          "routes": [
+            "/tasks"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.tasks.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/tasks\"]",
+              "unless": "[data-trace-surface=\"ats.gui.tasks.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.tasks.list.main.filter",
+      "description": "Search/filter My tasks; includes debounce and committed results",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "My tasks",
+        "target": "ats.gui.tasks.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.tasks.list.main\"] .directory-toolbar",
+        "match": {
+          "routes": [
+            "/tasks"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "control",
+          "region": "ats.gui.tasks.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/tasks\"]",
+              "unless": "[data-trace-surface=\"ats.gui.tasks.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Filter debounce, read and rendered results completed",
+        "failure": "Read failed or render deadline elapsed",
+        "cancelled": "Superseded by another input"
+      },
+      "source": {
+        "path": "frontend/src/components/page-filters.tsx",
+        "function": "PageFilters"
+      }
+    },
+    {
+      "id": "ats.gui.tasks.list.review",
+      "description": "Open My tasks / review: Read the task candidate's resume and complete the assigned evaluation. The server verifies task ownership.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "My tasks",
+        "target": "ats.gui.tasks.list.review",
+        "selector": "[data-trace-surface=\"ats.gui.tasks.list.review\"]",
+        "match": {
+          "routes": [
+            "/tasks"
+          ],
+          "navigation": {
+            "mode": "review"
+          },
+          "editor": true
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.tasks.list.review",
+          "steps": [],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.settings.offices.main",
+      "description": "Open Office settings / main: Manage shared office locations. Names must be unique within their parent. Save explicitly to update interview scheduling choices.",
+      "owner": "frontend",
+      "status": "active",
+      "entry": {
+        "kind": "gui",
+        "page": "Office settings",
+        "target": "ats.gui.settings.offices.main",
+        "selector": "[data-trace-surface=\"ats.gui.settings.offices.main\"]",
+        "match": {
+          "routes": [
+            "/settings"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.settings.offices.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/settings\"]",
+              "unless": "[data-trace-surface=\"ats.gui.settings.offices.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
     }
   ],
   "spans": [

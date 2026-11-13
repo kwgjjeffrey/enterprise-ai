@@ -1,0 +1,64 @@
+{
+  "verifiedAt": "2026-11-13T21:07:16.490783+08:00",
+  "release": "catalog-compatible-20261113",
+  "concreteRegisteredOperations": 38,
+  "localRuntimeChecks": {
+    "verified": [
+      "ats.gui.applications.list.main",
+      "ats.gui.talent.list.main",
+      "ats.gui.jobs.list.main",
+      "ats.gui.leads.list.main",
+      "ats.gui.tasks.list.main",
+      "ats.gui.settings.offices.main",
+      "ats.gui.talent.create.main",
+      "ats.gui.jobs.create.main",
+      "ats.gui.leads.create.main",
+      "ats.gui.talent.detail.resume",
+      "ats.gui.talent.detail.resume_evaluation",
+      "ats.gui.talent.detail.test",
+      "ats.gui.talent.detail.interview",
+      "ats.gui.talent.detail.offer",
+      "ats.gui.talent.detail.notes",
+      "ats.gui.applications.list.main.filter"
+    ]
+  },
+  "formalCatalogPreviewChecks": [
+    "ats.gui.applications.list.main",
+    "ats.gui.talent.detail.interview",
+    "ats.gui.talent.list.main",
+    "ats.gui.jobs.list.main",
+    "ats.gui.leads.list.main",
+    "ats.gui.talent.create.main"
+  ],
+  "previewEnvironment": "real localhost API and development PostgreSQL, not production data",
+  "module": "frontend/tracing/page-locator/trace-module.json",
+  "safeNavigationOnly": true,
+  "embeddingCsp": "frame-ancestors 'self' http://127.0.0.1:53482",
+  "moduleContractTests": "3 passed: install integrity, configured preview, trusted parent/origin and disposal",
+  "limitations": [
+    "22 other concrete surfaces/filter operations remain candidate until exact workflow acceptance.",
+    "Opening an editor is measured separately from submitting its business action; submit execution is not covered by these new entries.",
+    "New IDs have no historical samples before this deployment."
+  ],
+  "productionRuntimeChecks": [
+    "ats.gui.applications.list.main",
+    "ats.gui.talent.list.main",
+    "ats.gui.jobs.list.main",
+    "ats.gui.leads.list.main",
+    "ats.gui.tasks.list.main",
+    "ats.gui.settings.offices.main",
+    "ats.gui.talent.create.main",
+    "ats.gui.jobs.create.main",
+    "ats.gui.leads.create.main",
+    "ats.gui.talent.detail.resume",
+    "ats.gui.talent.detail.resume_evaluation",
+    "ats.gui.talent.detail.test",
+    "ats.gui.talent.detail.interview",
+    "ats.gui.talent.detail.offer",
+    "ats.gui.talent.detail.notes",
+    "ats.gui.applications.list.main.filter"
+  ],
+  "missingResourceCheck": "Selecting an editor with no opened prerequisite reports unavailable and does not open/submit it.",
+  "compatibility": "Stable ats.page.* span names and entry baggage retained for intake compatibility; concrete ats.gui.* trace.operation.id drives catalog queries.",
+  "note": "The initial catalog-ec1c37a2d624 release rejected new span names at intake. Superseded by compatible release; no full-cloud-delivery claim for that initial release."
+}

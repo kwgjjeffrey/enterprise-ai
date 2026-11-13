@@ -4,6 +4,7 @@ import { BatchSpanProcessor } from "@opentelemetry/sdk-trace-base";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
 import { W3CBaggagePropagator, W3CTraceContextPropagator, CompositePropagator } from "@opentelemetry/core";
 import { resourceFromAttributes } from "@opentelemetry/resources";
+import { matchPath } from "react-router-dom";
 import registry from "../../tracing/registry.json";
 import { CalibratedClock } from "../../../tracing/adapters/clock.mjs";
 
@@ -26,14 +27,30 @@ export function routeTemplate(path: string) {
   return path.split("/").map(segment => !segment || segments.has(segment) ? segment : ":id").join("/");
 }
 
+// Concrete entry selection consumes the live registry; no user values are exported.
+export function surfaceOperation(url = new URL(location.href)) {
+  return registry.operations.filter(operation => {
+    const match = (operation.entry as {match?: {routes: string[]; navigation: Record<string,string>}}).match;
+    return match && !operation.id.endsWith(".filter") && match.routes.some(route => matchPath({path:route,end:true},url.pathname))
+      && Object.entries(match.navigation).every(([key,value]) => url.searchParams.get(key) === value);
+  }).sort((a,b) => {
+    const score = (operation: typeof a) => { const m = (operation.entry as unknown as {match:{routes:string[];navigation:object;editor:boolean}}).match;
+      return Object.keys(m.navigation).length * 1000 + (m.editor ? 10000 : 0) + m.routes[0].split("/").filter(part=>part&&!part.startsWith(":")).length; };
+    return score(b)-score(a);
+  })[0]?.id;
+}
+
 function begin(id: string, initial = false) {
   if (active) finish(active, "cancelled");
   const definition = registry.operations.find(operation => operation.id === id)!;
   const started = initial ? 0 : performance.now();
   const epoch = clock.now() - (performance.now() - started);
-  const cx = propagation.setBaggage(context.active(), propagation.createBaggage({ "trace.entry.id": { value: id } }));
-  const span = tracer().startSpan(id, { startTime: epoch, attributes: {
-    "trace.entry.id": id, "trace.operation.id": id, "code.file.path": definition.source.path,
+  // Keep the existing authenticated intake span-name/entry schema; the registered
+  // concrete operation ID is separate and drives catalog metrics and filtering.
+  const entry = initial ? "ats.page.load" : id.endsWith(".filter") ? "ats.page.filter" : "ats.page.navigate";
+  const cx = propagation.setBaggage(context.active(), propagation.createBaggage({ "trace.entry.id": { value: entry } }));
+  const span = tracer().startSpan(entry, { startTime: epoch, attributes: {
+    "trace.entry.id": entry, "trace.operation.id": id, "code.file.path": definition.source.path,
     "code.function.name": definition.source.function, "code.revision": revision,
     "trace.clock.offset_ms": clock.quality().offsetMs, "trace.clock.quality": clock.quality().quality, "trace.clock.uncertainty_ms": ("uncertaintyMs" in clock.quality() ? (clock.quality() as { uncertaintyMs: number }).uncertaintyMs : 0),
     "http.route": routeTemplate(location.pathname),
@@ -56,9 +73,9 @@ function finish(operation: PageOperation, outcome: string) {
 }
 // A page root is the single navigation in this tab. Every async request captures its
 // own parent once; completing an old request can never finish a newer operation.
-export function beginNavigation() { if (provider) begin("ats.page.navigate"); }
-export function beginFilter(deferred = false) { if (provider) begin("ats.page.filter").awaitingFilter = deferred; }
-export function filterApplied() { if (active?.id === "ats.page.filter") { active.awaitingFilter = false; settle(); } }
+export function beginNavigation(url = new URL(location.href)) { if (provider) begin(surfaceOperation(url) ?? "ats.page.navigate"); }
+export function beginFilter(deferred = false) { const id = surfaceOperation(); if (provider) begin(registry.operations.some(op => op.id === id + ".filter") ? id + ".filter" : "ats.page.filter").awaitingFilter = deferred; }
+export function filterApplied() { if (active?.id.endsWith(".filter")) { active.awaitingFilter = false; settle(); } }
 export function observePageCommit() {
   if (!provider) return;
   const route = location.pathname + location.search;
@@ -66,6 +83,8 @@ export function observePageCommit() {
     if (active) active.route = route;
     else beginNavigation();
   }
+  const main = document.getElementById("main-content");
+  if (main) { main.dataset.traceSurface = surfaceOperation() ?? "ats.page.navigate"; main.dataset.traceRegion = main.dataset.traceSurface; }
   settle();
 }
 function settle() {
@@ -92,7 +111,7 @@ export function startRequest(path: string, method: string) {
   if (parent) { parent.pending++; clearTimeout(quiet); quiet = undefined; }
   const start = performance.now(), epoch = clock.now();
   const span = tracer().startSpan("ats.http.client", { kind: SpanKind.CLIENT, startTime: epoch, attributes: {
-    "trace.entry.id": parent?.id ?? "ats.http.request", "trace.operation.id": "ats.http.client",
+    "trace.entry.id": parent ? propagation.getBaggage(parent.context)?.getEntry("trace.entry.id")?.value ?? parent.id : "ats.http.request", "trace.operation.id": "ats.http.client",
     "http.route": routeTemplate(path.split("?")[0]), "http.request.method": method,
     "code.file.path": "frontend/src/lib/api.ts", "code.function.name": "request", "code.revision": revision,
     "trace.clock.offset_ms": clock.quality().offsetMs, "trace.clock.quality": clock.quality().quality,
@@ -115,7 +134,7 @@ export function initializePerformance() {
   provider = new WebTracerProvider({ resource: resourceFromAttributes({ "service.name": "ats-web", "service.version": revision }),
     spanProcessors: [new BatchSpanProcessor(exporter, { maxQueueSize: 256, maxExportBatchSize: 32, scheduledDelayMillis: 2000, exportTimeoutMillis: 4500 })] });
   provider.register({ propagator: new CompositePropagator({ propagators: [new W3CTraceContextPropagator(), new W3CBaggagePropagator()] }) });
-  begin("ats.page.load", true);
+  begin(surfaceOperation() ?? "ats.page.load", true);
   // Startup calibration is independent of the user operation; failures never
   // block the UI. Recalibrate after resume/connectivity and periodically.
   clock.start();
@@ -125,9 +144,9 @@ export function initializePerformance() {
     if (event.defaultPrevented || !(event.target instanceof Element)) return;
     const anchor = event.target.closest("a[href]");
     if (anchor instanceof HTMLAnchorElement && anchor.origin === location.origin && anchor.pathname + anchor.search !== location.pathname + location.search
-      && !anchor.pathname.startsWith("/api/") && !anchor.target && !(event as MouseEvent).metaKey && !(event as MouseEvent).ctrlKey) beginNavigation();
+      && !anchor.pathname.startsWith("/api/") && !anchor.target && !(event as MouseEvent).metaKey && !(event as MouseEvent).ctrlKey) beginNavigation(new URL(anchor.href));
   }, true);
-  window.addEventListener("popstate", beginNavigation);
+  window.addEventListener("popstate", () => beginNavigation());
   new MutationObserver(settle).observe(document.getElementById("root")!, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-busy"] });
   Object.defineProperty(window, "atsPerformance", { value: { recent: () => [...recent], state: () => ({ operation: active?.id, pending: active?.pending, failed: active?.failed }), flush: () => provider?.forceFlush(), clock: () => clock.quality() }, configurable: true });
 }
