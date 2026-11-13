@@ -1,0 +1,30 @@
+#!/bin/sh
+# Validate a candidate with the real production configuration before switching.
+# Run under activate-recruitment.sh's deployment lock, after the database backup.
+set -eu
+app=${1:?Candidate release path is required}
+unit=recruitment-preflight
+port=4292
+[ -x "$app/ats-server" ] && [ -f "$app/web/index.html" ]
+[ -z "$(ss -H -ltn "sport = :$port")" ] || { echo 'Preflight port is occupied' >&2; exit 1; }
+cleanup() {
+    systemctl stop "$unit.service" >/dev/null 2>&1 || true
+    systemctl reset-failed "$unit.service" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT HUP INT TERM
+systemd-run --quiet --collect --unit="$unit" \
+    --property=User=recruitment --property=Group=recruitment \
+    --property=EnvironmentFile=/etc/recruitment/ats.env \
+    /usr/bin/env ATS_SERVER_ADDR="127.0.0.1:$port" ATS_FRONTEND_DIR="$app/web" "$app/ats-server"
+for attempt in $(seq 1 40); do
+    if curl --fail --silent --max-time 2 "http://127.0.0.1:$port/api/health" >/dev/null; then
+        code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 "http://127.0.0.1:$port/api/talent")
+        [ "$code" = 401 ] || { echo 'Candidate authentication check failed' >&2; exit 1; }
+        echo 'Candidate preflight passed with production migrations and configuration'
+        exit 0
+    fi
+    systemctl is-active --quiet "$unit.service" || { echo 'Candidate preflight failed; public service was not switched' >&2; exit 1; }
+    sleep 1
+done
+echo 'Candidate preflight timed out; public service was not switched' >&2
+exit 1

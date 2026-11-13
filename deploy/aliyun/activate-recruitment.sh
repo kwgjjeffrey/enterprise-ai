@@ -20,6 +20,7 @@ if [ -d "$old/web/assets" ]; then cp -an "$old/web/assets/." "$app/web/assets/";
 ln -sfn /opt/recruitment/downloads "$app/web/downloads"
 chown -R root:recruitment "$app"
 chmod -R o-rwx "$app"
+sh "$(dirname "$0")/preflight-recruitment.sh" "$app"
 success=false
 rollback() {
   if [ "$success" != true ]; then

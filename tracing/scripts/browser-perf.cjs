@@ -5,7 +5,7 @@ const p=await c.newPage();const requests=[];p.on('requestfinished',r=>{const t=r
 const operations=[];async function sample(name,act,wait){const offset=requests.length,t=Date.now();await act();await wait();await p.waitForTimeout(80);operations.push({name,ms:Date.now()-t,requests:requests.slice(offset)});await p.waitForTimeout(60);}
 await sample('cold applications',()=>p.goto(origin+'/applications',{waitUntil:'domcontentloaded',timeout:120000}),()=>p.locator('tbody tr').first().waitFor());
 for(let i=0;i<3;i++){
- await sample('application detail',()=>p.locator('tbody a.candidate-name').first().click(),()=>p.locator('.profile-stage-select:not([disabled])').waitFor());
+ await sample('application detail',()=>p.locator('tbody a.candidate-name').first().click(),()=>p.locator('.profile-stage-control [role=combobox]:not([disabled])').waitFor());
  await p.waitForTimeout(700);
  await sample('application return',()=>p.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:'Applications',exact:true}).click(),()=>p.locator('tbody tr').first().waitFor());
  await sample('talent list',()=>p.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Talent Pool',exact:true}).click(),()=>p.locator('.candidate-table a.candidate-name').first().waitFor());
