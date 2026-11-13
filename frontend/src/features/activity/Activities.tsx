@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { AssignmentForm } from "./Tasks";
 import { Plus } from "lucide-react";
@@ -19,7 +19,7 @@ import {
   inputText,
   Status,
 } from "@/components/workflow";
-import { send, useAction, useApi } from "@/lib/api";
+import { request, send, useAction, useApi } from "@/lib/api";
 import { PageError } from "../talent/shared";
 import {
   activityKinds,
@@ -60,11 +60,26 @@ export function Activities({
   const path = `/api/applications/${applicationId}/activities`;
   const activities = useApi<Activity[]>(path);
   const pendingEvaluations = useApi<PendingEvaluation[]>(tab === "resume_evaluation" ? `/api/applications/${applicationId}/pending-evaluations` : null);
+  const refreshedData = useRef({ activities: activities.setData, pending: pendingEvaluations.setData });
+  refreshedData.current = { activities: activities.setData, pending: pendingEvaluations.setData };
   useEffect(() => {
     if (tab !== "resume_evaluation") return;
-    const refresh = () => { pendingEvaluations.retry(); activities.retry(); };
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      void Promise.all([
+        request<Activity[]>(`/api/applications/${applicationId}/activities`, { signal }),
+        request<PendingEvaluation[]>(`/api/applications/${applicationId}/pending-evaluations`, { signal }),
+      ]).then(([records, assignments]) => {
+        if (signal.aborted) return;
+        refreshedData.current.activities(records);
+        refreshedData.current.pending(assignments);
+      }).catch(() => { /* Keep the current content when a background refresh fails. */ });
+    };
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    return () => { controller?.abort(); window.removeEventListener("focus", refresh); };
   }, [applicationId, tab]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [assignmentSent, setAssignmentSent] = useState(false);
