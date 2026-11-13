@@ -18,4 +18,4 @@ export type Application = ApplicationSummary & {
   stageHistory: { id: number; fromStage: Stage | null; toStage: Stage; changedAt: number }[];
 };
 export const stageLabel = (stage: Stage) => stages.find(({ value }) => value === stage)?.label ?? stage;
-export const applicationPath = (talentId: string, applicationId: string) => `/talent/${talentId}/applications/${applicationId}`;
+export const applicationPath = (talentId: string, applicationId: string) => `/applications/${applicationId}/talent/${talentId}`;

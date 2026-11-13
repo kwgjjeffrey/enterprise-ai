@@ -258,7 +258,7 @@
 .workflow-heading h1 { color: #17271e; font-size: clamp(23px, 4cqi, 32px); font-weight: 700; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .workflow-heading p, .workflow-table td p, .workflow-muted { color: #536458; font-size: 13px; }
 .workflow-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.workflow-directory { padding: 0; gap: 0; }
+.workflow-directory { min-width: 0; padding: 0; gap: 0; }
 .workflow-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px 16px; }
 .workflow-search { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .workflow-search > .workflow-field { width: min(42cqi, 290px); }
@@ -317,3 +317,11 @@
 .evaluation-reasons { display: flex; flex-wrap: wrap; gap: 6px; }
 .task-list { display: grid; gap: 10px; }
 @media (max-width: 900px) { .evaluation-layout { grid-template-columns: minmax(0, 1fr); } }
+
+/* Recruiting directories share the Talent Pool table rhythm. */
+.workflow-table { table-layout: fixed; }
+.workflow-table thead tr { background: #f4f7f1; border-color: #dfe6db; }
+.workflow-table th { font-size: 10px; font-weight: 710; letter-spacing: .06em; text-transform: uppercase; height: 36px; }
+.workflow-table td { padding-block: 12px; font-size: 12px; vertical-align: top; }
+.workflow-table tbody tr { border-color: #e8ede5; transition: background-color .12s ease; }
+.workflow-table tbody tr:hover { background: #f6f9f4; }

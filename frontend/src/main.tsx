@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
@@ -46,6 +46,25 @@ function Workspace({ session }: { session?: SessionControls }) {
   if (location.pathname.includes("/applications/")) detailLabel = "Application";
   else if (location.pathname.endsWith("/new")) detailLabel = "New " + section.detail.toLowerCase();
   else if (location.pathname.endsWith("/edit")) detailLabel = "Edit " + section.detail.toLowerCase();
+  const scrollPositions = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const main = document.getElementById("main-content");
+    if (!main) return;
+    const key = location.pathname + location.search;
+    const target = scrollPositions.current.get(key) ?? 0;
+    let restoring = true;
+    const restore = () => {
+      if (!restoring) return;
+      main.scrollTop = target;
+      if (main.scrollTop >= target) restoring = false;
+    };
+    restore();
+    const observer = new ResizeObserver(restore);
+    if (main.firstElementChild) observer.observe(main.firstElementChild);
+    const remember = () => { if (!restoring) scrollPositions.current.set(key, main.scrollTop); };
+    main.addEventListener("scroll", remember);
+    return () => { observer.disconnect(); main.removeEventListener("scroll", remember); };
+  }, [location.pathname, location.search]);
   const talentLink = { pathname: "/talent", hash: location.hash };
 
   useEffect(() => pageBridge.routeChanged(location.pathname), [pageBridge, location.pathname]);
@@ -103,7 +122,7 @@ function Workspace({ session }: { session?: SessionControls }) {
     <div className="workspace-body">
       <header className="workspace-header">
         <nav className="breadcrumbs" aria-label="Breadcrumb">
-          {isDetail ? <><Link to={{ pathname: section.path, hash: location.hash, search: section.path === "/talent" ? location.search : "" }}>{section.label}</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{detailLabel}</span></>
+          {isDetail ? <><Link to={{ pathname: section.path, hash: location.hash, search: location.search }}>{section.label}</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{detailLabel}</span></>
             : <span aria-current="page">{section.label}</span>}
         </nav>
         <div className="workspace-header-actions">
@@ -119,6 +138,7 @@ function Workspace({ session }: { session?: SessionControls }) {
           <Route path="/talent" element={<TalentList />} />
           <Route path="/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail currentUserId={session?.user.id} />} />
+          <Route path="/applications/:applicationId/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/applications" element={<ApplicationList />} />
           <Route path="/jobs" element={<JobList />} />
           <Route path="/jobs/new" element={<EditJob />} />

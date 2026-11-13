@@ -98,10 +98,6 @@ export function TalentList() {
 
   return <div className="talent-content">
     <Card className="directory-card" aria-label="Candidate directory">
-      <div className="directory-heading">
-        <h1>All candidates</h1>
-        {data && <Badge variant="secondary" aria-live="polite">{data.total} {data.total === 1 ? "profile" : "profiles"}</Badge>}
-      </div>
       <div className="directory-toolbar">
         <form className="talent-search" role="search" onSubmit={(event) => { event.preventDefault(); apply({ q: draft.trim() }, true); }}>
           <Search size={17} aria-hidden="true" />

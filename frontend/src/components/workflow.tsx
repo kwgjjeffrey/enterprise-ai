@@ -1,5 +1,5 @@
-import { cloneElement, useEffect, useId, useState, type ReactElement, type ReactNode } from "react";
-import { ArrowLeft, Search } from "lucide-react";
+import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { ArrowLeft, ListFilter, Search, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -48,8 +48,8 @@ export function Status({ value, children }: { value: string; children: ReactNode
   return <Badge variant="outline" className="workflow-status" data-status={value}>{children}</Badge>;
 }
 
-export function DirectoryFilters({ searchLabel, filterLabel, options, filterKey = "status" }: {
-  searchLabel: string; filterLabel: string; options: ReadonlyArray<{ value: string; label: string }>; filterKey?: string;
+export function DirectoryFilters({ searchLabel, filterLabel, options, filterKey = "status", actions }: {
+  searchLabel: string; filterLabel: string; options: ReadonlyArray<{ value: string; label: string }>; filterKey?: string; actions?: ReactNode;
 }) {
   const { pathname, search, hash } = useLocation();
   const navigate = useNavigate();
@@ -57,19 +57,39 @@ export function DirectoryFilters({ searchLabel, filterLabel, options, filterKey 
   const searchTerm = query.get("q") ?? "";
   const [draft, setDraft] = useState(searchTerm);
   useEffect(() => setDraft(searchTerm), [searchTerm]);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const activeFilter = options.find(({ value }) => value === query.get(filterKey))?.value ?? "all";
   function update(key: string, value: string) {
     if (value && value !== "all") query.set(key, value);
     else query.delete(key);
-    navigate({ pathname, search: query.toString(), hash });
+    navigate({ pathname, search: query.toString(), hash }, { replace: true });
   }
-  return <div className="workflow-toolbar">
-    <form className="workflow-search" role="search" onSubmit={(event) => { event.preventDefault(); update("q", draft.trim()); }}>
-      <Field label={searchLabel}><Input type="search" maxLength={120} value={draft} onChange={(event) => setDraft(event.target.value)} /></Field>
-      <Button type="submit" variant="outline"><Search aria-hidden="true" /> Search</Button>
+  return <div className="directory-toolbar">
+    <form className="talent-search" role="search" onSubmit={(event) => { event.preventDefault(); clearTimeout(timer.current); update("q", draft.trim()); }}>
+      <Search size={17} aria-hidden="true" />
+      <Input aria-label={searchLabel} placeholder={searchLabel + "…"} maxLength={120} value={draft} onChange={(event) => {
+        const value = event.target.value;
+        setDraft(value);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => update("q", value.trim()), 220);
+      }} />
+      {draft && <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear search" onClick={() => {
+        clearTimeout(timer.current); setDraft(""); update("q", "");
+      }}><X aria-hidden="true" /></Button>}
     </form>
-    <Choice label={filterLabel} value={activeFilter}
-      options={[{ value: "all", label: "All" }, ...options]} onChange={(value) => update(filterKey, value)} />
+    <div className="filter-row">
+      <ListFilter size={16} className="filter-glyph" aria-hidden="true" />
+      <Select value={activeFilter} onValueChange={(value) => { clearTimeout(timer.current); if (value) { query.set("q", draft.trim()); update(filterKey, value); } }}>
+        <SelectTrigger aria-label={filterLabel} className="filter-control w-auto min-w-28">
+          <SelectValue>{options.find(({ value }) => value === activeFilter)?.label ?? filterLabel}</SelectValue>
+        </SelectTrigger>
+        <SelectContent><SelectItem value="all">Any {filterLabel.toLowerCase()}</SelectItem>
+          {options.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      {actions}
+    </div>
   </div>;
 }
 

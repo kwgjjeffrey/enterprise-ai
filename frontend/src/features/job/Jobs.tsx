@@ -37,9 +37,8 @@ export function JobList() {
     apply: (next) => navigate({ pathname: "/jobs", search: next.toString(), hash: window.location.hash }),
   });
   return <div className="talent-content workflow-page">
-    <WorkflowHeader title="Jobs" actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
-    <Card className="workflow-directory">
-      <DirectoryFilters searchLabel="Search jobs" filterLabel="Status" options={jobStatuses} />
+    <Card className="directory-card workflow-directory">
+      <DirectoryFilters searchLabel="Search jobs" filterLabel="Status" options={jobStatuses} actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
       {jobs.loading ? <p className="workflow-message" role="status">Loading jobs…</p>
         : jobs.error ? <PageError message={jobs.error} retry={jobs.retry} />
         : jobs.data?.length ? <Table aria-label="Jobs" className="workflow-table">

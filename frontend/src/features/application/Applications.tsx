@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Choice, DirectoryFilters, Field, FormError, Status, WorkflowHeader } from "@/components/workflow";
+import { Choice, DirectoryFilters, Field, FormError, Status } from "@/components/workflow";
 import { ApiError, send, useAction, useApi } from "@/lib/api";
 import type { JobSummary } from "../job/api";
 import type { TalentPage } from "../talent/api";
@@ -15,12 +15,12 @@ import { PageError } from "../talent/shared";
 import { applicationPath, stageLabel, stages, type Application, type ApplicationSummary, type Stage } from "./api";
 
 function ApplicationTable({ items }: { items: ApplicationSummary[] }) {
-  const { hash } = useLocation();
+  const { search, hash } = useLocation();
   if (items.length === 0) return <p className="workflow-message">No applications found.</p>;
   return <Table aria-label="Applications" className="workflow-table">
     <TableHeader><TableRow><TableHead>Candidate</TableHead><TableHead>Job</TableHead><TableHead>Stage</TableHead></TableRow></TableHeader>
     <TableBody>{items.map((item) => <TableRow key={item.id}>
-      <TableCell><Link className="candidate-name" to={applicationPath(item.talentId, item.id) + hash}>{item.talentName}</Link></TableCell>
+      <TableCell><Link className="candidate-name" to={applicationPath(item.talentId, item.id) + search + hash}>{item.talentName}</Link></TableCell>
       <TableCell>{item.jobTitle}</TableCell>
       <TableCell><Status value={item.stage}>{stageLabel(item.stage)}</Status></TableCell>
     </TableRow>)}</TableBody>
@@ -31,8 +31,7 @@ export function ApplicationList() {
   const { search } = useLocation();
   const applications = useApi<ApplicationSummary[]>("/api/applications" + search);
   return <div className="talent-content workflow-page">
-    <WorkflowHeader title="Applications" />
-    <Card className="workflow-directory">
+    <Card className="directory-card workflow-directory">
       <DirectoryFilters searchLabel="Search applications" filterLabel="Stage" filterKey="stage" options={stages} />
       {applications.loading ? <p className="workflow-message" role="status">Loading applications…</p>
         : applications.error ? <PageError message={applications.error} retry={applications.retry} />

@@ -16,9 +16,8 @@ export function LeadList() {
   const { search, hash } = useLocation();
   const leads = useApi<LeadSummary[]>("/api/leads" + search);
   return <div className="talent-content workflow-page">
-    <WorkflowHeader title="Leads" actions={<WorkflowLink to="/leads/new"><Plus aria-hidden="true" /> New lead</WorkflowLink>} />
-    <Card className="workflow-directory">
-      <DirectoryFilters searchLabel="Search leads" filterLabel="Status" options={leadStatuses} />
+    <Card className="directory-card workflow-directory">
+      <DirectoryFilters searchLabel="Search leads" filterLabel="Status" options={leadStatuses} actions={<WorkflowLink to="/leads/new"><Plus aria-hidden="true" /> New lead</WorkflowLink>} />
       {leads.loading ? <p className="workflow-message" role="status">Loading leads…</p>
         : leads.error ? <PageError message={leads.error} retry={leads.retry} />
         : leads.data?.length ? <Table aria-label="Leads" className="workflow-table">
