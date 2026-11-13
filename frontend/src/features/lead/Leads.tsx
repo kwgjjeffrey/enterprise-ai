@@ -1,143 +1,75 @@
-import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { LeadResume } from "./LeadResume";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { LeadGrid } from "./LeadGrid";
-import { ResumeEditor, emptyResume } from "../talent/ResumeEditor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Choice, DirectoryFilters, Field, FormError, formatDate, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
-import { send, useAction, useApi } from "@/lib/api";
-import { availabilityLabel } from "../talent/schema";
+import { SchemaForm } from "@/components/schema-fields";
+import { PageFilters } from "@/components/page-filters";
+import { formatDate, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
+import { request, send, useApi } from "@/lib/api";
+import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
+import { usePageForm } from "@/lib/pages/use-form";
+import { useViewNavigation } from "@/lib/pages/navigation";
+import { describePage } from "../chat/page-bridge";
 import { PageError } from "../talent/shared";
-import { leadStatuses, type Lead, type LeadSummary } from "./api";
+import { type Lead, type LeadSummary } from "./api";
+import { leadPage } from "./schema";
 import { LeadNotes } from "./Notes";
-
-export function LeadList() {
-  const { search } = useLocation();
-  const leads = useApi<LeadSummary[]>("/api/leads" + search);
-  return <div className="talent-content workflow-page">
-    <Card className="directory-card workflow-directory">
-      <DirectoryFilters searchLabel="Search leads" filterLabel="Status" options={leadStatuses} />
-      {leads.loading ? <p className="workflow-message" role="status">Loading leads…</p>
-        : leads.error ? <PageError message={leads.error} retry={leads.retry} />
-        : leads.data?.length ? <LeadGrid rows={leads.data} refresh={saved => leads.setData(leads.data!.map(row => row.id === saved.id ? saved : row))} /> : <p className="workflow-message">No leads found.</p>}
-    </Card>
-  </div>;
+export function LeadList(){
+  const controls=usePageParams(leadPage,"list");
+  const leads=useApi<LeadSummary[]>("/api/leads?"+controls.query);
+  usePageObservation(leadPage,"list",controls,leads.data?{items:leads.data,total:leads.data.length,visibleCount:leads.data.length}:undefined,leads.error);
+  return <div className="talent-content workflow-page"><Card className="directory-card workflow-directory">
+    <PageFilters controls={controls}/>
+    {leads.loading?<p className="workflow-message" role="status">Loading leads…</p>:leads.error?<PageError message={leads.error} retry={leads.retry}/>:
+      leads.data?.length?<LeadGrid rows={leads.data} refresh={saved=>leads.setData(leads.data!.map(row=>row.id===saved.id?saved:row))}/>:<p className="workflow-message">No leads found.</p>}
+  </Card></div>;
 }
-
-function LeadStatus({ lead }: { lead: LeadSummary }) {
-  return lead.convertedTalentId ? <Status value="converted">Converted</Status> : <Status value="open">Open</Status>;
+export function LeadDetail(){
+  const {id}=useParams(), location=useLocation();
+  const lead=useApi<Lead>("/api/leads/"+id);
+  const controls=usePageParams(leadPage,"detail");
+  usePageObservation(leadPage,"detail",controls,lead.data?{record:lead.data}:undefined,lead.error,{enabled:describePage(location.pathname,location.search).view==="detail"});
+  return <div className="talent-content workflow-page">{lead.loading?<p role="status">Loading lead…</p>:lead.error?<PageError message={lead.error} retry={lead.retry}/>:
+    lead.data&&<LeadProfile key={lead.data.id} lead={lead.data} refresh={lead.retry}/>}</div>;
 }
-
-export function LeadDetail() {
-  const { id } = useParams();
-  const lead = useApi<Lead>("/api/leads/" + id);
-  return <div className="talent-content workflow-page">
-
-    {lead.loading ? <p role="status">Loading lead…</p>
-      : lead.error ? <PageError message={lead.error} retry={lead.retry} />
-      : lead.data && <LeadProfile key={lead.data.id} lead={lead.data} refresh={lead.retry} onSaved={lead.setData} />}
-  </div>;
-}
-
-function LeadProfile({ lead, refresh, onSaved }: { lead: Lead; refresh: () => void; onSaved: (lead: Lead) => void }) {
-  const [converting, setConverting] = useState(false);
+function LeadProfile({lead,refresh}:{lead:Lead;refresh:()=>void}){
+  const go=useViewNavigation(),location=useLocation();
+  const converting=new URLSearchParams(location.search).get("panel")==="convert";
   return <>
-    <WorkflowHeader title={lead.name} description={[lead.headline, lead.company, lead.location].filter(Boolean).join(" · ")}
-      actions={<><LeadStatus lead={lead} /><WorkflowLink to={`/leads/${lead.id}/edit`}>Edit lead</WorkflowLink></>} />
-    <Card>
-      <CardHeader><CardTitle><h2>Lead details</h2></CardTitle></CardHeader>
-      <CardContent className="workflow-form">
-        <dl className="workflow-fields lead-facts">
-          <div><dt>Source</dt><dd>{lead.source || "—"}</dd></div>
-          <div><dt>Email</dt><dd>{lead.email ? <a href={"mailto:" + lead.email}>{lead.email}</a> : "—"}</dd></div>
-          <div><dt>Phone</dt><dd>{lead.phoneE164 ? <a href={"tel:" + lead.phoneE164}>{lead.phoneE164}</a> : "No phone on file"}</dd></div>
-        </dl>
-        {lead.convertedTalentId ? <div className="workflow-actions">
-          <WorkflowLink to={`/talent/${lead.convertedTalentId}`}>View Talent profile</WorkflowLink>
-          {lead.convertedAt !== null && <span className="workflow-muted">Converted {formatDate(lead.convertedAt)}</span>}
-        </div> : converting ? <ConvertLead lead={lead} onCancel={() => setConverting(false)} />
-          : <div className="workflow-actions"><Button type="button" onClick={() => setConverting(true)}>Convert to Talent</Button></div>}
-      </CardContent>
-    </Card>
-    <LeadResume lead={lead} onSaved={onSaved} />
-    <LeadNotes lead={lead} refresh={refresh} />
+    <WorkflowHeader title={lead.name} description={[lead.headline,lead.company,lead.location].filter(Boolean).join(" · ")}
+      actions={<><Status value={lead.convertedTalentId?"converted":"open"}>{lead.convertedTalentId?"Converted":"Open"}</Status><WorkflowLink to={"/leads/"+lead.id+"/edit"}>Edit lead</WorkflowLink></>}/>
+    <Card><CardHeader><CardTitle><h2>Lead details</h2></CardTitle></CardHeader><CardContent className="workflow-form">
+      <dl className="workflow-fields lead-facts">
+        <div><dt>Source</dt><dd>{lead.source||"—"}</dd></div><div><dt>Email</dt><dd>{lead.email?<a href={"mailto:"+lead.email}>{lead.email}</a>:"—"}</dd></div>
+        <div><dt>Phone</dt><dd>{lead.phoneE164?<a href={"tel:"+lead.phoneE164}>{lead.phoneE164}</a>:"No phone on file"}</dd></div>
+      </dl>
+      {lead.convertedTalentId?<div className="workflow-actions"><WorkflowLink to={"/talent/"+lead.convertedTalentId}>View Talent profile</WorkflowLink>
+        {lead.convertedAt!==null&&<span className="workflow-muted">Converted {formatDate(lead.convertedAt)}</span>}</div>
+        :converting?<ConvertLead lead={lead} onCancel={()=>go(leadPage,"detail",{id:lead.id})}/>:<Button type="button" onClick={()=>go(leadPage,"convert",{id:lead.id})}>Convert to Talent</Button>}
+    </CardContent></Card><LeadNotes lead={lead} refresh={refresh}/>
   </>;
 }
-
-const availabilityOptions = Object.entries(availabilityLabel).map(([value, label]) => ({ value, label }));
-
-function ConvertLead({ lead, onCancel }: { lead: Lead; onCancel: () => void }) {
-  const [availability, setAvailability] = useState("in_conversation");
-  const action = useAction();
-  const navigate = useNavigate();
-  const { hash } = useLocation();
-  return <form className="workflow-form workflow-inset" onSubmit={(event) => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void action.run(async () => {
-      const result = await send<{ talentId: string }>(`/api/leads/${lead.id}/convert`, "POST", {
-        phoneE164: inputText(form, "phone"), experienceYears: Number(inputText(form, "experienceYears")), availability,
-      });
-      navigate(`/talent/${result.talentId}${hash}`);
-    });
-  }}>
-    <p className="workflow-muted">The phone number identifies the Talent profile. If it already exists, the lead links to that profile. Its notes are copied and locked on the lead.</p>
-    <div className="workflow-fields">
-      <Field label="Phone for Talent"><Input type="tel" name="phone" maxLength={50} required defaultValue={lead.phoneE164 ?? ""} /></Field>
-      <Field label="Years of experience"><Input type="number" name="experienceYears" min={0} max={60} step={1} defaultValue={0} /></Field>
-      <Choice label="Availability" value={availability} options={availabilityOptions} onChange={setAvailability} />
-    </div>
-    <FormError message={action.error} />
-    <div className="workflow-actions">
-      <Button type="submit" disabled={action.pending}>{action.pending ? "Converting…" : "Convert lead"}</Button>
-      <Button type="button" variant="ghost" onClick={onCancel} disabled={action.pending}>Cancel</Button>
-    </div>
-  </form>;
+function ConvertLead({lead,onCancel}:{lead:Lead;onCancel:()=>void}){
+  const navigate=useNavigate(),{hash}=useLocation();
+  const form=usePageForm({page:leadPage,view:"convert",initial:{phoneE164:lead.phoneE164??""},actions:{save:async values=>{
+    if(lead.convertedTalentId)throw new Error("This Lead has already been converted.");
+    const {id:_id,...payload}=values;
+    const result=await send<{talentId:string}>("/api/leads/"+lead.id+"/convert","POST",payload);
+    await request("/api/talent/"+result.talentId);
+    navigate("/talent/"+result.talentId+window.location.hash);return {id:result.talentId};
+  }}});
+  return <div className="workflow-form"><p className="workflow-muted">The phone identifies the Talent profile. Existing profiles are reused. Notes are copied and locked on the Lead.</p><SchemaForm controller={form} label="Convert lead" onCancel={onCancel}/></div>;
 }
-
-export function EditLead() {
-  const { id } = useParams();
-  const lead = useApi<Lead>(id ? "/api/leads/" + id : null);
-  return <div className="talent-content workflow-page">
-
-    <WorkflowHeader title={id ? "Edit lead" : "New lead"} />
-    {lead.loading ? <p role="status">Loading lead…</p> : lead.error ? <PageError message={lead.error} retry={lead.retry} /> : <LeadForm key={id ?? "new"} lead={lead.data} />}
+export function EditLead(){
+  const {id}=useParams(),navigate=useNavigate(),{hash}=useLocation();
+  const lead=useApi<Lead>(id?"/api/leads/"+id:null);
+  const form=usePageForm({page:leadPage,view:id?"edit":"new",initial:lead.data?{...lead.data}:{},ready:!lead.loading,error:lead.error,actions:{save:async values=>{
+    const {id:_id,...payload}=values;
+    const result=await send<Lead>(id?"/api/leads/"+id:"/api/leads",id?"PUT":"POST",payload);
+    await request("/api/leads/"+result.id);
+    navigate("/leads/"+result.id+window.location.hash,{replace:true});return {id:result.id};
+  }}});
+  return <div className="talent-content workflow-page"><WorkflowHeader title={id?"Edit lead":"New lead"}/>
+    {lead.loading?<p role="status">Loading lead…</p>:lead.error?<PageError message={lead.error} retry={lead.retry}/>:<Card><CardContent><SchemaForm controller={form} label={id?"Save changes":"Create lead"}/></CardContent></Card>}
   </div>;
-}
-
-function LeadForm({ lead }: { lead?: Lead }) {
-  const [resume, setResume] = useState(lead?.resume ?? emptyResume());
-  const action = useAction();
-  const navigate = useNavigate();
-  const { hash } = useLocation();
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    void action.run(async () => {
-      const result = await send<Lead>(lead ? `/api/leads/${lead.id}` : "/api/leads", lead ? "PUT" : "POST", {
-        name: inputText(form, "name"), email: inputText(form, "email"), phoneE164: inputText(form, "phone"),
-        headline: inputText(form, "headline"), company: inputText(form, "company"),
-        location: inputText(form, "location"), source: inputText(form, "source"), resume,
-      });
-      navigate(`/leads/${result.id}${hash}`, { replace: true });
-    });
-  }
-  return <Card><CardContent>
-    <form className="workflow-form" onSubmit={save}>
-      <Field label="Name"><Input name="name" required maxLength={180} defaultValue={lead?.name} /></Field>
-      <div className="workflow-fields">
-        <Field label="Email"><Input type="email" name="email" maxLength={320} defaultValue={lead?.email} /></Field>
-        <Field label="Phone (optional)"><Input type="tel" name="phone" maxLength={50} defaultValue={lead?.phoneE164 ?? ""} /></Field>
-        <Field label="Role"><Input name="headline" maxLength={180} defaultValue={lead?.headline} /></Field>
-        <Field label="Company"><Input name="company" maxLength={180} defaultValue={lead?.company} /></Field>
-        <Field label="Location"><Input name="location" maxLength={120} defaultValue={lead?.location} /></Field>
-        <Field label="Source"><Input name="source" maxLength={180} defaultValue={lead?.source} /></Field>
-      </div>
-      <h2>Structured resume</h2><ResumeEditor value={resume} onChange={setResume} />
-      <FormError message={action.error} />
-      <div className="workflow-actions"><Button type="submit" disabled={action.pending}>{action.pending ? "Saving…" : lead ? "Save changes" : "Create lead"}</Button></div>
-    </form>
-  </CardContent></Card>;
 }

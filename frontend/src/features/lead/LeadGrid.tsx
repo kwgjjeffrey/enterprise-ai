@@ -8,8 +8,10 @@ import { FormError } from '@/components/workflow';
 import { send, useAction } from '@/lib/api';
 import { ResumeEditor, type StructuredResume } from '../talent/ResumeEditor';
 import type { Lead, LeadSummary } from './api';
+import { leadFields } from './schema';
+import { assertValue } from '@/lib/pages/contract';
 
-const fields = [['name', 'Name'], ['headline', 'Role'], ['company', 'Company'], ['location', 'Location'], ['email', 'Email'], ['phoneE164', 'Phone'], ['source', 'Source']] as const;
+const fields = Object.entries(leadFields).filter(([key]) => key !== 'resume').map(([key, field]) => [key as keyof LeadSummary, field.ui?.label ?? key] as const);
 export function LeadGrid({ rows, refresh }: { rows: LeadSummary[]; refresh: (lead: Lead) => void }) {
   const { hash } = useLocation();
   const [sort, setSort] = useState<readonly SortColumn[]>([]);
@@ -25,6 +27,7 @@ export function LeadGrid({ rows, refresh }: { rows: LeadSummary[]; refresh: (lea
     queue.current = queue.current.then(async () => {
       // Each write updates only its cell, preserving edits from other people and agents.
       const [field, value] = Object.entries(changes)[0];
+      assertValue(leadFields[field as keyof typeof leadFields], value ?? '');
       const saved = await send<Lead>('/api/leads/' + id, 'PATCH', { field, value: value ?? '' });
       setMessage('Saved'); refreshRef.current(saved);
     }).catch(error => { setMessage(''); void action.run(async () => { throw error; }); });
