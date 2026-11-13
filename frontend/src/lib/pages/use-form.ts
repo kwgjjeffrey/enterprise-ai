@@ -7,7 +7,7 @@ import { describePage } from "../../features/chat/page-bridge";
 export type PageActions = Record<string, (values: Record<string, unknown>) => Promise<object>>;
 export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch }: {
   page: PageSchema; view: string; initial?: Record<string, unknown>; ready?: boolean; error?: string;
-  actions: PageActions; loaded?: object; enabled?: boolean;
+  actions: PageActions; loaded?: object | (() => object | undefined); enabled?: boolean;
   options?: () => Record<string, ReadonlyArray<{value:string;label:string}>>;
   /** Business-dependent defaults are applied identically to controls and Agent patches. */
   preparePatch?: (patch: Record<string, unknown>, current: Record<string, unknown>) => Record<string, unknown>;
@@ -60,7 +60,12 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
   useViewBinding({ page, view: name, params: values,
     patch: patchValues,
     apply: params => { setDraft({ identity, values: params }); setFailure(""); },
-    loaded: () => available ? { values, pending, error: failure, options: options?.() ?? {}, ...loaded } : undefined, error, run,
+    loaded: () => {
+      if (!available) return undefined;
+      const observed = typeof loaded === "function" ? loaded() : loaded;
+      if (loaded !== undefined && observed === undefined) return undefined;
+      return { values, pending, error: failure, options: options?.() ?? {}, ...observed };
+    }, error, run,
     enabled: enabled && active.asset_path === page.asset_path && active.view === name && (draft.identity === identity || Boolean(error)),
   });
   return { view, values, change, pending, error: failure || error || "", ready: available, run, getOptions: () => options?.() ?? {},

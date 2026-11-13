@@ -1,115 +1,49 @@
-import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useSearchParams, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { FormError } from "@/components/workflow";
-import { send, useAction, useApi } from "@/lib/api";
+import { SchemaForm } from "@/components/schema-fields";
+import { send, useApi } from "@/lib/api";
+import { usePageForm } from "@/lib/pages/use-form";
+import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
+import { useViewNavigation } from "@/lib/pages/navigation";
+import { ViewFailure } from "@/lib/pages/view-failure";
+import { describePage } from "../chat/page-bridge";
+import { applicationPage } from "../application/schema";
+import { taskPage } from "./tasks.schema";
 import { Resume } from "../talent/TalentDetail";
 import type { TalentDetail } from "../talent/api";
 import { ActivityForm } from "./Activities";
 import type { PendingEvaluation } from "./api";
-
-type Task = {
-  id: string;
-  applicationId: string;
-  talentId: string;
-  candidate: string;
-  job: string;
-  assignee: string;
-  activityId: string | null;
-};
-
-export function AssignmentForm({
-  applicationId,
-  existing,
-  onClose,
-}: {
-  applicationId: string;
-  existing?: PendingEvaluation;
-  onClose: (sent: boolean) => void;
-}) {
-  const people =
-    useApi<{ id: string; displayName: string; email: string }[]>(
-      "/api/evaluators",
-    );
-  const [assignee, setAssignee] = useState<string | null>(existing?.assigneeId ?? null);
-  const action = useAction();
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void action.run(async () => {
-      if (existing) {
-        await send(`/api/evaluation-tasks/${existing.id}`, "PATCH", { expectedAssigneeId: existing.assigneeId, assigneeId: assignee });
-      } else {
-        await send("/api/evaluation-tasks", "POST", { applicationId, assigneeId: assignee });
-      }
-      onClose(true);
-    });
-  }
-  return (
-    <form className="workflow-form workflow-inset" onSubmit={submit}>
-      <h3>{existing ? "Change evaluator" : "Send for evaluation"}</h3>
-      <FieldGroup>
-        <Field>
-          <FieldLabel htmlFor="evaluation-assignee">Evaluator</FieldLabel>
-          <Select
-            value={assignee}
-            onValueChange={setAssignee}
-            disabled={action.pending}
-          >
-            <SelectTrigger id="evaluation-assignee">
-              <SelectValue placeholder="Select an evaluator">
-                {
-                  people.data?.find((person) => person.id === assignee)
-                    ?.displayName
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {people.data?.map((person) => (
-                  <SelectItem key={person.id} value={person.id}>
-                    {person.displayName} · {person.email}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </Field>
-        {people.loading && <p role="status">Loading evaluators…</p>}
-        {people.data?.length === 0 && <p>No registered evaluators yet.</p>}
-        <FormError message={action.error || people.error || ""} />
-        <div className="workflow-actions">
-          <Button type="submit" disabled={action.pending || !assignee || Boolean(existing && assignee === existing.assigneeId)}>
-            {action.pending ? "Saving…" : existing ? "Save changes" : "Send"}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={action.pending}
-            onClick={() => onClose(false)}
-          >
-            Cancel
-          </Button>
-        </div>
-      </FieldGroup>
-    </form>
-  );
+type Task={id:string;applicationId:string;talentId:string;candidate:string;job:string;assignee:string;activityId:string|null};
+export function AssignmentForm({applicationId,existing,error,onClose}:{applicationId:string;existing?:PendingEvaluation;error?:string;onClose:(sent:boolean)=>void}){
+  const people=useApi<{id:string;displayName:string;email:string}[]>("/api/evaluators");
+  const form=usePageForm({page:applicationPage,view:"assignment",initial:{taskId:existing?.id??"",assigneeId:existing?.assigneeId??""},options:()=>({evaluators:(people.data??[]).map(person=>({value:person.id,label:person.displayName+" · "+person.email}))}),
+    ready:!people.loading,error:error||people.error,actions:{save:async values=>{
+      if(!people.data?.some(person=>person.id===values.assigneeId))throw new Error("Select a registered evaluator.");
+      let id:string;
+      if(existing){await send("/api/evaluation-tasks/"+existing.id,"PATCH",{expectedAssigneeId:existing.assigneeId,assigneeId:values.assigneeId});id=existing.id;}
+      else{id=await send<string>("/api/evaluation-tasks","POST",{applicationId,assigneeId:values.assigneeId});}
+      onClose(true);return {id};
+    }}});
+  return <div className="workflow-form"><h3>{existing?"Change evaluator":"Send for evaluation"}</h3>
+    {people.loading&&<p role="status">Loading evaluators…</p>}<SchemaForm controller={form} label={existing?"Save changes":"Send"} options={{evaluators:(people.data??[]).map(person=>({value:person.id,label:person.displayName+" · "+person.email}))}} onCancel={()=>onClose(false)}/>
+  </div>;
 }
-
 export function MyTasks() {
   const tasks = useApi<Task[]>("/api/evaluation-tasks");
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const go=useViewNavigation(),location=useLocation(),navigate=useNavigate();
+  const controls=usePageParams(taskPage,"list");
+  const active=describePage(location.pathname,location.search);
+  usePageObservation(taskPage,"list",controls,tasks.data?{
+    items:tasks.data.filter(task=>Boolean(task.activityId)===(params.get("status")==="completed")),
+    total:tasks.data.filter(task=>Boolean(task.activityId)===(params.get("status")==="completed")).length,
+  }:undefined,tasks.error,{enabled:active.view==="list"});
+  useEffect(()=>{if(params.get("task")&&params.get("mode")!=="review"){const next=new URLSearchParams(params);next.set("mode","review");navigate({pathname:location.pathname,search:next.toString(),hash:window.location.hash},{replace:true});}},[params,navigate,location.pathname]);
   const selected = tasks.data?.find(
     (task) => task.id === params.get("task") && !task.activityId,
   );
@@ -121,7 +55,7 @@ export function MyTasks() {
     (task) => Boolean(task.activityId) === (status === "completed"),
   );
   function closeTask() {
-    setParams({ status });
+    go(taskPage,"list",{status});
   }
 
   return (
@@ -144,7 +78,7 @@ export function MyTasks() {
         aria-label="Task status"
         value={[status]}
         onValueChange={(values) => {
-          if (values[0]) setParams({ status: values[0] });
+          if (values[0]) go(taskPage,"list",{ status: values[0] });
         }}
         variant="outline"
       >
@@ -158,6 +92,7 @@ export function MyTasks() {
         </Button>
       )}
       {tasks.loading && <p role="status">Loading tasks…</p>}
+      {active.view==="review"&&!tasks.loading&&!selected&&<><ViewFailure page={taskPage} view="review" error="This task is not pending or is not assigned to you."/><p role="alert">This task is not pending or is not assigned to you.</p></>}
       <div className={selected ? "evaluation-layout" : "task-list"}>
         <div className="task-list">
           {selected ? (
@@ -195,7 +130,7 @@ export function MyTasks() {
                     {!task.activityId && (
                       <Button
                         size="sm"
-                        onClick={() => setParams({ status, task: task.id })}
+                        onClick={() => go(taskPage,"review",{status,task:task.id})}
                       >
                         Evaluate resume
                       </Button>
@@ -218,6 +153,8 @@ export function MyTasks() {
               <ActivityForm
                 key={selected.id}
                 kind="resume_evaluation"
+                page={taskPage} view="review" ready={Boolean(profile.data)}
+                error={profile.error} loaded={{task:selected,record:profile.data}}
                 path={`/api/evaluation-tasks/${selected.id}/complete`}
                 onCancel={closeTask}
                 onSaved={(activity) => {
