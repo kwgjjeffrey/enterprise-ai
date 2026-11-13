@@ -11,7 +11,7 @@ import { jobPage } from "./features/job/schema";
 import { talentPage } from "./features/talent/schema";
 import { CreateMenu } from "./components/create-menu";
 import { EditTalent } from "./features/talent/EditTalent";
-import { ApplicationList, NewApplication } from "./features/application/Applications";
+import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
 import { AgentConnect } from "./features/auth/AgentConnect";
@@ -41,6 +41,12 @@ function Workspace({ session }: { session?: SessionControls }) {
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [navCollapsed, setNavCollapsed] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 900px)");
+    const update = (event: MediaQueryListEvent) => setNavCollapsed(event.matches);
+    narrow.addEventListener("change", update);
+    return () => narrow.removeEventListener("change", update);
+  }, []);
   const assistantPanel = useRef<HTMLElement>(null);
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const moveAssistantFocus = useRef(false);
@@ -143,7 +149,7 @@ function Workspace({ session }: { session?: SessionControls }) {
           <Route path={talentPage.invocation.route} element={<TalentList />} />
           <Route path="/talent/new" element={<EditTalent />} />
           <Route path="/talent/:id/edit" element={<EditTalent />} />
-          <Route path="/applications/new" element={<NewApplication />} />
+          <Route path="/applications/new" element={<Navigate to="/talent/new" replace />} />
           <Route path="/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/applications/:applicationId/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />

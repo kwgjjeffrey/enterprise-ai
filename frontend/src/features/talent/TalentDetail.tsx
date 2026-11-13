@@ -73,7 +73,7 @@ function Profile({ person, applicationId, currentUserId }: { person: TalentProfi
   </>;
 }
 
-export function Resume({ person }: { person: TalentProfile }) {
+export function Resume({ person }: { person: Pick<TalentProfile, "resume"> }) {
   return <div className="profile-content">
     <Card>
       <CardHeader><CardTitle><h2>Overview</h2></CardTitle></CardHeader>

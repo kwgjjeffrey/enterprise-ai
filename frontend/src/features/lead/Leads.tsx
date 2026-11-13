@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { LeadResume } from "./LeadResume";
 import { LeadGrid } from "./LeadGrid";
 import { ResumeEditor, emptyResume } from "../talent/ResumeEditor";
 import { Button } from "@/components/ui/button";
@@ -33,14 +34,14 @@ export function LeadDetail() {
   const { id } = useParams();
   const lead = useApi<Lead>("/api/leads/" + id);
   return <div className="talent-content workflow-page">
-    <WorkflowLink to="/leads" back>Back to leads</WorkflowLink>
+
     {lead.loading ? <p role="status">Loading lead…</p>
       : lead.error ? <PageError message={lead.error} retry={lead.retry} />
-      : lead.data && <LeadProfile key={lead.data.id} lead={lead.data} refresh={lead.retry} />}
+      : lead.data && <LeadProfile key={lead.data.id} lead={lead.data} refresh={lead.retry} onSaved={lead.setData} />}
   </div>;
 }
 
-function LeadProfile({ lead, refresh }: { lead: Lead; refresh: () => void }) {
+function LeadProfile({ lead, refresh, onSaved }: { lead: Lead; refresh: () => void; onSaved: (lead: Lead) => void }) {
   const [converting, setConverting] = useState(false);
   return <>
     <WorkflowHeader title={lead.name} description={[lead.headline, lead.company, lead.location].filter(Boolean).join(" · ")}
@@ -60,6 +61,7 @@ function LeadProfile({ lead, refresh }: { lead: Lead; refresh: () => void }) {
           : <div className="workflow-actions"><Button type="button" onClick={() => setConverting(true)}>Convert to Talent</Button></div>}
       </CardContent>
     </Card>
+    <LeadResume lead={lead} onSaved={onSaved} />
     <LeadNotes lead={lead} refresh={refresh} />
   </>;
 }
@@ -83,7 +85,7 @@ function ConvertLead({ lead, onCancel }: { lead: Lead; onCancel: () => void }) {
   }}>
     <p className="workflow-muted">The phone number identifies the Talent profile. If it already exists, the lead links to that profile. Its notes are copied and locked on the lead.</p>
     <div className="workflow-fields">
-      <Field label="Phone for Talent"><Input type="tel" name="phone" placeholder="+12025550123" maxLength={50} required defaultValue={lead.phoneE164 ?? ""} /></Field>
+      <Field label="Phone for Talent"><Input type="tel" name="phone" maxLength={50} required defaultValue={lead.phoneE164 ?? ""} /></Field>
       <Field label="Years of experience"><Input type="number" name="experienceYears" min={0} max={60} step={1} defaultValue={0} /></Field>
       <Choice label="Availability" value={availability} options={availabilityOptions} onChange={setAvailability} />
     </div>
@@ -99,7 +101,7 @@ export function EditLead() {
   const { id } = useParams();
   const lead = useApi<Lead>(id ? "/api/leads/" + id : null);
   return <div className="talent-content workflow-page">
-    <WorkflowLink to={id ? "/leads/" + id : "/leads"} back>{id ? "Back to lead" : "Back to leads"}</WorkflowLink>
+
     <WorkflowHeader title={id ? "Edit lead" : "New lead"} />
     {lead.loading ? <p role="status">Loading lead…</p> : lead.error ? <PageError message={lead.error} retry={lead.retry} /> : <LeadForm key={id ?? "new"} lead={lead.data} />}
   </div>;
@@ -127,7 +129,7 @@ function LeadForm({ lead }: { lead?: Lead }) {
       <Field label="Name"><Input name="name" required maxLength={180} defaultValue={lead?.name} /></Field>
       <div className="workflow-fields">
         <Field label="Email"><Input type="email" name="email" maxLength={320} defaultValue={lead?.email} /></Field>
-        <Field label="Phone (optional)"><Input type="tel" name="phone" maxLength={50} placeholder="+12025550123" defaultValue={lead?.phoneE164 ?? ""} /></Field>
+        <Field label="Phone (optional)"><Input type="tel" name="phone" maxLength={50} defaultValue={lead?.phoneE164 ?? ""} /></Field>
         <Field label="Role"><Input name="headline" maxLength={180} defaultValue={lead?.headline} /></Field>
         <Field label="Company"><Input name="company" maxLength={180} defaultValue={lead?.company} /></Field>
         <Field label="Location"><Input name="location" maxLength={120} defaultValue={lead?.location} /></Field>

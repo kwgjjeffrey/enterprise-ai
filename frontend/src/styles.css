@@ -153,7 +153,6 @@
 
 /* Resume view follows the same layout and token palette as the directory. */
 .profile-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.back-link { justify-self: start; }
 .profile-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 20px; border: 1px solid #dfe6db; }
 .profile-topline { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .profile-application-controls { min-width: 0; max-width: 100%; }
@@ -339,3 +338,19 @@
 .lead-grid [role="gridcell"], .lead-grid [role="columnheader"] { border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
 .lead-grid [role="gridcell"][aria-selected="true"] { outline: 2px solid var(--color-ring); outline-offset: -2px; }
 .lead-grid [role="gridcell"] a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 3px; }
+.resume-editor-toolbar, .resume-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.resume-section-heading h3 { font-size: 14px; }
+.resume-section-heading h3 span { color: var(--color-muted-foreground); font-size: 12px; margin-left: 6px; }
+.resume-entry { padding: 18px; border: 1px solid var(--color-border); border-radius: 10px; background: #fafbf9; }
+.resume-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.resume-current { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.resume-current input { accent-color: var(--color-primary); width: 15px; height: 15px; }
+.resume-empty { border: 1px dashed var(--color-border); border-radius: 8px; padding: 18px; color: var(--color-muted-foreground); font-size: 13px; }
+.resume-json { min-height: 340px; font-family: ui-monospace, monospace; font-size: 12px; line-height: 1.7; tab-size: 2; }
+.resume-json-preview { max-height: 400px; overflow: auto; padding: 16px; background: var(--color-muted); border-radius: 8px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form-section-title { font-weight: 600; font-size: 16px; padding-top: 8px; }
+.talent-job-section { display: grid; gap: 12px; border-block: 1px solid var(--color-border); padding-block: 22px; }
+@media (max-width: 560px) { .resume-field-grid { grid-template-columns: 1fr; } .resume-entry { padding: 12px; } }
+.workflow-form { grid-template-columns: minmax(0, 1fr); }
+.workflow-field, .talent-job-section, .resume-editor, .resume-entry { min-width: 0; }
+.resume-editor-toolbar, .resume-section-heading { flex-wrap: wrap; }

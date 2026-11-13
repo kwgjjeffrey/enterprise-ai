@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { ArrowLeft, ListFilter, Search, X } from "lucide-react";
+import { ListFilter, Search, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -33,10 +33,10 @@ export function WorkflowHeader({ title, description, actions }: { title: string;
   </header>;
 }
 
-export function WorkflowLink({ to, children, back = false }: { to: string; children: ReactNode; back?: boolean }) {
+export function WorkflowLink({ to, children }: { to: string; children: ReactNode }) {
   const { hash } = useLocation();
-  return <Link to={to + hash} className={buttonVariants({ variant: back ? "ghost" : "default" }) + (back ? " back-link" : "")}>
-    {back && <ArrowLeft data-icon="inline-start" aria-hidden="true" />}{children}
+  return <Link to={to + hash} className={buttonVariants({ variant: "default" })}>
+    {children}
   </Link>;
 }
 

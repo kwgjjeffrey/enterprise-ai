@@ -1,7 +1,7 @@
 type: function
 display_name: Create Talent
-description: Save Talent profile details and the complete structured resume. Phone
-  is required and unique. Updates replace the submitted profile fields.
+description: Create a Talent profile with a free-form phone and complete resume. Optionally
+  select an open job to create its application in the same transaction.
 effect: write
 inputSchema:
   type: object
@@ -25,7 +25,7 @@ inputSchema:
       maxLength: 120
     phoneE164:
       type: string
-      description: Unique international E.164 phone number
+      description: Phone as entered; no format restriction
     resume:
       type: object
       properties:
@@ -52,7 +52,7 @@ inputSchema:
             - company
             - start
             - description
-            additionalProperties: false
+            additionalProperties: true
         education:
           type: array
           items:
@@ -68,13 +68,13 @@ inputSchema:
             - degree
             - field
             - graduationYear
-            additionalProperties: false
+            additionalProperties: true
       required:
       - summary
       - skills
       - experience
       - education
-      additionalProperties: false
+      additionalProperties: true
     experienceYears:
       type: integer
       minimum: 0
@@ -89,6 +89,13 @@ inputSchema:
       type: array
       items:
         type: string
+    jobId:
+      type:
+      - string
+      - 'null'
+      format: uuid
+      description: Optional open job. Talent and its initial application are created
+        atomically.
   required:
   - name
   - phoneE164

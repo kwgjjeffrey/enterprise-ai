@@ -31,7 +31,7 @@ pub async fn save(pool: &PgPool, id: Option<Uuid>, mut input: LeadInput) -> Resu
     text(&mut input.company, "Company", 180, false)?;
     text(&mut input.location, "Location", 120, false)?;
     text(&mut input.source, "Source", 180, false)?;
-    input.phone_e164 = normalize_phone(input.phone_e164.as_deref())?;
+    input.phone_e164 = contact_phone(input.phone_e164.as_deref());
     let id = match id {
         Some(id) => dao::update(pool, id, input).await?.ok_or(MISSING)?,
         None => dao::create(pool, input).await?,
@@ -74,12 +74,10 @@ pub async fn convert(
     if let Some(talent_id) = lead.converted_talent_id {
         return Ok(Conversion { talent_id });
     }
-    let phone = normalize_phone(input.phone_e164.as_deref())?
+    let phone = contact_phone(input.phone_e164.as_deref())
         .or(lead.phone_e164)
         .ok_or_else(|| {
-            ApiError::Invalid(
-                "Enter a phone number with its country code to convert this lead.".to_owned(),
-            )
+            ApiError::Invalid("Enter a phone number to convert this lead.".to_owned())
         })?;
     let availability = input.availability.as_deref().unwrap_or("in_conversation");
     if !(0..=60).contains(&input.experience_years)
@@ -133,24 +131,11 @@ fn validate_note(input: &mut NoteInput) -> Result<(), ApiError> {
     text(&mut input.body, "Note", 12_000, true)
 }
 
-pub(crate) fn normalize_phone(phone: Option<&str>) -> Result<Option<String>, ApiError> {
-    let Some(phone) = phone.filter(|phone| !phone.trim().is_empty()) else {
-        return Ok(None);
-    };
-    let normalized: String = phone
-        .chars()
-        .filter(|c| !c.is_whitespace() && !matches!(c, '-' | '(' | ')'))
-        .collect();
-    let digits = normalized.strip_prefix('+').unwrap_or_default();
-    if !(7..=15).contains(&digits.len())
-        || digits.starts_with('0')
-        || !digits.bytes().all(|digit| digit.is_ascii_digit())
-    {
-        return Err(ApiError::Invalid(
-            "Use an international phone number such as +12025550123.".to_owned(),
-        ));
-    }
-    Ok(Some(normalized))
+pub(crate) fn contact_phone(phone: Option<&str>) -> Option<String> {
+    phone
+        .map(str::trim)
+        .filter(|phone| !phone.is_empty())
+        .map(str::to_owned)
 }
 
 pub async fn update_cell(
@@ -164,10 +149,9 @@ pub async fn update_cell(
             "resume",
             serde_json::to_value(resume).expect("Resume serializes to JSON"),
         ),
-        LeadCellInput::PhoneE164(phone) => (
-            "phone_e164",
-            serde_json::json!(normalize_phone(Some(&phone))?),
-        ),
+        LeadCellInput::PhoneE164(phone) => {
+            ("phone_e164", serde_json::json!(contact_phone(Some(&phone))))
+        }
         input => {
             let (column, label, mut value, max, required) = match input {
                 LeadCellInput::Name(value) => ("name", "Name", value, 180, true),

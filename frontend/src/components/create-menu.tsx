@@ -19,6 +19,6 @@ export function CreateMenu() {
     if (event.key === 'ArrowDown') { event.preventDefault(); setOpen(true); requestAnimationFrame(() => root.current?.querySelector('a')?.focus()); }
   }}>
     <Button ref={trigger} type="button" size="sm" aria-expanded={open} aria-controls="create-options" onClick={() => setOpen(true)}><Plus aria-hidden="true" />Create</Button>
-    {open && <nav id="create-options" className="create-options" aria-label="Create record">{[['Talent', '/talent/new'], ['Application', '/applications/new'], ['Job', '/jobs/new'], ['Lead', '/leads/new']].map(([label, path]) => <Link key={path} to={path + hash} onClick={() => setOpen(false)}>{label}</Link>)}</nav>}
+    {open && <nav id="create-options" className="create-options" aria-label="Create record">{[['Talent', '/talent/new'], ['Job', '/jobs/new'], ['Lead', '/leads/new']].map(([label, path]) => <Link key={path} to={path + hash} onClick={() => setOpen(false)}>{label}</Link>)}</nav>}
   </div>;
 }

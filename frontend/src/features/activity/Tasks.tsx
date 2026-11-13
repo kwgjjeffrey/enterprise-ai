@@ -167,9 +167,6 @@ export function MyTasks() {
                   <h2>{selected.candidate}</h2>
                   <p>{selected.job}</p>
                 </div>
-                <Button variant="ghost" onClick={closeTask}>
-                  Back to tasks
-                </Button>
               </div>
               {profile.loading && <p role="status">Loading resume…</p>}
               <FormError message={profile.error ?? ""} />

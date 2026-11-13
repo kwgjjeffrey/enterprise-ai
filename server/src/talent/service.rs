@@ -45,7 +45,7 @@ impl TalentService {
         if let Some(email) = &mut input.email {
             text(email, "Email", 320, false)?;
         }
-        input.phone_e164 = crate::lead::service::normalize_phone(Some(&input.phone_e164))?
+        input.phone_e164 = crate::lead::service::contact_phone(Some(&input.phone_e164))
             .ok_or_else(|| ApiError::Invalid("Phone is required.".into()))?;
         if !(0..=60).contains(&input.experience_years)
             || !matches!(
@@ -57,7 +57,22 @@ impl TalentService {
                 "Check experience and availability.".into(),
             ));
         }
-        let saved = dao::save(&self.0, id, input)
+        let mut tx = self.0.begin().await?;
+        let job_id = input.job_id;
+        if id.is_some() && job_id.is_some() {
+            return Err(ApiError::Invalid(
+                "Add existing Talent to a job from its profile.".into(),
+            ));
+        }
+        if let Some(job_id) = job_id {
+            let status = crate::application::dao::job_status(&mut tx, job_id)
+                .await?
+                .ok_or(ApiError::NotFound("Job not found."))?;
+            if status != "open" {
+                return Err(ApiError::Conflict("Choose an open job."));
+            }
+        }
+        let saved = dao::save(&mut tx, id, input)
             .await
             .map_err(|error| {
                 if error
@@ -70,6 +85,21 @@ impl TalentService {
                 }
             })?
             .ok_or(ApiError::NotFound("Talent profile not found."))?;
+        if let Some(job_id) = job_id {
+            let application_id = crate::application::dao::create(
+                &mut tx,
+                crate::application::model::ApplicationInput {
+                    talent_id: saved,
+                    job_id,
+                },
+            )
+            .await?
+            .ok_or(ApiError::Conflict(
+                "This candidate already has an application for this job.",
+            ))?;
+            crate::application::dao::record_stage(&mut tx, application_id, None, "applied").await?;
+        }
+        tx.commit().await?;
         dao::get(&self.0, saved)
             .await?
             .ok_or(ApiError::NotFound("Talent profile not found."))

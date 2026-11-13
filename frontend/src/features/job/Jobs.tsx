@@ -43,7 +43,7 @@ export function JobDetail() {
   const { id } = useParams();
   const job = useApi<Job>("/api/jobs/" + id);
   return <div className="talent-content workflow-page">
-    <WorkflowLink to="/jobs" back>Back to jobs</WorkflowLink>
+
     {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : job.data && <>
       <WorkflowHeader title={job.data.title} description={[job.data.department, job.data.location, job.data.employmentType].filter(Boolean).join(" · ")}
         actions={<><Status value={job.data.status}>{jobStatusLabel(job.data.status)}</Status><WorkflowLink to={"/jobs/" + id + "/edit"}>Edit job</WorkflowLink></>} />
@@ -92,7 +92,7 @@ export function EditJob() {
   const { id } = useParams();
   const job = useApi<Job>(id ? "/api/jobs/" + id : null);
   return <div className="talent-content workflow-page">
-    <WorkflowLink to={id ? "/jobs/" + id : "/jobs"} back>{id ? "Back to job" : "Back to jobs"}</WorkflowLink>
+
     <WorkflowHeader title={id ? "Edit job" : "New job"} />
     {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : <JobForm key={id ?? "new"} job={job.data} />}
   </div>;

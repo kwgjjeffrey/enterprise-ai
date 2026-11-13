@@ -28,6 +28,7 @@ inputSchema:
       type:
       - string
       - 'null'
+      description: Phone as entered; no format restriction
     resume:
       type: object
       properties:
@@ -54,7 +55,7 @@ inputSchema:
             - company
             - start
             - description
-            additionalProperties: false
+            additionalProperties: true
         education:
           type: array
           items:
@@ -70,13 +71,13 @@ inputSchema:
             - degree
             - field
             - graduationYear
-            additionalProperties: false
+            additionalProperties: true
       required:
       - summary
       - skills
       - experience
       - education
-      additionalProperties: false
+      additionalProperties: true
   required:
   - name
   additionalProperties: false

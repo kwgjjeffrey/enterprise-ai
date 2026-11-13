@@ -41,7 +41,7 @@ export function TalentList() {
               <p>{hasFilters ? "Try a different search or remove a filter." : data?.total
                 ? "Return to the first page to browse profiles." : "Profiles will appear here when they are added to the talent pool."}</p>
               {(hasFilters || Boolean(data?.total)) && <Button variant="outline" onClick={clear}>
-                {hasFilters ? "Clear filters" : "Back to first page"}
+                {hasFilters ? "Clear filters" : "First page"}
               </Button>}
             </div>
           ) : (

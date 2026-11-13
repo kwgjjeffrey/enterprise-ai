@@ -5,6 +5,8 @@ use uuid::Uuid;
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Resume {
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
     pub summary: String,
     pub skills: Vec<String>,
     pub experience: Vec<Experience>,
@@ -14,6 +16,8 @@ pub struct Resume {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Experience {
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
     pub role: String,
     pub company: String,
     pub start: String,
@@ -24,6 +28,8 @@ pub struct Experience {
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Education {
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
     pub school: String,
     pub degree: String,
     pub field: String,
@@ -137,6 +143,7 @@ pub struct TalentFacets {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TalentInput {
+    pub job_id: Option<Uuid>,
     pub name: String,
     pub phone_e164: String,
     pub email: Option<String>,

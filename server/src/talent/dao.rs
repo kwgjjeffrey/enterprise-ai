@@ -137,7 +137,7 @@ pub async fn find_or_create_from_lead(
 }
 
 pub async fn save(
-    pool: &PgPool,
+    conn: &mut sqlx::PgConnection,
     id: Option<Uuid>,
     input: super::model::TalentInput,
 ) -> sqlx::Result<Option<Uuid>> {
@@ -158,6 +158,6 @@ pub async fn save(
         .bind(input.availability)
         .bind(input.tags)
         .bind(Json(input.resume))
-        .fetch_optional(pool)
+        .fetch_optional(conn)
         .await
 }

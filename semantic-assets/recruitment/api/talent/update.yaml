@@ -25,7 +25,7 @@ inputSchema:
       maxLength: 120
     phoneE164:
       type: string
-      description: Unique international E.164 phone number
+      description: Phone as entered; no format restriction
     resume:
       type: object
       properties:
@@ -52,7 +52,7 @@ inputSchema:
             - company
             - start
             - description
-            additionalProperties: false
+            additionalProperties: true
         education:
           type: array
           items:
@@ -68,13 +68,13 @@ inputSchema:
             - degree
             - field
             - graduationYear
-            additionalProperties: false
+            additionalProperties: true
       required:
       - summary
       - skills
       - experience
       - education
-      additionalProperties: false
+      additionalProperties: true
     experienceYears:
       type: integer
       minimum: 0
