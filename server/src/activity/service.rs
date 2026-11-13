@@ -287,6 +287,16 @@ pub fn evaluation_reasons() -> anyhow::Result<Vec<String>> {
     Ok(reasons)
 }
 
+pub async fn pending_evaluations(
+    pool: &PgPool,
+    app_id: Uuid,
+) -> Result<Vec<super::model::PendingEvaluation>, ApiError> {
+    if !dao::application_exists(pool, app_id).await? {
+        return Err(APP_MISSING);
+    }
+    Ok(dao::pending_evaluations(pool, app_id).await?)
+}
+
 #[cfg(test)]
 mod evaluation_tests {
     use super::*;
@@ -332,14 +342,4 @@ mod evaluation_tests {
             assert!(validate(&mut evaluation("no", reasons)).is_err());
         }
     }
-}
-
-pub async fn pending_evaluations(
-    pool: &PgPool,
-    app_id: Uuid,
-) -> Result<Vec<super::model::PendingEvaluation>, ApiError> {
-    if !dao::application_exists(pool, app_id).await? {
-        return Err(APP_MISSING);
-    }
-    Ok(dao::pending_evaluations(pool, app_id).await?)
 }
