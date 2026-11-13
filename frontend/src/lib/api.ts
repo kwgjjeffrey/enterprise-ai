@@ -1,4 +1,5 @@
 import { startRequest } from "./performance";
+import type { ScreenId } from "../screen-ids";
 import { useEffect, useRef, useState } from "react";
 
 export class ApiError extends Error {
@@ -7,7 +8,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+export async function request<T>(path: string, options?: RequestInit & { quietUnauthorized?: boolean }): Promise<T> {
+  const { quietUnauthorized, ...fetchOptions } = options ?? {};
   const span = startRequest(path, options?.method ?? "GET");
   const headers = new Headers(options?.headers);
   for (const [key, value] of Object.entries(span?.headers ?? {})) headers.set(key, value);
@@ -15,10 +17,10 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   const signal = options?.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   let status = 0;
   try {
-    const response = await fetch(path, { ...options, headers, signal });
+    const response = await fetch(path, { ...fetchOptions, headers, signal });
     status = response.status;
     if (!response.ok) {
-      if (response.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("ats:session-expired"));
+      if (response.status === 401 && !quietUnauthorized && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("ats:session-expired"));
       const body = await response.text();
       let message = "Unable to complete this request.";
       try { message = JSON.parse(body)?.message ?? message; }
@@ -62,7 +64,7 @@ export function useAction() {
 
 type Result<T> = { key: string; data?: T; error?: string; status?: number };
 const cache = new Map<string, { data: unknown; expires: number }>();
-const flights = new Map<string, { controller: AbortController; promise: Promise<unknown>; users: number }>();
+const flights = new Map<string, { controller: AbortController; promise: Promise<unknown>; users: number; quietUnauthorized: boolean }>();
 const cacheable = (path: string) => /^\/api\/(talent|applications|jobs|leads|config|evaluators|evaluation-reasons)([/?]|$)/.test(path);
 function cached(path: string | null) {
   if (!path || !cacheable(path)) return undefined;
@@ -89,12 +91,12 @@ export function invalidateReads() {
 }
 window.addEventListener("focus", invalidateReads);
 window.addEventListener("ats:session-expired", () => { cache.clear(); });
-function acquire(path: string) {
+function acquire(path: string, quietUnauthorized = false) {
   let flight = flights.get(path);
   if (!flight || flight.controller.signal.aborted) {
     const controller = new AbortController();
-    const created = { controller, users: 0, promise: Promise.resolve() as Promise<unknown> };
-    created.promise = request(path, { signal: controller.signal }).then(data => {
+    const created = { controller, users: 0, quietUnauthorized, promise: Promise.resolve() as Promise<unknown> };
+    created.promise = request(path, { signal: controller.signal, quietUnauthorized }).then(data => {
       if (!controller.signal.aborted) remember(path, data);
       return data;
     }).finally(() => { if (flights.get(path) === created) flights.delete(path); });
@@ -103,7 +105,7 @@ function acquire(path: string) {
   }
   flight.users++;
   const owned = flight;
-  return { promise: owned.promise, release() {
+  return { promise: owned.promise, quietUnauthorized: owned.quietUnauthorized, release() {
     owned.users--;
     // React can replace a consumer within the same commit. Do not abort the
     // shared request while another consumer still needs it.
@@ -132,6 +134,7 @@ export function useApi<T>(path: string | null) {
     flight.promise.then(data => {
       if (live) setResult({ key, data: data as T });
     }).catch(error => {
+      if (live && flight.quietUnauthorized && error instanceof ApiError && error.status === 401) window.dispatchEvent(new Event("ats:session-expired"));
       if (live && error?.name !== "AbortError") setResult({ key,
         status: error instanceof ApiError ? error.status : undefined,
         error: error instanceof ApiError ? error.message : "Could not reach the ATS service.",
@@ -149,4 +152,23 @@ export function useApi<T>(path: string | null) {
     setData: (data: T) => { if (path) remember(path, data); setResult({ key, data }); },
     retry: () => { if (path) cache.delete(path); setAttempt(value => value + 1); },
   };
+}
+
+/** Start the ordinary protected page GET alongside AuthGate's session GET.
+ * Responses still require normal server authentication and are only mounted
+ * after AuthGate approves the session. Anonymous speculative 401s do not restart
+ * session checking. A mounted consumer still handles session expiry normally.
+ */
+export function prefetchInitialPage(screen?: ScreenId) {
+  if (window.location.search) return;
+  const paths: Record<string, string[]> = {
+    "application-list": ["/api/applications?"],
+    "talent-list": ["/api/talent?", "/api/talent/facets"],
+    "job-list": ["/api/jobs?"],
+    "lead-list": ["/api/leads?"],
+  };
+  for (const path of paths[screen ?? ""] ?? []) {
+    const flight = acquire(path, true);
+    void flight.promise.catch(() => {}).finally(flight.release);
+  }
 }

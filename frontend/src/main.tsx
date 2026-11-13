@@ -1,3 +1,4 @@
+import { prefetchInitialPage } from "./lib/api";
 import { initializePerformance, observePageCommit } from "./lib/performance";
 import { pageRoutes } from "./lib/pages/catalog";
 import type { ScreenId } from "./screen-ids";
@@ -172,4 +173,5 @@ function Workspace({ session }: { session?: SessionControls }) {
 }
 
 initializePerformance();
+prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : pageRoutes.find(route => route.path === window.location.pathname)?.screen);
 createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate></BrowserRouter>);
