@@ -28,7 +28,7 @@
     "typecheck": "passed",
     "pageContractTests": 8,
     "semanticsTests": 10,
-    "serverTests": 7,
+    "serverTests": 5,
     "interviewTimeTests": 2,
     "productionFrontendBuild": "passed",
     "cargoFmt": "passed",
@@ -36,7 +36,8 @@
     "metadataCatalogValidation": {
       "assets": 37,
       "revision": "15553748abee7e32694f83affabf4cf786b4986138e44b4aaa01f6efd748c7fa"
-    }
+    },
+    "exactReleasedSourceUnitTests": "5 ATS server tests and 10 Semantics tests passed from the exported release source."
   },
   "browser": {
     "environment": "Real Rust API / isolated PostgreSQL fixture and disposable test identity; signed installed Skill 0.2.3 and Rust runtime 0.2.1 with real Codex App Server gpt-6-sol.",
