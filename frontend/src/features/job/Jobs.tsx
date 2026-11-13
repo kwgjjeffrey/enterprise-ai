@@ -6,39 +6,25 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { Choice, DirectoryFilters, Field, FormError, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
+import { Choice, Field, FormError, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
 import { JobApplications } from "../application/Applications";
 import { PageError } from "../talent/shared";
 import { type Job, type JobSummary, jobStatuses, jobStatusLabel } from "./api";
-import { useAssetPageBridge } from "../chat/use-asset-page";
-import pageAssets from "../../generated/page-assets.json";
-const asset = pageAssets["recruitment/jobs"];
+import { jobPage } from "./schema";
+import { PageFilters } from "@/components/page-filters";
+import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
 
 export function JobList() {
-  const { search, hash } = useLocation();
-  const navigate = useNavigate();
-  const jobs = useApi<JobSummary[]>("/api/jobs" + search);
-  const query = new URLSearchParams(search);
-  const params = { q: query.get("q") ?? "", status: query.get("status") ?? "" };
-  useAssetPageBridge({
-    asset, handler:"job", query, params, error: jobs.error,
-    state: jobs.data ? { total: jobs.data.length, visibleCount: jobs.data.length } : undefined,
-    patch: (values) => {
-      const next = new URLSearchParams(search);
-      for (const [name, value] of Object.entries(values)) {
-        if (name !== "q" && name !== "status") throw new Error(`Unknown Job filter "${name}".`);
-        if (value === "" || value === null) next.delete(name);
-        else if (typeof value === "string") next.set(name, value);
-        else throw new Error(`Invalid Job filter "${name}".`);
-      }
-      return next;
-    },
-    apply: (next) => navigate({ pathname: "/jobs", search: next.toString(), hash: window.location.hash }),
-  });
+  const { hash } = useLocation();
+  const controls = usePageParams(jobPage, "list");
+  const jobs = useApi<JobSummary[]>("/api/jobs?" + controls.query);
+  usePageObservation(jobPage, "list", controls, jobs.data && {
+    total: jobs.data.length, visibleCount: jobs.data.length, items: jobs.data,
+  }, jobs.error);
   return <div className="talent-content workflow-page">
     <Card className="directory-card workflow-directory">
-      <DirectoryFilters searchLabel="Search jobs" filterLabel="Status" options={jobStatuses} actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
+      <PageFilters controls={controls} actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
       {jobs.loading ? <p className="workflow-message" role="status">Loading jobs…</p>
         : jobs.error ? <PageError message={jobs.error} retry={jobs.retry} />
         : jobs.data?.length ? <Table aria-label="Jobs" className="workflow-table">

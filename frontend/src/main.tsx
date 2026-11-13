@@ -7,6 +7,8 @@ import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
 import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
+import { jobPage } from "./features/job/schema";
+import { talentPage } from "./features/talent/schema";
 import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
 import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
@@ -19,8 +21,8 @@ const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(
 
 const sections = [
   { path: "/tasks", label: "My Tasks", detail: "Task", icon: ClipboardList },
-  { path: "/talent", label: "Talent Pool", detail: "Profile", icon: UsersRound },
-  { path: "/jobs", label: "Jobs", detail: "Job", icon: BriefcaseBusiness },
+  { path: talentPage.invocation.route, label: talentPage.display_name, detail: "Profile", icon: UsersRound },
+  { path: jobPage.invocation.route, label: jobPage.display_name, detail: "Job", icon: BriefcaseBusiness },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
 ];
@@ -135,12 +137,12 @@ function Workspace({ session }: { session?: SessionControls }) {
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
           <Route path="/tasks" element={<MyTasks />} />
-          <Route path="/talent" element={<TalentList />} />
+          <Route path={talentPage.invocation.route} element={<TalentList />} />
           <Route path="/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/talent/:id/applications/:applicationId" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/applications/:applicationId/talent/:id" element={<TalentDetail currentUserId={session?.user.id} />} />
           <Route path="/applications" element={<ApplicationList />} />
-          <Route path="/jobs" element={<JobList />} />
+          <Route path={jobPage.invocation.route} element={<JobList />} />
           <Route path="/jobs/new" element={<EditJob />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
           <Route path="/jobs/:id/edit" element={<EditJob />} />

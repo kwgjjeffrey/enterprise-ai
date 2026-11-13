@@ -9,10 +9,11 @@ type Pending = {
 };
 
 export function useAssetPageBridge({
-  asset, handler, params, query, state, error, patch, apply,
+  asset, handler, view = asset.default_view, params, query, state, error, patch, apply,
 }: {
   asset: { asset_path: string; default_view: string };
   handler?: string;
+  view?: string;
   params: object;
   query: URLSearchParams;
   state?: object;
@@ -35,13 +36,12 @@ export function useAssetPageBridge({
 
   const handle = useEffectEvent((action: PageRequest) => {
     if (pending.current) return pageError("PAGE_BUSY", "The page is already processing a request.");
+    if (action.asset_path !== asset.asset_path || action.view !== view)
+      return pageError("UNKNOWN_VIEW", "The request does not match the active page contract.");
     let nextQuery = new URLSearchParams(current);
     if (action.method === "apply_params") {
       try {
-        const { view, ...values } = action.params;
-        if (view !== undefined && view !== asset.default_view)
-          return pageError("UNKNOWN_VIEW", "The current page does not provide the requested view.");
-        nextQuery = patch(values);
+        nextQuery = patch(action.params);
       } catch (error) {
         return pageError("INVALID_PARAMS", error instanceof Error ? error.message : "Invalid filters.");
       }
@@ -78,7 +78,7 @@ export function useAssetPageBridge({
     if (state) finish({
       ok: true,
       asset_path: asset.asset_path,
-      view: asset.default_view,
+      view,
       params,
       state,
     });

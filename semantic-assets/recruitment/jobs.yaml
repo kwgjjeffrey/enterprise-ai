@@ -1,33 +1,86 @@
+# Generated from frontend page schema.ts declarations by npm run derive. Do not edit.
 type: page
 display_name: Jobs
-description: Open the Jobs page in the requesting browser tab, search positions and filter their recruiting
-  status.
+description: Browse recruiting positions, search jobs and filter their status in the requesting browser tab.
 default_view: list
 views:
-- view: list
-  description: Open the Jobs page in the requesting browser tab, search positions and filter their recruiting
-    status.
-  params:
-    type: object
-    properties:
-      q:
-        type: string
-        maxLength: 120
-      status:
-        type: string
-        enum:
-        - draft
-        - open
-        - closed
-    required: []
-    additionalProperties: false
-  returns:
-    type: object
-    properties:
-      total:
-        type: integer
-      visibleCount:
-        type: integer
+  - view: list
+    description: Search positions and filter draft, open or closed jobs. Read the actual loaded jobs.
+      Parameters update current filters; null resets a filter.
+    params:
+      type: object
+      description: Job list filters.
+      required: []
+      additionalProperties: false
+      properties:
+        q:
+          type: string
+          description: Search job title, department and location.
+          maxLength: 120
+          default: ""
+        status:
+          type:
+            - string
+            - "null"
+          description: Internal recruiting status. Null clears this filter.
+          enum:
+            - null
+            - draft
+            - open
+            - closed
+          default: null
+    returns:
+      type: object
+      description: Jobs loaded by the current list query.
+      required:
+        - total
+        - visibleCount
+        - items
+      additionalProperties: false
+      properties:
+        total:
+          type: integer
+          description: Number of matching jobs.
+        visibleCount:
+          type: integer
+          description: Number of rows displayed.
+        items:
+          type: array
+          description: Loaded job rows in table order.
+          items:
+            type: object
+            description: Job shown in the list.
+            required:
+              - id
+              - title
+              - department
+              - location
+              - employmentType
+              - status
+            additionalProperties: false
+            properties:
+              id:
+                type: string
+                description: Job identifier.
+              title:
+                type: string
+                description: Job title.
+              department:
+                type: string
+                description: Hiring department.
+              location:
+                type: string
+                description: Work location.
+              employmentType:
+                type: string
+                description: Employment type.
+              status:
+                type: string
+                description: Internal recruiting status.
+                enum:
+                  - draft
+                  - open
+                  - closed
 invocation:
   kind: page
   target: recruitment

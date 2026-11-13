@@ -11,7 +11,7 @@ use axum::{
 };
 use serde_json::json;
 use sqlx::postgres::PgPoolOptions;
-use std::{collections::BTreeMap, sync::Arc};
+use std::sync::Arc;
 #[derive(Clone)]
 pub struct AppState {
     catalog: Arc<metadata::Catalog>,
@@ -20,32 +20,6 @@ pub struct AppState {
 }
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
-    let args: Vec<String> = std::env::args().collect();
-    if args.get(1).is_some_and(|v| v == "export-pages") {
-        anyhow::ensure!(
-            args.len() == 4,
-            "Usage: semantics-service export-pages ASSET_DIR OUTPUT_JSON"
-        );
-        let catalog = metadata::Catalog::load(std::path::Path::new(&args[2]))?;
-        let mut pages = BTreeMap::new();
-        for a in catalog
-            .assets
-            .values()
-            .filter(|a| a.document["type"] == "page")
-        {
-            let mut views = BTreeMap::new();
-            for v in a.document["views"].as_array().expect("validated views") {
-                views.insert(v["view"].as_str().expect("view"),json!({"route":a.document["invocation"]["route"],"params":v["params"]["properties"],"returns":v["returns"]}));
-            }
-            pages.insert(a.asset_path.clone(),json!({"asset_path":a.asset_path,"type":"page","name":a.document["display_name"],"description":a.document["description"],"default_view":a.document["default_view"],"handler":a.document["invocation"]["handler"],"views":views}));
-        }
-        let out = std::path::Path::new(&args[3]);
-        if let Some(parent) = out.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
-        std::fs::write(out, serde_json::to_string_pretty(&pages)? + "\n")?;
-        return Ok(());
-    }
     let config: config::Config =
         serde_json::from_slice(&std::fs::read(std::env::var("SEMANTICS_CONFIG")?)?)?;
     let catalog = Arc::new(metadata::Catalog::load(&config.asset_dir)?);

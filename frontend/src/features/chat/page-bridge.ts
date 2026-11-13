@@ -1,6 +1,5 @@
 import { createContext, useContext } from "react";
-// Generated from application YAML; do not duplicate asset identities in runtime code.
-import pageAssets from "../../generated/page-assets.json";
+import { pages } from "../../lib/pages/catalog";
 
 export type PageRequest = {
   asset_path: string;
@@ -17,9 +16,9 @@ export type PageResult =
 type Handler = (request: PageRequest) => Promise<PageResult> | PageResult;
 
 // Page identity comes from the invocation service. UI modules own only their handlers.
-const localPages = new Map(Object.values(pageAssets).map(page => [
-  page.views[page.default_view as keyof typeof page.views].route,
-  {asset_path:page.asset_path,view:page.default_view,handler:page.handler},
+const localPages = new Map<string, {asset_path: string; view: string; handler: string}>(pages.map(page => [
+  page.invocation.route,
+  {asset_path:page.asset_path,view:page.default_view,handler:page.invocation.handler},
 ]));
 
 export function describePage(pathname: string) {
@@ -52,7 +51,8 @@ export function createPageBridge(open: (route: string) => void) {
       const target=request.target;
       if (!target || target.origin !== window.location.origin || !localPages.has(target.route))
         return Promise.resolve(pageError("INVALID_TARGET","The requested page target is not registered in this application."));
-      if (!request.asset_path || localPages.get(target.route)?.handler !== target.handler)
+      const page = localPages.get(target.route);
+      if (page?.asset_path !== request.asset_path || page?.view !== request.view || page?.handler !== target.handler)
         return Promise.resolve(pageError("UNKNOWN_HANDLER","The target page handler is unavailable."));
       if (busy) return Promise.resolve(pageError("PAGE_BUSY", "This tab is already processing a page action."));
       busy = true;

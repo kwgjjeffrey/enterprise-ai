@@ -2,7 +2,7 @@ import { AlertCircle } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { availabilityLabel, type Availability } from "./page-contract";
+import { availabilityLabel, type Availability } from "./schema";
 
 export function CandidateAvatar({ name, large = false }: { name: string; large?: boolean }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("");

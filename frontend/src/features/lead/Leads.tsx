@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Choice, DirectoryFilters, Field, FormError, formatDate, inputText, Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
-import { availabilityLabel } from "../talent/page-contract";
+import { availabilityLabel } from "../talent/schema";
 import { PageError } from "../talent/shared";
 import { leadStatuses, type Lead, type LeadSummary } from "./api";
 import { LeadNotes } from "./Notes";

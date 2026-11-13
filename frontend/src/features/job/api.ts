@@ -1,8 +1,6 @@
-export const jobStatuses = [
-  { value: "draft", label: "Draft" },
-  { value: "open", label: "Open" },
-  { value: "closed", label: "Closed" },
-] as const;
+import type { JobStatus } from "./schema";
+import { jobStatuses } from "./schema";
+export { jobStatuses };
 
 export type JobSummary = {
   id: string;
@@ -10,7 +8,7 @@ export type JobSummary = {
   department: string;
   location: string;
   employmentType: string;
-  status: typeof jobStatuses[number]["value"];
+  status: JobStatus;
 };
 
 export type Job = JobSummary & { description: string; requirements: string };

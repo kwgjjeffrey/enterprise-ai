@@ -1,5 +1,5 @@
 export { useApi } from "@/lib/api";
-import type { Availability } from "./page-contract";
+import type { Availability } from "./schema";
 
 interface TalentFields {
   id: string;
