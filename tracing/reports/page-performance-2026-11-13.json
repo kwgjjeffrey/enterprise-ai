@@ -1,0 +1,1050 @@
+{
+  "verifiedAt": "2026-11-13T14:30:21+08:00",
+  "release": "208e0c7-compat-b6ee48581aa9",
+  "performanceSourceCommit": "208e0c722ede1c94288385398101f7341d87f8e1",
+  "sourceSnapshot": {
+    "revision": "208e0c7-compat-b6ee48581aa9",
+    "baseCommit": "208e0c722ede1c94288385398101f7341d87f8e1",
+    "sourceSha256": "b6ee48581aa9b27a2b510aad9de5813312156f067c37591cbc43d2e6f5580254",
+    "preservedMigration14Sha384": "f070162461ad82eb8898b015fd86de3d3d37bd16fb4c6eeca6cb22dc5c4cfe931ac9b186e9bd8572fb3d0b648c064c8a"
+  },
+  "preservedFrontendRelease": "208e0c722ede1c94288385398101f7341d87f8e1-components-4b7f52bd9f",
+  "scope": "Read-only signed-in page navigation, detail loading, search/filter application; chat and agent execution excluded. Form mutations verified on isolated local API only.",
+  "measurement": "Bounded same-client browser samples with a fixed 80ms stabilization allowance; three repetitions, not production population percentiles. A concurrent component frontend update is preserved, so this is not a single-variable synthetic benchmark.",
+  "findings": [
+    "Public API requests took roughly 0.5-1.3 seconds in this client network while authenticated origin reads had 5-sample medians of 1.7-7.7ms.",
+    "Application profile previously needed three sequential network rounds and five API calls, including hidden Notes and Leads reads.",
+    "Returning to a list repeated its GET and displayed a loading state even when the record set had just been loaded.",
+    "Fetch had no bounded timeout; a stalled network request could leave the UI indefinitely loading."
+  ],
+  "changes": [
+    "Parallel profile, candidate applications and selected-application reads (three requests start together).",
+    "Do not fetch Notes/Leads until the Notes tab is active.",
+    "10-second, 64-entry memory read cache, shared in-flight requests, abort when all consumers leave, no session caching.",
+    "Successful writes invalidate cached and mounted business reads, but do not unmount AuthGate; Retry and focus refresh bypass cached data.",
+    "15-second network deadline with recoverable error.",
+    "Hashed assets immutable for one year, HTML revalidation, gzip/Brotli, authenticated API Server-Timing."
+  ],
+  "comparison": {
+    "firstUncachedApplicationDetailMs": {
+      "before": 2472,
+      "after": 1537,
+      "samplesPerPhase": 1
+    },
+    "returnApplicationsMs": {
+      "beforeSamples": [
+        892,
+        883,
+        895
+      ],
+      "afterSamples": [
+        140,
+        145,
+        146
+      ],
+      "beforeMedian": 892,
+      "afterMedian": 145
+    },
+    "repeatSameApplicationWithinCacheWindowMs": {
+      "beforeSamples": [
+        2398,
+        1898
+      ],
+      "afterSamples": [
+        133,
+        144
+      ]
+    },
+    "coldDocumentToApplicationsMs": {
+      "before": 4599,
+      "after": 6793,
+      "samplesPerPhase": 1,
+      "limitation": "No claim of cold-load improvement. Cold download and network/edge variance remain significant; the frontend component artifact also changed concurrently."
+    }
+  },
+  "originReads": {
+    "/api/talent": {
+      "medianMs": 7.67,
+      "samples": [
+        68.371,
+        42.076,
+        7.67,
+        5.464,
+        4.32
+      ]
+    },
+    "/api/applications": {
+      "medianMs": 1.671,
+      "samples": [
+        1.671,
+        4.473,
+        1.6,
+        4.625,
+        1.662
+      ]
+    },
+    "/api/jobs": {
+      "medianMs": 2.735,
+      "samples": [
+        2.735,
+        3.258,
+        1.01,
+        11.984,
+        1.113
+      ]
+    },
+    "/api/leads": {
+      "medianMs": 1.995,
+      "samples": [
+        2.414,
+        2.222,
+        1.995,
+        1.364,
+        1.009
+      ]
+    }
+  },
+  "instrumentation": {
+    "registry": "tracing/registry.yaml",
+    "verifiedLocalChain": "page root -> HTTP client -> Rust HTTP -> SQL; parent IDs and distinct concurrent traces checked from decoded OTLP/protobuf, not merely intake status",
+    "clockTests": "Injected 120-second host skew, wall-clock jump, recalibration/recovery; four-timestamp handling subtraction and uncertainty.",
+    "productionCloudEnabled": false,
+    "reason": "Existing Grafana write/read credentials returned 401; replacement requested from user. No cloud delivery or provider population statistics claimed."
+  },
+  "verification": [
+    "Frozen performance source: typecheck, schema tests, build, cargo fmt, workspace clippy -D warnings.",
+    "Real local API: shared/cached reads, superseded navigation, handled failure and Retry, successful create/update invalidation, 15-second timeout root.",
+    "Production: filtered application detail and breadcrumb return preserve filter; filter select/clear/Escape; all four directories desktop/narrow; signed-out API 401; public health and Server-Timing; origin immutable cache headers.",
+    "Deployment preflight rejects a candidate missing the already-applied migration 14 without restarting or switching the public service. Compatible candidate passed the same production preflight before activation."
+  ],
+  "before": {
+    "at": "2026-11-13T05:48:50.991Z",
+    "operations": [
+      {
+        "operation": "cold applications",
+        "durationMs": 4599,
+        "requests": [
+          {
+            "path": "/applications",
+            "startOffsetMs": 0,
+            "durationMs": 1353,
+            "ttfbMs": 1349,
+            "bytes": 1208
+          },
+          {
+            "path": "/assets/rolldown-runtime-DLMaRju-.js",
+            "startOffsetMs": 1362,
+            "durationMs": 551,
+            "ttfbMs": 283,
+            "bytes": 1050
+          },
+          {
+            "path": "/assets/index-D71-gbV0.css",
+            "startOffsetMs": 1363,
+            "durationMs": 649,
+            "ttfbMs": 286,
+            "bytes": 25604
+          },
+          {
+            "path": "/assets/button-CNV_-2CT.js",
+            "startOffsetMs": 1363,
+            "durationMs": 654,
+            "ttfbMs": 286,
+            "bytes": 35367
+          },
+          {
+            "path": "/assets/index-BDuHZoN5.js",
+            "startOffsetMs": 1362,
+            "durationMs": 1270,
+            "ttfbMs": 300,
+            "bytes": 235978
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 2683,
+            "durationMs": 284,
+            "ttfbMs": 281,
+            "bytes": 497
+          },
+          {
+            "path": "/api/auth/session",
+            "startOffsetMs": 2684,
+            "durationMs": 692,
+            "ttfbMs": 691,
+            "bytes": 700
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 3411,
+            "durationMs": 817,
+            "ttfbMs": 816,
+            "bytes": 842
+          }
+        ]
+      },
+      {
+        "operation": "application detail",
+        "durationMs": 2472,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 57,
+            "durationMs": 261,
+            "ttfbMs": 261,
+            "bytes": 499
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 58,
+            "durationMs": 263,
+            "ttfbMs": 261,
+            "bytes": 502
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 0,
+            "durationMs": 780,
+            "ttfbMs": 780,
+            "bytes": 978
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 795,
+            "durationMs": 677,
+            "ttfbMs": 676,
+            "bytes": 765
+          },
+          {
+            "path": "/api/leads",
+            "startOffsetMs": 795,
+            "durationMs": 677,
+            "ttfbMs": 676,
+            "bytes": 443
+          },
+          {
+            "path": "/api/talent/:id/notes",
+            "startOffsetMs": 794,
+            "durationMs": 718,
+            "ttfbMs": 718,
+            "bytes": 436
+          },
+          {
+            "path": "/api/applications/:id",
+            "startOffsetMs": 1480,
+            "durationMs": 641,
+            "ttfbMs": 640,
+            "bytes": 684
+          }
+        ]
+      },
+      {
+        "operation": "application return",
+        "durationMs": 892,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 30,
+            "durationMs": 272,
+            "ttfbMs": 271,
+            "bytes": 504
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 30,
+            "durationMs": 273,
+            "ttfbMs": 272,
+            "bytes": 495
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 634,
+            "ttfbMs": 633,
+            "bytes": 837
+          }
+        ]
+      },
+      {
+        "operation": "talent list",
+        "durationMs": 905,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 28,
+            "durationMs": 577,
+            "ttfbMs": 577,
+            "bytes": 501
+          },
+          {
+            "path": "/api/talent/facets",
+            "startOffsetMs": 1,
+            "durationMs": 606,
+            "ttfbMs": 606,
+            "bytes": 573
+          },
+          {
+            "path": "/api/talent",
+            "startOffsetMs": 0,
+            "durationMs": 701,
+            "ttfbMs": 698,
+            "bytes": 2336
+          }
+        ]
+      },
+      {
+        "operation": "talent profile",
+        "durationMs": 1421,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 852,
+            "ttfbMs": 274,
+            "bytes": 498
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 355,
+            "durationMs": 260,
+            "ttfbMs": 260,
+            "bytes": 500
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 355,
+            "durationMs": 261,
+            "ttfbMs": 260,
+            "bytes": 503
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 326,
+            "durationMs": 595,
+            "ttfbMs": 594,
+            "bytes": 980
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 933,
+            "durationMs": 587,
+            "ttfbMs": 586,
+            "bytes": 769
+          },
+          {
+            "path": "/api/leads",
+            "startOffsetMs": 933,
+            "durationMs": 600,
+            "ttfbMs": 599,
+            "bytes": 447
+          }
+        ]
+      },
+      {
+        "operation": "applications list",
+        "durationMs": 905,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 260,
+            "ttfbMs": 260,
+            "bytes": 499
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 262,
+            "ttfbMs": 261,
+            "bytes": 505
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 602,
+            "ttfbMs": 601,
+            "bytes": 842
+          }
+        ]
+      },
+      {
+        "operation": "application detail",
+        "durationMs": 2398,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 31,
+            "durationMs": 260,
+            "ttfbMs": 260,
+            "bytes": 495
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 31,
+            "durationMs": 261,
+            "ttfbMs": 260,
+            "bytes": 498
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 0,
+            "durationMs": 588,
+            "ttfbMs": 587,
+            "bytes": 980
+          },
+          {
+            "path": "/api/talent/:id/notes",
+            "startOffsetMs": 596,
+            "durationMs": 609,
+            "ttfbMs": 608,
+            "bytes": 446
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 596,
+            "durationMs": 611,
+            "ttfbMs": 611,
+            "bytes": 770
+          },
+          {
+            "path": "/api/leads",
+            "startOffsetMs": 596,
+            "durationMs": 870,
+            "ttfbMs": 869,
+            "bytes": 442
+          },
+          {
+            "path": "/api/applications/:id",
+            "startOffsetMs": 1213,
+            "durationMs": 636,
+            "ttfbMs": 636,
+            "bytes": 682
+          }
+        ]
+      },
+      {
+        "operation": "application return",
+        "durationMs": 883,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 30,
+            "durationMs": 264,
+            "ttfbMs": 264,
+            "bytes": 511
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 30,
+            "durationMs": 273,
+            "ttfbMs": 273,
+            "bytes": 506
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 572,
+            "ttfbMs": 571,
+            "bytes": 840
+          }
+        ]
+      },
+      {
+        "operation": "talent list",
+        "durationMs": 919,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 25,
+            "durationMs": 261,
+            "ttfbMs": 260,
+            "bytes": 501
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 286,
+            "durationMs": 520,
+            "ttfbMs": 259,
+            "bytes": 499
+          },
+          {
+            "path": "/api/talent",
+            "startOffsetMs": 0,
+            "durationMs": 622,
+            "ttfbMs": 618,
+            "bytes": 2277
+          },
+          {
+            "path": "/api/talent/facets",
+            "startOffsetMs": 0,
+            "durationMs": 640,
+            "ttfbMs": 639,
+            "bytes": 573
+          }
+        ]
+      },
+      {
+        "operation": "talent profile",
+        "durationMs": 1414,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 31,
+            "durationMs": 260,
+            "ttfbMs": 260,
+            "bytes": 501
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 31,
+            "durationMs": 554,
+            "ttfbMs": 554,
+            "bytes": 498
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 0,
+            "durationMs": 595,
+            "ttfbMs": 594,
+            "bytes": 977
+          },
+          {
+            "path": "/api/leads",
+            "startOffsetMs": 604,
+            "durationMs": 607,
+            "ttfbMs": 606,
+            "bytes": 440
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 604,
+            "durationMs": 618,
+            "ttfbMs": 617,
+            "bytes": 772
+          }
+        ]
+      },
+      {
+        "operation": "applications list",
+        "durationMs": 927,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 25,
+            "durationMs": 259,
+            "ttfbMs": 259,
+            "bytes": 497
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 25,
+            "durationMs": 261,
+            "ttfbMs": 260,
+            "bytes": 495
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 583,
+            "ttfbMs": 582,
+            "bytes": 837
+          }
+        ]
+      },
+      {
+        "operation": "application detail",
+        "durationMs": 1898,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 33,
+            "durationMs": 261,
+            "ttfbMs": 260,
+            "bytes": 498
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 33,
+            "durationMs": 267,
+            "ttfbMs": 266,
+            "bytes": 499
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 0,
+            "durationMs": 586,
+            "ttfbMs": 585,
+            "bytes": 982
+          },
+          {
+            "path": "/api/talent/:id/notes",
+            "startOffsetMs": 595,
+            "durationMs": 588,
+            "ttfbMs": 587,
+            "bytes": 441
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 596,
+            "durationMs": 588,
+            "ttfbMs": 587,
+            "bytes": 769
+          },
+          {
+            "path": "/api/leads",
+            "startOffsetMs": 596,
+            "durationMs": 599,
+            "ttfbMs": 598,
+            "bytes": 445
+          },
+          {
+            "path": "/api/applications/:id",
+            "startOffsetMs": 1189,
+            "durationMs": 585,
+            "ttfbMs": 584,
+            "bytes": 675
+          }
+        ]
+      },
+      {
+        "operation": "application return",
+        "durationMs": 895,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 31,
+            "durationMs": 261,
+            "ttfbMs": 260,
+            "bytes": 499
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 31,
+            "durationMs": 264,
+            "ttfbMs": 263,
+            "bytes": 499
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 582,
+            "ttfbMs": 582,
+            "bytes": 841
+          }
+        ]
+      },
+      {
+        "operation": "talent list",
+        "durationMs": 1408,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 267,
+            "ttfbMs": 266,
+            "bytes": 497
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 299,
+            "durationMs": 530,
+            "ttfbMs": 262,
+            "bytes": 496
+          },
+          {
+            "path": "/api/talent/facets",
+            "startOffsetMs": 0,
+            "durationMs": 603,
+            "ttfbMs": 602,
+            "bytes": 575
+          },
+          {
+            "path": "/api/talent",
+            "startOffsetMs": 0,
+            "durationMs": 1152,
+            "ttfbMs": 592,
+            "bytes": 2340
+          }
+        ]
+      },
+      {
+        "operation": "talent profile",
+        "durationMs": 1418,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 309,
+            "ttfbMs": 308,
+            "bytes": 501
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 0,
+            "durationMs": 593,
+            "ttfbMs": 592,
+            "bytes": 979
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 622,
+            "ttfbMs": 621,
+            "bytes": 499
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 598,
+            "durationMs": 603,
+            "ttfbMs": 603,
+            "bytes": 768
+          },
+          {
+            "path": "/api/talent/:id/notes",
+            "startOffsetMs": 598,
+            "durationMs": 620,
+            "ttfbMs": 619,
+            "bytes": 443
+          }
+        ]
+      },
+      {
+        "operation": "applications list",
+        "durationMs": 1417,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 261,
+            "ttfbMs": 261,
+            "bytes": 501
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 884,
+            "ttfbMs": 883,
+            "bytes": 500
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 1171,
+            "ttfbMs": 1171,
+            "bytes": 840
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "at": "2026-11-13T06:13:20.474Z",
+    "operations": [
+      {
+        "operation": "cold applications",
+        "durationMs": 6793,
+        "requests": [
+          {
+            "path": "/applications",
+            "startOffsetMs": 0,
+            "durationMs": 2002,
+            "ttfbMs": 1485,
+            "bytes": 1181
+          },
+          {
+            "path": "/assets/rolldown-runtime-DLMaRju-.js",
+            "startOffsetMs": 1511,
+            "durationMs": 498,
+            "ttfbMs": 492,
+            "bytes": 891
+          },
+          {
+            "path": "/assets/useValueChanged-ZoxGH7hC.js",
+            "startOffsetMs": 1512,
+            "durationMs": 777,
+            "ttfbMs": 492,
+            "bytes": 35877
+          },
+          {
+            "path": "/assets/index-CfnK5RSi.css",
+            "startOffsetMs": 1512,
+            "durationMs": 1053,
+            "ttfbMs": 770,
+            "bytes": 28708
+          },
+          {
+            "path": "/assets/index-Lg6HTixR.js",
+            "startOffsetMs": 1508,
+            "durationMs": 2803,
+            "ttfbMs": 773,
+            "bytes": 291765
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 4388,
+            "durationMs": 292,
+            "ttfbMs": 289,
+            "bytes": 537
+          },
+          {
+            "path": "/api/auth/session",
+            "startOffsetMs": 4383,
+            "durationMs": 1186,
+            "ttfbMs": 1177,
+            "bytes": 691
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 5617,
+            "durationMs": 1007,
+            "ttfbMs": 992,
+            "bytes": 841
+          }
+        ]
+      },
+      {
+        "operation": "application detail",
+        "durationMs": 1537,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 69,
+            "durationMs": 228,
+            "ttfbMs": 227,
+            "bytes": 500
+          },
+          {
+            "path": "/api/applications",
+            "startOffsetMs": 0,
+            "durationMs": 633,
+            "ttfbMs": 632,
+            "bytes": 777
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 633,
+            "durationMs": 811,
+            "ttfbMs": 245,
+            "bytes": 498
+          },
+          {
+            "path": "/api/talent/:id",
+            "startOffsetMs": 1,
+            "durationMs": 943,
+            "ttfbMs": 942,
+            "bytes": 973
+          },
+          {
+            "path": "/api/applications/:id",
+            "startOffsetMs": 0,
+            "durationMs": 1017,
+            "ttfbMs": 1006,
+            "bytes": 698
+          }
+        ]
+      },
+      {
+        "operation": "application return",
+        "durationMs": 140,
+        "requests": []
+      },
+      {
+        "operation": "talent list",
+        "durationMs": 1437,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 226,
+            "ttfbMs": 226,
+            "bytes": 494
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 217,
+            "durationMs": 238,
+            "ttfbMs": 238,
+            "bytes": 498
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 678,
+            "ttfbMs": 678,
+            "bytes": 499
+          },
+          {
+            "path": "/api/talent/facets",
+            "startOffsetMs": 190,
+            "durationMs": 595,
+            "ttfbMs": 584,
+            "bytes": 585
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 678,
+            "durationMs": 701,
+            "ttfbMs": 240,
+            "bytes": 497
+          },
+          {
+            "path": "/api/talent",
+            "startOffsetMs": 190,
+            "durationMs": 880,
+            "ttfbMs": 878,
+            "bytes": 2202
+          }
+        ]
+      },
+      {
+        "operation": "talent profile",
+        "durationMs": 145,
+        "requests": []
+      },
+      {
+        "operation": "applications list",
+        "durationMs": 127,
+        "requests": []
+      },
+      {
+        "operation": "application detail",
+        "durationMs": 133,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 228,
+            "ttfbMs": 227,
+            "bytes": 498
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 227,
+            "ttfbMs": 227,
+            "bytes": 500
+          }
+        ]
+      },
+      {
+        "operation": "application return",
+        "durationMs": 145,
+        "requests": []
+      },
+      {
+        "operation": "talent list",
+        "durationMs": 137,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 225,
+            "ttfbMs": 225,
+            "bytes": 499
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 2,
+            "durationMs": 240,
+            "ttfbMs": 237,
+            "bytes": 505
+          }
+        ]
+      },
+      {
+        "operation": "talent profile",
+        "durationMs": 146,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 226,
+            "ttfbMs": 226,
+            "bytes": 501
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 9,
+            "durationMs": 234,
+            "ttfbMs": 224,
+            "bytes": 497
+          }
+        ]
+      },
+      {
+        "operation": "applications list",
+        "durationMs": 125,
+        "requests": []
+      },
+      {
+        "operation": "application detail",
+        "durationMs": 144,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 225,
+            "ttfbMs": 225,
+            "bytes": 499
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 226,
+            "ttfbMs": 225,
+            "bytes": 497
+          }
+        ]
+      },
+      {
+        "operation": "application return",
+        "durationMs": 146,
+        "requests": []
+      },
+      {
+        "operation": "talent list",
+        "durationMs": 160,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 232,
+            "ttfbMs": 231,
+            "bytes": 501
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 235,
+            "ttfbMs": 234,
+            "bytes": 493
+          }
+        ]
+      },
+      {
+        "operation": "talent profile",
+        "durationMs": 129,
+        "requests": [
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 0,
+            "durationMs": 237,
+            "ttfbMs": 237,
+            "bytes": 496
+          },
+          {
+            "path": "/cdn-cgi/rum",
+            "startOffsetMs": 32,
+            "durationMs": 257,
+            "ttfbMs": 225,
+            "bytes": 497
+          }
+        ]
+      },
+      {
+        "operation": "applications list",
+        "durationMs": 133,
+        "requests": []
+      }
+    ]
+  }
+}
