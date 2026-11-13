@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-11-13T21:07:16.490783+08:00",
+  "verifiedAt": "2026-11-13T21:13:43.543112+08:00",
   "release": "catalog-compatible-20261113",
   "concreteRegisteredOperations": 38,
   "localRuntimeChecks": {
@@ -60,5 +60,15 @@
   ],
   "missingResourceCheck": "Selecting an editor with no opened prerequisite reports unavailable and does not open/submit it.",
   "compatibility": "Stable ats.page.* span names and entry baggage retained for intake compatibility; concrete ats.gui.* trace.operation.id drives catalog queries.",
-  "note": "The initial catalog-ec1c37a2d624 release rejected new span names at intake. Superseded by compatible release; no full-cloud-delivery claim for that initial release."
+  "note": "The initial catalog-ec1c37a2d624 release rejected new span names at intake. Superseded by compatible release; no full-cloud-delivery claim for that initial release.",
+  "cloudVerification": {
+    "traceId": "d67d917a69a1df744297aa30280487ec",
+    "grafanaUrl": "https://calmbeech1555.grafana.net/explore?schemaVersion=1&panes=%7B%22A%22%3A%7B%22datasource%22%3A%22grafanacloud-traces%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22datasource%22%3A%7B%22type%22%3A%22tempo%22%2C%22uid%22%3A%22grafanacloud-traces%22%7D%2C%22queryType%22%3A%22traceql%22%2C%22query%22%3A%22d67d917a69a1df744297aa30280487ec%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D",
+    "spanCount": 8,
+    "allParentsAvailable": true,
+    "rootOperationId": "ats.gui.applications.list.main",
+    "rootSpanName": "ats.page.load",
+    "rootSampleMs": 39302.399902,
+    "limitation": "One cold navigation sample; includes navigation startup/download time. Not a production population percentile."
+  }
 }
