@@ -1,0 +1,35 @@
+{
+  "date": "2026-11-17",
+  "status": "passed",
+  "sourceCommit": "c612cc91173b63790db7014346bd32bd6a36e16a",
+  "behavior": [
+    "Custom pages folder in ATS navigation",
+    "Only current authenticated user published pages",
+    "One stable entry per name across versions",
+    "Direct child links, selected page and directory breadcrumb",
+    "Refresh, empty/error states, responsive layout",
+    "Existing MF runner and Agent invocation remain unchanged"
+  ],
+  "local": {
+    "runId": "20261116T161017Z-83b5b71b",
+    "passedAssertions": 13,
+    "realApiAndDatabase": true,
+    "distinctFixtureIdentities": true,
+    "injectedStates": [
+      "empty catalog",
+      "503 then retry"
+    ],
+    "viewport": "390x844 and 1360x900",
+    "typecheck": "passed",
+    "build": "passed including component/semantics gates"
+  },
+  "production": {
+    "release": "custom-pages-c612cc9",
+    "previous": "mf-b5736e9",
+    "serverSourceRetained": "fb526951c848252917bcb18e067416e3235d492c",
+    "runnerSourceRetained": "b5736e9ea8c141d9d229169b0cc3275da1100f9d",
+    "browserVerification": "Native Chrome with the existing signed-in account; Custom pages directory showed talent-explorer, opening it loaded the real 48-candidate API result and retained the folder/child selection and return breadcrumb.",
+    "url": "https://recruitment.zhiyuanwangluo.online/custom-pages",
+    "businessMutations": 0
+  }
+}
