@@ -519,53 +519,53 @@
 
 /* Asset explorer composes existing semantic controls and a read-only grid. */
 .semantics-content { max-width: 1600px; }
-.semantics-content .workflow-heading p { margin: 5px 0 0; color: var(--muted-foreground); font-size: 13px; }
+.semantics-content .workflow-heading p { margin: 5px 0 0; color: var(--color-muted-foreground); font-size: 13px; }
 .semantic-catalog { overflow: hidden; }
 .semantic-layout { display: grid; grid-template-columns: minmax(250px, 330px) minmax(0, 1fr); min-height: 540px; }
-.semantic-list { max-height: 74vh; overflow: auto; border-right: 1px solid var(--border); padding: 10px; }
-.semantic-count { padding: 5px 9px 12px; color: var(--muted-foreground); font-size: 12px; }
+.semantic-list { max-height: 74vh; overflow: auto; border-right: 1px solid var(--color-border); padding: 10px; }
+.semantic-count { padding: 5px 9px 12px; color: var(--color-muted-foreground); font-size: 12px; }
 /* rc-tree owns disclosure, focus and keyboard behavior; paths remain hierarchical. */
-.semantics-content .semantic-list .rc-tree { color: var(--foreground); font-size: 12px; }
+.semantics-content .semantic-list .rc-tree { color: var(--color-foreground); font-size: 12px; }
 .semantics-content .semantic-list .rc-tree .rc-tree-treenode { display: flex; align-items: center; min-height: 33px; padding: 0; }
 .semantics-content .semantic-list .rc-tree .rc-tree-indent-unit { width: 20px; }
 .semantics-content .semantic-list .rc-tree .rc-tree-node-content-wrapper { display: inline-flex; flex: 1; min-width: 0; align-items: center; gap: 7px; border-radius: 5px; padding: 5px 6px; line-height: 22px; height: 33px; box-shadow: none; border: none; }
-.semantics-content .semantic-list .rc-tree .rc-tree-node-content-wrapper:hover { background: var(--accent); }
-.semantics-content .semantic-list .rc-tree .rc-tree-node-selected { background: var(--accent) !important; color: var(--primary); font-weight: 600; }
-.semantics-content .semantic-list .rc-tree .rc-tree-treenode-active .rc-tree-node-content-wrapper { outline: 2px solid var(--ring); outline-offset: -2px; }
+.semantics-content .semantic-list .rc-tree .rc-tree-node-content-wrapper:hover { background: var(--color-accent); }
+.semantics-content .semantic-list .rc-tree .rc-tree-node-selected { background: var(--color-accent) !important; color: var(--color-primary); font-weight: 600; }
+.semantics-content .semantic-list .rc-tree .rc-tree-treenode-active .rc-tree-node-content-wrapper { outline: 2px solid var(--color-ring); outline-offset: -2px; }
 .semantics-content .semantic-list .rc-tree .rc-tree-switcher { display: flex; align-items: center; justify-content: center; width: 18px; height: 33px; background: none !important; }
-.semantics-content .semantic-list .rc-tree .rc-tree-iconEle { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 20px; background: none; color: var(--muted-foreground); }
+.semantics-content .semantic-list .rc-tree .rc-tree-iconEle { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 20px; background: none; color: var(--color-muted-foreground); }
 .semantics-content .semantic-list .rc-tree .rc-tree-title { min-width: 0; flex: 1; }
 .semantic-tree-label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .semantic-tree-label > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.semantic-tree-label small { flex-shrink: 0; color: var(--muted-foreground); font-size: 9px; }
-.semantic-chevron { color: var(--muted-foreground); transition: transform .15s; }
+.semantic-tree-label small { flex-shrink: 0; color: var(--color-muted-foreground); font-size: 9px; }
+.semantic-chevron { color: var(--color-muted-foreground); transition: transform .15s; }
 .semantic-chevron.expanded { transform: rotate(90deg); }
 .semantics-content .semantic-list .rc-tree .rc-tree-indent, .semantics-content .semantic-list .rc-tree .rc-tree-switcher { flex-shrink: 0; }
 .semantics-content .semantic-list .rc-tree .rc-tree-node-content-wrapper-normal { margin-left: 20px; }
 .semantic-detail { min-width: 0; padding: 24px; }
 .semantic-title { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .semantic-title h2 { margin: 0; font-size: 21px; font-weight: 600; overflow-wrap: anywhere; }
-.semantic-detail header > code { font-size: 11px; color: var(--muted-foreground); overflow-wrap: anywhere; }
-.semantic-detail header p { font-size: 13px; color: var(--muted-foreground); line-height: 1.7; margin: 10px 0 18px; }
-.semantic-message { padding: 32px 20px; color: var(--muted-foreground); display: grid; justify-items: start; gap: 12px; }
-.semantic-message h2 { font-size: 18px; color: var(--foreground); }
-.semantic-definition { margin: 0; max-height: 540px; overflow: auto; padding: 14px; border: 1px solid var(--border); border-radius: 7px; background: var(--muted); font-size: 11px; line-height: 1.7; }
-.semantic-preview-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 12px; color: var(--muted-foreground); }
-.semantic-grid { min-width: 0; overflow: hidden; border-radius: 5px; border: 1px solid var(--border); }
-.semantic-grid .rdg { border: 0; font-family: inherit; font-size: 12px; --rdg-border-color: var(--border); --rdg-header-background-color: var(--muted); --rdg-row-hover-background-color: var(--accent); }
-.semantic-grid .rdg-header-row small { display: block; font-size: 9px; font-weight: 400; color: var(--muted-foreground); line-height: 10px; }
-.semantic-grid-empty { grid-column: 1 / -1; padding: 20px; color: var(--muted-foreground); }
-.semantic-null { font-style: italic; color: var(--muted-foreground); }
-.semantic-preview-note { margin: 12px 0 0; font-size: 11px; color: var(--muted-foreground); }
+.semantic-detail header > code { font-size: 11px; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.semantic-detail header p { font-size: 13px; color: var(--color-muted-foreground); line-height: 1.7; margin: 10px 0 18px; }
+.semantic-message { padding: 32px 20px; color: var(--color-muted-foreground); display: grid; justify-items: start; gap: 12px; }
+.semantic-message h2 { font-size: 18px; color: var(--color-foreground); }
+.semantic-definition { margin: 0; max-height: 540px; overflow: auto; padding: 14px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-muted); font-size: 11px; line-height: 1.7; }
+.semantic-preview-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 12px; color: var(--color-muted-foreground); }
+.semantic-grid { min-width: 0; overflow: hidden; border-radius: 5px; border: 1px solid var(--color-border); }
+.semantic-grid .rdg { border: 0; font-family: inherit; font-size: 12px; --rdg-color: var(--color-foreground); --rdg-background-color: var(--color-background); --rdg-border-color: var(--color-border); --rdg-header-background-color: var(--color-muted); --rdg-row-hover-background-color: var(--color-accent); }
+.semantic-grid .rdg-header-row small { display: block; font-size: 9px; font-weight: 400; color: var(--color-muted-foreground); line-height: 10px; }
+.semantic-grid-empty { grid-column: 1 / -1; padding: 20px; color: var(--color-muted-foreground); }
+.semantic-null { font-style: italic; color: var(--color-muted-foreground); }
+.semantic-preview-note { margin: 12px 0 0; font-size: 11px; color: var(--color-muted-foreground); }
 @media (max-width: 800px) {
   .semantic-layout { grid-template-columns: minmax(0, 1fr); }
-  .semantic-list { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .semantic-list { max-height: 260px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .semantic-detail { padding: 16px; }
   .semantics-content .workflow-heading { align-items: flex-start; gap: 12px; }
 }
 .semantic-contract { margin: 12px 0 24px; }
 .semantic-contract h3 { font-size: 14px; font-weight: 600; margin: 0 0 10px; }
-.semantic-contract p { color: var(--muted-foreground); font-size: 13px; }
+.semantic-contract p { color: var(--color-muted-foreground); font-size: 13px; }
 .semantic-contract td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; font-size: 12px; }
 .semantic-contract td:first-child { width: 26%; }
-.semantic-contract small { display: block; color: var(--muted-foreground); font-size: 10px; margin-top: 4px; line-height: 1.6; }
+.semantic-contract small { display: block; color: var(--color-muted-foreground); font-size: 10px; margin-top: 4px; line-height: 1.6; }
