@@ -49,5 +49,11 @@
   "services": [
     "active",
     "active"
-  ]
+  ],
+  "publicHttpsHealth": {
+    "recruitment": 200,
+    "semantics": 200,
+    "verifiedBy": "Existing ats-daemon network::tests::live_verified_https, normal certificate and hostname verification"
+  },
+  "terminalClientObservation": "System curl reset during its TLS handshake on this machine; Chrome and the installed runtime verified public HTTPS successfully using the existing modern TLS client."
 }
