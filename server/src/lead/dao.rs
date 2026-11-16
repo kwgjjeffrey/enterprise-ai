@@ -69,9 +69,10 @@ pub async fn add_note(
     conn: &mut PgConnection,
     lead_id: Uuid,
     input: NoteInput,
+    author: &str,
 ) -> sqlx::Result<LeadNote> {
     sqlx::query_as(&format!("INSERT INTO lead_notes (lead_id,author,body) VALUES ($1,$2,$3) RETURNING {LEAD_NOTE_FIELDS}"))
-        .bind(lead_id).bind(input.author).bind(input.body).fetch_one(conn).await
+        .bind(lead_id).bind(author).bind(input.body).fetch_one(conn).await
 }
 
 pub async fn update_note(
@@ -80,8 +81,9 @@ pub async fn update_note(
     id: Uuid,
     input: NoteInput,
 ) -> sqlx::Result<Option<LeadNote>> {
-    sqlx::query_as(&format!("UPDATE lead_notes SET author=$3,body=$4,updated_at=now() WHERE lead_id=$1 AND id=$2 RETURNING {LEAD_NOTE_FIELDS}"))
-        .bind(lead_id).bind(id).bind(input.author).bind(input.body).fetch_optional(conn).await
+    // Editing communication text does not rewrite its original attribution.
+    sqlx::query_as(&format!("UPDATE lead_notes SET body=$3,updated_at=now() WHERE lead_id=$1 AND id=$2 RETURNING {LEAD_NOTE_FIELDS}"))
+        .bind(lead_id).bind(id).bind(input.body).fetch_optional(conn).await
 }
 
 pub async fn snapshot_notes(
@@ -133,13 +135,14 @@ pub async fn add_talent_note(
     pool: &PgPool,
     id: Uuid,
     input: NoteInput,
+    author: &str,
 ) -> sqlx::Result<Option<TalentNote>> {
     sqlx::query_as(&format!(
         "INSERT INTO talent_notes (talent_id,author,body)
         SELECT id,$2,$3 FROM talents WHERE id=$1 RETURNING {TALENT_NOTE_FIELDS}"
     ))
     .bind(id)
-    .bind(input.author)
+    .bind(author)
     .bind(input.body)
     .fetch_optional(pool)
     .await

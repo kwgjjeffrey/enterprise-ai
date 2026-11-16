@@ -28,6 +28,16 @@ pub struct Profile<'a> {
     pub avatar_url: Option<&'a str>,
 }
 
+/// Resolve a trusted actor label; clients cannot supply an attribution identity.
+pub async fn display_name(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT COALESCE(NULLIF(btrim(display_name), ''), email) FROM auth_users WHERE id=$1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
 pub async fn save_attempt(
     pool: &PgPool,
     state: &str,

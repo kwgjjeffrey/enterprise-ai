@@ -82,8 +82,6 @@ pub struct LeadNote {
 
 #[derive(Deserialize)]
 pub struct NoteInput {
-    #[serde(default)]
-    pub author: String,
     pub body: String,
 }
 

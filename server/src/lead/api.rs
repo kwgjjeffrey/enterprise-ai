@@ -65,21 +65,23 @@ async fn update(
 async fn add_note(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
+    actor: Option<Extension<Uuid>>,
     Json(input): Json<NoteInput>,
 ) -> Result<(StatusCode, Json<LeadNote>), ApiError> {
     Ok((
         StatusCode::CREATED,
-        Json(service::save_note(&pool, id, None, input).await?),
+        Json(service::save_note(&pool, id, None, input, actor.map(|a| a.0)).await?),
     ))
 }
 
 async fn update_note(
     State(pool): State<PgPool>,
     Path((id, note_id)): Path<(Uuid, Uuid)>,
+    actor: Option<Extension<Uuid>>,
     Json(input): Json<NoteInput>,
 ) -> Result<Json<LeadNote>, ApiError> {
     Ok(Json(
-        service::save_note(&pool, id, Some(note_id), input).await?,
+        service::save_note(&pool, id, Some(note_id), input, actor.map(|a| a.0)).await?,
     ))
 }
 
@@ -101,11 +103,12 @@ async fn talent_notes(
 async fn add_talent_note(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
+    actor: Option<Extension<Uuid>>,
     Json(input): Json<NoteInput>,
 ) -> Result<(StatusCode, Json<TalentNote>), ApiError> {
     Ok((
         StatusCode::CREATED,
-        Json(service::add_talent_note(&pool, id, input).await?),
+        Json(service::add_talent_note(&pool, id, input, actor.map(|a| a.0)).await?),
     ))
 }
 

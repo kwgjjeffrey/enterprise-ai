@@ -45,8 +45,16 @@ pub async fn save_note(
     lead_id: Uuid,
     id: Option<Uuid>,
     mut input: NoteInput,
+    actor: Option<Uuid>,
 ) -> Result<LeadNote, ApiError> {
     validate_note(&mut input)?;
+    // Resolve before acquiring the Lead transaction; a single-connection pool
+    // must not wait for a second connection while holding the conversion lock.
+    let author = if id.is_none() {
+        Some(note_author(pool, actor).await?)
+    } else {
+        None
+    };
     let mut tx = pool.begin().await?;
     // The same row lock serializes note edits with conversion and snapshotting.
     let lead = dao::lock(&mut tx, lead_id).await?.ok_or(MISSING)?;
@@ -59,7 +67,15 @@ pub async fn save_note(
         Some(id) => dao::update_note(&mut tx, lead_id, id, input)
             .await?
             .ok_or(ApiError::NotFound("Lead note not found."))?,
-        None => dao::add_note(&mut tx, lead_id, input).await?,
+        None => {
+            dao::add_note(
+                &mut tx,
+                lead_id,
+                input,
+                author.as_deref().expect("new note author resolved"),
+            )
+            .await?
+        }
     };
     tx.commit().await?;
     Ok(note)
@@ -115,16 +131,27 @@ pub async fn add_talent_note(
     pool: &PgPool,
     talent_id: Uuid,
     mut input: NoteInput,
+    actor: Option<Uuid>,
 ) -> Result<TalentNote, ApiError> {
     validate_note(&mut input)?;
-    dao::add_talent_note(pool, talent_id, input)
+    let author = note_author(pool, actor).await?;
+    dao::add_talent_note(pool, talent_id, input, &author)
         .await?
         .ok_or(TALENT_MISSING)
 }
 
 fn validate_note(input: &mut NoteInput) -> Result<(), ApiError> {
-    text(&mut input.author, "Author", 120, false)?;
     text(&mut input.body, "Note", 12_000, true)
+}
+
+async fn note_author(pool: &PgPool, actor: Option<Uuid>) -> Result<String, ApiError> {
+    match actor {
+        Some(id) => crate::auth::display_name(pool, id)
+            .await?
+            .ok_or(ApiError::NotFound("Signed-in account not found.")),
+        // Authentication-disabled local development has no account identity.
+        None => Ok("Local user".into()),
+    }
 }
 
 pub(crate) fn contact_phone(phone: Option<&str>) -> Option<String> {
