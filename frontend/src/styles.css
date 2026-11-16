@@ -553,6 +553,7 @@
 .semantic-preview-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 12px; color: var(--color-muted-foreground); }
 .semantic-grid { min-width: 0; overflow: hidden; border-radius: 5px; border: 1px solid var(--color-border); }
 .semantic-grid .rdg { border: 0; font-family: inherit; font-size: 12px; --rdg-color: var(--color-foreground); --rdg-background-color: var(--color-background); --rdg-border-color: var(--color-border); --rdg-header-background-color: var(--color-muted); --rdg-row-hover-background-color: var(--color-accent); }
+.semantic-grid [role="gridcell"], .semantic-grid [role="columnheader"] { border-inline-end: 1px solid var(--color-border); border-block-end: 1px solid var(--color-border); }
 .semantic-grid .rdg-header-row small { display: block; font-size: 9px; font-weight: 400; color: var(--color-muted-foreground); line-height: 10px; }
 .semantic-grid-empty { grid-column: 1 / -1; padding: 20px; color: var(--color-muted-foreground); }
 .semantic-null { font-style: italic; color: var(--color-muted-foreground); }
