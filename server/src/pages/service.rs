@@ -70,6 +70,7 @@ fn permit(access: &AssetAccess, actor: Uuid, name: &str) -> Result<(), ApiError>
     }
 }
 type Build = (String, String, Value, Value, bool);
+type ExistingVersion = (Uuid, Value, Value, bool);
 async fn build(s: &Assets, actor: Uuid, id: Uuid) -> Result<Build, ApiError> {
     sqlx::query_as("SELECT name,version,page_schema,files,ready FROM user_page_builds WHERE id=$1 AND owner_id=$2").bind(id).bind(actor).fetch_optional(&s.pool).await?.ok_or(ApiError::NotFound("Build not found."))
 }
@@ -97,6 +98,7 @@ pub async fn begin(
     let mut seen = HashSet::new();
     for file in &input.files {
         if !path_ok(&file.path)
+            || is_source(&file.path)
             || !seen.insert(&file.path)
             || file.sha256.len() != 64
             || !file.sha256.bytes().all(|b| b.is_ascii_hexdigit())
@@ -116,20 +118,27 @@ pub async fn begin(
         ));
     }
     let files = json!(input.files);
-    let prior:Option<(Uuid,Value,Value)>=sqlx::query_as("SELECT id,page_schema,files FROM user_page_builds WHERE owner_id=$1 AND name=$2 AND version=$3").bind(actor).bind(&input.name).bind(&input.version).fetch_optional(&s.pool).await?;
-    let id = if let Some((id, page, previous)) = prior {
+    if let Some(runtime) = input.page.get("runtime")
+        && (runtime["protocol"] != "recruitment-page" || runtime["version"] != 1)
+    {
+        return Err(invalid("Unsupported page runtime protocol."));
+    }
+    let prior:Option<ExistingVersion>=sqlx::query_as("SELECT id,page_schema,files,ready FROM user_page_builds WHERE owner_id=$1 AND name=$2 AND version=$3").bind(actor).bind(&input.name).bind(&input.version).fetch_optional(&s.pool).await?;
+    let (id, ready) = if let Some((id, page, previous, ready)) = prior {
         if page != input.page || previous != files {
             return Err(ApiError::Conflict(
                 "This immutable version already contains different files.",
             ));
         }
-        id
+        (id, ready)
     } else {
-        sqlx::query_scalar("INSERT INTO user_page_builds(owner_id,name,version,page_schema,files) VALUES($1,$2,$3,$4,$5) ON CONFLICT(owner_id,name,version) DO UPDATE SET version=EXCLUDED.version WHERE user_page_builds.page_schema=EXCLUDED.page_schema AND user_page_builds.files=EXCLUDED.files RETURNING id").bind(actor).bind(&input.name).bind(&input.version).bind(input.page).bind(files).fetch_optional(&s.pool).await?.ok_or(ApiError::Conflict("This immutable version already contains different files."))?
+        sqlx::query_as("INSERT INTO user_page_builds(owner_id,name,version,page_schema,files) VALUES($1,$2,$3,$4,$5) ON CONFLICT(owner_id,name,version) DO UPDATE SET version=EXCLUDED.version WHERE user_page_builds.page_schema=EXCLUDED.page_schema AND user_page_builds.files=EXCLUDED.files RETURNING id,ready").bind(actor).bind(&input.name).bind(&input.version).bind(input.page).bind(files).fetch_optional(&s.pool).await?.ok_or(ApiError::Conflict("This immutable version already contains different files."))?
     };
     std::fs::create_dir_all(root().join(id.to_string()))
         .map_err(|_| ApiError::Unavailable("Page storage is unavailable."))?;
-    Ok(json!({"id":id,"assetPath":asset(actor,&input.name),"version":input.version}))
+    Ok(
+        json!({"id":id,"assetPath":asset(actor,&input.name),"namespace":format!("users/{actor}"),"version":input.version,"ready":ready}),
+    )
 }
 pub async fn upload(
     s: &Assets,
@@ -239,6 +248,21 @@ pub async fn activate(
     )
     .map_err(|_| invalid("Invalid MF manifest."))?;
     validate_manifest(&manifest, &files)?;
+    if let Some(runtime) = page.get("runtime") {
+        if runtime["remote"] != manifest["name"] {
+            return Err(invalid("Page protocol and MF remote identity differ."));
+        }
+        let compiled: Value = serde_json::from_slice(
+            &std::fs::read(root().join(id.to_string()).join("page.json"))
+                .map_err(|_| invalid("Missing compiled page.json."))?,
+        )
+        .map_err(|_| invalid("Invalid compiled page.json."))?;
+        if compiled != page || !files.iter().any(|f| f.path == "page.json") {
+            return Err(invalid(
+                "The page contract differs from the compiled artifact.",
+            ));
+        }
+    }
     if manifest["exposes"]
         .as_array()
         .is_none_or(|v| !v.iter().any(|e| e["name"] == "Page"))
@@ -269,7 +293,7 @@ pub async fn activate(
     sqlx::query("INSERT INTO user_pages(asset_path,owner_id,build_id) VALUES($1,$2,$3) ON CONFLICT(asset_path) DO UPDATE SET build_id=EXCLUDED.build_id,updated_at=now() WHERE user_pages.owner_id=EXCLUDED.owner_id").bind(&path).bind(actor).bind(id).execute(&mut *tx).await?;
     tx.commit().await?;
     Ok(
-        json!({"assetPath":path,"buildId":id,"version":version,"status":"active","url":format!("{}/pages/{path}",s.application_origin()),"workspaceUrl":format!("{}/mf/{path}",s.application_origin())}),
+        json!({"assetPath":path,"namespace":format!("users/{actor}"),"buildId":id,"version":version,"status":"active","url":format!("{}/pages/{path}",s.application_origin()),"workspaceUrl":format!("{}/mf/{path}",s.application_origin())}),
     )
 }
 fn validate_manifest(manifest: &Value, files: &[File]) -> Result<(), ApiError> {
@@ -280,6 +304,7 @@ fn validate_manifest(manifest: &Value, files: &[File]) -> Result<(), ApiError> {
         entry["name"].as_str().unwrap_or("")
     );
     if entry["type"] != "module"
+        || !(path.ends_with(".js") || path.ends_with(".mjs"))
         || !files.iter().any(|f| f.path == path)
         || manifest["name"].as_str().is_none_or(|v| v.is_empty())
         || manifest["metaData"]["publicPath"] != "auto"
@@ -307,6 +332,11 @@ fn validate_manifest(manifest: &Value, files: &[File]) -> Result<(), ApiError> {
         }
     }
     Ok(())
+}
+fn is_source(path: &str) -> bool {
+    [".ts", ".tsx", ".jsx", ".vue", ".svelte"]
+        .iter()
+        .any(|extension| path.to_ascii_lowercase().ends_with(extension))
 }
 pub async fn open(s: &Assets, path: &str) -> Result<Value, ApiError> {
     let row:Option<(Uuid,String,Value)>=sqlx::query_as("SELECT b.id,b.version,b.page_schema FROM user_pages p JOIN user_page_builds b ON b.id=p.build_id WHERE p.asset_path=$1 AND b.ready").bind(path).fetch_optional(&s.pool).await?;
