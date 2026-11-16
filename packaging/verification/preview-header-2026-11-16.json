@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-16",
+  "status": "passed",
+  "scope": "Semantic table preview sticky header and cell theme",
+  "codeCommit": "005c669610b5d2cea1147ec79d03e3b6b076354e",
+  "deployment": {
+    "frontendCommit": "005c669610b5d2cea1147ec79d03e3b6b076354e",
+    "serverCommit": "d5a04f6bb1a4478d584f23a32d7fbdb7a59be234",
+    "serverSha256": "d04b10b5290986bbc1e763b02949dac3144442cf27b061967107448a352d6820",
+    "previousRelease": "/opt/recruitment/releases/asset-tree-d5a04f6",
+    "appRelease": "/opt/recruitment/releases/preview-header-005c669",
+    "semanticsRelease": "/opt/semantics/releases/asset-tree-d5a04f6",
+    "verifiedWebFiles": 13
+  },
+  "checks": {
+    "typecheck": "passed",
+    "build": "passed",
+    "componentTests": 8,
+    "componentSourceAndForbiddenControls": "passed",
+    "semanticDrift": "passed",
+    "realApiBrowser": {
+      "local": {
+        "rows": 64,
+        "columns": 8,
+        "scrollTop": 1714,
+        "scrollLeft": 681,
+        "emptyState": true,
+        "narrowWidth": 390,
+        "fixtureCleaned": true
+      },
+      "production": {
+        "asset": "recruitment/tables/applications",
+        "desktopWidth": 1728,
+        "narrowWidth": 390,
+        "narrowPageScrollWidth": 390,
+        "narrowGridWidth": 274,
+        "narrowGridContentWidth": 1600,
+        "scrollTop": 116,
+        "desktopScrollLeft": 681,
+        "narrowScrollLeft": 1326,
+        "headerBackground": "rgb(242, 244, 239)",
+        "headerHeight": 48,
+        "headerAndCellBorder": "1px solid rgb(220, 228, 220)",
+        "reloadHeaderBottomEqualsFirstRowTop": true,
+        "consoleErrors": 0,
+        "viewportRestored": true
+      }
+    }
+  }
+}

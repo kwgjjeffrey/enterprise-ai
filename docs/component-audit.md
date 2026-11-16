@@ -310,3 +310,31 @@ owner listing, append, SQL reader role and clean CLI output (nine checks). The
 synthetic production table was removed after verifying forced RLS and zero rows
 for another actor. Both local browser fixture tables were removed. Full receipt:
 `packaging/verification/semantic-assets-2026-11-16.json`.
+
+
+## 2026-11-16 — Opaque semantic preview headers
+
+Reproduced the reported Applications preview in production: after vertical
+scrolling (116px) and horizontal scrolling, sticky column headers computed a
+transparent background, allowing row text to show through. The explorer theme
+referenced nonexistent `--muted`/`--border` variables; switched the feature to the
+existing `--color-*` tokens. Restored its cell separators through the CSS reset,
+matching the existing Leads grid adapter. The installed grid and its native
+sticky/scroll/keyboard behavior are retained; no new control or parallel state.
+
+Local real-API acceptance used a disposable 64-row / eight-column personal table.
+Ctrl+End scrolled 1714px vertically and 681px horizontally. Headers remained 48px
+high with an opaque rgb(242,244,239) background and 1px cell separators. Verified
+the empty state after clearing only that fixture. At 390px the grid contained
+its own horizontal overflow, with no page overflow. Removed the fixture and its
+metadata afterward. Typecheck and build passed, including eight component tests,
+component-source/forbidden-control gates and semantic drift checks.
+
+Production acceptance: release `preview-header-005c669`, frontend code
+`005c669610b5d2cea1147ec79d03e3b6b076354e`; server bytes retained from the
+previous production release with separate provenance. Rechecked the exact
+Applications table at desktop and 390 × 844: Ctrl+End exercised both axes
+(116px vertical; 681px desktop / 1326px narrow horizontal). The opaque header
+covered passing row text. Header and first-row edges matched after reload;
+separators remained visible. No console errors; viewport restored.
+Receipt: `packaging/verification/preview-header-2026-11-16.json`.
