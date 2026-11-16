@@ -3,11 +3,11 @@
 Use this for a local data file the user wants to upload to ATS. Inspect and, if necessary, reshape a copy first. The table uses the user-defined name inside its owner's dedicated `u_<owner UUID without hyphens>` PostgreSQL schema; its complete semantic definition is registered automatically at `users/<authenticated-user-id>/tables/<name>`. Both survive service releases. The server determines ownership; no deployment, database access or owner parameter is needed. Only the owner can discover, query or append today.
 
 ```sh
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/builder/import_table.py" inspect /absolute/path/data.csv
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/builder/import_table.py" upload /absolute/path/data.csv --name my_source --description "Purpose of this data"
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/builder/table/import_table.py" inspect /absolute/path/data.csv
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/builder/table/import_table.py" upload /absolute/path/data.csv --name my_source --description "Purpose of this data"
 ```
 
-CSV/TSV, XLSX and JSON are supported. XLSX requires `builder/requirements-import.txt` in the selected Python environment; use an existing environment or install those dependencies there. Inspection reports worksheet names and the selected sheet; select the intended one with `--sheet "Sheet name"`. CSV defaults to UTF-8 with BOM support; use `--encoding` or convert a copy for other encodings. Empty cells become NULL. Leading-zero identifiers remain text; integers and decimals are sent as exact strings. Automatic inference chooses text, boolean, bigint or numeric. Dates, UUIDs, JSON and domain-specific formats can use an explicit schema.
+CSV/TSV, XLSX and JSON are supported. XLSX requires `builder/table/requirements-import.txt` in the selected Python environment; use an existing environment or install those dependencies there. Inspection reports worksheet names and the selected sheet; select the intended one with `--sheet "Sheet name"`. CSV defaults to UTF-8 with BOM support; use `--encoding` or convert a copy for other encodings. Empty cells become NULL. Leading-zero identifiers remain text; integers and decimals are sent as exact strings. Automatic inference chooses text, boolean, bigint or numeric. Dates, UUIDs, JSON and domain-specific formats can use an explicit schema.
 
 `--schema /path/schema.json` accepts an array of `{name,type,description?,nullable?}` or `{ "columns": [...] }`, one column per source field in source order. Types: text, integer, bigint, numeric, boolean, uuid, date, timestamptz, jsonb. SQL names must be lowercase letters, digits and underscores, starting with a letter. Name normalization preserves the original header in each column's description. For unstructured/nested JSON, ambiguous headers, currency strings, date/time zone meaning or mixed-type cells, transform a local copy with ordinary data tools and inspect it again. Preserve the original and explain any material interpretation instead of silently dropping rows or fields.
 
@@ -31,7 +31,7 @@ Without source data, create the empty typed table directly:
 
 Read the exact selected asset and the user's requested change first. Do not create a second table as a substitute for updating it.
 
-For a personal table, `recruitment/api/user-tables/list` resolves its UUID and `recruitment/api/user-tables/append` appends reviewed rows using its existing columns. Inspect the source with `builder/import_table.py inspect`, convert it locally if needed, then call the append Function in bounded batches through the installed `call_a_function.py` or its `call(asset_path, params)` Python function:
+For a personal table, `recruitment/api/user-tables/list` resolves its UUID and `recruitment/api/user-tables/append` appends reviewed rows using its existing columns. Inspect the source with `builder/table/import_table.py inspect`, convert it locally if needed, then call the append Function in bounded batches through the installed `call_a_function.py` or its `call(asset_path, params)` Python function:
 
 ```sh
 "${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/call_a_function.py" recruitment/api/user-tables/append --params '{"id":"<table UUID>","rows":[{"id":"example"}]}'

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
-import { LocalPathContext } from "./draft-context";
+import { LocalPathContext, useChatDraft } from "./draft-context";
 
 const threadComponents = { ComposerInput: StructuredPromptInput };
 
@@ -24,6 +24,7 @@ function upsert(messages, entry) {
 export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const navigate = useNavigate();
   const pageBridge = usePageBridge();
+  const draft = useChatDraft();
   const [selected, setSelected] = useState(() => new URLSearchParams(location.hash.slice(1)).get("thread") ?? "");
   const [threads, setThreads] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -33,6 +34,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const [run, setRun] = useState("");
   const [feedback, setFeedback] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  useEffect(()=>{if(draft.pending)setHistoryOpen(false);},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
   const activeTurn = useRef(false);
@@ -285,8 +287,11 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           {closeAction}
         </div>
       </header>
-      {ready ? (
-        historyOpen ? (
+      {ready ? (<>
+        <div className="chat-thread" hidden={historyOpen}>
+          <Thread key={selected} autoFocus={false} components={threadComponents} />
+        </div>
+        {historyOpen && (
           <div className="chat-history" onClick={(event) => {
             if (event.target.closest('[data-slot="aui_thread-list-item-trigger"]')) {
               setHistoryOpen(false);
@@ -295,12 +300,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
             <ThreadList />
             {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           </div>
-        ) : (
-          <div className="chat-thread">
-            <Thread key={selected} autoFocus={false} components={threadComponents} />
-          </div>
-        )
-      ) : (
+        )}
+      </>) : (
         <section className="chat-connect" aria-label="Connect local Codex">
           {connection === "connecting" && <p className="chat-help">Checking for the local daemon…</p>}
           {connection === "offline" && (

@@ -18,7 +18,7 @@ flowchart LR
   J[Explicit standalone instance] --> F
 ```
 
-`skill/recruitment-superpower/builder/` owns the development guide, project scaffold, compiler orchestration, upload and verification commands. `server/src/pages/` stores immutable builds and owner-scoped active bindings in PostgreSQL plus persistent static files. `page-runtime/runner/` is an independently built static MF host; it imports neither the ATS shell nor Chat. `page-runtime/contracts/` is the canonical schema, publication, accept/provide and typed module ABI. Packaging copies that SDK into the user's project. ATS re-exports the same contract source.
+`skill/recruitment-superpower/builder/` is the module router. `builder/page/` owns the page guide, project scaffold, compiler orchestration, upload/verification commands, templates and packaged SDK; `builder/table/` owns table imports and their optional dependencies. `server/src/pages/` stores immutable builds and owner-scoped active bindings in PostgreSQL plus persistent static files. `page-runtime/runner/` is an independently built static MF host; it imports neither the ATS shell nor Chat. `page-runtime/contracts/` is the canonical schema, publication, accept/provide and typed module ABI. Packaging copies that SDK into the user's project. ATS re-exports the same contract source.
 
 The runner is embedded in an iframe to reuse a complete independently runnable document. Its purpose is portability/composition. The API provider/session remains required for business data; standalone does not mean the backend is bundled into a static page.
 
@@ -37,7 +37,7 @@ Users can independently publish the same page name and version. Their bindings, 
 
 ## Development and compilation
 
-The installed [Builder page guide](../skill/recruitment-superpower/builder/pages.md) is the executable workflow. Users choose where source lives. `new` creates a self-contained project with a lockable package, stable project ID, TypeScript config, typed SDK, real API example and component provenance. Schema defines inputs and actual observed outputs; visible controls and Agent calls use the same accept/provide state.
+The installed [Builder page guide](../skill/recruitment-superpower/builder/page/SKILL.md) is the executable workflow. Users choose where source lives. `new` creates a self-contained project with a lockable package, stable project ID, TypeScript config, typed SDK, real API example and component provenance. Schema defines inputs and actual observed outputs; visible controls and Agent calls use the same accept/provide state.
 
 `build` installs dependencies locally, checks component provenance and TypeScript, validates JSON Schemas, then runs Vite with the official MF plugin. It emits compiled ES modules/CSS/static assets, standard `mf-manifest.json` and generated `page.json`. The latter contains the existing execution/publication schema plus a module ABI declaration `{protocol: "recruitment-page", version: 1, remote: "..."}`. It is generated from source, not independently authored alongside another artifact manifest.
 

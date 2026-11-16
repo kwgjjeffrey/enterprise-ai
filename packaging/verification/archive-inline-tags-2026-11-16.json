@@ -1,0 +1,66 @@
+{
+  "date": "2026-11-16",
+  "capability": "Inline archive reasons; no duplicate visible label or Add button",
+  "sourceCommit": "83a72808fa2b62f75c13f73e7339f642c13430ea",
+  "sourceTag": "releases/archive-tags-83a72808",
+  "release": "archive-tags-83a72808",
+  "preservedProductionCommit": "aa56b9d40918a242070596a1b0d69293f3a661db",
+  "selection": "Existing Omni TagsInput mother; optional inline presentation retains controlled canonical string array, chips, Enter/IME, deduplication and removal. shadcn combobox documentation inspected; no additional selection implementation needed.",
+  "scope": "Only archiveReasons opts into inlineTags/hideLabel; other tags and Reasons retain their existing presentation.",
+  "checks": {
+    "componentInventory": 77,
+    "motherSources": 15,
+    "componentTests": 8,
+    "pageTests": 9,
+    "typecheck": true,
+    "cleanBuild": true,
+    "productionPreflight": true
+  },
+  "regression": {
+    "run": "20261116T113919Z-612a189f",
+    "reviewedRound": "20261116T114132Z-e6152a32",
+    "status": "passed",
+    "assertions": 21,
+    "evidence": [
+      {
+        "name": "Archive tags and input share one border",
+        "path": "regression_test/.runs/20261116T114132Z-e6152a32/evidence/3e94077e-9710-4595-baac-40d4cea0a475.png"
+      },
+      {
+        "name": "Inline archive tags at 390px",
+        "path": "regression_test/.runs/20261116T114132Z-e6152a32/evidence/f7d21ea7-0f39-4d56-8b5e-d6dcf482d686.png"
+      }
+    ],
+    "cleanup": "Owned application/talent/job removed in finally"
+  },
+  "production": {
+    "browser": "Signed-in Chrome against public HTTPS and real API",
+    "observed": [
+      "No duplicate visible Archive reasons title",
+      "No Add button",
+      "Preset plus custom chips inside input border",
+      "Enter adds without submitting",
+      "Archive saves both reasons",
+      "Reload displays Not a fit and Later start",
+      "Restore returns active and empty reasons"
+    ],
+    "fixture": {
+      "job": "adf80b63-39ae-45ad-a3a2-5f999ffb5bdc",
+      "talent": "7bcb4761-ec22-4bc8-bbb5-b20e928757a3",
+      "application": "46de62e9-c8cb-49b8-810f-22a6ee3dd048",
+      "marker": "QA inline archive tags 20261116"
+    },
+    "cleanup": "remaining=0",
+    "webIndexSha256": "ee297cfeec9245cbbcddb59378fef3fb4a03c63c473a2a020655aa2399dcfa8c",
+    "backendSha256": "d19b31da204fa75788c34b351d83653365e560fe93aff46c7d0590256909590d",
+    "backendReused": "Identical server sources to preceding production aa56b9d; no backend/schema changes",
+    "health": "ok",
+    "anonymousApi": 401,
+    "screenshot": "/tmp/ats-inline-tags-production.png",
+    "screenshotSha256": "ec3c59d0367a9881f59c6c28473e019ab2100479d927cf1fd95e8baf57d6eb7f"
+  },
+  "limitations": [
+    "390px wrapping, disabled save, invalid empty reasons, duplicate/remove and Escape focus tested locally with real API; not claimed as separate production mobile tests.",
+    "No changes to AI/chat transport or unrelated controls."
+  ]
+}

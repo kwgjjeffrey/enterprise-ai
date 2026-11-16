@@ -1,0 +1,42 @@
+{
+  "request": "Remove Application row tag chips and separate status scopes from hiring stages",
+  "local": {
+    "status": "passed",
+    "routes": [
+      "/talent",
+      "/applications?jobId=fixture",
+      "/jobs/fixture"
+    ],
+    "viewports": [
+      "normal desktop",
+      "390x844"
+    ],
+    "observed": [
+      "Application row has zero tag groups and zero badge chips",
+      "Stage/status remain inline text",
+      "Talent shared consumer still shows its original tags",
+      "All Active right divider and Archived left divider are 2px with 8px gaps",
+      "Job statistics use the same distinct scope groups",
+      "ArrowRight and End select Screening and Archived with correct real API records",
+      "Job Archived link navigates to the scoped archived list"
+    ]
+  },
+  "production": {
+    "status": "passed",
+    "release": "aa56b9d40918a242070596a1b0d69293f3a661db",
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "semanticsRevision": "4ca75b7dfbfb3e21cf95a6eeb5de18e89d4154cf514a2cbb6b12294dd9356537",
+    "serverBinarySha256": "d19b31da204fa75788c34b351d83653365e560fe93aff46c7d0590256909590d",
+    "serverBinaryRetainedByteForByte": true,
+    "observed": [
+      "Signed-in Application list loaded 17 real records with zero tag groups and zero badge chips",
+      "All Active and Archived each show a 2px divider, 8px gap and distinct muted scope area",
+      "Desktop and 390x844 lists verified; stage/status remain inline",
+      "Archived empty state and keyboard Home return to All Active worked",
+      "Job pipeline uses the same dividers; Assessment count navigated to the correct scoped candidate list"
+    ],
+    "cleanup": "All local owned fixtures removed; no production business records modified; viewport restored."
+  },
+  "delivery": "Frontend and page metadata change; production server binary is retained byte-for-byte.",
+  "sourceRevision": "aa56b9d40918a242070596a1b0d69293f3a661db"
+}

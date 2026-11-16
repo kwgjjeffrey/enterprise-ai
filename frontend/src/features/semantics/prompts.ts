@@ -15,8 +15,8 @@ export function createAssetPrompt(kind: AssetKind): JSONContent {
     line('Use the structure of ', field('structure', 'Reference table name or semantic asset path'), ' as the starting schema.'),
     line('Import data from ', field('source', 'Choose a local data file', 'file'), '.'),
     line(`Read ${entry}/builder/table/SKILL.md.`),
-    line(`Inspect: ${python} "${entry}/builder/import_table.py" inspect "<source path>"`),
-    line(`Create and import: ${python} "${entry}/builder/import_table.py" upload "<source path>" --name <table name>`),
+    line(`Inspect: ${python} "${entry}/builder/table/import_table.py" inspect "<source path>"`),
+    line(`Create and import: ${python} "${entry}/builder/table/import_table.py" upload "<source path>" --name <table name>`),
     line('Verify the resulting table with run_sql and return its semantic asset path.')
   );
   if (kind === "page") return doc(
@@ -24,7 +24,7 @@ export function createAssetPrompt(kind: AssetKind): JSONContent {
     line('The page should ', field('purpose', 'Describe the page, data and interactions'), '.'),
     line('Keep the local project in ', field('project', 'Choose the local project directory', 'directory'), '.'),
     line(`Read ${entry}/builder/page/SKILL.md.`),
-    line(`Create: ${python} "${entry}/builder/build_page.py" new "<project directory>" --name <page name> --title "<page title>"`),
+    line(`Create: ${python} "${entry}/builder/page/build_page.py" new "<project directory>" --name <page name> --title "<page title>"`),
     line('Build, publish and verify the page using that module.')
   );
   return doc(
