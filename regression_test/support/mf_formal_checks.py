@@ -7,7 +7,7 @@ p=argparse.ArgumentParser()
 for name in ['database-url','api-origin','fixture-directory','semantics-database-url']:p.add_argument('--'+name,required=True)
 p.add_argument('--project',default='/tmp/ats-mf-formal-project');a=p.parse_args()
 f.DB=a.database_url;f.ORIGIN=a.api_origin;f.PRIVATE=Path(a.fixture_directory);f.BINDINGS=f.PRIVATE/'bindings.json'
-sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'skill/recruitment-superpower/builder'))
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'skill/recruitment-superpower/builder/page'))
 from page_project import validate_dist
 project=Path(a.project);files,page,remote=validate_dist(project)
 name='namespace-probe-'+uuid.uuid4().hex[:10];created=[];assets=[]

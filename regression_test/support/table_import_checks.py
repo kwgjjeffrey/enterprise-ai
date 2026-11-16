@@ -14,7 +14,7 @@ parser=argparse.ArgumentParser()
 for key in ['database-url','semantics-database-url','api-origin','fixture-directory']:parser.add_argument('--'+key,required=True)
 args=parser.parse_args();f.DB=args.database_url;f.ORIGIN=args.api_origin;f.PRIVATE=Path(args.fixture_directory);f.BINDINGS=f.PRIVATE/'bindings.json'
 root=Path(__file__).resolve().parents[2]
-spec=importlib.util.spec_from_file_location('table_import',root/'skill/recruitment-superpower/builder/import_table.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+spec=importlib.util.spec_from_file_location('table_import',root/'skill/recruitment-superpower/builder/table/import_table.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 created=[];error=None
 def request(path,body=None,role='owner'):
     req=urllib.request.Request(f.ORIGIN+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json','Origin':f.ORIGIN,'Cookie':'ats-session='+f.bindings()['people'][role]['session']})

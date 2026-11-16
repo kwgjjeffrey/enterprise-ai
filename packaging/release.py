@@ -104,6 +104,22 @@ def reuse_runtime(config, output, targets, manifest_url):
     return {"version": runtime["version"], "sourceCommit": runtime["sourceCommit"], "artifacts": artifacts}
 
 
+def skill_files(metadata):
+    """Collect the consumer module tree and its canonical, module-owned SDK."""
+    files = {}
+    for entry in metadata["artifactPaths"]:
+        source = SKILL / entry
+        for item in source.rglob("*") if source.is_dir() else [source]:
+            if item.is_file() and not excluded(item.relative_to(SKILL)):
+                if item.is_symlink():
+                    raise ValueError("Skill source cannot contain artifact symlinks.")
+                files[item.relative_to(SKILL).as_posix()] = item
+    # The builder SDK and ATS consume one canonical contract engine.
+    for source in (ROOT / "page-runtime/contracts").glob("*.ts"):
+        files["builder/page/sdk/" + source.name] = source
+    return files
+
+
 def build(output, targets, runtime_manifest=None):
     config, metadata = validate_source()
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -113,19 +129,8 @@ def build(output, targets, runtime_manifest=None):
     if output.exists():
         raise ValueError("Use a new release output directory.")
     output.mkdir(parents=True)
-    files = {}
-    for entry in metadata["artifactPaths"]:
-        source = SKILL / entry
-        for item in source.rglob("*") if source.is_dir() else [source]:
-            if item.is_file() and not excluded(item.relative_to(SKILL)):
-                if item.is_symlink():
-                    raise ValueError("Skill source cannot contain artifact symlinks.")
-                files[item.relative_to(SKILL).as_posix()] = item
     skill_archive = output / f"recruitment-superpower-skill-{config['components']['skill']}.tgz"
-    # The builder SDK and ATS consume one canonical contract engine.
-    for source in (ROOT / "page-runtime/contracts").glob("*.ts"):
-        files["builder/sdk/" + source.name] = source
-    archive(skill_archive, files)
+    archive(skill_archive, skill_files(metadata))
     base_url = config["provider"]["baseUrl"] + "/versions/" + config["version"]
     runtimes = {}
     for target in ([] if runtime_manifest else targets):

@@ -3,7 +3,7 @@ name: recruitment-builder
 description: Build and publish user-owned tables, portable API-driven pages and analytics reports through the Recruitment platform's authenticated local daemon.
 ---
 
-Use the Builder toolchain independently of recruiting workflows. The platform runtime provides user authentication; it does not require the ATS frontend to remain open for compilation or publishing. The installed tool entry is `${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/builder/build_page.py`; its [Builder guide](../recruitment-superpower/builder/SKILL.md) describes scaffold, build, authenticated upload, version activation, rollback and explicit standalone page instances. Read the installed guide, not a source checkout or a version-store path.
+Use the [Builder guide](../recruitment-superpower/builder/SKILL.md) to choose the Page, Table or Wiki module. Each module owns its guide and tooling. Commands use the registered Recruitment Superpower entry `${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}` and its authenticated local daemon; compilation and publishing do not require the ATS frontend to remain open. Read the installed module guide.
 
 If Recruitment Superpower is not installed, install its published platform runtime before using Builder:
 
