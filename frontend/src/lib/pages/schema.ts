@@ -26,8 +26,10 @@ export type FieldSchema = {
   /** Rendering hints stay in the application and are removed from published semantics. */
   ui?: {
     label: string;
-    widget?: "search" | "select" | "hidden" | "text" | "textarea" | "tags" | "pills" | "multi-choice" | "datetime" | "date" | "time" | "tabs" | "radio" | "month" | "checkbox-group" | "checkbox";
+    widget?: "search" | "select" | "hidden" | "text" | "textarea" | "tags" | "pills" | "multi-choice" | "datetime" | "date" | "time" | "tabs" | "radio" | "month" | "checkbox-group" | "checkbox" | "person";
     placeholder?: string;
+    /** This field is an inline accessory of the named field, not a form-wide option. */
+    attachTo?: string;
     labels?: Readonly<Record<string, string>>;
     options?: readonly { value: string | number; label: string }[];
     optionsFrom?: string;

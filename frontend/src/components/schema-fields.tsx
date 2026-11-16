@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "./ui/button";
 import { Field, FieldGroup, FieldLabel } from "./ui/field";
 import { SemanticControl } from "./semantic-control";
@@ -8,8 +8,8 @@ export type FieldOptions = Record<string, ReadonlyArray<{ value: string; label: 
 const initial = (field: FieldSchema): unknown => field.default !== undefined ? structuredClone(field.default)
   : field.properties ? Object.fromEntries(Object.entries(field.properties).map(([key, value]) => [key, initial(value)]))
   : field.items ? [] : field.type === "integer" || field.type === "number" ? 0 : "";
-function NodeInput({ field, value, change, options = {}, disabled, required = false }: {
-  field: FieldSchema; value: unknown; change: (value: unknown) => void; options?: FieldOptions; disabled: boolean; required?: boolean;
+function NodeInput({ field, value, change, options = {}, disabled, required = false, accessory }: {
+  field: FieldSchema; value: unknown; change: (value: unknown) => void; options?: FieldOptions; disabled: boolean; required?: boolean; accessory?: ReactNode;
 }) {
   const id = useId();
   const ui = field.ui;
@@ -32,12 +32,22 @@ function NodeInput({ field, value, change, options = {}, disabled, required = fa
     : ui?.options ? ui.options.map(option => ({ value: String(option.value), label: option.label }))
     : (field.enum ?? []).filter((item): item is string => typeof item === "string" && item !== "").map(value => ({ value, label: ui?.labels?.[value] ?? value }));
   const control = <SemanticControl id={id} field={field} value={value} change={change} choices={choices} disabled={disabled} required={required}/>;
-  return <Field><FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>{control}</Field>;
+  if (ui?.widget === "checkbox" || field.type === "boolean") return <Field orientation="horizontal" className="w-fit gap-2">
+    {control}<FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>
+  </Field>;
+  return <Field>{accessory ? <div className="flex flex-wrap items-center justify-between gap-2">
+    <FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>{accessory}
+  </div> : <FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>}{control}</Field>;
 }
 export function SchemaFields({ schema, values, change, options = {}, disabled = false }: {
   schema: ObjectSchema; values: Record<string, unknown>; change: (patch: Record<string, unknown>) => void; options?: FieldOptions; disabled?: boolean;
 }) {
-  return <FieldGroup>{Object.entries(schema.properties).map(([name, field]) => <NodeInput key={name} field={field} value={values[name]} change={value => change({ [name]: value })} options={options} disabled={disabled || Boolean(field.ui?.readOnlyWhen?.some(key => values[key]))} required={schema.required.includes(name)} />)}</FieldGroup>;
+  const entries = Object.entries(schema.properties);
+  const input = (name:string, field:FieldSchema, accessory?:ReactNode) => <NodeInput key={name} field={field} value={values[name]} change={value => change({ [name]: value })} options={options} disabled={disabled || Boolean(field.ui?.readOnlyWhen?.some(key => values[key]))} required={schema.required.includes(name)} accessory={accessory}/>;
+  return <FieldGroup>{entries.filter(([,field])=>!field.ui?.attachTo || !schema.properties[field.ui.attachTo]).map(([name,field])=>{
+    const attached = entries.filter(([,child])=>child.ui?.attachTo===name);
+    return input(name,field,attached.length ? <div className="flex flex-wrap items-center gap-2">{attached.map(([key,child])=>input(key,child))}</div> : undefined);
+  })}</FieldGroup>;
 }
 export function SchemaForm({ controller, label = "Save", options, onCancel }: { controller: FormController; label?: string; options?: FieldOptions; onCancel?: () => void }) {
   return <form className="workflow-form workflow-inset" onSubmit={event => { event.preventDefault(); controller.invoke(); }}>

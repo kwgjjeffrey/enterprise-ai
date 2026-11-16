@@ -757,7 +757,8 @@
       "Tabs",
       "TagsInput",
       "div",
-      "fieldset"
+      "fieldset",
+      "span"
     ],
     "imports": [
       "./omni/auto",

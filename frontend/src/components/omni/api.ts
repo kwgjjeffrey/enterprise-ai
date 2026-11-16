@@ -9,6 +9,7 @@
  * 当前 SSO 登录用户的 InsForge JWT。浏览器不读取 endpoint 或 credential 环境变量；
  * 本地调试也应经本机 BFF/网关的同源路径。
  */
+import { PEOPLE_SOURCE, registeredPeople } from './people-source'
 const FN_BASE = '/api/edge-fn'
 
 function headers(json = false): HeadersInit {
@@ -42,6 +43,7 @@ export async function callFn<T = Record<string, unknown>>(
   slug: string,
   params: Record<string, string> = {},
 ): Promise<T> {
+  if (slug === PEOPLE_SOURCE) return await registeredPeople(params) as T
   const q = new URLSearchParams(params).toString()
   const res = await fetch(`${FN_BASE}/${slug}${q ? `?${q}` : ''}`, {
     headers: headers(),

@@ -367,8 +367,8 @@ function useFnOptions(src: FnSrc | null, term: string, ctx: Record<string, unkno
 function PanelError({ fn, err, retry }: { fn: string; err: string; retry: () => void }) {
   return (
     <div className="flex items-center gap-2 px-2 py-1.5">
-      <span className={failCls}>选项加载失败({fn}):{err}</span>
-      <button type="button" onClick={retry} className={retryCls}>重试</button>
+      <span className={failCls}>Could not load options ({fn}): {err}</span>
+      <button type="button" onClick={retry} className={retryCls}>Retry</button>
     </div>
   )
 }
@@ -902,7 +902,7 @@ function useReferenceLabels(selected: OptRef[], src: FnSrc, param: 'usernames' |
       const byValue = new Map(options.map(o => [o.value, o]))
       const current = latest.current.selected
       const unresolved = current.filter(r => !r.label && !byValue.has(r.value))
-      if (unresolved.length) setError('未找到所选身份：' + unresolved.map(r => r.value).join(', '))
+      if (unresolved.length) setError('Selected accounts not found: ' + unresolved.map(r => r.value).join(', '))
       if (current.some(r => !r.label && byValue.has(r.value))) latest.current.hydrate(current, byValue)
     }).catch(e => { if (alive) setError(String(e?.message || e)) })
     return () => { alive = false }
@@ -975,7 +975,7 @@ function PersonSelect({ id, node, value, onChange, onPatch, ctx }: {
         <span key={r.value} className="inline-flex items-center gap-1 rounded-full bg-secondary py-0.5 pl-0.5 pr-1.5 text-xs">
           <AvatarDot src={r.avatar as string} name={r.label || r.value} size={4} />
           {r.label || r.value}
-          <button type="button" tabIndex={-1} title="移除" aria-label={`移除 ${r.label || r.value}`}
+          <button type="button" tabIndex={-1} title="Remove" aria-label={`Remove ${r.label || r.value}`}
             onClick={(e) => { e.stopPropagation(); remove(r.value) }}
             className="pointer-events-auto inline-flex cursor-pointer border-0 bg-transparent p-0 text-muted-foreground hover:text-foreground">
             <RiCloseLine className="h-3 w-3" aria-hidden="true" />
@@ -985,19 +985,19 @@ function PersonSelect({ id, node, value, onChange, onPatch, ctx }: {
     </>
   )
   return (
-    <><SelectShell id={id} display={display} placeholder="搜索人员…" clearable={selected.length > 0 && !node.required}
+    <><SelectShell id={id} display={display} placeholder="Search people…" clearable={selected.length > 0 && !node.required}
       onClear={() => { emit([]); applyFill(null) }} open={open} setOpen={setOpen}
       multiple={multiple}
       panel={fetched.err ? <PanelError fn={src.fn} err={fetched.err} retry={fetched.retry} /> : (
         <>
-          <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} placeholder="姓名 / 拼音 / username…"
+          <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Search people" placeholder="Search by name or email…"
             className="mb-1 w-full rounded-md border border-border bg-card px-2 py-1 text-sm outline-none" />
           {fetched.options === null ? (
-            <div className="px-2 py-1.5 text-sm text-muted-foreground">加载中…</div>
+            <div className="px-2 py-1.5 text-sm text-muted-foreground">Loading people…</div>
           ) : fetched.options.length === 0 ? (
             // 空词时接口若给默认推荐(按关系),上面 map 自然展示;真空结果分两种文案——
             // 没输词=引导(别喊"无匹配"误导),输了词=确实无匹配
-            <div className="px-2 py-1.5 text-sm text-muted-foreground">{q ? '无匹配人员' : '输入姓名 / 拼音 / username 检索'}</div>
+            <div className="px-2 py-1.5 text-sm text-muted-foreground">{q ? 'No matching people' : 'Search by name or email'}</div>
           ) : fetched.options.map((o) => {
             const m = (o.meta as { avatar?: string; org?: string; username?: string }) || {}
             return (

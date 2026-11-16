@@ -1,0 +1,5 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4726
+  fixtureOrigin: http://127.0.0.1:4727
+  databaseUrl: postgresql://127.0.0.1/ats_domain_people_check
+  fixtureDirectory: /tmp/ats-people-regression

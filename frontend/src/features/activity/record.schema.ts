@@ -1,7 +1,7 @@
 import { choice, formView, identifier, integer, list, object, text, temporal, selectFields } from "../../lib/pages/fields";
 import type { FieldSchema, PageView } from "../../lib/pages/schema";
 import { activityTabs, recommendations, testStatuses, offerStatuses } from "./api";
-import {saveToJob} from "@/lib/pages/people";
+import {savePeopleToJob} from "@/lib/pages/people";
 const labels=(options:ReadonlyArray<{value:string;label:string}>)=>Object.fromEntries(options.map(item=>[item.value,item.label]));
 export const activityRecord=object("Loaded recruiting activity.",{
   id:{type:"string",description:"Activity identifier."},applicationId:{type:"string",description:"Application identifier."},kind:text("Activity kind"),title:text("Activity title"),
@@ -16,7 +16,7 @@ export const activityForms:Record<string,{fields:Record<string,FieldSchema>;requ
   resume_evaluation:{label:"Resume evaluation",fields:{outcome:choice("Decision",{yes:"Yes",no:"No"},"","pills"),reasons:reasonField,notes:text("Notes",12000,{ui:{label:"Notes",widget:"textarea"}})},required:["outcome"]},
   test:{label:"Test",fields:{status:choice("Result",labels(testStatuses),"pending","pills"),score:{type:["integer","null"],description:"Optional score, out of 100.",default:null,minimum:0,maximum:100,semantic:{range:{min:0,max:100},unit:"points out of 100"},ui:{label:"Score (optional)"}}},required:[]},
   interview_arrangement:{label:"Interview arrangement",fields:{
-    saveToJob,
+    saveToJob:savePeopleToJob("interviewer"),
     mode:{...choice("Interview format",{on_site:"On site",remote:"Remote"},"on_site"),ui:{label:"Interview format",widget:"tabs",labels:{on_site:"On site",remote:"Remote"}}},
     interviewer:text("Interviewer",120,{ui:{label:"Interviewer",widget:"select",optionsFrom:"interviewers"}}),
     date:temporal("Date","date"),timeZone:text("Time zone",120,{ui:{label:"Time zone",widget:"select",optionsFrom:"timeZones"}}),
