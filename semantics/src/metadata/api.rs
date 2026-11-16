@@ -83,10 +83,17 @@ pub async fn view(
             let mut result = super::presentation::summary(&asset.document, &state.catalog, &p);
             result.as_object_mut().unwrap().remove("sections");
             result["section"] = json!(section);
-            for key in ["params", "requires", "returns", "actions", "forms"] {
+            for key in [
+                "description",
+                "params",
+                "requires",
+                "returns",
+                "actions",
+                "forms",
+            ] {
                 if let Some(value) = definition.get(key) {
                     result[key] = value.clone();
-                } else {
+                } else if key != "description" {
                     result.as_object_mut().unwrap().remove(key);
                 }
             }
@@ -309,13 +316,17 @@ mod tests {
         catalog.assets.get_mut("app/visible").unwrap().document = json!({
             "schema_version":4,"type":"page","asset_path":"app/visible","description":"Applications",
             "params":{"id":{"type":"string","description":"Application identifier"}},"requires":["id"],
-            "sections":{"test":{"description":"Testing","returns":{"items[].score":"Displayed test score"}}},
+            "sections":{
+                "test":{"description":"Testing","returns":{"items[].score":"Displayed test score"}},
+                "offer":{"description":"Offer negotiation","returns":{"offers[].terms":"Displayed offer terms"}},
+                "summary":{"returns":{"name":"Application name"}}
+            },
             "invocation":{"default_section":"test"}
         });
         state.catalog = Arc::new(catalog);
         let Json(data) = view(
-            State(state),
-            Extension(p),
+            State(state.clone()),
+            Extension(p.clone()),
             Query(ViewQuery {
                 asset_path: "app/visible".into(),
                 show: None,
@@ -328,10 +339,57 @@ mod tests {
         assert_eq!(data["asset_path"], "app/visible");
         assert_eq!(data["type"], "page");
         assert_eq!(data["section"], "test");
+        assert_eq!(data["description"], "Testing");
+        assert_eq!(
+            data["params"]["id"]["description"],
+            "Application identifier"
+        );
         assert_eq!(data["requires"], json!(["id"]));
         assert_eq!(data["returns"]["items[].score"], "Displayed test score");
         assert!(data.get("sections").is_none());
         assert!(data.get("invocation").is_none());
+        assert!(!data.to_string().contains("Offer negotiation"));
+
+        // Inspection is a projection; it must not rewrite the authoritative file.
+        let Json(full) = view(
+            State(state.clone()),
+            Extension(p.clone()),
+            Query(ViewQuery {
+                asset_path: "app/visible".into(),
+                show: Some("full".into()),
+                kind: None,
+                section: None,
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(full, state.catalog.assets["app/visible"].document);
+        let Json(fallback) = view(
+            State(state.clone()),
+            Extension(p.clone()),
+            Query(ViewQuery {
+                asset_path: "app/visible".into(),
+                show: None,
+                kind: None,
+                section: Some("summary".into()),
+            }),
+        )
+        .await
+        .unwrap();
+        assert_eq!(fallback["description"], "Applications");
+        let error = view(
+            State(state),
+            Extension(p),
+            Query(ViewQuery {
+                asset_path: "app/visible".into(),
+                show: None,
+                kind: None,
+                section: Some("missing".into()),
+            }),
+        )
+        .await
+        .unwrap_err();
+        assert_eq!(error.0, axum::http::StatusCode::BAD_REQUEST);
     }
 
     #[tokio::test]
