@@ -1,0 +1,62 @@
+{
+  "date": "2026-11-17",
+  "status": "passed",
+  "sourceCommit": "5ad9fb21944a35c322da85deb200dc21ca335d5e",
+  "moduleLayout": {
+    "root": [
+      "SKILL.md",
+      "AGENTS.md",
+      "page/",
+      "table/",
+      "wiki/"
+    ],
+    "page": [
+      "SKILL.md",
+      "build_page.py",
+      "page_project.py",
+      "templates/"
+    ],
+    "packagedSdk": "builder/page/sdk/",
+    "table": [
+      "SKILL.md",
+      "import_table.py",
+      "requirements-import.txt"
+    ]
+  },
+  "removed": [
+    "builder/pages.md",
+    "builder/tables.md",
+    "root page/table implementation paths"
+  ],
+  "verification": {
+    "packagingTests": 47,
+    "entryTests": 3,
+    "sourceScaffoldAndCompile": "passed",
+    "archiveScaffoldFromUnrelatedWorkingDirectory": "passed",
+    "archiveTableInspectionFromUnrelatedWorkingDirectory": "passed",
+    "installedRoot": [
+      "SKILL.md",
+      "page",
+      "table",
+      "wiki"
+    ],
+    "liveCompiledFileReadback": {
+      "status": "static_verified",
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer",
+      "buildId": "187449cc-92f1-4bf5-aa41-43ed745c6ca5",
+      "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+      "checkedFiles": 14,
+      "browser": "not_requested"
+    }
+  },
+  "release": {
+    "bundle": "0.2.30",
+    "skill": "0.2.29",
+    "runtime": "0.2.15",
+    "unchangedNativeReused": true,
+    "signedChannel": "promoted",
+    "isolatedConsumer": "verified",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.30",
+    "distributionCommit": "cf79c672ee3141994ec5ff9ae775b8dcbbf86ad6"
+  }
+}
