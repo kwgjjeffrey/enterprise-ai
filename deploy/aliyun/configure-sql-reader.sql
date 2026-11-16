@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 -- Run as database administrator in the ATS database, with
--- psql -v application_role=recruitment -f configure-sql-reader.sql.
+-- psql -v application_role=recruitment < configure-sql-reader.sql.
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='ats_sql_reader') THEN
     CREATE ROLE ats_sql_reader NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;

@@ -29,6 +29,7 @@ try:
     owned=f.Fixture('semantic-sql')
     job=owned.data['jobId'];app=owned.app
     scoped='SELECT count(*) AS n FROM "recruitment/tables/jobs" WHERE id=\''+job+"'"
+    f.check('A result column cannot shadow the output wrapper',query('SELECT 1 AS result, 2 AS __ats_sql_result')['rows'],[[1,2]])
     f.check('SQL executes as the restricted database role',query('SELECT CURRENT_USER AS role')['rows'][0][0],'ats_sql_reader')
     f.check('Anonymous SQL requires authentication',query('SELECT 1',role=None,expected=401)['message'],'Sign in to continue.')
     for role,n in [('owner',1),('collaborator',1),('unrelated',0),('owner',1),('unrelated',0)]:

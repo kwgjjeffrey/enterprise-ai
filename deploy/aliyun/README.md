@@ -80,7 +80,7 @@ Final browser acceptance after disabling the connector: Chrome, using normal pub
 
 ## Controlled semantic SQL
 
-Before activating the SQL executor, provision its non-login database role as an administrator: `runuser -u postgres -- psql recruitment -v application_role=recruitment -f configure-sql-reader.sql`. The checked-in script grants only the published source relations and protected views, with no grants on the physical recruiting workflow tables. The service assumes `ats_sql_reader` inside each read-only transaction; missing provisioning fails closed. Migration 0024 removes anonymous job visibility from the SQL view and enables its security barrier.
+Before activating the SQL executor, provision its non-login database role as an administrator: `runuser -u postgres -- psql recruitment -v application_role=recruitment < configure-sql-reader.sql`. The checked-in script grants only the published source relations and protected views, with no grants on the physical recruiting workflow tables. The service assumes `ats_sql_reader` inside each read-only transaction; missing provisioning fails closed. Migration 0024 removes anonymous job visibility from the SQL view and enables its security barrier.
 
 The server build derives its table bindings and allowed projections from `semantic-assets/recruitment/tables/*.yaml`. Publish server and Semantics definitions from the same source. Both use `query-core` to validate SELECTs and lexical CTE scope. Semantics routes the original semantic SQL; the executor independently resolves it and checks the verified credential asset scope. No endpoint accepts caller-provided physical mappings or permission expressions.
 

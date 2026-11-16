@@ -96,7 +96,7 @@ pub async fn query(
         .map(|c| json!({"name":c.name(),"type":c.type_info().name()}))
         .collect();
     let sql = format!(
-        "SELECT row_to_json(result)::text AS row FROM ({}) AS result LIMIT {}",
+        "SELECT row_to_json(__ats_sql_result.*)::text AS row FROM ({}) AS __ats_sql_result LIMIT {}",
         compiled.sql,
         MAX_ROWS + 1
     );
