@@ -5,6 +5,11 @@ os.environ['RECRUITMENT_HOME']='/tmp/ats-mf-daemon'
 sys.path.insert(0,str(Path.home()/'.agents/skills/recruitment-superpower'))
 from utils.runtime_client import request
 action=json.load(sys.stdin);tab=action.pop('_tab_id',None)
+if action.get('operation')=='builder.verify':
+    sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'skill/recruitment-superpower/builder'))
+    from build_page import verify
+    verify(Path('/tmp/ats-mf-formal-project'),action['instance_id'],params=action.get('params'))
+    raise SystemExit(0)
 if tab:
     home=Path(os.environ['RECRUITMENT_HOME']);info=json.loads((home/'runtime.json').read_text())
     with sqlite3.connect(home/'runtime.sqlite3') as db:key=db.execute("SELECT value FROM settings WHERE key='local_token'").fetchone()[0]
