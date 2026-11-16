@@ -1,0 +1,117 @@
+{
+  "date": "2026-11-16",
+  "codeCommit": "d5a04f6bb1a4478d584f23a32d7fbdb7a59be234",
+  "featureCommit": "98b00df47eba99fd130f0f0786b4846443f59123",
+  "release": "asset-tree-d5a04f6",
+  "scope": "ATS semantic asset directory, shared SQL table preview and runtime personal data assets",
+  "validation": {
+    "rust": {
+      "tests": 34,
+      "clippy": "passed",
+      "format": "passed",
+      "sourceCommit": "98b00df47eba99fd130f0f0786b4846443f59123"
+    },
+    "frontend": {
+      "typecheck": "passed",
+      "componentTests": 8,
+      "pageTests": 11,
+      "sourceAndForbiddenControlGates": "passed",
+      "semanticDerivationAndAudit": "passed",
+      "productionBuild": "passed"
+    },
+    "apiRegression": {
+      "runId": "20261116T125925Z-e3728d6d",
+      "roundId": "20261116T131454Z-95d98510",
+      "cases": 3,
+      "assertions": 94,
+      "passed": true,
+      "sourceCommit": "98b00df47eba99fd130f0f0786b4846443f59123"
+    },
+    "productionNative": {
+      "sourceCommit": "98b00df47eba99fd130f0f0786b4846443f59123",
+      "status": "passed",
+      "checks": [
+        "native-create",
+        "live-metadata",
+        "dataframe-types",
+        "exact-int64",
+        "exact-decimal",
+        "owner-list",
+        "append",
+        "query-role",
+        "cli-clean-table"
+      ],
+      "dataframeShape": [
+        2,
+        3
+      ]
+    },
+    "productionStorage": {
+      "forcedRowSecurity": true,
+      "rowSecurity": true,
+      "foreignActorRows": 0,
+      "productionFixtureCleaned": true,
+      "sourceCommit": "98b00df47eba99fd130f0f0786b4846443f59123"
+    },
+    "localBrowser": {
+      "api": "real ATS and Semantics",
+      "directoryClickAndKeyboardDisclosure": true,
+      "directoryAndSameStemFile": true,
+      "filteredAncestors": true,
+      "selectionAndReload": true,
+      "tableDataAfterTreeChange": true
+    },
+    "fixtureCleanup": {
+      "localPreviewTablesRemoved": 2,
+      "productionProbeRemoved": true
+    }
+  },
+  "productionBrowser": {
+    "status": "passed",
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "desktop": true,
+    "narrowViewport": [
+      390,
+      844
+    ],
+    "directoryClickAndKeyboardDisclosure": true,
+    "keyboardSelection": true,
+    "searchPreservesAncestors": true,
+    "searchResultDepths": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "selectedTableSchemaAndData": true,
+    "previewRows": 16,
+    "reloadPreservesSelectedAssetAndDataTab": true,
+    "narrowPageWidth": 390,
+    "narrowPageScrollWidth": 390,
+    "narrowGridWidth": 276,
+    "narrowGridScrollWidth": 3000,
+    "consoleErrors": 0,
+    "viewportRestored": true
+  },
+  "notes": [
+    "Backend acceptance performed at featureCommit; tree correction changes only the frontend and its generated page metadata.",
+    "CSV/XLSX upload UI, table alteration/deletion and user page hosting are separate follow-ups."
+  ],
+  "deployment": {
+    "appRelease": "/opt/recruitment/releases/asset-tree-d5a04f6",
+    "semanticsRelease": "/opt/semantics/releases/asset-tree-d5a04f6",
+    "sourceCommit": "d5a04f6bb1a4478d584f23a32d7fbdb7a59be234",
+    "verifiedWebFiles": 13,
+    "serverSha256": "d04b10b5290986bbc1e763b02949dac3144442cf27b061967107448a352d6820",
+    "semanticsSha256": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+    "atsHealth": {
+      "status": 200,
+      "body": "ok"
+    },
+    "semanticsHealth": {
+      "status": 200,
+      "body": "{\"revision\":\"d76d1ed49076f378c2cd98a0ce0cd628bd0bd5c5d8024bc09c4cdb41fa011f84\",\"searchMode\":\"keyword\",\"service\":\"semantics\",\"status\":\"ok\",\"version\":\"0.1.6\"}"
+    }
+  }
+}

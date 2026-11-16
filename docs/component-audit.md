@@ -293,3 +293,20 @@ selection, filtered personal paths retaining all parent folders, table Data with
 exact numeric/NULL values, and reload revealing the selected personal leaf.
 No form or date/time control changed. Narrow-screen and production checks follow
 the immutable release.
+
+Production acceptance: `asset-tree-d5a04f6`, code
+`d5a04f6bb1a4478d584f23a32d7fbdb7a59be234`. Signed-in Chrome against the
+real APIs displayed the authored directory hierarchy. Right/Left collapsed and
+expanded Tables; keyboard Enter selected Jobs. Schema and Data loaded 16 visible
+rows and retained selection/panel after reload. Search `add_candidate` retained
+all five path levels; clearing it restored the catalog. At 390 × 844 the page
+width and scroll width were both 390; the 276px grid contained its own 3000px
+horizontal scroll area. Desktop screenshot confirmed folders and same-stem files
+remain distinct. No console errors; viewport restored.
+
+The preceding runtime-asset production release was also accepted through the
+installed native client: create, live metadata, exact Int64/Decimal DataFrame,
+owner listing, append, SQL reader role and clean CLI output (nine checks). The
+synthetic production table was removed after verifying forced RLS and zero rows
+for another actor. Both local browser fixture tables were removed. Full receipt:
+`packaging/verification/semantic-assets-2026-11-16.json`.
