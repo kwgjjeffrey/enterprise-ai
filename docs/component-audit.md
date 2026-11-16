@@ -373,4 +373,21 @@ exact numeric/identifier/NULL readback and reload. Final CSV import used the new
 begin/batch/complete protocol and its canonical definition showed the dedicated
 user schema and file provenance. At 390px, page scroll width equaled the viewport.
 Browser extension file injection was unavailable; the native chooser was used
-without changing extension permissions. Production acceptance follows release.
+without changing extension permissions.
+
+Production acceptance: `user-data-71385b9` / signed Superpower bundle `0.2.29`.
+The signed-in browser displayed the dedicated physical schema and the personal
+directory even with zero tables. Copied the Agent prompt, selected the Metrics
+worksheet from a real XLSX using the system chooser and keyboard, edited the
+table name/description, opened the SQL-type menu and checked Escape/focus return,
+then saved through the import APIs. Data preview and reload retained both rows,
+the leading-zero code and exact decimal. Definition showed the personal schema,
+user-chosen table name and file provenance. At 390px both import and preview
+pages had document width 390px. Empty submission was disabled; console errors
+were absent; viewport was restored. Cancellation and invalid-file states were
+verified locally, not claimed as production browser interactions. The published,
+separately installed consumer scaffold imported and retried 10,001 rows through
+the actual daemon, with SQL confirming no duplicates. Both production fixtures
+and their semantic definitions were removed after verification; the user's
+schema and existing custom page were preserved. Receipt:
+`packaging/verification/user-table-imports-2026-11-17.json`.

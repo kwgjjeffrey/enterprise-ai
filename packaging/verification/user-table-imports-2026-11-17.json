@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-17",
+  "status": "passed",
+  "codeCommit": "aafc7f5",
+  "releaseSourceCommit": "71385b9ea129a938942f639bea71a756f9fdee77",
+  "storage": {
+    "data": "recruitment PostgreSQL: u_<owner UUID without hyphens>.<user table name>",
+    "semanticDefinitions": "semantics PostgreSQL: asset_definitions",
+    "logicalPath": "users/<owner UUID>/tables/<table name>",
+    "ownerFromAuthentication": true
+  },
+  "local": {
+    "runId": "20261116T171250Z-a28cc718",
+    "roundId": "20261116T175337Z-a3ca5851",
+    "cases": {
+      "ats.query.assets.integration": {
+        "passed": true,
+        "assertions": 33
+      },
+      "ats.query.assets.recovery": {
+        "passed": true,
+        "assertions": 15
+      },
+      "ats.query.assets.namespace-migration": {
+        "passed": true,
+        "assertions": 10
+      },
+      "ats.query.sql.integration": {
+        "passed": true,
+        "assertions": 48
+      },
+      "ats.query.assets.import": {
+        "passed": true,
+        "assertions": 22
+      }
+    },
+    "totalAssertions": 128,
+    "typecheck": true,
+    "componentSourceAndForbiddenControlGates": true,
+    "componentTests": 8,
+    "importTests": 5,
+    "pageContractTests": 11,
+    "pythonImportTests": 6,
+    "rustTests": 13,
+    "clippyWarningsDenied": true,
+    "ownedFixturesRemoved": 5,
+    "historicalFailure": "Round 1 used an older shared target binary overwritten by another concurrent build. Rebuilt in a dedicated target; latest five cases pass. Historical failure retained."
+  },
+  "release": {
+    "bundle": "0.2.29",
+    "skill": "0.2.28",
+    "runtime": "0.2.15",
+    "runtimeBytesReused": true,
+    "signedChannel": "promoted",
+    "isolatedDownloadedConsumerAcceptance": true,
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.29",
+    "distributionCommit": "b3f2c27ead8d2d6263d5e1553d67900570bc4f64",
+    "registeredSkillEntryUpdated": "0.2.28",
+    "registeredImportFilesMatchPublishedHashes": true,
+    "localUpdateTransport": "Official npx skills update; Git HTTPS clone failed, retried through GitHub SSH on 443 with strict host-key verification.",
+    "registeredRuntimeVersions": {
+      "skill": "0.2.28",
+      "runtime": "0.2.15"
+    },
+    "registeredSqlSmoke": "SELECT 1 AS ready returned one row through the production service"
+  },
+  "production": {
+    "release": "user-data-71385b9",
+    "serverSha256": "c4592affe238aab58a357231d791dbf29ad1d2e7363175334bb98a8169200242",
+    "semanticsBinarySha256": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+    "semanticsBinaryReusedFrom": "fb526951c848252917bcb18e067416e3235d492c",
+    "migration": 28,
+    "databaseBackups": true,
+    "freshDatabasePreflight": true,
+    "servicesHealthy": true,
+    "serverPidBeforeAndAfterImports": 1786503,
+    "nativeConsumer": {
+      "downloadedAndInstalledSeparately": true,
+      "authenticatedDaemonUsed": true,
+      "rowsImported": 10001,
+      "sameReceiptRetryRows": 10001,
+      "sqlReturnedRows": 10001,
+      "sameTableIdAfterRetry": true,
+      "unrelatedWorkingDirectory": true
+    },
+    "browser": {
+      "url": "https://recruitment.zhiyuanwangluo.online/semantics/import",
+      "realApi": true,
+      "emptyPersonalDirectoryVisible": true,
+      "physicalSchemaVisible": true,
+      "agentPromptCopied": true,
+      "xlsxWorksheetSelection": "Metrics",
+      "rowsSaved": 2,
+      "leadingZerosPreserved": true,
+      "exactDecimal": "12345678901234567890.123456789",
+      "sqlTypeMenuEscapeAndFocus": true,
+      "dataAndDefinitionPreview": true,
+      "reloadPersisted": true,
+      "narrowViewport": {
+        "width": 390,
+        "height": 844,
+        "documentScrollWidth": 390
+      },
+      "emptyCreateDisabled": true,
+      "consoleErrors": 0,
+      "viewportRestored": true
+    },
+    "wrongActorRows": 0,
+    "productionFixtureIdsRemoved": [
+      "e895e103-7bc1-4053-bfe0-41045f3769ec",
+      "da1dbe11-bc35-4c2e-a857-29b470665b82"
+    ],
+    "semanticDefinitionsRemoved": true,
+    "existingCustomPagePreserved": true,
+    "userSchemaRetained": true
+  },
+  "limits": [
+    "Browser file review is limited to 10 MB and 10,000 rows; the Agent scaffold imports larger files in bounded batches.",
+    "Source file name and hash are provenance; original file bytes remain with the user.",
+    "Cross-user sharing, table alteration and deletion of ready tables are separate capabilities.",
+    "Production had no old user tables to migrate; data-preserving migration was verified using old-format fixtures in an isolated PostgreSQL database.",
+    "Browser cancellation and invalid-file interactions were verified locally, not in production."
+  ]
+}
