@@ -32,6 +32,7 @@ import {CustomPages} from './features/pages/CustomPages';
 import {useCustomPages} from './features/pages/custom-pages';
 
 const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
+const ImportTable = lazy(() => import("./features/semantics/ImportTable").then(({ ImportTable }) => ({ default: ImportTable })));
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
@@ -129,6 +130,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   const screens: Record<ScreenId,ReactNode> = {
     "custom-pages":<CustomPages directory={customPages}/>,
     "semantics":<Semantics userId={session?.user.id}/>,
+    "table-import":<ImportTable userId={session?.user.id}/>,
     "settings":<Settings/>,
     "video-interview":<VideoEntry/>,
     "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,

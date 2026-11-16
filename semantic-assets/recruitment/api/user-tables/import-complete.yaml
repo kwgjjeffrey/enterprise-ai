@@ -1,0 +1,66 @@
+{
+  "type": "function",
+  "description": "Complete only after every expected row is stored, then register its complete semantic definition. Safe to repeat after timeout or pending registration. No partial dataset is exposed.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Import table identifier.",
+        "format": "uuid"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Import table identifier.",
+        "format": "uuid"
+      },
+      "assetPath": {
+        "type": "string",
+        "description": "Personal semantic table path."
+      },
+      "status": {
+        "type": "string",
+        "description": "Import lifecycle status.",
+        "enum": [
+          "pending_registration",
+          "ready"
+        ]
+      },
+      "importedRows": {
+        "type": "integer",
+        "description": "Number of source rows acknowledged by the server."
+      },
+      "message": {
+        "type": "string",
+        "description": "Recovery guidance when registration is pending."
+      }
+    },
+    "required": [
+      "id",
+      "assetPath",
+      "status",
+      "importedRows"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/user-tables/imports/{id}/complete",
+    "path_params": [
+      "id"
+    ],
+    "query": []
+  }
+}

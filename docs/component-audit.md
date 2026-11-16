@@ -352,3 +352,25 @@ Added an owner-scoped navigation folder, stable page entries, and a directory wi
 ## Formal Builder and runner — 2026-11-17
 
 Kept the existing ATS shadcn/Base UI Input/Button copies and provenance; no generic control implementation changed. The starter now uses the shared typed SDK and page title from the compiled schema. Real-API Run `20261116T171705Z-17d2966d` passed 22 GUI, 10 namespace/compilation and 12 upload assertions, including keyboard/Escape, clear/disabled/empty/error, narrow width, reload, actual standalone/ATS daemon connections and Builder readback of the loaded build. Production: the installed consumer built and published the user project outside `.trial`; Builder verified all 14 compiled files and the live independent page. Native browser verified the visible control/result, and an actual ATS Chat turn applied Amara and observed one match with the thread preserved. No business records were changed. Receipt: `packaging/verification/mf-formal-2026-11-17.json`.
+
+
+## Personal table imports and namespaces — 2026-11-17
+
+Selection: inspected Omni FileField/UploadCell. They persist attachments through
+an upload Function; this workflow reads local tabular bytes for review before
+writing typed rows. Reused installed shadcn Input for file selection, Table for
+source/mapping previews, and existing SemanticControl → Omni AutoInput for table
+name, description, worksheet, column names and SQL types. Existing controls own
+keyboard/overlay behavior. The import page uses the normal usePageForm
+accept/provide/actions, including cancellation; source and library declarations
+are in features/semantics/component-sources.json.
+
+Local browser checks: empty My tables directory, explicit physical/semantic
+locations, prompt copy, real CSV and XLSX file selection through the system
+picker, worksheet selection, column rename/type changes, keyboard selection and
+Escape/focus return, invalid-width rejection/disabled submit, actual API saves,
+exact numeric/identifier/NULL readback and reload. Final CSV import used the new
+begin/batch/complete protocol and its canonical definition showed the dedicated
+user schema and file provenance. At 390px, page scroll width equaled the viewport.
+Browser extension file injection was unavailable; the native chooser was used
+without changing extension permissions. Production acceptance follows release.

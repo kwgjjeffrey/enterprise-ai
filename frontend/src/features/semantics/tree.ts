@@ -7,12 +7,11 @@ export function ancestors(path: string): string[] {
 }
 
 /** File and directory keys are distinct: `jobs.yaml` can coexist with `jobs/`. */
-export function resourceTree(assets: AssetEntry[]): ResourceNode[] {
+export function resourceTree(assets: AssetEntry[], emptyDirectories: string[] = []): ResourceNode[] {
   const roots: ResourceNode[] = [], directories = new Map<string, ResourceNode>()
-  for (const asset of assets) {
-    const parts = asset.asset_path.split('/')
+  const folder = (parts: string[]) => {
     let siblings = roots
-    for (let i = 0; i < parts.length - 1; i++) {
+    for (let i = 0; i < parts.length; i++) {
       const key = `dir:${parts.slice(0, i + 1).join('/')}`
       let directory = directories.get(key)
       if (!directory) {
@@ -21,6 +20,12 @@ export function resourceTree(assets: AssetEntry[]): ResourceNode[] {
       }
       siblings = directory.children!
     }
+    return siblings
+  }
+  emptyDirectories.forEach(path => folder(path.split('/')))
+  for (const asset of assets) {
+    const parts = asset.asset_path.split('/')
+    const siblings = folder(parts.slice(0, -1))
     siblings.push({ key: asset.asset_path, title: `${parts.at(-1)}.yaml`, isLeaf: true, selectable: true, asset })
   }
   const sort = (nodes: ResourceNode[], level = 1) => {

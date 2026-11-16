@@ -21,6 +21,14 @@ params:
   asset:
     type: string
     description: Asset path.
+  scope:
+    type: string
+    description: Browse all accessible assets or only your personal tables.
+    values:
+      - value: all
+        description: all
+      - value: mine
+        description: mine
   tab:
     type: string
     description: Selected asset panel. Data is available for tables only.
@@ -37,6 +45,11 @@ returns:
   items[].description: Asset meaning.
   items[].title: Asset display name.
   selectedAssetPath: Currently selected asset, or an empty string.
+  personalDirectory: Your persistent personal table directory, visible even before the first import.
+  personalTables[].id: Table UUID.
+  personalTables[].name: User-local table name.
+  personalTables[].assetPath: Semantic path.
+  personalTables[].status: Registration status.
   expandedFolders[]: Folder path.
   definition: Complete selected definition as JSON, or an empty string.
   previewColumns[].name: Column name.

@@ -1558,6 +1558,45 @@
       "@/components/ui/table"
     ]
   },
+  "src/features/semantics/ImportTable.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AgentImportInstructions",
+      "ArrowLeft",
+      "Button",
+      "Card",
+      "Copy",
+      "Input",
+      "Label",
+      "Link",
+      "SemanticControl",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "Textarea",
+      "Upload",
+      "code",
+      "div",
+      "em",
+      "h1",
+      "h2",
+      "h3",
+      "p"
+    ],
+    "imports": [
+      "./import-schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/input",
+      "@/components/ui/label",
+      "@/components/ui/table",
+      "@/components/ui/textarea"
+    ]
+  },
   "src/features/semantics/Semantics.tsx": {
     "source": "business composition",
     "controls": [
@@ -1571,6 +1610,7 @@
       "FileCode2",
       "Folder",
       "FolderOpen",
+      "Link",
       "PageFilters",
       "PreviewGrid",
       "RefreshCw",
@@ -1583,16 +1623,19 @@
       "TableRow",
       "Tabs",
       "Tree",
+      "Upload",
       "code",
       "div",
       "h1",
       "h2",
       "header",
+      "li",
       "p",
       "pre",
       "section",
       "small",
-      "span"
+      "span",
+      "ul"
     ],
     "imports": [
       "./schema",
@@ -1841,6 +1884,7 @@
       "EditTalent",
       "FileText",
       "Icon",
+      "ImportTable",
       "JobDetail",
       "JobList",
       "LeadDetail",

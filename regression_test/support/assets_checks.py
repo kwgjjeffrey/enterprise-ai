@@ -75,7 +75,9 @@ try:
     f.check('Empty preview is an actual empty result',empty['rows'],[])
     joined=query('SELECT j.title,count(*) AS n FROM "'+path+'" u JOIN "recruitment/tables/jobs" j ON j.id=u.job_id GROUP BY j.title')
     f.check('Personal data joins online data through run_sql',joined['rows'],[[owned.data['marker'],1]])
-    physical='user_data."t_'+identifier.replace('-','')+'"'
+    physical=asset['invocation']['schema']+'.'+asset['invocation']['table']
+    f.check('Owner has a dedicated PostgreSQL schema',asset['invocation']['schema'],'u_'+people['owner']['id'].replace('-',''))
+    f.check('Physical table retains its user-defined name',asset['invocation']['table'],slug)
     denied=f.sql("BEGIN; SELECT set_config('ats.actor',"+f.literal(people['unrelated']['id'])+",true); SET LOCAL ROLE ats_sql_reader; SELECT count(*) FROM "+physical+'; ROLLBACK;').splitlines()
     f.check('Database row policy independently denies another actor',denied[-1],'0')
     request('/api/user-tables/'+identifier+'/rows',{'rows':[{'unknown_column':'bad'}]},expected=400)
@@ -96,7 +98,8 @@ finally:
         for item in reversed(created):
             path=item['assetPath'];identifier=item['id']
             semantics_sql('DELETE FROM invocation_bindings WHERE asset_path='+f.literal(path)+'; DELETE FROM assets WHERE asset_path='+f.literal(path)+'; DELETE FROM asset_definitions WHERE asset_path='+f.literal(path)+';')
-            f.sql('DROP TABLE IF EXISTS user_data."t_'+identifier.replace('-','')+'"; DELETE FROM user_tables WHERE id='+f.literal(identifier)+';')
+            location=f.sql("SELECT physical_schema||'.'||physical_table FROM user_tables WHERE id="+f.literal(identifier))
+            f.sql('DROP TABLE IF EXISTS '+location+'; DELETE FROM user_tables WHERE id='+f.literal(identifier)+';')
             f.check('Owned runtime asset removed',semantics_sql('SELECT count(*) FROM asset_definitions WHERE asset_path='+f.literal(path)),'0')
         if owned:owned.cleanup()
     except Exception as cleanup_error:error=(error+'; ' if error else '')+str(cleanup_error)

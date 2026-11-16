@@ -5,6 +5,18 @@
       "version": "1.5.3",
       "source": "https://github.com/react-component/tree",
       "reason": "Omni common-components and actual navigation mother source have no selectable resource tree. Reuse the same established tree library as the independent Semantics browser; the library owns keyboard and disclosure behavior."
+    },
+    {
+      "package": "papaparse",
+      "version": "5.7.1",
+      "source": "https://www.papaparse.com/docs",
+      "reason": "Parse local delimited text without floating-point conversion, including quoted delimiters and multiline cells."
+    },
+    {
+      "package": "read-excel-file",
+      "version": "9.3.17",
+      "source": "https://github.com/catamphetamine/read-excel-file",
+      "reason": "Read XLSX worksheets locally and preserve numeric source strings."
     }
   ],
   "copiedUtilities": [
@@ -12,8 +24,12 @@
       "path": "tree.ts",
       "source": "semantics/web/src/catalog.ts",
       "sourceSha256": "5a175fc5a1b5454b49cdce5c1af7ada354a7ec8c3aa10633914bf1e9ba89028c",
-      "consumerSha256": "e129d4b293896e290e0fd6099ff49a207b29674e368eb9718d5062d884ead9ea",
-      "adaptation": "Provenance comment and derived ARIA level/position metadata for the library\u2019s flattened DOM; folder/file identities and sorting are preserved."
+      "consumerSha256": "ddefbd321a7ce57ce2e746466eb5167ebb3a361a560ca2083452028066966b38",
+      "adaptation": "Provenance comment, ARIA depth/position, and explicit empty personal directories. Folder/file identities and sorting are preserved."
     }
-  ]
+  ],
+  "fileInput": {
+    "component": "installed shadcn Input with type=file",
+    "reason": "Inspected Omni FileField and UploadCell: they persist durable attachments through an upload Function, while table import must parse local bytes and review typed columns before any write. Existing SemanticControl/Omni AutoInput own names, descriptions, worksheet and type selection; installed shadcn Table owns preview layout."
+  }
 }

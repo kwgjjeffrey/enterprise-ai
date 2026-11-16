@@ -1,0 +1,141 @@
+{
+  "type": "function",
+  "description": "Begin or resume an import in the authenticated user\u2019s own PostgreSQL schema. Data being imported is not a queryable semantic asset. Replay the same importKey and definition to recover an uncertain response.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,62}$",
+        "description": "Stable table name within the authenticated user\u2019s namespace; lowercase letters, digits and underscores, starting with a letter."
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "Business meaning of this data source."
+      },
+      "columns": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "description": "Stable SQL column name."
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "integer",
+                "bigint",
+                "numeric",
+                "boolean",
+                "uuid",
+                "date",
+                "timestamptz",
+                "jsonb"
+              ],
+              "description": "SQL storage type; use numeric for exact decimal values."
+            },
+            "description": {
+              "type": "string",
+              "description": "Business meaning of this column."
+            },
+            "nullable": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether this column accepts missing or null values; defaults to true."
+            }
+          },
+          "required": [
+            "name",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Independent SQL columns, in their desired order."
+      },
+      "importKey": {
+        "type": "string",
+        "description": "Stable client-generated UUID for safe retries of this exact import.",
+        "format": "uuid"
+      },
+      "expectedRows": {
+        "type": "integer",
+        "description": "Exact source row count checked before making the asset queryable.",
+        "minimum": 0
+      },
+      "sourceName": {
+        "type": "string",
+        "description": "Source file name.",
+        "maxLength": 255
+      },
+      "sourceSha256": {
+        "type": "string",
+        "description": "SHA-256 of the source bytes.",
+        "pattern": "^[a-fA-F0-9]{64}$"
+      }
+    },
+    "required": [
+      "name",
+      "columns",
+      "importKey",
+      "expectedRows",
+      "sourceName",
+      "sourceSha256"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Import table identifier.",
+        "format": "uuid"
+      },
+      "assetPath": {
+        "type": "string",
+        "description": "Personal semantic table path."
+      },
+      "status": {
+        "type": "string",
+        "description": "Import lifecycle status.",
+        "enum": [
+          "importing",
+          "pending_registration",
+          "ready"
+        ]
+      },
+      "importedRows": {
+        "type": "integer",
+        "description": "Number of source rows acknowledged by the server."
+      },
+      "expectedRows": {
+        "type": "integer",
+        "description": "Source row count."
+      }
+    },
+    "required": [
+      "id",
+      "assetPath",
+      "status",
+      "importedRows",
+      "expectedRows"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/user-tables/imports",
+    "path_params": [],
+    "query": []
+  }
+}

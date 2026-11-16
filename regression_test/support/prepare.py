@@ -78,7 +78,7 @@ env={**os.environ,'DATABASE_URL':DB,'ATS_AUTH_CONFIG':str(file),'ATS_SERVER_ADDR
 env.update({'ATS_AGENT_PRIVATE_KEY':str(private_key),'ATS_AGENT_PUBLIC_KEY':str(public_key),'ATS_SEMANTICS_ORIGIN':SEMANTICS_ORIGIN,'ATS_SEMANTICS_API_ORIGIN':SEMANTICS_ORIGIN})
 env.pop('ATS_REQUIRE_AUTH',None)
 log=(PRIVATE/'server.log').open('a');gateway_log=(PRIVATE/'gateway.log').open('a')
-server=subprocess.Popen([str(ROOT/'target/debug/ats-server')],cwd=ROOT,env=env,stdout=log,stderr=log,start_new_session=True)
+server=subprocess.Popen([os.environ.get('ATS_TEST_SERVER_BINARY',str(ROOT/'target/debug/ats-server'))],cwd=ROOT,env=env,stdout=log,stderr=log,start_new_session=True)
 receipt={'server':server.pid};RECEIPT.write_text(json.dumps(receipt));RECEIPT.chmod(0o600)
 try:
     wait(ORIGIN+'/api/health',server)

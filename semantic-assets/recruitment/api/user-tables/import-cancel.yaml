@@ -1,0 +1,51 @@
+{
+  "type": "function",
+  "description": "Discard an owned unfinished import and its unregistered data. Completed tables cannot be cancelled through this endpoint.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Import table identifier.",
+        "format": "uuid"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Import table identifier.",
+        "format": "uuid"
+      },
+      "status": {
+        "type": "string",
+        "description": "Cancellation result.",
+        "enum": [
+          "cancelled"
+        ]
+      }
+    },
+    "required": [
+      "id",
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/user-tables/imports/{id}/cancel",
+    "path_params": [
+      "id"
+    ],
+    "query": []
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "type": "function",
+  "description": "Read the authenticated user\u2019s authoritative PostgreSQL schema and semantic table directory. This does not select or change an owner.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "ownerId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Authenticated account identifier."
+      },
+      "physicalSchema": {
+        "type": "string",
+        "description": "Dedicated PostgreSQL schema."
+      },
+      "assetDirectory": {
+        "type": "string",
+        "description": "Personal semantic table directory."
+      }
+    },
+    "required": [
+      "ownerId",
+      "physicalSchema",
+      "assetDirectory"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "GET",
+    "path": "/api/user-tables/namespace",
+    "query": [],
+    "path_params": []
+  }
+}

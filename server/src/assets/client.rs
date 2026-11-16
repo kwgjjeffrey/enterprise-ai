@@ -149,6 +149,16 @@ impl Assets {
         headers: &HeaderMap,
     ) -> Result<semantic_query::Catalog, ApiError> {
         let response = self.call(headers, "/v1/catalog?type=table", None).await?;
+        let paths: Vec<String> = response["assets"]
+            .as_array()
+            .ok_or(ApiError::Unavailable("Invalid table catalog."))?
+            .iter()
+            .filter_map(|v| v["asset_path"].as_str())
+            .filter(|p| p.starts_with("users/"))
+            .map(str::to_owned)
+            .collect();
+        let personal:std::collections::HashMap<String,(String,String)>=sqlx::query_as::<_,(String,String,String)>("SELECT asset_path,physical_schema,physical_table FROM user_tables WHERE asset_path=ANY($1) AND NOT importing AND pending_source IS NULL")
+            .bind(paths).fetch_all(&self.pool).await?.into_iter().map(|(path,schema,table)|(path,(schema,table))).collect();
         let mut catalog = semantic_query::Catalog::new();
         for document in response["assets"]
             .as_array()
@@ -167,11 +177,20 @@ impl Assets {
                     .map(str::to_owned)
                     .ok_or(ApiError::Unavailable("Invalid table definition."))
             };
+            let path = text(&document["asset_path"])?;
+            let (schema, table) = if path.starts_with("users/") {
+                let Some(binding) = personal.get(&path) else {
+                    continue;
+                };
+                binding.clone()
+            } else {
+                (text(&binding["schema"])?, text(&binding["table"])?)
+            };
             catalog.insert(
-                text(&document["asset_path"])?,
+                path,
                 semantic_query::Table {
-                    schema: text(&binding["schema"])?,
-                    table: text(&binding["table"])?,
+                    schema,
+                    table,
                     columns: document["columns"]
                         .as_array()
                         .ok_or(ApiError::Unavailable("Invalid table schema."))?

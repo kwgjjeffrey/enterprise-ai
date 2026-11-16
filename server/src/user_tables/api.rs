@@ -7,21 +7,42 @@ use axum::{
 };
 use serde_json::{Value, json};
 use uuid::Uuid;
+type TableRow = (
+    Uuid,
+    String,
+    String,
+    bool,
+    bool,
+    String,
+    String,
+    i64,
+    Option<i64>,
+);
 pub fn routes(state: Assets) -> Router {
     Router::new()
         .route("/", get(list).post(create))
+        .route("/namespace", get(namespace))
         .route("/{id}/rows", post(append))
+        .route("/imports", post(super::imports::begin))
+        .route("/imports/{id}/batches", post(super::imports::batch))
+        .route("/imports/{id}/complete", post(super::imports::complete))
+        .route("/imports/{id}/cancel", post(super::imports::cancel))
         .with_state(state)
+}
+async fn namespace(Extension(actor): Extension<Uuid>) -> Json<Value> {
+    Json(
+        json!({"ownerId":actor,"physicalSchema":super::service::namespace(actor),"assetDirectory":format!("users/{actor}/tables")}),
+    )
 }
 async fn list(
     State(state): State<Assets>,
     Extension(actor): Extension<Uuid>,
     Extension(access): Extension<AssetAccess>,
 ) -> Result<Json<Value>, ApiError> {
-    let rows: Vec<(Uuid,String,String,bool)> = sqlx::query_as("SELECT id,name,asset_path,pending_source IS NULL FROM user_tables WHERE owner_id=$1 ORDER BY name")
+    let rows: Vec<TableRow> = sqlx::query_as("SELECT id,name,asset_path,pending_source IS NULL,importing,physical_schema,physical_table,imported_rows,expected_rows FROM user_tables WHERE owner_id=$1 ORDER BY name")
         .bind(actor).fetch_all(&state.pool).await?;
     Ok(Json(
-        json!({"tables":rows.into_iter().filter(|(_,_,path,_)|access.permits(std::slice::from_ref(path))).map(|(id,name,path,ready)|json!({"id":id,"name":name,"assetPath":path,"status":if ready {"ready"} else {"pending_registration"}})).collect::<Vec<_>>()}),
+        json!({"tables":rows.into_iter().filter(|(_,_,path,..)|access.permits(std::slice::from_ref(path))).map(|(id,name,path,ready,importing,schema,table,imported,expected)|json!({"id":id,"name":name,"assetPath":path,"status":if importing {"importing"} else if ready {"ready"} else {"pending_registration"},"physicalSchema":schema,"physicalTable":table,"importedRows":imported,"expectedRows":expected})).collect::<Vec<_>>()}),
     ))
 }
 async fn create(

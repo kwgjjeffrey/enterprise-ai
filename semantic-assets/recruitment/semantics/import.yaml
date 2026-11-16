@@ -1,0 +1,92 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Upload a CSV, TSV or XLSX file as a private typed table, or copy instructions for
+  importing a local file through Recruitment Superpower.
+params:
+  name:
+    type: string
+    description: Table name.
+  description:
+    type: string
+    description: Description.
+  sheet:
+    type: string
+    description: Worksheet.
+  columns:
+    type: array
+    description: Reviewed columns, in source order. Changing a name or SQL type changes the same visible draft.
+    items:
+      type: object
+      description: Typed import column.
+      fields:
+        name:
+          type: string
+          description: Column name.
+        type:
+          type: string
+          description: SQL storage type.
+          values:
+            - value: text
+              description: text
+            - value: integer
+              description: integer
+            - value: bigint
+              description: bigint
+            - value: numeric
+              description: numeric
+            - value: boolean
+              description: boolean
+            - value: uuid
+              description: uuid
+            - value: date
+              description: date
+            - value: timestamptz
+              description: timestamptz
+            - value: jsonb
+              description: jsonb
+        description:
+          type: string
+          description: Source header.
+returns:
+  values.name: Table name.
+  values.description: Description.
+  values.sheet: Worksheet.
+  values.columns[].name: Column name.
+  values.columns[].type: SQL storage type.
+  values.columns[].description: Source header.
+  fileName: Browser-selected file name, or empty.
+  importId: Current resumable import identifier, or empty.
+  rowCount: Parsed source row count.
+  sourceHeaders[]: Original header.
+  previewRows[][]: Source value.
+  parsing: Whether the file is being read.
+  fileError: File parsing or import failure.
+  personalDirectory: Authenticated user's personal semantic table directory.
+  agentPrompt: Copyable instructions for the native import scaffold.
+actions:
+  cancel:
+    description: Discard this page's owned, unfinished import so its schema can be corrected. A ready
+      table cannot be discarded through this action.
+    returns:
+      id: Cancelled import identifier.
+      status: Cancellation status.
+  save:
+    description: Import the loaded browser file using the reviewed draft. Registers its semantic asset
+      without deployment.
+    requires:
+      - name
+      - columns
+    returns:
+      id: Created table UUID.
+      assetPath: Created semantic table path.
+      status: Registration status.
+      importedRows: Number of source rows stored.
+invocation:
+  kind: page
+  target: recruitment
+  route: /semantics/import
+  handler: recruitment/semantics/import
+  default_section: main
+  surface: main
+  navigation: {}

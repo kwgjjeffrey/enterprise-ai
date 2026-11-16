@@ -7,7 +7,7 @@ ATS or Semantics service. The existing recruiting permission rules remain intact
 
 | Item | Location | Identity and ownership |
 |---|---|---|
-| Typed user data | ATS PostgreSQL, `user_data.t_<table UUID>` | Independent physical table with declared SQL column types |
+| Typed user data | ATS PostgreSQL, `u_<owner UUID without hyphens>.<user table name>` | One dedicated PostgreSQL schema per user; independent typed tables retain user-defined names |
 | Table storage registry | ATS PostgreSQL, `user_tables` | Table UUID, authenticated owner UUID, user-local name and semantic path |
 | Complete semantic definition | Semantics PostgreSQL, `asset_definitions` | `users/<owner UUID>/tables/<name>`, complete source, owning issuer and subject |
 | Search and invocation projections | Semantics PostgreSQL, existing projection tables | Derived from the complete definitions; never separately authored |
@@ -46,10 +46,18 @@ the table is ready or dropping committed data. Repeating the same create
 definition completes registration without importing the initial rows twice.
 Once ready, its name cannot be overwritten by another create request.
 
-`GET /api/user-tables` lists only the caller's tables and registration status.
-`POST /api/user-tables/<table UUID>/rows` atomically appends up to 10,000 typed JSON
-rows per request. Append is not idempotent. CSV/XLSX upload UI, schema alteration,
-deletion and user-authored page hosting are separate follow-up capabilities.
+`GET /api/user-tables` lists only the caller's tables, their physical schema/table and lifecycle status. Normal `POST /api/user-tables/<UUID>/rows` remains an owner-only append for ready tables.
+
+Browser uploads and the Superpower Builder use the same import protocol:
+
+- `POST /api/user-tables/imports`: declare the reviewed schema, stable importKey, source file name/SHA-256 and expected row count. Repeating an identical import key resumes that job.
+- `POST /api/user-tables/imports/<UUID>/batches`: sequential `{index, rows}` batches. Receipt hash and data commit together; identical replays return the original receipt and different contents for that index are rejected.
+- `POST /api/user-tables/imports/<UUID>/complete`: require the exact expected row count, then register the semantic asset. It is safe to retry completion or pending registration.
+- `POST /api/user-tables/imports/<UUID>/cancel`: discard an owner-only unfinished import. Ready tables cannot be deleted through this operation.
+
+Until completion, the table is listed as importing but is excluded from semantic SQL and previews. Source name/hash, field descriptions and import row count are recorded; the source file remains with its user. This imports data, not a durable attachment download service.
+
+ATS provides a file review/import page for CSV, TSV and XLSX, plus a copyable Agent prompt. The installed `builder/import_table.py inspect|upload` handles CSV, TSV, XLSX and JSON; XLSX needs its optional requirements-import.txt. It checks the file before writing and uses bounded batches. Reuse the same --receipt to retry safely, including a lost response. Browser limits are 10 MB / 10,000 rows; larger files use the Agent path. Table alteration, ready-table deletion and cross-user sharing remain separate capabilities.
 
 ## Discovery and preview
 
