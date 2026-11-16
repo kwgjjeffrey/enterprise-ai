@@ -7,7 +7,7 @@ export function ancestors(path: string): string[] {
 }
 
 /** File and directory keys are distinct: `jobs.yaml` can coexist with `jobs/`. */
-export function resourceTree(assets: AssetEntry[], emptyDirectories: string[] = []): ResourceNode[] {
+export function resourceTree(assets: AssetEntry[], emptyDirectories: string[] = [], preferredRoot = ""): ResourceNode[] {
   const roots: ResourceNode[] = [], directories = new Map<string, ResourceNode>()
   const folder = (parts: string[]) => {
     let siblings = roots
@@ -29,7 +29,7 @@ export function resourceTree(assets: AssetEntry[], emptyDirectories: string[] = 
     siblings.push({ key: asset.asset_path, title: `${parts.at(-1)}.yaml`, isLeaf: true, selectable: true, asset })
   }
   const sort = (nodes: ResourceNode[], level = 1) => {
-    nodes.sort((a, b) => Number(a.isLeaf) - Number(b.isLeaf) || a.title.localeCompare(b.title))
+    nodes.sort((a, b) => (level === 1 ? Number(b.key === `dir:${preferredRoot}`) - Number(a.key === `dir:${preferredRoot}`) : 0) || Number(a.isLeaf) - Number(b.isLeaf) || a.title.localeCompare(b.title))
     nodes.forEach((node, index) => {
       node['aria-level'] = level; node['aria-posinset'] = index + 1; node['aria-setsize'] = nodes.length
       if (node.children) sort(node.children, level + 1)

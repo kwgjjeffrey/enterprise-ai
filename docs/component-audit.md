@@ -391,3 +391,14 @@ the actual daemon, with SQL confirming no duplicates. Both production fixtures
 and their semantic definitions were removed after verification; the user's
 schema and existing custom page were preserved. Receipt:
 `packaging/verification/user-table-imports-2026-11-17.json`.
+
+
+## Structured asset prompts — 2026-11-17
+
+Inspected Omni common-components and actual FileField/UploadCell mothers. Scalar fields are not an inline document editor; FileField persists attachments and cannot return the selected native source path. Added Tiptap 3.34.0 / ProseMirror for text editing, atomic React placeholder nodes, selection, deletion, undo and clipboard, reusing installed shadcn Input/Button. This is a chat integration, not an Omni copy. Source/library decisions are in components/assistant-ui/structured-prompt-source.json. assistant-ui Thread has one ComposerInput integration point; ordinary messages and asset templates use that same editor. Only the document's actual values are projected into the existing composer/send protocol. No browser draft/history/path storage was added.
+
+The asset Add menu reuses the installed shadcn/Base UI Menu; AccountMenu is its other existing consumer. Search/type filters retain the existing Omni-backed PageFilters, now entirely inside the tree column. Personal directories are sorted before public directories before assigning ARIA positions. GUI file import and its generated page asset were retired; backend import APIs remain for Agents.
+
+Local real-API/browser acceptance: removed page heading/My tables/storage copy/Refresh assets/GUI upload, personal-root ordering, empty root, search no-match and clear, type popup and Escape/focus, Add menu and Escape/focus, Page/Table/Wiki insertion, typed input edits, removable inline placeholder, source file selection and absolute-path capsule, folder Cancel preserving draft, table-scoped Update data insertion, and 390px document without horizontal overflow. Actual Codex App Server connection sent the filled structured prompt, streamed tool events, read the synthetic CSV with Python and returned two rows / first ID 00123. The submitted message contained actual fields/path and no UI hints. No asset was written.
+
+Native helper uses rfd's system file/folder dialogs in a signed app bundle on a main thread. Explicit AppKit activation/finishLaunching is required for non-windowed helpers; an initial failure was fixed and rechecked. Only selected paths return on the origin-checked chat socket. Native file selection and folder Cancel were exercised; native Escape cancellation is not claimed. Production verification follows publication.

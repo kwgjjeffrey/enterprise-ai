@@ -132,11 +132,21 @@ def build(output, targets, runtime_manifest=None):
         rust_target = config["targets"][target]
         run("cargo", "build", "--locked", "--release", "-p", "ats-daemon", "--target", rust_target, cwd=ROOT)
         binary = ROOT / "target" / rust_target / "release/ats-daemon"
+        runtime_files = {"ats-daemon": binary}
         if target.startswith("darwin-"):
             run("codesign", "--force", "--sign", "-", str(binary), capture_output=True)
             run("codesign", "--verify", "--strict", str(binary), capture_output=True)
+            picker = binary.parent / "Recruitment Path Picker.app"
+            (picker / "Contents/MacOS").mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(binary, picker / "Contents/MacOS/ats-daemon")
+            (picker / "Contents/MacOS/ats-daemon").chmod(0o755)
+            shutil.copyfile(SKILL / "local-runtime/native-picker/Info.plist", picker / "Contents/Info.plist")
+            run("codesign", "--force", "--sign", "-", str(picker), capture_output=True)
+            run("codesign", "--verify", "--strict", str(picker), capture_output=True)
+            for file in picker.rglob("*"):
+                if file.is_file(): runtime_files[file.relative_to(binary.parent).as_posix()] = file
         runtime_archive = output / f"recruitment-superpower-runtime-{config['components']['runtime']}-{target}.tgz"
-        archive(runtime_archive, {"ats-daemon": binary})
+        archive(runtime_archive, runtime_files)
         runtimes[target] = artifact(runtime_archive, base_url)
     runtime = reuse_runtime(config, output, targets, runtime_manifest) if runtime_manifest else {"version": config["components"]["runtime"], "sourceCommit": commit, "artifacts": runtimes}
     manifest = {

@@ -12,8 +12,8 @@
       "path": "tree.ts",
       "source": "semantics/web/src/catalog.ts",
       "sourceSha256": "5a175fc5a1b5454b49cdce5c1af7ada354a7ec8c3aa10633914bf1e9ba89028c",
-      "consumerSha256": "ddefbd321a7ce57ce2e746466eb5167ebb3a361a560ca2083452028066966b38",
-      "adaptation": "Provenance comment, ARIA depth/position, and explicit empty personal directories. Folder/file identities and sorting are preserved."
+      "consumerSha256": "21b4899b8595789add0d481c89ae53a5d609f4f3eb814a9a297245b8d3c62ebc",
+      "adaptation": "Provenance comment, ARIA depth/position, explicit empty personal directories and an optional preferred root sorted before ARIA positions are assigned."
     }
   ],
   "creationMenu": {

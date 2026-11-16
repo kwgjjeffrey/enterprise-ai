@@ -7,15 +7,9 @@ import { useAui, useAuiState } from "@assistant-ui/react";
 import { File, Folder, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { promptText } from "@/features/chat/prompt-document";
 import { LocalPathContext, useChatDraft } from "@/features/chat/draft-context";
 
-/** The editor document owns text and placeholder values; only this projection is sent. */
-export function promptText(document: JSONContent): string {
-  if (document.type === "text") return document.text ?? "";
-  if (document.type === "promptField") return String(document.attrs?.value ?? "");
-  if (document.type === "hardBreak") return "\n";
-  return (document.content ?? []).map(promptText).join(document.type === "doc" ? "\n" : "");
-}
 const plainDocument = (value: string): JSONContent => ({ type: "doc", content: value.split("\n").map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] })) });
 const PromptEditorState = createContext({ disabled: false });
 
@@ -25,12 +19,14 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
+  const returnFocus = useRef(false);
+  useEffect(() => { if (!busy && returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); } }, [busy]);
   const { kind, placeholder, value } = node.attrs;
   async function choose() {
     setBusy(true); setError("");
     try { const path = await picker.pick(kind); if (path !== null) updateAttributes({ value: path }); }
     catch (error) { setError(error instanceof Error ? error.message : "Could not choose a local path."); }
-    finally { setBusy(false); trigger.current?.focus(); }
+    finally { returnFocus.current = true; setBusy(false); }
   }
   return <NodeViewWrapper as="span" className="prompt-field" contentEditable={false} data-kind={kind} data-filled={Boolean(value)}>
     {kind === "input" ? <Input aria-label={placeholder} placeholder={placeholder} value={value} disabled={disabled}
@@ -42,6 +38,7 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
         {kind === "directory" ? <Folder size={13} /> : <File size={13} />}<span>{busy ? "Choosing…" : value || placeholder}</span>
       </Button>}
     <Button type="button" size="icon-sm" variant="ghost" className="prompt-remove" aria-label={`Remove ${placeholder}`} disabled={disabled || busy} onClick={deleteNode}><X size={11} /></Button>
+    {kind !== "input" && !picker.available && <span role="status" className="prompt-path-error">Update Recruitment Superpower to choose local paths.</span>}
     {error && <span role="alert" className="prompt-path-error">{error}</span>}
   </NodeViewWrapper>;
 }

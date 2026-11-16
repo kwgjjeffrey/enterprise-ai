@@ -14,7 +14,11 @@ pub enum PathKind {
 /// A short-lived copy of the signed executable owns the native dialog, while
 /// the daemon keeps processing chat events and closes it on disconnection.
 pub async fn pick(kind: PathKind) -> Result<Value> {
-    let output = tokio::process::Command::new(std::env::current_exe()?)
+    let executable = std::env::current_exe()?;
+    let helper = executable.parent().context("Runtime directory missing")?
+        .join("Recruitment Path Picker.app/Contents/MacOS/ats-daemon");
+    anyhow::ensure!(helper.is_file(), "Update Recruitment Superpower to install its native path picker.");
+    let output = tokio::process::Command::new(helper)
         .arg("--pick-local-path")
         .arg(match kind {
             PathKind::File => "file",
@@ -34,6 +38,12 @@ pub async fn pick(kind: PathKind) -> Result<Value> {
 pub fn helper(kind: Option<&str>) -> Result<()> {
     #[cfg(target_os = "macos")]
     {
+        use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
+        let main = objc2::MainThreadMarker::new().context("The path picker must run on its main thread")?;
+        let application = NSApplication::sharedApplication(main);
+        application.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
+        application.finishLaunching();
+        application.activate();
         let dialog = rfd::FileDialog::new().set_title("Choose a local path for your Agent");
         let selected = match kind {
             Some("file") => dialog.pick_file(),
