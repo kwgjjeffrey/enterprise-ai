@@ -1,0 +1,135 @@
+{
+  "runId": "20261116T065901Z-e584cb38",
+  "sourceRevision": "8aeed39403fe6d6bd52b55d4106321f424215ce7",
+  "environment": "isolated-local",
+  "frontend": "Unmodified deployed frontend copied from runtime-recovery-98593db",
+  "caseCount": 12,
+  "assertionCount": 158,
+  "counts": {
+    "passed": 12
+  },
+  "cases": [
+    {
+      "id": "ats.recruiting.access.integration",
+      "status": "passed",
+      "assertions": 19,
+      "evidence": []
+    },
+    {
+      "id": "ats.recruiting.assessment.gui",
+      "status": "passed",
+      "assertions": 12,
+      "evidence": [
+        {
+          "name": "assessment desktop persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/c79f9d4e-832b-42b0-8b90-c9a53d5680c9.png"
+        },
+        {
+          "name": "assessment narrow persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/6c38ea9f-994d-4e61-bbcf-aff22c8de362.png"
+        }
+      ]
+    },
+    {
+      "id": "ats.recruiting.assessment.integration",
+      "status": "passed",
+      "assertions": 5,
+      "evidence": []
+    },
+    {
+      "id": "ats.recruiting.interview_arrangement.gui",
+      "status": "passed",
+      "assertions": 19,
+      "evidence": [
+        {
+          "name": "Expanded date picker",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/213aa3e5-5136-4ec4-beff-f39503c412c5.png"
+        },
+        {
+          "name": "interview-arrangement desktop persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/7e219033-8543-4ce3-b983-edd4018088f8.png"
+        },
+        {
+          "name": "interview-arrangement narrow persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/aa1d1ce7-8d8b-440e-8140-45fc1a919fd4.png"
+        }
+      ]
+    },
+    {
+      "id": "ats.recruiting.interview_arrangement.integration",
+      "status": "passed",
+      "assertions": 11,
+      "evidence": []
+    },
+    {
+      "id": "ats.recruiting.interview_feedback.gui",
+      "status": "passed",
+      "assertions": 21,
+      "evidence": [
+        {
+          "name": "interview-feedback desktop persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/92585079-52ce-4b07-9098-504b49049ead.png"
+        },
+        {
+          "name": "interview-feedback narrow persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/01d9b69f-9031-4ca2-805b-dd829a5e2d00.png"
+        }
+      ]
+    },
+    {
+      "id": "ats.recruiting.interview_feedback.integration",
+      "status": "passed",
+      "assertions": 10,
+      "evidence": []
+    },
+    {
+      "id": "ats.recruiting.offer.gui",
+      "status": "passed",
+      "assertions": 12,
+      "evidence": [
+        {
+          "name": "offer desktop persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/05f3ebd6-ecf9-4f74-af0e-18127b0c9f2f.png"
+        },
+        {
+          "name": "offer narrow persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/82b11738-43c5-46fa-8cd1-2c5116c678b9.png"
+        }
+      ]
+    },
+    {
+      "id": "ats.recruiting.offer.integration",
+      "status": "passed",
+      "assertions": 9,
+      "evidence": []
+    },
+    {
+      "id": "ats.recruiting.resume_evaluation.gui",
+      "status": "passed",
+      "assertions": 15,
+      "evidence": [
+        {
+          "name": "resume-evaluation desktop persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/71e77b0c-c9db-4ec8-a236-5bd7d85171b8.png"
+        },
+        {
+          "name": "resume-evaluation narrow persisted result",
+          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/c2a4947c-5d66-4016-ad09-0d04d3d16d44.png"
+        }
+      ]
+    },
+    {
+      "id": "ats.recruiting.resume_evaluation.integration",
+      "status": "passed",
+      "assertions": 11,
+      "evidence": []
+    },
+    {
+      "id": "ats.recruiting.migration.schema",
+      "status": "passed",
+      "assertions": 14,
+      "evidence": []
+    }
+  ],
+  "review": "Reviewed real API commits, typed persisted records, distinct-account authorization, GUI create/edit/reload at desktop and 390px, and owned-fixture cleanup. Earlier script errors remain in the original Run."
+}

@@ -1,0 +1,5 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4620
+  fixtureOrigin: http://127.0.0.1:4621
+  databaseUrl: postgresql://127.0.0.1/ats_domain_migration_check
+  fixtureDirectory: /tmp/ats-domain-regression

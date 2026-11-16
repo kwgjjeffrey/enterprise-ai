@@ -1,0 +1,71 @@
+"""Start/stop an owned local API and loopback fixture login for Dev Suite regressions."""
+import argparse
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import time
+import urllib.request
+
+ROOT=Path(__file__).resolve().parents[2]
+PRIVATE=Path(os.environ.get('ATS_REGRESSION_HOME','/tmp/ats-domain-regression'))
+DB=os.environ.get('ATS_TEST_DATABASE_URL','postgresql://127.0.0.1/ats_domain_migration_check')
+ORIGIN=os.environ.get('ATS_TEST_ORIGIN','http://127.0.0.1:4620')
+RECEIPT=PRIVATE/'processes.json'
+
+def ready(url):
+    try:
+        with urllib.request.urlopen(url,timeout=1) as response:return response.status==200
+    except OSError:return False
+
+def wait(url,process):
+    for _ in range(100):
+        if process.poll() is not None:raise RuntimeError('Fixture process exited; inspect '+str(PRIVATE))
+        if ready(url):return
+        time.sleep(.1)
+    raise RuntimeError('Fixture process did not become ready')
+
+def stop():
+    if not RECEIPT.exists():return
+    receipt=json.loads(RECEIPT.read_text())
+    for key,match in [('gateway','fixture.py serve'),('server','ats-server')]:
+        pid=receipt.get(key)
+        if not pid:continue
+        result=subprocess.run(['ps','-p',str(pid),'-o','command='],capture_output=True,text=True)
+        if match in result.stdout:
+            os.kill(pid,signal.SIGTERM)
+            for _ in range(50):
+                try:os.kill(pid,0)
+                except ProcessLookupError:break
+                time.sleep(.1)
+    RECEIPT.unlink(missing_ok=True)
+
+parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['start','stop']);parser.add_argument('--web-dir',default=str(ROOT/'frontend/dist'));args=parser.parse_args()
+if args.operation=='stop':stop();print(json.dumps({'stopped':True}));raise SystemExit()
+assert DB.rsplit('/',1)[-1].startswith('ats_domain_'),'Use an isolated domain regression database'
+if RECEIPT.exists() and ready(ORIGIN+'/api/health') and ready('http://127.0.0.1:4621/health'):
+    print(json.dumps({'ready':True,'reused':True}));raise SystemExit()
+if ready(ORIGIN+'/api/health') or ready('http://127.0.0.1:4621/health'):
+    raise SystemExit('The fixture ports are already occupied by unmanaged processes. Stop those explicitly first.')
+PRIVATE.mkdir(parents=True,exist_ok=True,mode=0o700)
+roles=['owner','collaborator','evaluator','interviewer','unrelated']
+config={'public_origin':ORIGIN,'providers':[{'id':'fixture','label':'Regression','issuer':'https://fixture.example.test','authorization_endpoint':'https://fixture.example.test/auth','token_endpoint':'https://fixture.example.test/token','jwks_uri':'https://fixture.example.test/keys','client_id':'regression','client_secret':'isolated-fixture','allowed_emails':[r+'@regression.example.test' for r in roles]}]}
+file=PRIVATE/'auth.json';file.write_text(json.dumps(config));file.chmod(0o600)
+name=DB.rsplit('/',1)[-1]
+exists=subprocess.run(['psql','postgres','-XAtq','-c',"SELECT 1 FROM pg_database WHERE datname='"+name+"'"],capture_output=True,text=True,check=True).stdout.strip()
+if not exists:subprocess.run(['createdb',name],check=True)
+web=Path(args.web_dir).resolve();assert (web/'index.html').is_file(),'Supply an existing unmodified frontend build with --web-dir'
+env={**os.environ,'DATABASE_URL':DB,'ATS_AUTH_CONFIG':str(file),'ATS_SERVER_ADDR':'127.0.0.1:4620','ATS_FRONTEND_DIR':str(web),'ATS_VIDEO_SECRET':'isolated-domain-regression-secret-20261116','ATS_VIDEO_ORIGIN':ORIGIN}
+env.pop('ATS_REQUIRE_AUTH',None)
+log=(PRIVATE/'server.log').open('a');gateway_log=(PRIVATE/'gateway.log').open('a')
+server=subprocess.Popen([str(ROOT/'target/debug/ats-server')],cwd=ROOT,env=env,stdout=log,stderr=log,start_new_session=True)
+receipt={'server':server.pid};RECEIPT.write_text(json.dumps(receipt));RECEIPT.chmod(0o600)
+try:
+    wait(ORIGIN+'/api/health',server)
+    subprocess.run(['python3',str(ROOT/'regression_test/support/fixture.py'),'bootstrap'],env=env,check=True,stdout=subprocess.DEVNULL)
+    gateway=subprocess.Popen(['python3',str(ROOT/'regression_test/support/fixture.py'),'serve'],cwd=ROOT,env=env,stdout=gateway_log,stderr=gateway_log,start_new_session=True)
+    receipt['gateway']=gateway.pid;RECEIPT.write_text(json.dumps(receipt));wait('http://127.0.0.1:4621/health',gateway)
+except Exception:
+    stop();raise
+print(json.dumps({'ready':True,'origin':ORIGIN,'database':name,'privateDirectory':str(PRIVATE)}))

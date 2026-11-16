@@ -1,0 +1,39 @@
+# Recruiting domain regression
+
+The installed Agent Dev Suite owns execution, browser lifecycle, assertions, screenshots and run history. This repository owns cases, fixtures and environment bindings. No Dev Suite runtime is copied into the repository.
+
+The five domains are resume evaluations, assessments, interview arrangements, interview feedback and offers. `activity` is only the unchanged frontend's transport adapter. Each domain has an API integration case and a real browser case. Additional cases verify the physical schema and cross-account access/revocation.
+
+## Prepare the isolated environment
+
+Requirements: PostgreSQL with local `createdb` access, Rust, Python 3, Google Chrome and the installed Agent Dev Suite. Build the server and use an existing frontend build. The preparation command never edits or rebuilds frontend source.
+
+```sh
+cargo build --locked -p ats-server
+python3 regression_test/support/prepare.py start --web-dir /absolute/path/to/existing/web
+```
+
+The default database is `ats_domain_migration_check`; API port is 4620 and the fixture login helper is 4621. The helper signs the browser into a disposable fixture account only. Its five synthetic accounts and sessions belong to the isolated database. Credentials, logs and process receipts stay in `/tmp/ats-domain-regression`, outside Git. A test case creates its own Job, Talent and Application and removes those records in `finally`, including on failure. Preparation never truncates a shared database. Stop owned processes with `python3 regression_test/support/prepare.py stop`.
+
+The environment adapter performs read-only prerequisite checks. An unavailable prerequisite blocks execution; it does not turn an API failure into a pass. The selected `headless` browser is explicitly for this isolated fixture environment and never borrows a personal profile.
+
+## Select, plan and execute
+
+```sh
+TRACE_SKILL="$HOME/.codex/skills/trace"
+sh "$TRACE_SKILL/setup/run.sh" regression_test/cli.mjs cases --repo "$PWD" --modules recruiting/offer
+sh "$TRACE_SKILL/setup/run.sh" regression_test/cli.mjs plan --repo "$PWD" --modules recruiting/offer --selectedOnly true
+sh "$TRACE_SKILL/setup/run.sh" regression_test/cli.mjs run --repo "$PWD" --modules recruiting/offer --selectedOnly true
+```
+
+Use `--modules recruiting` for final acceptance of the whole split. Inspect `record --id RUN_ID --problems`. Preserve failed records and append scoped repair rounds with `--runId RUN_ID`. Review actions, actual API responses, persisted IDs, assertion boundaries, screenshots and cleanup before promoting trial cases to active. A metadata-only maturity promotion does not require another execution.
+
+Cases assert functional behavior; they declare no unmeasured performance budget. Dev Suite stores timing diagnostics and screenshots under the ignored `.runs/` directory. Checked-in acceptance evidence contains the run ID and redacted assertion counts, never sessions or private tokens.
+
+## Database reset policy
+
+The pre-launch structural change deliberately deletes old activity, evaluation-assignment and video-room data. It does not transform or preserve historical activity contents. Accounts, Talent, Jobs, Applications and Leads remain. Fresh database startup and the new domain workflows are the acceptance target. Historical schema files remain immutable for SQLx's migration ledger.
+
+## Production delivery
+
+Deploy only the committed server and the five table asset definitions. Copy the currently deployed frontend and Semantics browser byte-for-byte. Recruitment preflight runs the candidate against a fresh temporary database before activation; it cannot apply the reset to the live database during preflight. The normal release script owns the database backup and activation lock. Verify the production schema, affected signed-in workflows and semantic SQL, then remove production test fixtures.
