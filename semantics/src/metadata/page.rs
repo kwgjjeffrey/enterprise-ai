@@ -308,30 +308,6 @@ pub fn validate_document(document: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn business_fields_build_a_partial_input_contract_without_technical_metadata() {
-        let view = json!({"context":{"id":{"type":"string","description":"Record to open"}},"inputs":{"score":{"type":"integer","description":"Score out of 100","range":{"min":0,"max":100}}},"actions":{"save":{"description":"Save the score"}}});
-        let schema = input_contract(&view).unwrap();
-        let check = jsonschema::validator_for(&schema).unwrap();
-        assert!(check.is_valid(&json!({"score":80,"action":"save"})));
-        assert!(!check.is_valid(&json!({"score":101})));
-        assert!(!check.is_valid(&json!({"hidden":true})));
-        assert!(!check.is_valid(&json!({"action":"invented"})));
-        assert!(check.is_valid(&json!({})));
-    }
-    #[test]
-    fn returned_fields_cannot_carry_input_validation_keywords() {
-        for key in ["default", "pattern", "required", "maxLength"] {
-            let mut field = json!({"type":"string","description":"Candidate name"});
-            field[key] = json!("unexpected");
-            assert!(validate_field(&field, true).is_err());
-        }
-    }
-}
-
 /// Business page model: sections are parameter choices, not independently named assets.
 pub fn business_definition(document: &Value, section: &str) -> Option<Value> {
     let mut result = if let Some(sections) = document["sections"].as_object() {
@@ -404,4 +380,28 @@ pub fn validate_business_page(document: &Value) -> anyhow::Result<()> {
         jsonschema::validator_for(&action_contract(&definition, None)?)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn business_fields_build_a_partial_input_contract_without_technical_metadata() {
+        let view = json!({"context":{"id":{"type":"string","description":"Record to open"}},"inputs":{"score":{"type":"integer","description":"Score out of 100","range":{"min":0,"max":100}}},"actions":{"save":{"description":"Save the score"}}});
+        let schema = input_contract(&view).unwrap();
+        let check = jsonschema::validator_for(&schema).unwrap();
+        assert!(check.is_valid(&json!({"score":80,"action":"save"})));
+        assert!(!check.is_valid(&json!({"score":101})));
+        assert!(!check.is_valid(&json!({"hidden":true})));
+        assert!(!check.is_valid(&json!({"action":"invented"})));
+        assert!(check.is_valid(&json!({})));
+    }
+    #[test]
+    fn returned_fields_cannot_carry_input_validation_keywords() {
+        for key in ["default", "pattern", "required", "maxLength"] {
+            let mut field = json!({"type":"string","description":"Candidate name"});
+            field[key] = json!("unexpected");
+            assert!(validate_field(&field, true).is_err());
+        }
+    }
 }

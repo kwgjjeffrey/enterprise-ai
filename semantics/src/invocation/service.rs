@@ -292,6 +292,54 @@ pub fn resolve_sql(
     )
 }
 
+fn resolve_business_page(
+    document: &Value,
+    r: &Resolve,
+    b: &Value,
+    origin: &str,
+    revision: &str,
+) -> Result<Value, Error> {
+    if !["get_state", "apply_params"].contains(&r.operation.as_str()) {
+        return Err(Error::invalid("Unknown page operation"));
+    }
+    let section = r.params["section"]
+        .as_str()
+        .or(b["default_section"].as_str())
+        .unwrap_or("main");
+    let definition = crate::metadata::page::business_definition(document, section)
+        .ok_or_else(|| Error::invalid("Unknown page section"))?;
+    let schema = crate::metadata::page::action_contract(&definition, r.params["action"].as_str())
+        .map_err(|e| Error::invalid(e.to_string()))?;
+    let values: serde_json::Map<String, Value> = r
+        .params
+        .as_object()
+        .expect("object")
+        .iter()
+        .filter(|(_, v)| !v.is_null() && v.as_str() != Some(""))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    validate(&schema, &Value::Object(values))?;
+    let binding = b["sections"].get(section).unwrap_or(b);
+    let mut params = r.params.as_object().expect("object").clone();
+    params.remove("section");
+    if let Some(constants) = binding["set_params"].as_object() {
+        params.extend(constants.clone());
+    }
+    let form = binding["editor"].as_str();
+    if let Some(editor) = form {
+        let save = params.remove("action").as_ref().and_then(Value::as_str) == Some("save");
+        params.insert("action".into(), json!(editor));
+        if !save {
+            params.insert("submit".into(), json!(false));
+        }
+    }
+    Ok(
+        json!({"kind":"page","asset_path":r.asset_path,"view":binding["surface"],"method":r.operation,"params":params,
+   "public":{"section":if form.is_none(){json!(section)}else{Value::Null},"form":form},
+   "target":{"origin":origin,"route":binding["route"],"navigation":binding["navigation"],"handler":b["handler"]},"revision":revision}),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,52 +544,4 @@ mod tests {
             );
         }
     }
-}
-
-fn resolve_business_page(
-    document: &Value,
-    r: &Resolve,
-    b: &Value,
-    origin: &str,
-    revision: &str,
-) -> Result<Value, Error> {
-    if !["get_state", "apply_params"].contains(&r.operation.as_str()) {
-        return Err(Error::invalid("Unknown page operation"));
-    }
-    let section = r.params["section"]
-        .as_str()
-        .or(b["default_section"].as_str())
-        .unwrap_or("main");
-    let definition = crate::metadata::page::business_definition(document, section)
-        .ok_or_else(|| Error::invalid("Unknown page section"))?;
-    let schema = crate::metadata::page::action_contract(&definition, r.params["action"].as_str())
-        .map_err(|e| Error::invalid(e.to_string()))?;
-    let values: serde_json::Map<String, Value> = r
-        .params
-        .as_object()
-        .expect("object")
-        .iter()
-        .filter(|(_, v)| !v.is_null() && v.as_str() != Some(""))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    validate(&schema, &Value::Object(values))?;
-    let binding = b["sections"].get(section).unwrap_or(b);
-    let mut params = r.params.as_object().expect("object").clone();
-    params.remove("section");
-    if let Some(constants) = binding["set_params"].as_object() {
-        params.extend(constants.clone());
-    }
-    let form = binding["editor"].as_str();
-    if let Some(editor) = form {
-        let save = params.remove("action").as_ref().and_then(Value::as_str) == Some("save");
-        params.insert("action".into(), json!(editor));
-        if !save {
-            params.insert("submit".into(), json!(false));
-        }
-    }
-    Ok(
-        json!({"kind":"page","asset_path":r.asset_path,"view":binding["surface"],"method":r.operation,"params":params,
-   "public":{"section":if form.is_none(){json!(section)}else{Value::Null},"form":form},
-   "target":{"origin":origin,"route":binding["route"],"navigation":binding["navigation"],"handler":b["handler"]},"revision":revision}),
-    )
 }

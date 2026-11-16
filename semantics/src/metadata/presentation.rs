@@ -172,8 +172,12 @@ mod tests {
     #[test]
     fn business_filter_does_not_invent_absent_fields() {
         let principal = Principal {
-            sub: "u".into(), iss: "issuer".into(), aud: json!("semantics"),
-            exp: u64::MAX, scope: "assets:read".into(), assets: vec!["app".into()],
+            sub: "u".into(),
+            iss: "issuer".into(),
+            aud: json!("semantics"),
+            exp: u64::MAX,
+            scope: "assets:read".into(),
+            assets: vec!["app".into()],
         };
         let page = json!({"type":"page", "returns":{"items[].name":"Name."}});
         assert_eq!(business_part(&page, &principal), page);
