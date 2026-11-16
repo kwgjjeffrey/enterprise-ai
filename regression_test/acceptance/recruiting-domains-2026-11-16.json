@@ -1,6 +1,6 @@
 {
-  "runId": "20261116T065901Z-e584cb38",
-  "sourceRevision": "8aeed39403fe6d6bd52b55d4106321f424215ce7",
+  "runId": "20261116T072501Z-8d2255a7",
+  "sourceRevision": "e548aacfe167e53a958d6e4110e6ae1e66a5ebb4",
   "environment": "isolated-local",
   "frontend": "Unmodified deployed frontend copied from runtime-recovery-98593db",
   "caseCount": 12,
@@ -22,11 +22,11 @@
       "evidence": [
         {
           "name": "assessment desktop persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/c79f9d4e-832b-42b0-8b90-c9a53d5680c9.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/de175af7-9350-4949-a79b-07757d68ddc6.png"
         },
         {
           "name": "assessment narrow persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/6c38ea9f-994d-4e61-bbcf-aff22c8de362.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/c24eda14-0ec4-4b4c-8872-363b2829c351.png"
         }
       ]
     },
@@ -43,15 +43,15 @@
       "evidence": [
         {
           "name": "Expanded date picker",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/213aa3e5-5136-4ec4-beff-f39503c412c5.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/a7716203-217a-4fdb-90bc-eb7243790298.png"
         },
         {
           "name": "interview-arrangement desktop persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/7e219033-8543-4ce3-b983-edd4018088f8.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/8418505b-9e3c-4b5a-a751-f6fbfd11020a.png"
         },
         {
           "name": "interview-arrangement narrow persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/aa1d1ce7-8d8b-440e-8140-45fc1a919fd4.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/832f5d77-4060-4a7a-b542-af9cfcef51ab.png"
         }
       ]
     },
@@ -68,11 +68,11 @@
       "evidence": [
         {
           "name": "interview-feedback desktop persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/92585079-52ce-4b07-9098-504b49049ead.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/32a2383d-c69d-4df9-a28e-f9fbdd9abc31.png"
         },
         {
           "name": "interview-feedback narrow persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/01d9b69f-9031-4ca2-805b-dd829a5e2d00.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/148fff60-2506-40e6-aaec-7df1a5f3b881.png"
         }
       ]
     },
@@ -89,11 +89,11 @@
       "evidence": [
         {
           "name": "offer desktop persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/05f3ebd6-ecf9-4f74-af0e-18127b0c9f2f.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/80b609bf-b3ef-4dfc-accd-6c1e4f2919a2.png"
         },
         {
           "name": "offer narrow persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/82b11738-43c5-46fa-8cd1-2c5116c678b9.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/23924379-7b0b-429f-bf74-ffd3e892956e.png"
         }
       ]
     },
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "name": "resume-evaluation desktop persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/71e77b0c-c9db-4ec8-a236-5bd7d85171b8.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/23d522f7-0034-4bdc-8d16-3d4dd3f3b990.png"
         },
         {
           "name": "resume-evaluation narrow persisted result",
-          "path": "regression_test/.runs/20261116T065901Z-e584cb38/evidence/c2a4947c-5d66-4016-ad09-0d04d3d16d44.png"
+          "path": "regression_test/.runs/20261116T072501Z-8d2255a7/evidence/0b8b9524-6fb7-4760-a793-5243a7ce0b22.png"
         }
       ]
     },
@@ -131,5 +131,6 @@
       "evidence": []
     }
   ],
-  "review": "Reviewed real API commits, typed persisted records, distinct-account authorization, GUI create/edit/reload at desktop and 390px, and owned-fixture cleanup. Earlier script errors remain in the original Run."
+  "review": "Reviewed real API commits, typed persisted records, distinct-account authorization, GUI create/edit/reload at desktop and 390px, and owned-fixture cleanup. Earlier script errors remain in the original Run.",
+  "baselineNote": "Includes the already deployed Notes backend bytes verified against production build f90f645b3cc0d6f4d1f369840d55ff8f8ebd73ff. The final test server used these same bytes."
 }

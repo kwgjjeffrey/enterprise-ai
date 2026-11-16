@@ -52,10 +52,11 @@ def bindings():
 def request(path, body=None, method=None, role='owner', expected=200):
     stored = bindings()
     data = None if body is None else json.dumps(body).encode()
-    headers={'Content-Type':'application/json','Origin':stored['origin']}
+    assert stored['origin']==ORIGIN, 'Prepare fixture credentials for the selected API origin'
+    headers={'Content-Type':'application/json','Origin':ORIGIN}
     if role is not None:
         headers['Cookie']='ats-session='+stored['people'][role]['session']
-    req=urllib.request.Request(stored['origin']+path,data=data,method=method,headers=headers)
+    req=urllib.request.Request(ORIGIN+path,data=data,method=method,headers=headers)
     try:
         with urllib.request.urlopen(req,timeout=12) as response:
             status,raw=response.status,response.read()
@@ -259,7 +260,8 @@ def serve():
     ThreadingHTTPServer(('127.0.0.1',4621),Handler).serve_forever()
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['bootstrap','serve','scenario','fixture','cleanup','verify','seed']);parser.add_argument('name',nargs='?');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['bootstrap','serve','scenario','fixture','cleanup','verify','seed']);parser.add_argument('name',nargs='?');parser.add_argument('--database-url',default=DB);parser.add_argument('--api-origin',default=ORIGIN);parser.add_argument('--fixture-directory',default=str(PRIVATE));args=parser.parse_args()
+    DB=args.database_url;ORIGIN=args.api_origin.rstrip('/');PRIVATE=Path(args.fixture_directory);BINDINGS=PRIVATE/'bindings.json'
     fixture=None
     try:
         if args.operation=='bootstrap':output=bootstrap()

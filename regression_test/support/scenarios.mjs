@@ -1,11 +1,12 @@
+function bindings(ctx){return ['--database-url',ctx.parameters.databaseUrl,'--api-origin',ctx.resources.api.origin,'--fixture-directory',ctx.resources.fixtures.directory];}
 export async function apiScenario(ctx,name){
- const result=await ctx.command('Exercise '+name+' against the real API','python3',['regression_test/support/fixture.py','scenario',name]);
+ const result=await ctx.command('Exercise '+name+' against the real API','python3',['regression_test/support/fixture.py','scenario',name,...bindings(ctx)]);
  const output=JSON.parse(result.stdout);
  for(const c of output.checks||[])ctx.assert(c.name,c.actual,c.expected);
  ctx.assert(output.error||'Scenario completed and fixtures cleaned',result.code,0);
 }
 async function command(ctx,operation,name,data){
- const result=await ctx.command(operation+' '+(name||'owned fixtures'),'python3',['regression_test/support/fixture.py',operation,...(name?[name]:[])],data?{input:JSON.stringify(data)}:{});
+ const result=await ctx.command(operation+' '+(name||'owned fixtures'),'python3',['regression_test/support/fixture.py',operation,...(name?[name]:[]),...bindings(ctx)],data?{input:JSON.stringify(data)}:{});
  ctx.assert(operation+' command succeeded',result.code,0);return JSON.parse(result.stdout);
 }
 async function save(ctx,fixture,method='POST',button='Save'){

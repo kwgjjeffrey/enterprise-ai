@@ -3,7 +3,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 export async function resolve({parameters}) {
   const url=new URL(parameters.databaseUrl);
-  if(!['localhost','127.0.0.1'].includes(url.hostname)||!url.pathname.startsWith('/ats_domain_'))throw Error('An isolated local domain regression database is required');
+  if(url.password||!['localhost','127.0.0.1'].includes(url.hostname)||!url.pathname.startsWith('/ats_domain_'))throw Error('An isolated local domain regression database is required');
   const file=path.join(parameters.fixtureDirectory,'bindings.json');
   let roles=[];if(fs.existsSync(file))roles=Object.keys(JSON.parse(fs.readFileSync(file)).people||{});
   return {api:{origin:parameters.apiOrigin},database:{name:url.pathname.slice(1)},fixtures:{roles,directory:parameters.fixtureDirectory}};

@@ -13,7 +13,7 @@ export const META = {
     "server/src/resume_evaluation",
     "server/src/activity"
   ],
-  "statusReason": "Reviewed run 20261116T065901Z-e584cb38: actual API responses, committed domain IDs, GUI persistence and cleanup assertions verified."
+  "statusReason": "Reviewed Run 20261116T072501Z-8d2255a7: bound environment, actual commits, GUI persistence and cleanup verified."
 };
 export const REQUIREMENTS = {api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'}};
 import {apiScenario} from '../../support/scenarios.mjs';

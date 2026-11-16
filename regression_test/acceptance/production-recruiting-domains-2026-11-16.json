@@ -1,0 +1,53 @@
+{
+  "sourceRevision": "e548aacfe167e53a958d6e4110e6ae1e66a5ebb4",
+  "release": "domain-split-e548aac",
+  "semanticsRevision": "0fb8d827dbbf6931cdd83468ee96d35e6e06398c8816ddf4be5a20d37b974232",
+  "legacyActivitiesCleared": 21,
+  "physicalActivitiesAbsent": true,
+  "independentTypedTables": [
+    "resume_evaluations",
+    "assessments",
+    "interview_arrangements",
+    "interview_feedback",
+    "offers"
+  ],
+  "frontendHashesUnchanged": true,
+  "semanticsBrowserHashesUnchanged": true,
+  "apiAndSqlChecks": {
+    "persistedRowsBeforeCleanup": {
+      "resume_evaluations": 1,
+      "assessments": 1,
+      "interview_arrangements": 2,
+      "interview_feedback": 1,
+      "offers": 1
+    },
+    "interviewFeedbackLink": true,
+    "offerEditPersisted": true,
+    "interviewMinutesPersisted": true,
+    "videoRoomArrangementForeignKey": true
+  },
+  "browserChecks": [
+    "resume evaluation create and read",
+    "assessment create and read",
+    "remote interview date/account selection and save",
+    "feedback create and reload; arrangement completed",
+    "interview minutes save",
+    "Offer create/edit/reload",
+    "video room launch and authenticated session ready"
+  ],
+  "mediaScope": "Room creation and host session checked; camera/microphone and media transport were not exercised by this backend storage change.",
+  "serverArtifactSha256": "ffdbbea28356f4805053ef7aa348829f86cc5869e15fcc3f9c84a375102bde52",
+  "cleanup": {
+    "ownedFixtureRowsRemoved": true,
+    "videoRoomRemoved": true,
+    "remainingRootCounts": {
+      "talents": 48,
+      "jobs": 16,
+      "applications": 17
+    }
+  },
+  "services": [
+    "active",
+    "active"
+  ]
+}

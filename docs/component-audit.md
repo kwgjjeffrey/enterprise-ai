@@ -200,3 +200,12 @@ The isolated HTTP regression used six fixture accounts in ats_job_people_check o
 Production Job edit also saved and retained all five people fields. Full receipt: `packaging/verification/job-people-2026-11-13.json`.
 
 Production existing evaluation reassignment and interview arrangement editing saved through their normal forms; the original task/arrangement identifiers and registered accounts remained unchanged. Exact temporary records and their linked tasks/activities were removed transactionally after verification.
+
+
+## 2026-11-16 — independent recruiting domain storage
+
+No frontend component or page source changed for this work. Recruitment and Semantics browser files were copied byte-for-byte from their active production releases; deployment acceptance verifies their hashes. Component provenance/forbidden-control checks passed for 76 JSX modules and 15 mother source files.
+
+Agent Dev Suite Run `20261116T072501Z-8d2255a7` passed all 12 cases and 158 functional assertions. Five GUI cases create/edit/save/reload the existing evaluation, assessment, arrangement, feedback and Offer forms at 1360px and 390px. The arrangement case opens/selects the date and time controls, saves its registered interviewer and persists interview minutes. API cases verify authorship, validation, concurrent task/feedback completion, domain foreign keys, access and revocation. Fixtures are case-owned and cleaned. Cases were reviewed and promoted to active.
+
+Production `domain-split-e548aac` was verified through the signed-in browser and installed Skill: all five typed domain assets were queried; an interview arrangement/feedback JOIN succeeded; Offer editing survived reload; minutes persisted; remote interview room creation and authenticated room loading succeeded. Media devices/transport were not exercised. Old activity data was intentionally cleared, with no historical data conversion. Production QA records and the room were removed; the original 48 Talents, 16 Jobs and 17 Applications remain. See `regression_test/acceptance/production-recruiting-domains-2026-11-16.json`.
