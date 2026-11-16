@@ -134,7 +134,6 @@ dependencies = [
  "semantic-query",
  "serde",
  "serde_json",
- "serde_yaml",
  "sha2",
  "sqlparser",
  "sqlx",
@@ -2271,7 +2270,7 @@ dependencies = [
 
 [[package]]
 name = "semantics-service"
-version = "0.1.5"
+version = "0.1.6"
 dependencies = [
  "anyhow",
  "axum",

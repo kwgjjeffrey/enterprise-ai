@@ -1,0 +1,52 @@
+{
+  "type": "function",
+  "description": "Append typed rows to a ready table owned by the authenticated user. The whole batch commits or fails together. This operation is not idempotent; inspect the result before retrying an interrupted request.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Table identifier returned by personal table creation or listing."
+      },
+      "rows": {
+        "type": "array",
+        "maxItems": 10000,
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "Rows keyed by declared column name. Values must match SQL column types. Use strings for exact large integers and decimals when the calling language cannot represent them."
+      }
+    },
+    "required": [
+      "id",
+      "rows"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "insertedRows": {
+        "type": "integer",
+        "description": "Number of rows committed by this append operation."
+      }
+    },
+    "required": [
+      "insertedRows"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/user-tables/{id}/rows",
+    "path_params": [
+      "id"
+    ],
+    "query": []
+  }
+}

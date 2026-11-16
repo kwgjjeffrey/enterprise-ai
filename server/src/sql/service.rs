@@ -5,13 +5,9 @@ use serde::de::{MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
 use sqlx::{Column, Executor, PgPool, Statement, TypeInfo};
-use std::{fmt, sync::LazyLock};
+use std::fmt;
 
 const MAX_ROWS: usize = 200;
-static CATALOG: LazyLock<Catalog> = LazyLock::new(|| {
-    serde_json::from_str(include_str!(concat!(env!("OUT_DIR"), "/sql-catalog.json")))
-        .expect("build-validated SQL catalog")
-});
 
 // PostgreSQL JSON objects retain duplicate field names and SELECT order. Collect
 // their values directly; deserializing into a map would silently discard columns.
@@ -57,12 +53,13 @@ fn query_error(error: sqlx::Error) -> ApiError {
 }
 pub async fn query(
     pool: &PgPool,
+    catalog: &Catalog,
     input: &str,
     actor: Option<uuid::Uuid>,
     access: &crate::auth::AssetAccess,
 ) -> Result<Value, ApiError> {
     let actor = actor.ok_or(ApiError::Unauthorized("Sign in to execute SQL."))?;
-    let compiled = semantic_query::compile(input, &CATALOG).map_err(ApiError::Invalid)?;
+    let compiled = semantic_query::compile(input, catalog).map_err(ApiError::Invalid)?;
     if !access.permits(&compiled.assets) {
         return Err(ApiError::Forbidden(
             "The credential cannot query these assets.",
@@ -130,12 +127,19 @@ mod tests {
     }
     #[test]
     fn asset_definitions_drive_queryable_relations_and_columns() {
-        let sql = semantic_query::compile("SELECT * FROM \"recruitment/tables/jobs\"", &CATALOG)
+        let catalog = Catalog::from([(
+            "recruitment/tables/jobs".into(),
+            semantic_query::Table {
+                schema: "ats_visible".into(),
+                table: "jobs".into(),
+                columns: vec!["owner_id".into()],
+            },
+        )]);
+        let sql = semantic_query::compile("SELECT * FROM \"recruitment/tables/jobs\"", &catalog)
             .unwrap()
             .sql;
         assert!(sql.contains("\"ats_visible\".\"jobs\""));
         assert!(sql.contains("\"owner_id\""));
-        assert!(semantic_query::compile("SELECT * FROM public.jobs", &CATALOG).is_err());
-        assert!(!CATALOG.contains_key("recruitment/tables/activities"));
+        assert!(semantic_query::compile("SELECT * FROM public.jobs", &catalog).is_err());
     }
 }

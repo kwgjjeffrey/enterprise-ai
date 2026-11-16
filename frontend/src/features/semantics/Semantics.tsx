@@ -1,0 +1,99 @@
+import { useEffect, useState } from "react";
+import { Database, FileCode2, Search, RefreshCw } from "lucide-react";
+import { DataGrid, type Column } from "react-data-grid";
+import "react-data-grid/lib/styles.css";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs } from "@/components/omni/navigation";
+import { PageFilters } from "@/components/page-filters";
+import { request, useApi } from "@/lib/api";
+import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
+import { semanticsPage } from "./schema";
+import { parsePreview, displayCell as cell, type Preview } from "./preview";
+import { Contract } from "./Contract";
+
+type Asset = { asset_path: string; type: string; display_name?: string; description?: string; columns?: { name: string; type: string; description?: string }[]; [key: string]: unknown };
+
+function PreviewGrid({ data }: { data: Preview }) {
+  const columns: Column<Record<string, string>>[] = data.columns.map((column, index) => ({
+    key: String(index), name: column.name, width: 200, resizable: true,
+    renderHeaderCell: () => <span title={column.name + " · " + column.type}>{column.name}<small>{column.type}</small></span>,
+    renderCell: ({ row }) => <span title={row[String(index)]} className={row[String(index)] === "NULL" ? "semantic-null" : undefined}>{row[String(index)]}</span>,
+  }));
+  const rows = data.rows.map(values => Object.fromEntries(values.map((value, index) => [String(index), cell(value)])));
+  return <><div className="semantic-grid"><DataGrid aria-label="Table data preview" columns={columns} rows={rows}
+    className="rdg-light" rowHeight={34} headerRowHeight={48} style={{ height: Math.min(510, 50 + rows.length * 34), minHeight: 130 }}
+    renderers={{ noRowsFallback: <div className="semantic-grid-empty">No rows are visible to your account.</div> }}/></div>
+    <p className="semantic-preview-note">{data.rowCount} preview {data.rowCount === 1 ? "row" : "rows"} · Up to 200 rows. This is a preview, not the total table size.</p></>;
+}
+
+export function Semantics({ userId }: { userId?: string }) {
+  const controls = usePageParams(semanticsPage, "main");
+  const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/catalog");
+  const [preview, setPreview] = useState<{ path: string; data?: Preview; error?: string }>();
+  const [reload, setReload] = useState(0);
+  const assets = catalog.data?.assets ?? [];
+  const selectedPath = String(controls.params.asset ?? "");
+  const selected = assets.find(asset => asset.asset_path === selectedPath);
+  const query = String(controls.params.q ?? "").toLocaleLowerCase();
+  const visible = assets.filter(asset => (!controls.params.type || asset.type === controls.params.type)
+    && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)))
+    .sort((a,b) => {
+      const rank = (asset: Asset) => asset.asset_path.startsWith(`users/${userId}/`) ? -1 : asset.type === "table" ? 0 : asset.type === "page" ? 1 : 2;
+      return rank(a) - rank(b) || a.asset_path.localeCompare(b.asset_path);
+    });
+  const tab = String(controls.params.tab ?? "schema");
+  useEffect(() => {
+    if (selected && selected.type !== "table" && tab === "data") controls.change({ tab: "schema" });
+  }, [selected?.asset_path, selected?.type, tab]);
+  const wantsData = selected?.type === "table" && tab === "data";
+  const loaded = preview?.path === selectedPath ? preview : undefined;
+  useEffect(() => {
+    if (!wantsData || !selected) return;
+    const controller = new AbortController();
+    const path = selected.asset_path;
+    setPreview({ path });
+    const sql = 'SELECT * FROM "' + path.replaceAll('"', '""') + '" LIMIT 200';
+    request<Preview>("/api/sql/query", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sql }), signal: controller.signal, parseJson: parsePreview, invalidate: false })
+      .then(data => { if (!controller.signal.aborted) setPreview({ path, data }); })
+      .catch(error => { if (!controller.signal.aborted) setPreview({ path, error: error instanceof Error ? error.message : "Could not load table data." }); });
+    return () => controller.abort();
+  }, [wantsData, selected?.asset_path, reload]);
+  const previewStatus = !wantsData ? "idle" : loaded?.error ? "error" : loaded?.data ? "ready" : "loading";
+  const items = visible.map(asset => ({ asset_path: asset.asset_path, type: asset.type, description: asset.description ?? "", title: asset.display_name ?? asset.asset_path.split("/").at(-1) ?? asset.asset_path }));
+  usePageObservation(semanticsPage, "main", controls, catalog.data && previewStatus !== "loading" ? {
+    items, selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
+    previewColumns: wantsData ? loaded?.data?.columns ?? [] : [], previewRows: wantsData ? loaded?.data?.rows.map(row => row.map(cell)) ?? [] : [],
+    previewStatus, previewError: wantsData ? loaded?.error ?? "" : "",
+  } : undefined, catalog.error || (wantsData ? loaded?.error : undefined));
+  const schema = selected?.type === "table" ? <Table aria-label="Table schema"><TableHeader><TableRow><TableHead>Column</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
+    <TableBody>{selected.columns?.map(column => <TableRow key={column.name}><TableCell><code>{column.name}</code></TableCell><TableCell><code>{column.type}</code></TableCell><TableCell>{column.description || "—"}</TableCell></TableRow>)}</TableBody></Table>
+    : selected ? <Contract document={selected} /> : null;
+  const data = <div aria-busy={previewStatus === "loading"}>
+    <div className="semantic-preview-toolbar"><span>Data visible to your account</span><Button size="sm" variant="outline" disabled={previewStatus === "loading"} onClick={() => setReload(n => n + 1)}><RefreshCw size={14} />Refresh data</Button></div>
+    {previewStatus === "loading" && <p role="status" className="semantic-message">Loading table data…</p>}
+    {loaded?.error && <div className="semantic-message" role="alert"><p>{loaded.error}</p><Button variant="outline" onClick={() => setReload(n => n + 1)}>Retry preview</Button></div>}
+    {loaded?.data && <PreviewGrid data={loaded.data} />}
+  </div>;
+  return <div className="talent-content semantics-content"><div className="workflow-heading"><div><h1>Semantics</h1><p>Explore the data and capabilities available to your account.</p></div>
+    <Button variant="outline" disabled={catalog.loading} onClick={catalog.retry}><RefreshCw size={15} />Refresh assets</Button></div>
+    <Card className="semantic-catalog"><PageFilters controls={controls} clearFilters />
+      {catalog.error ? <div role="alert" className="semantic-message"><p>{catalog.error}</p><Button variant="outline" onClick={catalog.retry}>Retry</Button></div>
+        : catalog.loading ? <p role="status" className="semantic-message">Loading assets…</p>
+        : <div className="semantic-layout"><section className="semantic-list" aria-label="Accessible assets"><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
+          {visible.map(asset => <Button key={asset.asset_path} variant="ghost" className="semantic-asset" aria-pressed={selectedPath === asset.asset_path}
+            onClick={() => controls.change({ asset: asset.asset_path, tab: "schema" })}>
+            {asset.type === "table" ? <Database size={17} /> : <FileCode2 size={17} />}<span><strong>{asset.display_name ?? asset.asset_path.split("/").at(-1)}</strong><small>{asset.asset_path}</small><span>{asset.description}</span></span>
+            <Badge variant="outline">{asset.asset_path.startsWith(`users/${userId}/`) ? "Mine" : asset.type === "function" ? "API" : asset.type}</Badge></Button>)}
+          {!visible.length && <div className="semantic-message"><Search size={20} /><p>No matching assets.</p><Button variant="outline" onClick={controls.reset}>Clear filters</Button></div>}</section>
+          <section className="semantic-detail" aria-label="Selected asset">{selected ? <><header><div className="semantic-title"><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge></div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
+            <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
+              { value: "schema", label: selected.type === "table" ? "Schema" : "Contract", content: schema },
+              { value: "data", label: "Data", content: wantsData ? data : null, disabled: selected.type !== "table" },
+              { value: "definition", label: "Definition", content: <pre className="semantic-definition">{JSON.stringify(selected, null, 2)}</pre> },
+            ]} /></> : <div className="semantic-message"><Database size={28} /><h2>{selectedPath ? "Asset unavailable" : "Select an asset"}</h2><p>{selectedPath ? "This asset does not exist or is not available to your account." : "Inspect a contract or preview a table’s data."}</p></div>}</section>
+        </div>}
+    </Card></div>;
+}

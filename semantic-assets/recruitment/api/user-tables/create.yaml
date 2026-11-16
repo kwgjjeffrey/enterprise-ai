@@ -1,0 +1,119 @@
+{
+  "type": "function",
+  "description": "Create an independently typed personal table, import optional initial rows, and register its semantic asset at users/<authenticated-user-id>/tables/<name> without a service deployment. Supported types: text, integer, bigint, numeric, boolean, uuid, date, timestamptz, jsonb. A pending_registration response means data is stored but not yet queryable; repeat the same definition to finish registration without importing initial rows twice. Ready-name conflicts do not overwrite data.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,62}$",
+        "description": "Stable table name within the authenticated user\u2019s namespace; lowercase letters, digits and underscores, starting with a letter."
+      },
+      "description": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "Business meaning of this data source."
+      },
+      "columns": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 100,
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "description": "Stable SQL column name."
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "text",
+                "integer",
+                "bigint",
+                "numeric",
+                "boolean",
+                "uuid",
+                "date",
+                "timestamptz",
+                "jsonb"
+              ],
+              "description": "SQL storage type; use numeric for exact decimal values."
+            },
+            "description": {
+              "type": "string",
+              "description": "Business meaning of this column."
+            },
+            "nullable": {
+              "type": "boolean",
+              "default": true,
+              "description": "Whether this column accepts missing or null values; defaults to true."
+            }
+          },
+          "required": [
+            "name",
+            "type"
+          ],
+          "additionalProperties": false
+        },
+        "description": "Independent SQL columns, in their desired order."
+      },
+      "rows": {
+        "type": "array",
+        "maxItems": 10000,
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "Rows keyed by declared column name. Values must match SQL column types. Use strings for exact large integers and decimals when the calling language cannot represent them."
+      }
+    },
+    "required": [
+      "name",
+      "columns"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Created table identifier; use for row imports."
+      },
+      "assetPath": {
+        "type": "string",
+        "description": "Semantic table path; use this quoted path in run_sql."
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "pending_registration"
+        ],
+        "description": "Only ready tables have completed semantic registration."
+      },
+      "message": {
+        "type": "string",
+        "description": "Recovery instructions when registration is pending."
+      }
+    },
+    "required": [
+      "id",
+      "assetPath",
+      "status"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/user-tables",
+    "path_params": [],
+    "query": []
+  }
+}

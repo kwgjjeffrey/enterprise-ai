@@ -309,7 +309,7 @@ pub async fn token(State(auth): State<Option<Auth>>, Json(input): Json<TokenRequ
             tx.commit().await?; (id,user)
         };
         let keys=auth.0.agent.as_ref().expect("keys"); let time=now();
-        let claims=Claims { sub:user.id.to_string(),iss:auth.0.origin.clone(),aud:vec![keys.audience.clone(),keys.semantics_audience.clone()],iat:time,exp:time+600,sid:grant.to_string(),scope:"assets:read assets:invoke recruitment:api".into(),assets:vec!["recruitment".into()] };
+        let claims=Claims { sub:user.id.to_string(),iss:auth.0.origin.clone(),aud:vec![keys.audience.clone(),keys.semantics_audience.clone()],iat:time,exp:time+600,sid:grant.to_string(),scope:"assets:read assets:invoke recruitment:api".into(),assets:vec!["recruitment".into(),super::personal_prefix(user.id)] };
         let access=encode(&Header::new(Algorithm::RS256),&claims,&keys.signing)?;
         Ok::<_,anyhow::Error>(Json(json!({"accessToken":access,"refreshToken":refresh,"expiresAt":claims.exp,"user":user})).into_response())
     }.await;
@@ -357,16 +357,91 @@ pub async fn authenticate_context(
         "scope missing"
     );
     let id = Uuid::parse_str(&c.sub)?;
-    let sid = Uuid::parse_str(&c.sid)?;
-    let provider:String=sqlx::query_scalar("SELECT provider_id FROM auth_agent_grants WHERE id=$1 AND user_id=$2 AND NOT revoked AND expires_at>now()").bind(sid).bind(id).fetch_one(&auth.0.pool).await?;
+    let user = if let Some(hash) = c.sid.strip_prefix("browser:") {
+        let user = store::session(&auth.0.pool, hash)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("session expired"))?;
+        anyhow::ensure!(
+            user.id == id && approved(auth, &user),
+            "session identity mismatch"
+        );
+        user
+    } else {
+        let sid = Uuid::parse_str(&c.sid)?;
+        let provider:String=sqlx::query_scalar("SELECT provider_id FROM auth_agent_grants WHERE id=$1 AND user_id=$2 AND NOT revoked AND expires_at>now()").bind(sid).bind(id).fetch_one(&auth.0.pool).await?;
+        profile(auth, id, provider, &auth.0.pool).await?
+    };
     let scopes: Vec<_> = c.scope.split_whitespace().collect();
     Ok(Some((
-        profile(auth, id, provider, &auth.0.pool).await?,
+        user,
         super::AssetAccess {
             prefixes: c.assets,
             can_query: scopes.contains(&"assets:read") && scopes.contains(&"assets:invoke"),
         },
     )))
+}
+
+/// Server-to-server delegation retains the caller's session/grant and asset scope.
+/// Registration credentials stay on the server and are never returned to browsers.
+pub async fn semantics_token(
+    auth: &Auth,
+    headers: &HeaderMap,
+    registration_path: Option<&str>,
+) -> anyhow::Result<String> {
+    let keys = auth
+        .0
+        .agent
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("semantic authorization is not configured"))?;
+    let time = now();
+    let mut claims = if let Some(token) = headers
+        .get("Authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.strip_prefix("Bearer "))
+    {
+        authenticate_context(auth, headers)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("identity missing"))?;
+        let mut validation = Validation::new(Algorithm::RS256);
+        validation.set_issuer(&[&auth.0.origin]);
+        validation.set_audience(&[&keys.audience]);
+        let mut claims = decode::<Claims>(token, &keys.verifying, &validation)?.claims;
+        claims.exp = claims.exp.min(time + 60);
+        claims
+    } else {
+        let user = current_user(auth, headers)
+            .await?
+            .ok_or_else(|| anyhow::anyhow!("session missing"))?;
+        let cookie = super::api::cookie(headers, auth.session_cookie())
+            .ok_or_else(|| anyhow::anyhow!("session missing"))?;
+        Claims {
+            sub: user.id.to_string(),
+            iss: auth.0.origin.clone(),
+            aud: vec![],
+            iat: time,
+            exp: time + 60,
+            sid: format!("browser:{}", oidc::hash(cookie)),
+            scope: "assets:read assets:invoke recruitment:api".into(),
+            assets: vec!["recruitment".into(), super::personal_prefix(user.id)],
+        }
+    };
+    claims.aud = vec![keys.audience.clone(), keys.semantics_audience.clone()];
+    claims.iat = time;
+    if let Some(path) = registration_path {
+        let prefix = format!("users/{}", claims.sub);
+        anyhow::ensure!(
+            super::AssetAccess {
+                prefixes: claims.assets.clone(),
+                can_query: true
+            }
+            .permits(&[path.to_owned()])
+                && path.starts_with(&(prefix.clone() + "/")),
+            "personal asset scope missing"
+        );
+        claims.assets = vec![path.to_owned()];
+        claims.scope = "assets:read assets:invoke assets:register recruitment:api".into();
+    }
+    encode(&Header::new(Algorithm::RS256), &claims, &keys.signing).map_err(Into::into)
 }
 pub async fn me(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
     let Some(auth) = auth else {

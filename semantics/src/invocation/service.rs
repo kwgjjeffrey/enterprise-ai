@@ -319,6 +319,7 @@ mod tests {
                 .connect_lazy("postgresql://localhost/unused")
                 .unwrap(),
             embedding: None,
+            targets: None,
         }
     }
     fn bindings(s: &crate::AppState) -> BTreeMap<String, Value> {

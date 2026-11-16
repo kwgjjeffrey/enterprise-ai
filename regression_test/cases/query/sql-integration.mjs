@@ -7,7 +7,7 @@ export const META={
   "origin": "bug",
   "status": "active",
   "effects": "isolated-write",
-  "locks": [],
+  "locks": ["read:semantics-service"],
   "cost": "normal",
   "affectedPaths": [
     "query-core",
@@ -18,7 +18,7 @@ export const META={
   ],
   "statusReason": "Reviewed Run 20261116T102135Z-dea43fe6 round 5: 48 real API assertions, output-wrapper label collisions, permissions and fixture cleanup verified; installed production CLI/DataFrame acceptance also passed."
 };
-export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'}};
+export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx){
  const result=await ctx.command('Verify SQL through the authenticated API','python3',['regression_test/support/sql_checks.py','--database-url',ctx.parameters.databaseUrl,'--api-origin',ctx.resources.api.origin,'--fixture-directory',ctx.resources.fixtures.directory]);
  const output=JSON.parse(result.stdout);

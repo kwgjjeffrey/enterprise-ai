@@ -55,6 +55,11 @@ fn intersect_prefixes(claimed: &[String], allowed: &[String]) -> Vec<String> {
 }
 impl Principal {
     pub fn can_read(&self, path: &str) -> bool {
+        if let Some(personal) = path.strip_prefix("users/")
+            && personal.split('/').next() != Some(self.sub.as_str())
+        {
+            return false;
+        }
         self.scope.split_whitespace().any(|s| s == "assets:read")
             && self.assets.iter().any(|p| covers(p, path))
     }

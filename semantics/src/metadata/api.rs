@@ -20,6 +20,7 @@ pub async fn view(
     Extension(p): Extension<Principal>,
     Query(q): Query<ViewQuery>,
 ) -> Result<Json<Value>, Error> {
+    let state = state.snapshot_for(&p).await?;
     let show = q.show.as_deref().unwrap_or("summary");
     if !["summary", "columns", "full"].contains(&show) {
         return Err(Error::invalid("show must be summary, columns or full"));
@@ -164,6 +165,7 @@ pub async fn source(
     Extension(p): Extension<Principal>,
     Query(q): Query<ViewQuery>,
 ) -> Result<Json<Value>, Error> {
+    let state = state.snapshot_for(&p).await?;
     let asset = state.catalog.get(&q.asset_path, &p)?;
     Ok(Json(
         json!({"asset_path":asset.asset_path,"filename":format!("{}.yaml",asset.asset_path),"source":asset.source,"revision":state.catalog.revision}),
@@ -204,6 +206,7 @@ mod tests {
                 .connect_lazy("postgres://localhost/unused")
                 .unwrap(),
             embedding: None,
+            targets: None,
         };
         let principal = Principal {
             sub: "reader".into(),

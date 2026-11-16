@@ -218,10 +218,11 @@ pub async fn require_session(
     } else {
         current_user(&auth, request.headers()).await.map(|user| {
             user.map(|user| {
+                let personal = super::personal_prefix(user.id);
                 (
                     user,
                     super::AssetAccess {
-                        prefixes: vec!["recruitment".into()],
+                        prefixes: vec!["recruitment".into(), personal],
                         can_query: true,
                     },
                 )
@@ -328,7 +329,7 @@ fn safe_return(target: Option<String>) -> String {
         .unwrap_or_else(|| "/talent".to_owned())
 }
 
-fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers
         .get_all(header::COOKIE)
         .iter()

@@ -1,0 +1,114 @@
+use crate::{
+    auth::{self, Auth},
+    http::ApiError,
+};
+use axum::http::HeaderMap;
+use serde_json::Value;
+use sqlx::PgPool;
+
+#[derive(Clone)]
+pub struct Assets {
+    pub pool: PgPool,
+    auth: Option<Auth>,
+    http: reqwest::Client,
+    origin: url::Url,
+}
+impl Assets {
+    pub fn new(pool: PgPool, auth: Option<Auth>) -> anyhow::Result<Self> {
+        let origin = std::env::var("ATS_SEMANTICS_API_ORIGIN")
+            .or_else(|_| std::env::var("ATS_SEMANTICS_ORIGIN"))
+            .unwrap_or_else(|_| "http://127.0.0.1:4210".into());
+        Ok(Self {
+            pool,
+            auth,
+            origin: url::Url::parse(&origin)?,
+            http: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .timeout(std::time::Duration::from_secs(10))
+                .build()?,
+        })
+    }
+    pub async fn call(
+        &self,
+        headers: &HeaderMap,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Value, ApiError> {
+        let auth = self.auth.as_ref().ok_or(ApiError::Unavailable(
+            "Asset authorization is not configured.",
+        ))?;
+        let token = auth::semantics_token(
+            auth,
+            headers,
+            body.and_then(|value| value["asset_path"].as_str()),
+        )
+        .await
+        .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
+        let url = self
+            .origin
+            .join(path)
+            .map_err(|_| ApiError::Unavailable("The semantic service address is invalid."))?;
+        let request = if let Some(body) = body {
+            self.http.post(url).json(body)
+        } else {
+            self.http.get(url)
+        };
+        let response = request.bearer_auth(token).send().await.map_err(|_| {
+            ApiError::Unavailable("The semantic service is unavailable. Retry this request.")
+        })?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(match status.as_u16() {
+                401 => ApiError::Unauthorized("Your session could not be verified."),
+                403 => ApiError::Forbidden("This asset is not available to your account."),
+                404 => ApiError::NotFound("Asset not found or not accessible."),
+                _ => ApiError::Unavailable("The semantic service could not complete this request."),
+            });
+        }
+        response.json().await.map_err(|_| {
+            ApiError::Unavailable("The semantic service returned an invalid response.")
+        })
+    }
+    pub async fn catalog(&self, headers: &HeaderMap) -> Result<Value, ApiError> {
+        self.call(headers, "/v1/catalog", None).await
+    }
+    pub async fn sql_catalog(
+        &self,
+        headers: &HeaderMap,
+    ) -> Result<semantic_query::Catalog, ApiError> {
+        let response = self.call(headers, "/v1/catalog?type=table", None).await?;
+        let mut catalog = semantic_query::Catalog::new();
+        for document in response["assets"]
+            .as_array()
+            .ok_or(ApiError::Unavailable("Invalid table catalog."))?
+        {
+            let binding = &document["invocation"];
+            if binding["kind"] != "sql"
+                || binding["target"] != "recruitment"
+                || binding["source"] != "recruitment"
+                || binding["endpoint"] != "/api/sql/query"
+            {
+                continue;
+            }
+            let text = |v: &Value| {
+                v.as_str()
+                    .map(str::to_owned)
+                    .ok_or(ApiError::Unavailable("Invalid table definition."))
+            };
+            catalog.insert(
+                text(&document["asset_path"])?,
+                semantic_query::Table {
+                    schema: text(&binding["schema"])?,
+                    table: text(&binding["table"])?,
+                    columns: document["columns"]
+                        .as_array()
+                        .ok_or(ApiError::Unavailable("Invalid table schema."))?
+                        .iter()
+                        .map(|c| text(&c["name"]))
+                        .collect::<Result<_, _>>()?,
+                },
+            );
+        }
+        Ok(catalog)
+    }
+}

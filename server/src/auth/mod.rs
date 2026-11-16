@@ -5,8 +5,13 @@ mod config;
 mod oidc;
 mod store;
 
+pub use agent::semantics_token;
 pub use config::Auth;
 pub use store::display_name;
+
+pub fn personal_prefix(id: uuid::Uuid) -> String {
+    format!("users/{id}")
+}
 
 /// Resource boundaries from the verified credential, independent of row policies.
 #[derive(Clone)]

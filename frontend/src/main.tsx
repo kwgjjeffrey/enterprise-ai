@@ -9,7 +9,7 @@ import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "re
 import { PortalRootProvider } from "./components/omni/portal";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
@@ -28,6 +28,7 @@ import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
 
+const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
@@ -37,6 +38,7 @@ const sections = [
   { path: jobListPage.invocation.route, label: jobListPage.display_name, detail: "Job", icon: BriefcaseBusiness },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
+  { path: "/semantics", label: "Semantics", detail: "Asset", icon: Database },
   { path: "/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
 ];
 
@@ -119,6 +121,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   const navAction = navCollapsed ? "Expand navigation" : "Collapse navigation";
 
   const screens: Record<ScreenId,ReactNode> = {
+    "semantics":<Semantics userId={session?.user.id}/>,
     "settings":<Settings/>,
     "video-interview":<VideoEntry/>,
     "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,

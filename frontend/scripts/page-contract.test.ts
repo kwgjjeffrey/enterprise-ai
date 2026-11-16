@@ -82,3 +82,16 @@ test('optional hidden list filters are not published as required record locators
  const form=pagePublications(candidatePage)['recruitment/applications/detail/forms/record_test']as any;
  assert(form.requires.includes('id'));assert(form.requires.includes('applicationId'));
 });
+
+test('semantic previews preserve SQL precision in the shared Agent observation',async()=>{
+ const {semanticsPage}=await import('../src/features/semantics/schema');
+ const {parsePreview,displayCell}=await import('../src/features/semantics/preview');
+ const preview=parsePreview('{"columns":[{"name":"n","type":"INT8"},{"name":"amount","type":"NUMERIC"},{"name":"details","type":"JSONB"}],"rows":[[9223372036854775807,12345678901234567890.123456789,{"n":9223372036854775807}]],"rowCount":1,"limit":200,"truncated":false}');
+ const rows=preview.rows.map(row=>row.map(displayCell));
+ assert.deepEqual(rows,[['9223372036854775807','12345678901234567890.123456789','{"n":9223372036854775807}']]);
+ const output=observe(semanticsPage,'main',{items:[],selectedAssetPath:'recruitment/tables/jobs',definition:'{}',previewColumns:preview.columns,previewRows:rows,previewStatus:'ready',previewError:''});
+ assert.deepEqual((output.state as any).previewRows,rows);
+ const view=semanticsPage.views.main,params=accept(view,defaults(view),{asset:'recruitment/tables/jobs',tab:'data',type:'table'});
+ assert.deepEqual(readParams(view,queryFor(view,params)),params);
+ assert.equal(describePage('/semantics','').asset_path,'recruitment/semantics');
+});

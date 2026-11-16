@@ -1,0 +1,36 @@
+import type { PageSchema } from "@/lib/pages/schema";
+import { object, text } from "@/lib/pages/fields";
+
+export const semanticsPage: PageSchema = {
+  asset_path: "recruitment/semantics", display_name: "Semantics",
+  description: "Browse accessible semantic assets, inspect their definitions, and preview table data through the shared SQL query API.",
+  default_view: "main", screen: "semantics",
+  invocation: { kind: "page", target: "recruitment", route: "/semantics", handler: "recruitment/semantics" },
+  views: { main: {
+    description: "Search accessible assets. Select an asset by its exact path; table data previews use the same authenticated service as run_sql and show at most 200 rows.",
+    query: ["q", "type", "asset", "tab"],
+    params: object("Asset browsing parameters.", {
+      q: text("Search assets", 240, { ui: { label: "Search assets", widget: "search", placeholder: "Search assets, descriptions or columns" } }),
+      type: { type: ["string", "null"], description: "Asset type filter.", enum: [null, "table", "page", "function"], default: null,
+        ui: { label: "Asset type", widget: "select", labels: { table: "Tables", page: "Pages", function: "APIs" } } },
+      asset: text("Asset path", 240, { ui: { label: "Asset path", widget: "hidden" } }),
+      tab: { type: "string", description: "Selected asset panel. Data is available for tables only.", enum: ["schema", "data", "definition"], default: "schema", ui: { label: "Asset panel", widget: "hidden" } },
+    }, []),
+    returns: object("Actual accessible assets and selected table preview.", {
+      items: { type: "array", description: "Assets matching the current filters.", items: object("Accessible asset.", {
+        asset_path: { type: "string", description: "Stable asset path." },
+        type: { type: "string", description: "Asset type." },
+        description: { type: "string", description: "Asset meaning." },
+        title: { type: "string", description: "Asset display name." },
+      }) },
+      selectedAssetPath: { type: "string", description: "Currently selected asset, or an empty string." },
+      definition: { type: "string", description: "Complete selected definition as JSON, or an empty string." },
+      previewColumns: { type: "array", description: "Actual SQL result column names and types, including empty results.", items: object("SQL result column.", {
+        name: { type: "string", description: "Column name." }, type: { type: "string", description: "SQL type." },
+      }) },
+      previewRows: { type: "array", description: "Preview rows formatted exactly as displayed, in result column order.", items: { type: "array", description: "One preview row.", items: { type: "string", description: "Displayed cell value." } } },
+      previewStatus: { type: "string", description: "Whether a table preview has been requested and loaded.", enum: ["idle", "loading", "ready", "error"] },
+      previewError: { type: "string", description: "Preview failure, or an empty string." },
+    }),
+  } },
+};

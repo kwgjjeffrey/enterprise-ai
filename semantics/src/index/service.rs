@@ -169,6 +169,8 @@ pub struct Search {
     mode: Option<String>,
 }
 pub async fn search(s: &crate::AppState, p: &Principal, q: Search) -> Result<Value, Error> {
+    let snapshot = s.snapshot_for(p).await?;
+    let s = &snapshot;
     if q.q.trim().is_empty() || q.q.len() > 500 {
         return Err(Error::invalid("Supply a search query of 1..500 bytes."));
     }

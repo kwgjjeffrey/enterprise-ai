@@ -8,6 +8,11 @@ DO $$ BEGIN
 END $$;
 ALTER ROLE ats_sql_reader NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
 GRANT USAGE ON SCHEMA public, ats_visible TO ats_sql_reader;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname='user_data') THEN
+    GRANT USAGE ON SCHEMA user_data TO ats_sql_reader;
+  END IF;
+END $$;
 GRANT SELECT ON public.talents, public.leads TO ats_sql_reader;
 GRANT SELECT ON ats_visible.jobs, ats_visible.applications,
   ats_visible.resume_evaluations, ats_visible.assessments,

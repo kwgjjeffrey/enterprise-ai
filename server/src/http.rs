@@ -13,6 +13,7 @@ pub enum ApiError {
     Conflict(&'static str),
     NotFound(&'static str),
     Database(sqlx::Error),
+    Unavailable(&'static str),
 }
 
 impl From<sqlx::Error> for ApiError {
@@ -36,6 +37,7 @@ impl IntoResponse for ApiError {
                     "Unable to complete this request.".to_owned(),
                 )
             }
+            Self::Unavailable(message) => (StatusCode::SERVICE_UNAVAILABLE, message.to_owned()),
         };
         (status, Json(json!({ "message": message }))).into_response()
     }

@@ -1503,6 +1503,69 @@
       "@/components/workflow"
     ]
   },
+  "src/features/semantics/Contract.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Fields",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "code",
+      "h3",
+      "p",
+      "section",
+      "small"
+    ],
+    "imports": [
+      "@/components/ui/table"
+    ]
+  },
+  "src/features/semantics/Semantics.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Badge",
+      "Button",
+      "Card",
+      "Contract",
+      "DataGrid",
+      "Database",
+      "FileCode2",
+      "PageFilters",
+      "PreviewGrid",
+      "RefreshCw",
+      "Search",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "Tabs",
+      "code",
+      "div",
+      "h1",
+      "h2",
+      "header",
+      "p",
+      "pre",
+      "section",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/navigation",
+      "@/components/page-filters",
+      "@/components/ui/badge",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/table"
+    ]
+  },
   "src/features/settings/Settings.tsx": {
     "source": "business composition",
     "controls": [
@@ -1754,6 +1817,7 @@
       "Route",
       "Routes",
       "ScanFace",
+      "Semantics",
       "Settings",
       "Suspense",
       "TalentDetail",

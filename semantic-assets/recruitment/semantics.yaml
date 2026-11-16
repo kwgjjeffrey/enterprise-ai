@@ -1,0 +1,53 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Browse accessible semantic assets, inspect their definitions, and preview table data
+  through the shared SQL query API.
+params:
+  q:
+    type: string
+    description: Search assets.
+  type:
+    type: string
+    description: Asset type filter.
+    nullable: true
+    values:
+      - value: table
+        description: Tables
+      - value: page
+        description: Pages
+      - value: function
+        description: APIs
+  asset:
+    type: string
+    description: Asset path.
+  tab:
+    type: string
+    description: Selected asset panel. Data is available for tables only.
+    values:
+      - value: schema
+        description: schema
+      - value: data
+        description: data
+      - value: definition
+        description: definition
+returns:
+  items[].asset_path: Stable asset path.
+  items[].type: Asset type.
+  items[].description: Asset meaning.
+  items[].title: Asset display name.
+  selectedAssetPath: Currently selected asset, or an empty string.
+  definition: Complete selected definition as JSON, or an empty string.
+  previewColumns[].name: Column name.
+  previewColumns[].type: SQL type.
+  previewRows[][]: Displayed cell value.
+  previewStatus: Whether a table preview has been requested and loaded.
+  previewError: Preview failure, or an empty string.
+invocation:
+  kind: page
+  target: recruitment
+  route: /semantics
+  handler: recruitment/semantics
+  default_section: main
+  surface: main
+  navigation: {}

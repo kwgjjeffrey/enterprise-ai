@@ -34,3 +34,7 @@ Action forms are not views. An action declares its parameters, prerequisites and
 Page and view declarations live in separate frontend source files. The generated files are audited independently for correct boundaries, references, unsupported fields and excessive size. Metadata browser preview follows view references and separates parameters, reads, actions and Invocation. Run frontend typecheck/page tests/build, service tests and browser component/typecheck/tests/build before deploying frontend and metadata from the same source.
 
 Recruitment Skill search/view commands default to YAML. Business page metadata distinguishes Talent and Application ownership. Sections are page parameters, not assets. Use `view PAGE --section NAME` to inspect a section. Returns describe actual field paths without output JSON Schema; input choices describe an invoke read. Form pages reuse the shared controlled UI.
+
+## Runtime content
+
+`asset_definitions` stores complete sources. Startup imports only file-origin definitions and preserves runtime-origin content. `GET /v1/catalog` returns definitions under the same asset grants as view/search, with runtime ownership checked against both issuer and subject. `POST /v1/assets` registers content through a trusted server-side `assets:register` delegation confined to that user’s path; ordinary consumer credentials cannot author execution bindings. Registration and derived search/invocation projections commit together. Live metadata and invocation reads use current persisted definitions, without restarting the service.
