@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -65,5 +66,25 @@ class PageBuildTests(unittest.TestCase):
     def test_verification_rejects_an_inactive_build(self):
         project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':'users/u/pages/test'})
         with patch.object(cli,'call',return_value={'builds':[{'id':'build','active':False}]}),self.assertRaisesRegex(ValueError,'not the active build'):cli.verify(self.root)
+
+    def test_static_transport_and_browser_identity_are_verified_without_persisting_rows(self):
+        asset='users/u/pages/test'
+        project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':asset,'url':'https://example.test/pages/'+asset})
+        active={'id':'build','active':True,'assetPath':asset,'namespace':'users/u','files':self.files}
+        calls=[]
+        def fetch(argv,**kwargs):
+            calls.append(argv)
+            return SimpleNamespace(returncode=0,stdout=(self.root/'dist'/argv[-1].rsplit('/',1)[1]).read_bytes(),stderr=b'')
+        observed={'ok':True,'buildId':'build','state':{'private_row':'not-in-receipt'}}
+        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run',side_effect=fetch),patch.object(cli,'request',return_value=observed) as request,contextlib.redirect_stdout(io.StringIO()):
+            cli.verify(self.root,instance='instance')
+        self.assertEqual(request.call_args.args[0]['instance_id'],'instance')
+        self.assertEqual(len(calls),len(self.files))
+        self.assertTrue(all('-k' not in c and c[c.index('--proto')+1]=='=https' for c in calls))
+        receipt=project.read(self.root/project.STATE/'verification.json')
+        self.assertEqual(receipt['status'],'verified');self.assertNotIn('not-in-receipt',json.dumps(receipt))
+        observed['buildId']='old-build'
+        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run',side_effect=fetch),patch.object(cli,'request',return_value=observed),self.assertRaisesRegex(ValueError,'another build loaded'):
+            cli.verify(self.root,instance='instance')
 
 if __name__=='__main__':unittest.main()
