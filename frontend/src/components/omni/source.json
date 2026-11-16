@@ -15,7 +15,7 @@
     {
       "path": "field-controls.tsx",
       "sourceSha256": "f803f222d171f3d74daa7dd652f1441c941122dc45cc445e4fef89c56c02ad7c",
-      "consumerSha256": "e64259ee50aed5731b1197b5a0cfa051c8652ec4669d813359db5e04cbefefc4"
+      "consumerSha256": "8a73fd28e7531f757744009e8456868750a800b9f2b572d84353b67145eb87a4"
     },
     {
       "path": "file_field.tsx",
@@ -86,7 +86,8 @@
     "schema.ts and navigation.tsx: unchanged mother source.",
     "ui/drawer.tsx: English close label; nonmodal/push layout supplied by consumer, Radix manages focus/Escape.",
     "api.ts: ATS registered-people source delegates to people-source.ts using the existing authenticated /api/evaluators endpoint; other function routes unchanged.",
-    "auto.tsx: PersonSelect search/remove/loading/empty labels and shared selector errors localized to English; original mother selection, search, keyboard and reference behavior retained."
+    "auto.tsx: PersonSelect search/remove/loading/empty labels and shared selector errors localized to English; original mother selection, search, keyboard and reference behavior retained.",
+    "field-controls.tsx: optional inline TagsInput presentation reuses mother chips, draft, Enter/IME and deduplication; chips/input share the host control border and Add is omitted. Legacy tags presentation is retained."
   ],
   "adapters": [
     {

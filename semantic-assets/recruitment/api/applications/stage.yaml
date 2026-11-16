@@ -1,6 +1,6 @@
 type: function
-description: Change stage with optimistic concurrency. expectedStage must match the actual current stage;
-  read the application before changing it.
+description: Change an active application stage with optimistic concurrency. Read the actual current
+  stage first. Restore archived applications before changing stage.
 effect: write
 inputSchema:
   type: object
@@ -10,22 +10,19 @@ inputSchema:
       format: uuid
     stage:
       type: string
-      enum: &id001
-      - applied
-      - screening
-      - assessment
-      - interview
-      - offer
-      - hired
-      - rejected
-      - withdrawn
+      enum: &a1
+        - screening
+        - assessment
+        - interview
+        - offer
+        - hired
     expectedStage:
       type: string
-      enum: *id001
+      enum: *a1
   required:
-  - id
-  - stage
-  - expectedStage
+    - id
+    - stage
+    - expectedStage
   additionalProperties: false
 outputSchema:
   type: object
@@ -35,5 +32,5 @@ invocation:
   method: PATCH
   path: /api/applications/{id}/stage
   path_params:
-  - id
+    - id
   query: []

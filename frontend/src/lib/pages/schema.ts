@@ -28,6 +28,8 @@ export type FieldSchema = {
     label: string;
     widget?: "search" | "select" | "hidden" | "text" | "textarea" | "tags" | "pills" | "multi-choice" | "datetime" | "date" | "time" | "tabs" | "radio" | "month" | "checkbox-group" | "checkbox" | "person";
     placeholder?: string;
+    hideLabel?: boolean;
+    inlineTags?: boolean;
     /** This field is an inline accessory of the named field, not a form-wide option. */
     attachTo?: string;
     labels?: Readonly<Record<string, string>>;

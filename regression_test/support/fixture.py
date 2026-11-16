@@ -137,7 +137,7 @@ def evaluation(f):
     done=next(x for x in tasks if x['id']==task)
     check('Task retains frontend activityId contract',done['activityId'] is not None,True)
     check('Task foreign key references its evaluation',sql("SELECT count(*) FROM resume_evaluation_tasks t JOIN resume_evaluations e ON e.id=t.evaluation_id AND e.application_id=t.application_id WHERE t.id="+literal(task)),'1')
-    check('Unrelated account cannot read evaluations',request('/api/sql/query',{'query':'SELECT count(*) AS n FROM resume_evaluations'},role='unrelated')['rows'][0]['n'],0)
+    check('Unrelated account cannot read evaluations',request('/api/sql/query',{'query':'SELECT count(*) AS n FROM "recruitment/tables/resume_evaluations"'},role='unrelated')['rows'][0][0],0)
 
 def assessment(f):
     body={'kind':'test','title':'Test','status':'pending','score':None}
@@ -210,7 +210,7 @@ def offer(f):
     request(f.path+'/activities',{**body,'status':'not-a-status'},expected=400)
     request(f.path+'/offers',{**body,'terms':'x'*12001},expected=400)
     check('Offer remains one independent row',count('offers',f.app),1)
-    check('Offer terms are directly queryable',request('/api/sql/query',{'query':"SELECT terms FROM offers WHERE id='"+record['id']+"'"})['rows'][0]['terms'],body['terms']+' / draft')
+    check('Offer terms are directly queryable',request('/api/sql/query',{'query':"SELECT terms FROM \"recruitment/tables/offers\" WHERE id='"+record['id']+"'"})['rows'][0][0],body['terms']+' / draft')
 
 def access(f):
     rows={
@@ -226,14 +226,14 @@ def access(f):
         request(f.path+'/'+slug,{'title':'Forbidden'},role='unrelated',expected=404)
         visible=request(f.path+'/'+slug,role='collaborator')
         check('Collaborator can read '+table,rows[table]['id'] in [r['id'] for r in visible],True)
-        for query in ['SELECT count(*) AS n FROM public.'+table, 'WITH allowed AS (SELECT * FROM '+table+') SELECT count(*) AS n FROM allowed']:
-            check('Unrelated SQL cannot read '+table,request('/api/sql/query',{'query':query},role='unrelated')['rows'][0]['n'],0)
+        for query in ['SELECT count(*) AS n FROM \"recruitment/tables/'+table+'\"', 'WITH allowed AS (SELECT * FROM \"recruitment/tables/'+table+'\") SELECT count(*) AS n FROM allowed']:
+            check('Unrelated SQL cannot read '+table,request('/api/sql/query',{'query':query},role='unrelated')['rows'][0][0],0)
     request('/api/sql/query',{'query':'SELECT * FROM activities'},expected=400)
     task=request('/api/evaluation-tasks',{'applicationId':f.app,'assigneeIds':[bindings()['people']['evaluator']['id']]})
     check('Evaluation assignment grants Application access',request(f.path,role='evaluator')['id'],f.app)
     request('/api/evaluation-tasks/'+task['id']+'/withdraw',{'expectedAssigneeId':bindings()['people']['evaluator']['id']})
     request(f.path,role='evaluator',expected=404)
-    check('Withdrawal removes SQL access',request('/api/sql/query',{'query':"SELECT count(*) AS n FROM offers WHERE application_id='"+f.app+"'"},role='evaluator')['rows'][0]['n'],0)
+    check('Withdrawal removes SQL access',request('/api/sql/query',{'query':"SELECT count(*) AS n FROM \"recruitment/tables/offers\" WHERE application_id='"+f.app+"'"},role='evaluator')['rows'][0][0],0)
 
 
 def schema(_):
@@ -257,7 +257,7 @@ def serve():
             stored=bindings();self.send_response(302)
             self.send_header('Set-Cookie','ats-session='+stored['people']['owner']['session']+'; Path=/; HttpOnly; SameSite=Lax')
             self.send_header('Cache-Control','no-store');self.send_header('Location',stored['origin']+'/talent');self.end_headers()
-    ThreadingHTTPServer(('127.0.0.1',4621),Handler).serve_forever()
+    ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('ATS_TEST_FIXTURE_PORT','4621'))),Handler).serve_forever()
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['bootstrap','serve','scenario','fixture','cleanup','verify','seed']);parser.add_argument('name',nargs='?');parser.add_argument('--database-url',default=DB);parser.add_argument('--api-origin',default=ORIGIN);parser.add_argument('--fixture-directory',default=str(PRIVATE));args=parser.parse_args()

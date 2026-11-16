@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type InputHTMLAttributes } from 'react'
-import { Button, cn, Input } from './ui'
+import { Button, cn, controlCls, Input } from './ui'
 import { RiCloseLine } from './remix-icons'
 
 type Choice = { value: string; label: string; disabled?: boolean }
@@ -34,7 +34,7 @@ export function CheckboxGroup({ id, label, options, value, onChange, disabled }:
   </div>
 }
 
-export function TagsInput({ id, label, value, onChange, maxLength }: { id?: string; label: string; value: string[]; onChange: (value: string[]) => void; maxLength?: number }) {
+export function TagsInput({ id, label, value, onChange, maxLength, inline = false }: { id?: string; label: string; value: string[]; onChange: (value: string[]) => void; maxLength?: number; inline?: boolean }) {
   const [draft, setDraft] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const add = () => {
@@ -42,21 +42,21 @@ export function TagsInput({ id, label, value, onChange, maxLength }: { id?: stri
     if (tag && !value.includes(tag)) onChange([...value, tag])
     setDraft('')
   }
-  return <div className="space-y-2">
-    {value.length > 0 && <ul aria-label={`${label} selected items`} className="m-0 flex list-none flex-wrap gap-1 p-0">
+  return <div data-tags-input={inline ? "inline" : "stacked"} className={inline ? cn(controlCls, "flex h-auto min-h-8 flex-wrap items-center gap-1 p-1 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/20 has-[:disabled]:bg-muted") : "flex flex-col gap-2"}>
+    {value.length > 0 && <ul aria-label={`${label} selected items`} className={inline ? "contents" : "m-0 flex list-none flex-wrap gap-1 p-0"}>
       {value.map((tag, index) => <li key={`${index}-${tag}`} className="inline-flex max-w-full items-center gap-1 rounded border border-border bg-secondary py-0.5 pl-2 pr-0.5 text-xs">
         <span className="break-all">{tag}</span>
         <button type="button" aria-label={`Remove ${tag}`} className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border-0 bg-transparent p-0 text-muted-foreground hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
           onClick={() => { onChange(value.filter((_, i) => i !== index)); input.current?.focus() }}><RiCloseLine aria-hidden="true" className="h-3.5 w-3.5" /></button>
       </li>)}
     </ul>}
-    <div className="flex gap-2">
-      <Input ref={input} id={id} maxLength={maxLength} aria-label={label} className="min-w-0 flex-1" placeholder="Type a tag and press Enter" value={draft} onChange={event => setDraft(event.target.value)}
+    <div className={inline ? "min-w-0 flex-[1_1_10rem]" : "flex gap-2"}>
+      <Input ref={input} id={id} maxLength={maxLength} aria-label={label} className={cn("min-w-0 flex-1", inline && "h-7 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0")} placeholder="Type a tag and press Enter" value={draft} onChange={event => setDraft(event.target.value)}
         onKeyDown={event => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return
           if (event.key === 'Enter') { event.preventDefault(); add() }
         }} />
-      <Button type="button" variant="secondary" aria-label={`Add ${label}`} disabled={!draft.trim()} onClick={add}>Add</Button>
+      {!inline && <Button type="button" variant="secondary" aria-label={`Add ${label}`} disabled={!draft.trim()} onClick={add}>Add</Button>}
     </div>
   </div>
 }

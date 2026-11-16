@@ -1,6 +1,5 @@
-import { Link, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,7 +8,9 @@ import { useApi, type TalentFacets, type TalentPage } from "./api";
 import { talentListPage } from "./schema";
 import { PageFilters } from "@/components/page-filters";
 import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
-import { CandidateAvatar, PageError } from "./shared";
+import { PageError } from "./shared";
+
+import {CandidateCells} from "./CandidateCells";
 
 export function TalentList() {
   const { search, hash } = useLocation();
@@ -59,32 +60,7 @@ export function TalentList() {
                 </TableRow>) : data?.items.map((candidate) => {
                   const href = { pathname: "/talent/" + candidate.id, search, hash };
                   return <TableRow key={candidate.id} role="row">
-                    <TableCell role="cell"><div className="person-cell">
-                      <CandidateAvatar name={candidate.name} />
-                      <div className="min-w-0">
-                        <Link to={href} className="candidate-name">{candidate.name}</Link>
-                        <p>{candidate.experienceYears} {candidate.experienceYears === 1 ? "year" : "years"} of experience</p>
-                        {candidate.tags.length > 0 && <div className="candidate-tags" role="group" aria-label="Tags">
-                          {candidate.tags.map((tag, index) => <Badge key={index} variant="outline">{tag}</Badge>)}
-                        </div>}
-                      </div>
-                    </div></TableCell>
-                    <TableCell role="cell">
-                      <span className="candidate-cell-label" aria-hidden="true">Work experience</span>
-                      {candidate.recentWork.length > 0 ? <ul className="candidate-history">
-                        {candidate.recentWork.map(({ company, role }) => <li key={company}>
-                          <strong>{company}</strong>{role && <p>{role}</p>}
-                        </li>)}
-                      </ul> : <p>No work history listed</p>}
-                    </TableCell>
-                    <TableCell role="cell">
-                      <span className="candidate-cell-label" aria-hidden="true">Education</span>
-                      {candidate.education.length > 0 ? <ul className="candidate-history">
-                        {candidate.education.map(({ school, field }, index) => <li key={index}>
-                          {school && <strong>{school}</strong>}{field && <p>{field}</p>}
-                        </li>)}
-                      </ul> : <p>No education listed</p>}
-                    </TableCell>
+                    <CandidateCells candidate={candidate} href={href}/>
                   </TableRow>;
                 })}
               </TableBody>

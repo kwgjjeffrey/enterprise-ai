@@ -1,5 +1,5 @@
 type: function
-description: Append communication notes.
+description: Append communication notes. The server attributes new notes to the authenticated account.
 effect: write
 inputSchema:
   type: object
@@ -7,9 +7,6 @@ inputSchema:
     id:
       type: string
       format: uuid
-    author:
-      type: string
-      maxLength: 120
     body:
       type: string
       minLength: 1

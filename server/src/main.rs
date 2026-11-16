@@ -6,6 +6,7 @@ use tower_http::services::{ServeDir, ServeFile};
 mod activity;
 mod application;
 mod assessment;
+mod assets;
 mod auth;
 mod http;
 mod interview_arrangement;
@@ -18,6 +19,7 @@ mod resume_evaluation;
 mod sql;
 mod talent;
 mod telemetry;
+mod user_tables;
 mod video;
 
 #[tokio::main]
@@ -40,6 +42,7 @@ async fn main() -> anyhow::Result<()> {
     office::service::initialize_offices(&pool).await?;
     let auth = auth::Auth::load(pool.clone())?;
     let video = video::Video::load(pool.clone())?;
+    let assets = assets::Assets::new(pool.clone(), auth.clone())?;
     let resources = Router::new()
         .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(video::api::protected(video.clone()))
@@ -58,7 +61,9 @@ async fn main() -> anyhow::Result<()> {
                 .merge(interview_feedback::api::routes(pool.clone()))
                 .merge(offer::api::routes(pool.clone())),
         )
-        .nest("/sql", sql::routes(pool.clone()))
+        .nest("/semantics", assets::routes(assets.clone()))
+        .nest("/user-tables", user_tables::routes(assets.clone()))
+        .nest("/sql", sql::routes(assets))
         .nest("/jobs", job::api::routes(pool.clone()))
         .nest("/leads", lead::api::routes(pool.clone()))
         .nest(

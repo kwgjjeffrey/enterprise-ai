@@ -1,4 +1,4 @@
-import {choice,identifier,object,text,selectFields} from "@/lib/pages/fields";
+import {choice,identifier,object,text,selectFields,strings,integer,list} from "@/lib/pages/fields";
 import {stages} from "./api";
 export const applicationColumns = [
   {field:"talentName",label:"Candidate"},{field:"jobTitle",label:"Job"},{field:"stage",label:"Stage"},
@@ -7,7 +7,25 @@ export const applicationRecord=object("The candidate, job and current recruiting
   id:{type:"string",description:"Application identifier used to open its recruiting process.",semantic:{reference:"recruitment/applications/detail"}},
   talentId:identifier("Candidate whose application this is","recruitment/talent/detail"),talentName:text("Candidate name"),
   jobId:identifier("Job this candidate is being considered for","recruitment/jobs/detail"),jobTitle:text("Job title"),
-  stage:choice("Current recruiting stage",Object.fromEntries(stages.map(item=>[item.value,item.label])),"applied"),
+  status:choice("Application status",{active:"Active",archived:"Archived"},"active"),
+  archiveReasons:strings("Preset and custom archive reasons stored together"),
+  updatedAt:integer("Last modification timestamp in epoch milliseconds; required for concurrent status changes."),
+  stage:choice("Current recruiting stage",Object.fromEntries(stages.map(item=>[item.value,item.label])),"screening"),
 });
-export const applicationListRecord=selectFields(applicationRecord,["id","talentId","jobId",...applicationColumns.map(column=>column.field)],"One displayed application row; identifiers support opening its candidate or job.");
-export const applicationOption=selectFields(applicationRecord,["id","jobId","jobTitle"],"A job shown in the candidate's Application selector.");
+export const candidateOverview=object("Candidate information used for a recruiting decision.",{
+  id:identifier("Talent identifier"),name:text("Candidate name"),location:text("Location"),experienceYears:integer("Years of work experience"),
+  recentWork:list("Most recent two companies and roles",object("Work entry",{company:text("Company"),role:text("Role")})),
+  education:list("Schools and fields of study",object("Education entry",{school:text("School"),field:text("Field of study")})),
+});
+export const applicationListRecord=object("One displayed candidate and their application.",{...applicationRecord.properties,candidate:candidateOverview});
+export const pipelineCounts=object("Current counts, independent of candidate search and selected stage.",{
+  active:integer("All active applications including Hired"),archived:integer("Archived applications"),
+  stages:object("Active applications grouped by current stage",Object.fromEntries(stages.map(item=>[item.value,integer(item.label+" count")]))),
+});
+export const jobPipelineRecord=object("A visible job and its pipeline counts",{jobId:identifier("Job identifier","recruitment/jobs/detail"),jobTitle:text("Job title"),department:text("Department"),jobStatus:text("Job status"),...pipelineCounts.properties});
+export const applicationOption=selectFields(applicationRecord,["id","jobId","jobTitle","stage","status","archiveReasons"],"A job shown in the candidate's Application selector.");
+
+export const archiveReasonsField = list("Preset and custom archive reasons share one list.",text("Archive reason",120));
+archiveReasonsField.default=[];
+archiveReasonsField.maxItems=20;
+archiveReasonsField.ui={label:"Archive reasons",widget:"multi-choice",hideLabel:true,inlineTags:true,options:["Not a fit","Candidate withdrew","Position closed","Offer declined","No response"].map(value=>({value,label:value}))};

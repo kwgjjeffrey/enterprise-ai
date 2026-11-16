@@ -24,8 +24,7 @@ export const surface = {
       "ui": {"label": "Existing note identifier; empty creates a new note", "widget": "hidden"},
       "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     },
-    "body": {"type": "string", "description": "Note.", "default": "", "maxLength": 12000, "ui": {"label": "Note", "widget": "textarea"}},
-    "author": {"type": "string", "description": "Author (optional).", "default": "", "maxLength": 120, "ui": {"label": "Author (optional)", "widget": "text"}}
+    "body": {"type": "string", "description": "Note.", "default": "", "maxLength": 12000, "ui": {"label": "Note", "widget": "textarea"}}
   }, ["id", "body"]),
   "actions": {
     "save": {
@@ -54,9 +53,8 @@ export const surface = {
         "ui": {"label": "Existing note identifier; empty creates a new note", "widget": "hidden"},
         "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
       },
-      "body": {"type": "string", "description": "Note.", "default": "", "maxLength": 12000, "ui": {"label": "Note", "widget": "textarea"}},
-      "author": {"type": "string", "description": "Author (optional).", "default": "", "maxLength": 120, "ui": {"label": "Author (optional)", "widget": "text"}}
-    }, ["id", "noteId", "body", "author"]),
+      "body": {"type": "string", "description": "Note.", "default": "", "maxLength": 12000, "ui": {"label": "Note", "widget": "textarea"}}
+    }, ["id", "noteId", "body"]),
     "pending": {"type": "boolean", "description": "Submission in progress."},
     "error": {"type": "string", "description": "Visible error.", "default": "", "maxLength": 180, "ui": {"label": "Visible error", "widget": "text"}},
     "options": {"type": "object", "description": "Choices currently loaded by the controls.", "additionalProperties": true},

@@ -1,0 +1,134 @@
+{
+  "verified_at": "2026-11-16T06:29:11.908690+00:00",
+  "source_commit": "f90f645b3cc0d6f4d1f369840d55ff8f8ebd73ff",
+  "git_branch": "codex/rsi-path-v2",
+  "status": "deployed_and_production_verified",
+  "sites": {
+    "recruitment": "https://recruitment.zhiyuanwangluo.online",
+    "semantics": "https://semantics.zhiyuanwangluo.online"
+  },
+  "change": "Derive new Lead/Talent Note authors from the authenticated account; preserve original authors when editing or copying Lead Notes. No database migration or historical backfill.",
+  "deployment": {
+    "release": "f90f645b3cc0d6f4d1f369840d55ff8f8ebd73ff",
+    "previous_recruitment_release": "runtime-recovery-98593db",
+    "previous_semantics_release": "required-locators-6de374c",
+    "fresh_database_backups": true,
+    "candidate_preflight": true,
+    "service_health": "both active",
+    "unauthenticated_api_checks": "401",
+    "semantics_revision": "f755c8bc6d3474f4d485562a44e72b7c9d2a798cc938862b7322633a666912f7",
+    "ats_server_sha256": "96bdfe898de0d387c22e7c1e8d0fd2fa18ff70b77d2bbddbd8d8aa3a2b206bfd"
+  },
+  "validation": {
+    "ats_server_tests": 11,
+    "page_contract_tests": 9,
+    "server_clippy": "passed for ats-server --all-targets",
+    "frontend_build": "passed with component and semantics gates",
+    "production_ui": {
+      "run_id": "20261116T061809Z-dcb835f0",
+      "round_id": "20261116T062201Z-99c71b37",
+      "assertions": 35,
+      "status": "passed",
+      "checks": [
+        "new Lead author from signed-in account",
+        "UI does not submit author",
+        "historical author retained on edit and reload",
+        "client author ignored on Lead and Talent writes",
+        "empty Notes rejected",
+        "real pending disabled state",
+        "503 injection keeps draft and real retry persists",
+        "390px Lead and Talent Notes",
+        "conversion snapshots original authors and provenance",
+        "converted Lead UI and API are locked"
+      ]
+    },
+    "production_chat": {
+      "run_id": "20261116T061809Z-dcb835f0",
+      "round_id": "20261116T062317Z-98ff9f79",
+      "status": "passed",
+      "assertions": 7,
+      "request": "给当前人选补一条沟通记录：下周二下午再联系。保存后核对记录内容和记录人。",
+      "session_id": "01a1e306-fea6-7e42-90e4-6622921e1e0f",
+      "loaded_skill_entry": "/Users/yuzhiyuan/.agents/skills/recruitment-superpower",
+      "coverage": {
+        "canonical_tool_calls": 4,
+        "canonical_tool_results": 4,
+        "daemon_internal_invocations": "Thread-scoped operation counts and phase timing; no unprinted payloads inferred"
+      },
+      "verified": "one saved Note, exact body, authenticated author, page re-read and refreshed Chat history"
+    },
+    "published_semantics": {
+      "status": "passed",
+      "assets": [
+        "recruitment/leads/detail/forms/write_note",
+        "recruitment/api/leads/notes/add",
+        "recruitment/api/talent/notes/add"
+      ],
+      "body_input_present": true,
+      "author_input_absent": true,
+      "output_authorship_retained": true
+    },
+    "fixture_cleanup": "all case-owned Lead/Talent and 12 Notes removed; unrelated business records untouched"
+  },
+  "boundaries": [
+    "This is targeted Notes release acceptance, not the next Fibonacci question window.",
+    "Earlier native-validity and Phone-label test mistakes are preserved in prior rounds; no application change was made to accommodate them.",
+    "Existing workspace format/Semantics Clippy failures remain recorded separately; the entire workspace is not claimed green.",
+    "Public HTTPS worked in the signed-in Chrome; one terminal curl connection was reset and is not treated as browser health evidence."
+  ],
+  "evidence_directory": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment",
+  "evidence": {
+    "activation.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/activation.log",
+      "sha256": "a4bb02756389e2e4ad89a4583069dbdb9866b5f7c3807178ab9a037c10d5de7b"
+    },
+    "final-host-check.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/final-host-check.log",
+      "sha256": "abad7ce9a296434ba0b4b5dcfa4b1ef2c5248fece9a5c093853b0c7c39c5ded6"
+    },
+    "source-handoff.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/source-handoff.json",
+      "sha256": "ab43b4c0e4920bd3a3a89f629da414473aa796142e82d09aa0939cb28174b897"
+    },
+    "cleanup-final.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/cleanup-final.log",
+      "sha256": "ef18dddff324f94214598002d6607595b158227dcea18bb02745f3570d2e8a00"
+    },
+    "latest-problems.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/latest-problems.json",
+      "sha256": "534292cb800f67822e5c99c90389c415c4e97d7cb45ddcd231f562c089fe7169"
+    },
+    "ui-passed.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/ui-passed.json",
+      "sha256": "2023bb4185188546aa9b397f95bd685f504ffdc1b245893f0cb96311f93bab89"
+    },
+    "chat-passed.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/chat-passed.json",
+      "sha256": "b4e156ea1a13c10fc960e62dcf27d34d9723f61782c545fe2abbe3892b40cbe9"
+    },
+    "chat-transcript.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/chat-transcript.json",
+      "sha256": "21380e1ee66f4d1d04cefcf2d2d556d9e43a97947d4a5842edc774aabc8adc82"
+    },
+    "semantics-observed.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-observed.json",
+      "sha256": "e9f5c9cd9a58faeec2c3571bb43a9f8d751f24af4eb8cde4b804ff57edb36317"
+    },
+    "cases/notes-author.mjs": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/cases/notes-author.mjs",
+      "sha256": "2c05c7c8338d430f194552ee5a835834e731d046f81fe484dd6fd5cee28b2368"
+    },
+    "cases/notes-chat.mjs": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/cases/notes-chat.mjs",
+      "sha256": "ed37f7c20b18c021d50bde3e2ed5a4faf344f635d45f89f9ff79d785ba50a71f"
+    },
+    "verify-semantics.mjs": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/verify-semantics.mjs",
+      "sha256": "0694ca2bfdaca8f282016271f32dbf011d9f968a55c085f4b7a875cea2fc9826"
+    },
+    "cleanup.py": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/cleanup.py",
+      "sha256": "bd5b08a067d1a8937b2fbdb945849c784c571f055a8e0793b15f9a75424399de"
+    }
+  }
+}

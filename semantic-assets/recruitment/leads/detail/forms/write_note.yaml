@@ -15,14 +15,10 @@ params:
   body:
     type: string
     description: Note.
-  author:
-    type: string
-    description: Author (optional).
 requires:
   - id
 returns:
   values.body: Note.
-  values.author: Author (optional).
   notes[].id: Note identifier.
   notes[].author: Author.
   notes[].body: Note.

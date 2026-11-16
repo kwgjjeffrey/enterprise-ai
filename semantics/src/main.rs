@@ -18,13 +18,30 @@ pub struct AppState {
     catalog: Arc<metadata::Catalog>,
     pool: sqlx::PgPool,
     embedding: Option<index::Embedding>,
+    targets: Option<Arc<std::collections::BTreeMap<String, String>>>,
+}
+impl AppState {
+    async fn snapshot_for(&self, principal: &auth::Principal) -> Result<Self, http::Error> {
+        let mut state = self.clone();
+        if self.targets.is_some() {
+            state.catalog = Arc::new(metadata::store::load_for(&self.pool, principal).await?);
+        }
+        Ok(state)
+    }
+    async fn snapshot(&self) -> Result<Self, http::Error> {
+        let mut state = self.clone();
+        if self.targets.is_some() {
+            state.catalog = Arc::new(metadata::store::load(&self.pool).await?);
+        }
+        Ok(state)
+    }
 }
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
     let config: config::Config =
         serde_json::from_slice(&std::fs::read(std::env::var("SEMANTICS_CONFIG")?)?)?;
     let catalog = Arc::new(metadata::Catalog::load(&config.asset_dir)?);
-    let bindings = invocation::extract(&catalog, &config.targets)?;
+    invocation::extract(&catalog, &config.targets)?;
     if std::env::args().any(|a| a == "--validate") {
         println!(
             "{}",
@@ -41,6 +58,16 @@ async fn main() -> anyhow::Result<()> {
     index::prepare(&pool, config.embedding.as_ref()).await?;
     // Search and invocation are derived from the same complete metadata snapshot.
     let mut tx = pool.begin().await?;
+    sqlx::query("SELECT pg_advisory_xact_lock(8439217)")
+        .execute(&mut *tx)
+        .await?;
+    metadata::store::import(&mut tx, &catalog).await?;
+    let catalog = Arc::new(
+        metadata::store::load_in(&mut tx)
+            .await
+            .map_err(|e| anyhow::anyhow!(e.1))?,
+    );
+    let bindings = invocation::extract(&catalog, &config.targets)?;
     index::project(&mut tx, &catalog).await?;
     invocation::project(&mut tx, &catalog, &bindings).await?;
     tx.commit().await?;
@@ -51,24 +78,30 @@ async fn main() -> anyhow::Result<()> {
         catalog,
         pool,
         embedding: config.embedding,
+        targets: Some(Arc::new(config.targets)),
     };
     let protected = Router::new()
         .route("/search", get(index::search))
         .route("/view", get(metadata::view))
         .route("/source", get(metadata::source))
+        .route("/catalog", get(metadata::catalog))
+        .route("/assets", post(metadata::register))
         .route("/invocations/resolve", post(invocation::resolve))
         .route("/invocations/sql", post(invocation::sql))
         .with_state(state.clone())
         .route_layer(middleware::from_fn_with_state(auth.clone(), auth::require));
-    let readiness = json!({"status":"ok","service":"semantics","version":env!("CARGO_PKG_VERSION"),"revision":state.catalog.revision,"searchMode":if state.embedding.is_some(){"hybrid"}else{"keyword"}});
+    let health_state = state.clone();
     let app = Router::new()
         .nest("/v1", protected)
         .nest("/ui", browser::router(state, auth, config.browser_auth)?)
         .route(
             "/health",
             get(move || {
-                let readiness = readiness.clone();
-                async move { Json(readiness) }
+                let state = health_state.clone();
+                async move {
+                    let state = state.snapshot().await?;
+                    Ok::<_, http::Error>(Json(json!({"status":"ok","service":"semantics","version":env!("CARGO_PKG_VERSION"),"revision":state.catalog.revision,"searchMode":if state.embedding.is_some(){"hybrid"}else{"keyword"}})))
+                }
             }),
         )
         .fallback_service(browser::static_files());

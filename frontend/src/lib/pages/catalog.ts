@@ -1,3 +1,4 @@
+import {semanticsPage} from "@/features/semantics/schema";
 import type {PageSchema} from "./schema";
 import {surfaceEntries} from "./schema";
 import {viewRoute} from "./routes";
@@ -18,7 +19,7 @@ import {talentDetailPage} from "@/features/talent/pages/detail/schema";
 import {tasksListPage} from "@/features/tasks/pages/list/schema";
 import {settingsOfficesPage} from "@/features/settings/pages/offices/schema";
 import {videoPage} from "../../features/video/schema";
-export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,videoPage];
+export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,videoPage,semanticsPage];
 
 export function collectPageRoutes(catalog:readonly PageSchema[]){
  const routes=new Map<string,ScreenId>();

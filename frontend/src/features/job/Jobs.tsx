@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Status, WorkflowHeader, WorkflowLink } from "@/components/workflow";
 import { request, send, useApi } from "@/lib/api";
 import { JobApplications } from "../application/Applications";
-import type { ApplicationSummary } from "../application/api";
+import { emptyPipeline, type JobPipeline } from "../application/api";
 import { PageError } from "../talent/shared";
 import { type Job, type JobSummary, jobStatuses, jobStatusLabel } from "./api";
 import {jobPeopleFields} from "./record.schema";
@@ -44,21 +44,21 @@ export function JobList() {
 export function JobDetail() {
   const { id } = useParams();
   const job = useApi<Job>("/api/jobs/" + id);
-  const applicants = useApi<ApplicationSummary[]>("/api/applications?jobId="+id);
+  const applicants = useApi<JobPipeline[]>("/api/applications/pipeline?jobId="+id);
   const people=useApi<{id:string;displayName:string}[]>("/api/evaluators");
   const name=(ids:(string|null)[])=>ids.filter(Boolean).map(id=>people.data?.find(p=>p.id===id)?.displayName??id).join(", ")||"—";
   const location = useLocation();
   const controls = usePageParams(jobDetailPage, "main");
-  usePageObservation(jobDetailPage,"main",controls,job.data&&applicants.data?{record:job.data,applications:applicants.data}:undefined,job.error||applicants.error,{enabled:describePage(location.pathname,location.search).asset_path===jobDetailPage.asset_path});
+  usePageObservation(jobDetailPage,"main",controls,job.data&&applicants.data?{record:job.data,pipeline:applicants.data[0]??emptyPipeline()}:undefined,job.error||applicants.error,{enabled:describePage(location.pathname,location.search).asset_path===jobDetailPage.asset_path});
   return <div className="talent-content workflow-page">
 
     {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : job.data && <>
       <WorkflowHeader title={job.data.title} description={[job.data.department, job.data.location, job.data.employmentType].filter(Boolean).join(" · ")}
         actions={<><Status value={job.data.status}>{jobStatusLabel(job.data.status)}</Status><WorkflowLink to={"/jobs/" + id + "/edit"}>Edit job</WorkflowLink></>} />
+      <JobApplications job={job.data} counts={applicants.data?.[0]??emptyPipeline()} loading={applicants.loading} error={applicants.error} retry={applicants.retry}/>
       <Card><CardHeader><CardTitle><h2>Description</h2></CardTitle></CardHeader><CardContent className="workflow-prose">{job.data.description || "No description added."}</CardContent></Card>
       <Card><CardHeader><CardTitle><h2>Requirements</h2></CardTitle></CardHeader><CardContent className="workflow-prose">{job.data.requirements || "No requirements added."}</CardContent></Card>
       <Card><CardHeader><CardTitle><h2>Hiring team</h2></CardTitle></CardHeader><CardContent><dl className="workflow-fields">{Object.entries(jobPeopleFields).map(([key,field])=><div key={key}><dt>{field.ui?.label}</dt><dd>{name(Array.isArray(job.data![key as keyof Job])?job.data![key as keyof Job] as string[]:[job.data![key as keyof Job] as string|null])}</dd></div>)}</dl><p className="workflow-muted">Resume evaluators and interviewers are scheduling defaults. Access comes from the owner, collaborators and hiring manager.</p></CardContent></Card>
-      <JobApplications job={job.data} />
     </>}
   </div>;
 }

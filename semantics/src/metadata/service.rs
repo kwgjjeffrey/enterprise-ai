@@ -33,20 +33,30 @@ fn files(root: &Path, result: &mut Vec<PathBuf>) -> anyhow::Result<()> {
 }
 impl Catalog {
     pub fn load(root: &Path) -> anyhow::Result<Self> {
-        let mut assets = BTreeMap::new();
         let mut list = Vec::new();
         files(root, &mut list)?;
         list.sort();
+        let sources = list
+            .into_iter()
+            .map(|file| {
+                let path = file
+                    .strip_prefix(root)?
+                    .with_extension("")
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                Ok((path, std::fs::read_to_string(file)?))
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?;
+        Self::from_sources(sources)
+    }
+    pub fn from_sources(mut sources: Vec<(String, String)>) -> anyhow::Result<Self> {
+        sources.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut assets = BTreeMap::new();
         let mut hash = Sha256::new();
-        for file in list {
-            let path = file
-                .strip_prefix(root)?
-                .with_extension("")
-                .to_string_lossy()
-                .replace('\\', "/");
+        for (path, source) in sources {
             anyhow::ensure!(valid_path(&path), "Invalid asset path {path}");
-            let bytes = std::fs::read(&file)?;
-            let mut document: Value = serde_yaml::from_slice(&bytes)?;
+            let bytes = source.as_bytes();
+            let mut document: Value = serde_yaml::from_slice(bytes)?;
             anyhow::ensure!(document.is_object(), "Asset {path} must be a mapping");
             anyhow::ensure!(
                 document.get("asset_path").is_none(),
@@ -95,14 +105,14 @@ impl Catalog {
                 jsonschema::validator_for(&document["inputSchema"])?;
             }
             hash.update(path.as_bytes());
-            hash.update(&bytes);
+            hash.update(bytes);
             document["asset_path"] = json!(path);
             assets.insert(
                 path.clone(),
                 Asset {
                     asset_path: path,
                     document,
-                    source: String::from_utf8(bytes)?,
+                    source,
                 },
             );
         }

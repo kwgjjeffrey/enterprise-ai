@@ -8,7 +8,7 @@ The configured JWT issuer, audience, public key, introspection URL and asset-pre
 - `GET /v1/view?asset_path=…` reads a definition, `asset#view`/`asset#column`, or a directory. An empty path lists all permitted files, including an empty result when no files are granted.
 - `GET /v1/source?asset_path=…` reads the exact activated YAML, including comments, under the same asset grants. Only a complete file identity is accepted.
 - `POST /v1/invocations/resolve` accepts `{asset_path, view?, params, operation?}` and returns an explicit page target or HTTP request description.
-- `POST /v1/invocations/sql` accepts `{sql}` with quoted table asset paths and returns a controlled query request after resolving physical relations.
+- `POST /v1/invocations/sql` accepts `{sql}` with quoted table asset paths (or a scalar SELECT when exactly one authorized SQL destination exists) and returns a controlled query request containing the original semantic SQL. The authenticated execution service independently binds its canonical catalog and applies column and row policies.
 
 The invocation module extracts declarations from metadata, resolves deployment target origins, stores a revisioned projection, and converts asset requests through that projection. It does not execute business operations. The calling daemon uses its user's JWT for both discovery and execution. Page targets declare an origin, route and handler; functions declare method, path/query/body bindings; tables declare a data source, physical relation and controlled SQL endpoint. There are no Module Federation or Edge Function assumptions.
 
@@ -34,3 +34,7 @@ Action forms are not views. An action declares its parameters, prerequisites and
 Page and view declarations live in separate frontend source files. The generated files are audited independently for correct boundaries, references, unsupported fields and excessive size. Metadata browser preview follows view references and separates parameters, reads, actions and Invocation. Run frontend typecheck/page tests/build, service tests and browser component/typecheck/tests/build before deploying frontend and metadata from the same source.
 
 Recruitment Skill search/view commands default to YAML. Business page metadata distinguishes Talent and Application ownership. Sections are page parameters, not assets. Use `view PAGE --section NAME` to inspect a section. Returns describe actual field paths without output JSON Schema; input choices describe an invoke read. Form pages reuse the shared controlled UI.
+
+## Runtime content
+
+`asset_definitions` stores complete sources. Startup imports only file-origin definitions and preserves runtime-origin content. `GET /v1/catalog` returns definitions under the same asset grants as view/search, with runtime ownership checked against both issuer and subject. `POST /v1/assets` registers content through a trusted server-side `assets:register` delegation confined to that user’s path; ordinary consumer credentials cannot author execution bindings. Registration and derived search/invocation projections commit together. Live metadata and invocation reads use current persisted definitions, without restarting the service.

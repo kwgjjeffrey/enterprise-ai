@@ -2,7 +2,7 @@
 import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 import {jobRecord} from "@/features/job/record.schema";
-import {applicationListRecord} from "@/features/application/record.schema";
+import {pipelineCounts} from "@/features/application/record.schema";
 export const surface = {
   "screen": "job-detail",
   "description": "Read the actual job definition and hiring requirements.",
@@ -18,5 +18,5 @@ export const surface = {
       "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     }
   }, ["id"]),
-  "returns": object("Loaded job definition.", {"record": jobRecord, "applications": {"type": "array", "description": "Applicants displayed under this job.", "items": applicationListRecord}}, ["record", "applications"])
+  "returns": object("Loaded job definition.", {"record": jobRecord, "pipeline": pipelineCounts}, ["record", "pipeline"])
 } satisfies PageView;

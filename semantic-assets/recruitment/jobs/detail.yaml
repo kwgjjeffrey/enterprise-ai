@@ -21,12 +21,13 @@ returns:
   record.hiringManagerId: Hiring manager account; grants access to the job and its applications.
   record.resumeEvaluatorIds[]: Registered user identifier.
   record.interviewerIds[]: Registered user identifier.
-  applications[].id: Application identifier used to open its recruiting process.
-  applications[].talentId: Candidate whose application this is.
-  applications[].jobId: Job this candidate is being considered for.
-  applications[].talentName: Candidate name.
-  applications[].jobTitle: Job title.
-  applications[].stage: Current recruiting stage.
+  pipeline.active: All active applications including Hired
+  pipeline.archived: Archived applications
+  pipeline.stages.screening: Screening count
+  pipeline.stages.assessment: Assessment count
+  pipeline.stages.interview: Interview count
+  pipeline.stages.offer: Offer count
+  pipeline.stages.hired: Hired count
 forms:
   - asset_path: recruitment/jobs/detail/forms/add_candidate
     description: Add an existing Talent to this open Job. Search to select the same candidate offered by

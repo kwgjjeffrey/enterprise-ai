@@ -1,7 +1,7 @@
 //! Only the metadata publisher writes this projection; consumers cannot maintain mappings separately.
-use crate::{http::Error, metadata::Catalog};
+use crate::metadata::Catalog;
 use serde_json::Value;
-use sqlx::{PgPool, Postgres, Transaction};
+use sqlx::{Postgres, Transaction};
 use std::collections::BTreeMap;
 
 pub async fn replace(
@@ -18,30 +18,4 @@ pub async fn replace(
         .execute(&mut **tx)
         .await?;
     Ok(())
-}
-
-pub async fn get(pool: &PgPool, path: &str, revision: &str) -> Result<Value, Error> {
-    sqlx::query_scalar(
-        "SELECT definition FROM invocation_bindings WHERE asset_path=$1 AND revision=$2",
-    )
-    .bind(path)
-    .bind(revision)
-    .fetch_optional(pool)
-    .await?
-    .ok_or_else(|| {
-        Error(
-            axum::http::StatusCode::SERVICE_UNAVAILABLE,
-            "The invocation projection is unavailable for the active metadata revision.".into(),
-        )
-    })
-}
-
-pub async fn tables(
-    pool: &PgPool,
-    paths: &[String],
-    revision: &str,
-) -> Result<BTreeMap<String, Value>, Error> {
-    let rows:Vec<(String,Value)>=sqlx::query_as("SELECT asset_path,definition FROM invocation_bindings WHERE asset_path=ANY($1) AND kind='sql' AND revision=$2")
-        .bind(paths).bind(revision).fetch_all(pool).await?;
-    Ok(rows.into_iter().collect())
 }

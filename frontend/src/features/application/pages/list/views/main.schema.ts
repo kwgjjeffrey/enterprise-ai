@@ -1,60 +1,19 @@
-/** The live page/form contract; UI and Agent bindings consume this same declaration. */
 import type {PageView} from "@/lib/pages/schema";
-import {object} from "@/lib/pages/fields";
-import {applicationListRecord} from "@/features/application/record.schema";
+import {object,identifier,choice,text,list} from "@/lib/pages/fields";
+import {stages} from "@/features/application/api";
+import {applicationListRecord,jobPipelineRecord,pipelineCounts} from "@/features/application/record.schema";
 export const surface = {
-  "description": "Search candidates or jobs and filter recruiting stage, Talent or Job.",
-  "query": ["q", "stage", "talentId", "jobId"],
-  "params": object("Application filters.", {
-    "q": {
-      "type": "string",
-      "description": "Search applications.",
-      "default": "",
-      "maxLength": 120,
-      "ui": {"label": "Search applications", "widget": "search", "placeholder": "Search applications…"}
-    },
-    "stage": {
-      "type": ["string", "null"],
-      "description": "Application stage.",
-      "default": null,
-      "enum": [null, "applied", "screening", "assessment", "interview", "offer", "hired", "rejected", "withdrawn"],
-      "ui": {
-        "label": "Stage",
-        "widget": "select",
-        "labels": {
-          "applied": "Applied",
-          "screening": "Screening",
-          "assessment": "Assessment",
-          "interview": "Interview",
-          "offer": "Offer",
-          "hired": "Hired",
-          "rejected": "Rejected",
-          "withdrawn": "Withdrawn"
-        }
-      }
-    },
-    "talentId": {
-      "type": "string",
-      "description": "Talent filter.",
-      "default": "",
-      "maxLength": 36,
-      "ui": {"label": "Talent filter", "widget": "hidden"},
-      "semantic": {"reference": "recruitment/talent/detail"},
-      "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-    },
-    "jobId": {
-      "type": "string",
-      "description": "Job filter.",
-      "default": "",
-      "maxLength": 36,
-      "ui": {"label": "Job filter", "widget": "hidden"},
-      "semantic": {"reference": "recruitment/jobs/detail"},
-      "pattern": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
-    }
-  }, []),
-  "returns": object("Loaded applications.", {
-    "items": {"type": "array", "description": "Rows currently displayed in the applications table.", "items": applicationListRecord},
-    "total": {"type": "integer", "description": "Matching rows."},
-    "visibleCount": {"type": "integer", "description": "Displayed rows."}
-  }, ["items", "total", "visibleCount"])
+  description:"Choose a job from the left list and use the pipeline counts to filter candidates. All Active includes every active stage through Hired. Archived lists archived candidates and their reasons. Counts ignore search and stage filters.",
+  query:["q","status","stage","talentId","jobId"],
+  params:object("Shareable job, status, stage and candidate search filters.",{
+    q:text("Search candidates",120,{ui:{label:"Search candidates",widget:"search",placeholder:"Search candidates, companies, skills…"}}),
+    status:{...choice("Application status",{active:"Active",archived:"Archived"},"active"),ui:{label:"Status",widget:"hidden"}},
+    stage:{type:["string","null"],description:"Current stage. Null shows all stages for the selected status.",default:null,enum:[null,...stages.map(item=>item.value)],ui:{label:"Stage",widget:"hidden"}},
+    talentId:identifier("Talent filter","recruitment/talent/detail"),jobId:identifier("Job filter; empty selects all jobs","recruitment/jobs/detail"),
+  },[]),
+  returns:object("The actual candidate decision list, job choices and pipeline counts.",{
+    items:list("Currently displayed candidate applications",applicationListRecord),
+    total:{type:"integer",description:"Number of matching applications"},visibleCount:{type:"integer",description:"Displayed applications"},
+    jobs:list("Jobs in the left list, including jobs with no applications",jobPipelineRecord),pipeline:pipelineCounts,
+  }),
 } satisfies PageView;

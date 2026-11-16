@@ -218,4 +218,123 @@ Shared consumers reviewed: evaluation assignment/reassignment; job Owner, Collab
 
 Source manifest retains upstream hashes and records English person/error labels plus the ATS people-source adapter. Inventory/source checks remain build gates. Interaction results and any untested scope are recorded in the release verification receipt after real-API execution.
 
-Acceptance: Dev Suite root Run `20261116T110634Z-17b3e784`, reviewed final round `20261116T112014Z-5b652612`, passed 30 assertions against the isolated PostgreSQL API. Exercised real directory search, email lookup, preset chips, remove/clear, ArrowDown/Enter, Escape/focus return, no match, directory failure/Retry, pending disabled state, empty required validation, checked/unchecked job defaults, assignment/reassignment/reload, all five shared Job people fields, Lead form and virtualized grid owner save/reload, Interviewer accessory placement, and expanded 390px picker without overflow. Eight component contract tests cover canonical IDs and exact Agent accept/provide state; nine page tests and seven Rust tests passed. Clean candidate build gates passed with 76 JSX modules and 15 mother sources. Real assignment exposed and corrected task IDs incorrectly persisted as job evaluator defaults; persistence now uses selected account IDs. Production acceptance is recorded separately.
+
+## Application pipeline — 2026-11-16
+
+Evaluated the installed omni-builder page/common-components instructions and actual copied sources. Reused Omni Tabs for the stage counts, SemanticControl/AutoInput Select for stages, and the existing CheckboxGroup plus TagsInput for one archiveReasons array. Job summaries use navigation links; Card/Table/Badge and Dialog reuse installed shadcn/Base UI primitives. CandidateCells is shared display composition extracted from TalentList, not a replacement field. No generic picker, dialog or tabs implementation was added.
+
+Dev Suite Run 20261116T110051Z-06193213: the final GUI repair round 20261116T110720Z-4f160a30 passed 26 assertions against the isolated real API at 1440×1000 and 390×844. Exercised Job count→Application job/stage navigation, All Active including Hired, zero-count stage, job selection including empty jobs, archived reasons, shared Talent work/education, search-independent counts, Arrow/Home/End, expanded stage menu and Escape/focus, stage save/reload, archive dialog and Escape/focus, empty reasons/server error, Space preset selection, custom Enter input, archive save/reload, disabled archived stage selector, and Restore. Narrow flow expanded both stage menu and archive dialog and saved/reloaded/restored. Integration round 20261116T110615Z-0e89e9cf passed archive/restore concurrency, normalization, no-op retries, history, permissions and Agent SQL status/reasons. Migration assertions preserve prior stages/reasons and Hired active status. Production acceptance is recorded separately after activation.
+
+
+Application layout correction: removed the repeated title and descriptive sentence, uses the full workspace width with 16px side padding, and keeps a 190px job column with one-line ellipsis. Evaluated Omni's common-components/navigation sources; no suitable tooltip wrapper is supplied there, so full job names use the already installed shadcn/Base UI Tooltip. Final GUI round 20261116T111702Z-3347ff16 passed 31 assertions, including real hover/full text, one-line overflow, job-list clicks, no centered gutter, and the desktop/narrow archive/stage flows above. Source builds from a clean release snapshot; unrelated concurrent UI changes stay outside this release.
+
+
+Production acceptance: published source 7307bc5eed8e3748a1ee97fa62a2017ad6756a0f with database backup and fresh-database preflight; migration 25 and the 71-asset Semantics snapshot activated successfully. Chrome used normal public HTTPS and the existing sign-in. Desktop verified Job counts→scoped Application, All Active/Hired, archived list/reasons, compact job navigation/full-name tooltip, stage save, archive preset+custom save and reload. At 390×844, stage menu and archive dialog expanded, archive save/reload and Restore succeeded. Agent SQL matched the persisted status/stage/reason array. The temporary session was revoked and all four task-owned applications plus their jobs/talents were removed. Default viewport was restored. A concurrent people-picker release then retained this workflow; final Applications reload was checked there. Evidence: packaging/verification/application-pipeline-2026-11-16.json.
+
+
+## Application list density and pipeline scopes — 2026-11-16
+
+Application rows omit candidate tag chips and render their stage/status inline with the job title. Talent's shared CandidateCells keeps its existing tags by default; Application opts out through the display prop. Removed hidden tags from the Application page observation. The existing Omni Tabs and Job navigation links are retained. All Active and Archived have a muted area plus a 2px divider and 8px separation from the five recruiting stages. These are presentation rules, not a new tab or separator control. Acceptance is recorded after browser checks.
+
+Production acceptance: release aa56b9d40918a242070596a1b0d69293f3a661db activated with the current server binary retained byte-for-byte and a 71-asset Semantics snapshot. Signed-in Chrome displayed 17 application rows with zero candidate tag groups and zero badge chips. Scope dividers computed as 2px with 8px gaps in both Application Tabs and Job navigation. Desktop/390×844, Archived empty state, Home to All Active, job filtering and Job Assessment count→Application filter were exercised against the real API. Talent's shared consumer retained its original tag group locally. No production recruiting records were written. Local owned fixtures were removed and viewport restored. Build passed component source/forbidden-control gates, typecheck, nine page contract tests, semantic derivation/audit and the production bundle.
+
+## 2026-11-16 — ATS semantic asset directory and SQL data preview
+
+Selection: reused the verified Omni `Tabs` and the shared `PageFilters` →
+`SemanticControl` → `AutoInput` path. Inspected Omni `AutoTable` source before
+choosing the already installed MIT `react-data-grid` 7.0.0-beta.64 for positional
+SQL results: this preview needs column virtualization, resizing and spreadsheet
+keyboard navigation that AutoTable does not provide. Schema and contract views
+compose installed shadcn Table primitives. No new picker, popup, form field or
+parallel Agent state was introduced. Copy-in mother source hashes are unchanged.
+
+Local browser acceptance against the real ATS and independent Semantics APIs:
+
+- Opened Semantics through workspace navigation; expanded the type selector and
+  selected Tables. Search matched a newly registered personal asset; a no-match
+  search showed its explicit empty state.
+- Opened Schema and Data, resized a numeric column, moved between grid cells with
+  arrow keys, and changed tabs with arrow keys. Large Int64, exact numeric, JSON
+  and NULL values matched the real query response.
+- Opened the selector at desktop and 390 × 844; Escape closed it and returned
+  focus to the trigger. The narrow layout stacked directory and detail; the data
+  grid scrolled horizontally to later columns.
+- Empty real table retained all column headings and displayed zero preview rows.
+  Removed only a disposable empty table's physical storage to exercise the real
+  SQL failure. The page showed an error, then Retry recovered after restoration.
+  Reload retained selected asset/panel and reloaded the actual data.
+- An API asset rendered readable input/return fields and disabled the Data tab.
+  Read-only previews have no save control; create/append persistence and owner
+  access were verified through the real APIs in the scoped regression.
+- Source declaration and shared observation validation retain exact preview
+  values in the Agent-visible return fields. No date/time controls were changed.
+
+Scoped API evidence: Run `20261116T125925Z-e3728d6d`, latest round
+`20261116T131454Z-95d98510`, three cases / 94 assertions passed, covering existing
+SQL behavior, runtime registration, issuer/subject ownership, cross-account
+read/write denial, source joins, forced row security, restart persistence,
+pending-registration recovery and native credential/session boundaries.
+Production acceptance is recorded separately after deployment.
+
+
+## 2026-11-16 — Preserve semantic asset directories
+
+Replaced the flat ATS asset list with the same established `@rc-component/tree`
+1.5.3 used by the independent Semantics browser. Omni common-components and the
+actual navigation mother source have no suitable selectable resource tree.
+`features/semantics/component-sources.json` records library and copied path-tree
+utility provenance. The library owns keyboard/disclosure behavior; derived ARIA
+levels describe the hierarchy in its flattened DOM. The actual expanded folders
+are included in the existing page observation.
+
+Local real-API browser checks exercised folder click collapse/expand, keyboard
+Right/Left expansion, distinct `jobs/detail/` and `jobs/detail.yaml`, page contract
+selection, filtered personal paths retaining all parent folders, table Data with
+exact numeric/NULL values, and reload revealing the selected personal leaf.
+No form or date/time control changed. Narrow-screen and production checks follow
+the immutable release.
+
+Production acceptance: `asset-tree-d5a04f6`, code
+`d5a04f6bb1a4478d584f23a32d7fbdb7a59be234`. Signed-in Chrome against the
+real APIs displayed the authored directory hierarchy. Right/Left collapsed and
+expanded Tables; keyboard Enter selected Jobs. Schema and Data loaded 16 visible
+rows and retained selection/panel after reload. Search `add_candidate` retained
+all five path levels; clearing it restored the catalog. At 390 × 844 the page
+width and scroll width were both 390; the 276px grid contained its own 3000px
+horizontal scroll area. Desktop screenshot confirmed folders and same-stem files
+remain distinct. No console errors; viewport restored.
+
+The preceding runtime-asset production release was also accepted through the
+installed native client: create, live metadata, exact Int64/Decimal DataFrame,
+owner listing, append, SQL reader role and clean CLI output (nine checks). The
+synthetic production table was removed after verifying forced RLS and zero rows
+for another actor. Both local browser fixture tables were removed. Full receipt:
+`packaging/verification/semantic-assets-2026-11-16.json`.
+
+
+## 2026-11-16 — Opaque semantic preview headers
+
+Reproduced the reported Applications preview in production: after vertical
+scrolling (116px) and horizontal scrolling, sticky column headers computed a
+transparent background, allowing row text to show through. The explorer theme
+referenced nonexistent `--muted`/`--border` variables; switched the feature to the
+existing `--color-*` tokens. Restored its cell separators through the CSS reset,
+matching the existing Leads grid adapter. The installed grid and its native
+sticky/scroll/keyboard behavior are retained; no new control or parallel state.
+
+Local real-API acceptance used a disposable 64-row / eight-column personal table.
+Ctrl+End scrolled 1714px vertically and 681px horizontally. Headers remained 48px
+high with an opaque rgb(242,244,239) background and 1px cell separators. Verified
+the empty state after clearing only that fixture. At 390px the grid contained
+its own horizontal overflow, with no page overflow. Removed the fixture and its
+metadata afterward. Typecheck and build passed, including eight component tests,
+component-source/forbidden-control gates and semantic drift checks.
+
+Production acceptance: release `preview-header-005c669`, frontend code
+`005c669610b5d2cea1147ec79d03e3b6b076354e`; server bytes retained from the
+previous production release with separate provenance. Rechecked the exact
+Applications table at desktop and 390 × 844: Ctrl+End exercised both axes
+(116px vertical; 681px desktop / 1326px narrow horizontal). The opaque header
+covered passing row text. Header and first-row edges matched after reload;
+separators remained visible. No console errors; viewport restored.
+Receipt: `packaging/verification/preview-header-2026-11-16.json`.

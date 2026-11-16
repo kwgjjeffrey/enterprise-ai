@@ -8,18 +8,27 @@ pub async fn resolve(
     Extension(p): Extension<Principal>,
     Json(r): Json<Resolve>,
 ) -> Result<Json<Value>, Error> {
+    let s = s.snapshot_for(&p).await?;
     s.catalog.get(&r.asset_path, &p)?;
     if !p.can_invoke(&r.asset_path) {
         return Err(Error::missing());
     }
-    let binding = super::dao::get(&s.pool, &r.asset_path, &s.catalog.revision).await?;
-    resolve_request(&s, &p, r, &binding).map(Json)
+    let definitions = super::extract(
+        &s.catalog,
+        s.targets
+            .as_deref()
+            .ok_or_else(|| Error::invalid("Execution targets unavailable."))?,
+    )
+    .map_err(|e| Error::invalid(e.to_string()))?;
+    let binding = definitions.get(&r.asset_path).ok_or_else(Error::missing)?;
+    resolve_request(&s, &p, r, binding).map(Json)
 }
 pub async fn sql(
     State(s): State<AppState>,
     Extension(p): Extension<Principal>,
     Json(r): Json<SqlRequest>,
 ) -> Result<Json<Value>, Error> {
+    let s = s.snapshot_for(&p).await?;
     let allowed = s
         .catalog
         .assets
@@ -27,6 +36,13 @@ pub async fn sql(
         .filter(|a| a.document["type"] == "table" && p.can_invoke(&a.asset_path))
         .map(|a| a.asset_path.clone())
         .collect::<Vec<_>>();
-    let bindings = super::dao::tables(&s.pool, &allowed, &s.catalog.revision).await?;
+    let mut bindings = super::extract(
+        &s.catalog,
+        s.targets
+            .as_deref()
+            .ok_or_else(|| Error::invalid("Execution targets unavailable."))?,
+    )
+    .map_err(|e| Error::invalid(e.to_string()))?;
+    bindings.retain(|path, _| allowed.contains(path));
     resolve_sql(&s, &p, r, &bindings).map(Json)
 }

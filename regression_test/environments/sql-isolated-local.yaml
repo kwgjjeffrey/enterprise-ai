@@ -1,0 +1,7 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4640
+  fixtureOrigin: http://127.0.0.1:4641
+  databaseUrl: postgresql://127.0.0.1/ats_domain_run_sql
+  fixtureDirectory: /tmp/ats-run-sql-regression
+  semanticsOrigin: http://127.0.0.1:4642
+  semanticsDatabaseUrl: postgresql://127.0.0.1/ats_domain_run_sql_semantics

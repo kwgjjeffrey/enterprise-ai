@@ -1,0 +1,60 @@
+{
+  "type": "function",
+  "description": "List the authenticated user\u2019s tables and registration status. Other users\u2019 tables are excluded.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "tables": {
+        "type": "array",
+        "description": "Tables owned by the authenticated user and covered by this credential.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "description": "Table identifier."
+            },
+            "name": {
+              "type": "string",
+              "description": "User-local table name."
+            },
+            "assetPath": {
+              "type": "string",
+              "description": "Semantic table path."
+            },
+            "status": {
+              "type": "string",
+              "description": "ready or pending_registration."
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "assetPath",
+            "status"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    "required": [
+      "tables"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "GET",
+    "path": "/api/user-tables",
+    "query": [],
+    "path_params": []
+  }
+}

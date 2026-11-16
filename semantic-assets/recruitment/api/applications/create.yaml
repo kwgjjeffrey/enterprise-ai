@@ -1,16 +1,17 @@
 type: function
-description: Create an application linking a talent to a job; a duplicate link is rejected.
+description: Create one active application in Screening linking a Talent to an open Job. Existing
+  Talent/Job pairs are rejected, including archived pairs; restore an existing archived application.
 effect: write
 inputSchema:
   type: object
   properties:
-    talentId: &id001
+    talentId: &a1
       type: string
       format: uuid
-    jobId: *id001
+    jobId: *a1
   required:
-  - talentId
-  - jobId
+    - talentId
+    - jobId
   additionalProperties: false
 outputSchema:
   type: object

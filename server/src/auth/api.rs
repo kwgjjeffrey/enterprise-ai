@@ -212,13 +212,24 @@ pub async fn require_session(
     };
     let bearer = request.headers().contains_key(header::AUTHORIZATION);
     let resolved = if bearer {
-        super::agent::authenticate(&auth, request.headers())
+        super::agent::authenticate_context(&auth, request.headers())
             .await
             .map_err(|_| sqlx::Error::RowNotFound)
     } else {
-        current_user(&auth, request.headers()).await
+        current_user(&auth, request.headers()).await.map(|user| {
+            user.map(|user| {
+                let personal = super::personal_prefix(user.id);
+                (
+                    user,
+                    super::AssetAccess {
+                        prefixes: vec!["recruitment".into(), personal],
+                        can_query: true,
+                    },
+                )
+            })
+        })
     };
-    let user = match resolved {
+    let (user, assets) = match resolved {
         Ok(Some(user)) => user,
         Ok(None) => {
             return (
@@ -253,6 +264,7 @@ pub async fn require_session(
     let segments: Vec<_> = uri.path().trim_matches('/').split('/').collect();
     if let ["api", domain, raw_id, ..] = segments.as_slice() {
         let permission=match *domain {
+            "applications" if *raw_id == "pipeline" && segments.len() == 3 => Ok(()),
             "jobs" | "applications" | "interviews" => match uuid::Uuid::parse_str(raw_id) {
                 Ok(id)=>match *domain {
                     "jobs"=>super::access::job(&auth.0.pool,user.id,id).await,
@@ -272,6 +284,7 @@ pub async fn require_session(
         }
     }
     request.extensions_mut().insert(user.id);
+    request.extensions_mut().insert(assets);
     let mut response = next.run(request).await;
     response
         .headers_mut()
@@ -316,7 +329,7 @@ fn safe_return(target: Option<String>) -> String {
         .unwrap_or_else(|| "/talent".to_owned())
 }
 
-fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
+pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
     headers
         .get_all(header::COOKIE)
         .iter()

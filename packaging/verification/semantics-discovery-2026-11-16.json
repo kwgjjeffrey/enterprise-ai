@@ -1,0 +1,109 @@
+{
+  "verified_at": "2026-11-16T06:45:47.489981+00:00",
+  "status": "published_installed_and_semantics_deployed",
+  "source_commits": {
+    "semantics": "98c49f42e6e4256349c8b358fe574d01e60ea7fe",
+    "skill": "14e563df0a78d77837af6e7ea3b786257b6234ae"
+  },
+  "scope": [
+    "Reuse previously returned full/section definitions instead of duplicate discovery.",
+    "Stop unfamiliar-capability discovery after relevant catalog coverage; distinguish no match from an error or a restricted scope.",
+    "Use the selected section description, falling back to the page description if the section has none."
+  ],
+  "components": {
+    "release": "0.2.22",
+    "skill": "0.2.21",
+    "runtime": "0.2.13",
+    "semantics": "0.1.4"
+  },
+  "skill_installation": {
+    "installed_entry": "/Users/yuzhiyuan/.agents/skills/recruitment-superpower",
+    "files_matched": 34,
+    "skill_version": "0.2.21",
+    "root_sha256": "94f673b2d965a307387b9491d2a67b6941baf57295f3a19785dbecebb1fed4f5",
+    "distribution_commit": "0cb77f8d159ab12eca7f7e5383badb4edf789bb4",
+    "source_commit": "14e563df0a78d77837af6e7ea3b786257b6234ae",
+    "installation": "npx skills update recruitment-superpower --global --yes; setup.sh start --no-open",
+    "behavior_replay": "pending ATS data-model readiness"
+  },
+  "semantics_acceptance": {
+    "status": "passed",
+    "consumer": "registered installed Skill entry from unrelated /tmp cwd",
+    "before_description": "Inspect one person's application for one job, its current stage, and its recruiting activities.",
+    "after_description": "Read actual offer records for the selected Application.",
+    "page_identity_and_contract_preserved": true,
+    "unknown_section_returns_error_not_empty_data": true,
+    "full_metadata_binding_retained": true
+  },
+  "checks": {
+    "semantics_tests": 22,
+    "semantics_binary_clippy": "passed",
+    "skill_packaging_and_output_tests": 25,
+    "skill_entry_tests": 3,
+    "signed_download_install_reuse_runtime_acceptance": "passed",
+    "production_metadata_browser": "passed",
+    "active_metadata_assets": 65,
+    "metadata_revision_unchanged": "f755c8bc6d3474f4d485562a44e72b7c9d2a798cc938862b7322633a666912f7"
+  },
+  "production": {
+    "recruitment_release": "f90f645b3cc0d6f4d1f369840d55ff8f8ebd73ff",
+    "semantics_release": "98c49f42e6e4256349c8b358fe574d01e60ea7fe",
+    "business_data_or_models_changed": false
+  },
+  "github_release": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.22",
+  "limitations": [
+    "B06/C06 exploration behavior has not been regraded or claimed fixed. P17/P18 await ATS data-model readiness.",
+    "No additional Fibonacci window was started.",
+    "Tests use independent semantic catalogs and deployed metadata reads, not ATS business-record operations."
+  ],
+  "evidence": {
+    "semantics-scope-acceptance.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-scope-acceptance.json",
+      "sha256": "95ff54333da9e9b7eb604d2f1624590b9ddabcd7765aa1439723b08037975b3b"
+    },
+    "semantics-scope-deploy.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-scope-deploy.log",
+      "sha256": "a7f8c4f2a706369cccfa0cc1adbfc147a99c13d5d4c8c52605dc2a3e06055270"
+    },
+    "semantics-scope-final-host.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-scope-final-host.log",
+      "sha256": "8f1f1c1ba813fe791d93ade5f8153a3036ad8010517ccafbf0da0ab52dba0966"
+    },
+    "semantics-scope-browser-observed.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-scope-browser-observed.json",
+      "sha256": "0bb7abf2d117ca94f84f6bac0cc3f892a40b2deddb936da8a2669e9c4983a945"
+    },
+    "section-before.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/section-before.json",
+      "sha256": "fdcfb29496ded7d53440a8ee61e8bf7dfdded941045b81183f385c1d4d21f63d"
+    },
+    "section-after.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/section-after.json",
+      "sha256": "9e7f68018be7cd8bfa43d88b8266ff1911e2ec51fa1eb54dcebdcec10182ee5d"
+    },
+    "page-full-after.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/page-full-after.json",
+      "sha256": "ffcdfd6ed3ea220b597a451028beb0f5de26c7c68ef7ccceb554f98da5605766"
+    },
+    "section-invalid.json": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/section-invalid.json",
+      "sha256": "feb18d2b133d7955b394ad98e5e968238d4ea5a6368254543f0e3e0ca84314e4"
+    },
+    "semantics-all-tests.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-all-tests.log",
+      "sha256": "86f822e0c14ff657451263e9da5eb10fd229bcb2434987c94ebe8c4a4f7bec47"
+    },
+    "semantics-bin-clippy.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/semantics-bin-clippy.log",
+      "sha256": "395dc2e6efd35ba10c602aecfaf3cc4939e0cd63154b83a0a4cb17e405347cca"
+    },
+    "skill-discovery-tests.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/skill-discovery-tests.log",
+      "sha256": "0a797ef5f895a432736c5e14a5cf25e18bbed0397fb2dd17a88df8214c712817"
+    },
+    "skill-0.2.22-npx.log": {
+      "path": "/Users/yuzhiyuan/my_code/ATS/.trial/notes-author-deployment/skill-0.2.22-npx.log",
+      "sha256": "7c3769d5f1d02b1fda0294b099a5497fa43c5d65a370649e0ae7d1bbb33fee9a"
+    }
+  }
+}

@@ -1,16 +1,24 @@
-use super::model::{Application, ApplicationInput, ApplicationQuery, ApplicationSummary};
+use super::model::{
+    Application, ApplicationInput, ApplicationListItem, ApplicationListRow, ApplicationQuery,
+    JobPipeline, LockedApplication,
+};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
-pub async fn list(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<ApplicationSummary>> {
+pub async fn list(
+    pool: &PgPool,
+    query: ApplicationQuery,
+) -> sqlx::Result<Vec<ApplicationListItem>> {
     crate::telemetry::step("ats.db.application.list", async {
-        sqlx::query_as(
+        sqlx::query_as::<_, ApplicationListRow>(
             "SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
-        stage, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at
+        a.stage, a.status, a.archive_reasons, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
+        jsonb_build_object('id',t.id,'name',t.name,'headline',t.headline,'company',t.company,'location',t.location,
+          'experienceYears',(SELECT experience_years FROM talent_career(t.resume)),'availability',t.availability,'tags',t.tags,'resume',t.resume) AS candidate
         FROM applications a JOIN talents t ON t.id=a.talent_id JOIN jobs j ON j.id=a.job_id
         WHERE ($1::uuid IS NULL OR talent_id=$1) AND ($2::uuid IS NULL OR job_id=$2)
-          AND ($3::text IS NULL OR stage=$3)
-          AND ($4 = '' OR strpos(lower(concat_ws(' ',t.name,j.title)),lower($4)) > 0)
+          AND ($3::text IS NULL OR a.stage=$3) AND ($6::text IS NULL OR a.status=$6)
+          AND ($4 = '' OR strpos(lower(concat_ws(' ',t.name,j.title,t.location,t.resume::text,array_to_string(t.tags,' '))),lower($4)) > 0)
         AND ($5::uuid IS NULL OR $5 IN (j.owner_id,j.hiring_manager_id) OR $5=ANY(j.collaborator_ids)
           OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$5 AND task.withdrawn_at IS NULL)
           OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$5))
@@ -21,8 +29,9 @@ pub async fn list(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<Ap
         .bind(query.stage.map(|stage| stage.as_str()))
         .bind(query.q)
         .bind(query.actor_id)
+        .bind(query.status.map(|status| status.as_str()))
         .fetch_all(pool)
-        .await
+        .await.map(|rows| rows.into_iter().map(|row| ApplicationListItem {summary: row.summary, candidate: crate::talent::summarize(row.candidate.0)}).collect())
     })
     .await
 }
@@ -30,7 +39,7 @@ pub async fn list(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<Ap
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Application>> {
     crate::telemetry::step("ats.db.application.get", async {
     sqlx::query_as("SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
-        stage, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
+        a.stage, a.status, a.archive_reasons, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', h.id, 'fromStage', h.from_stage, 'toStage', h.to_stage,
         'changedAt', (extract(epoch from h.changed_at)*1000)::bigint) ORDER BY h.id DESC)
         FROM application_stage_changes h WHERE h.application_id=a.id), '[]'::jsonb) AS stage_history
@@ -71,8 +80,11 @@ pub async fn create(
     .await
 }
 
-pub async fn lock_stage(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<String>> {
-    sqlx::query_scalar("SELECT stage FROM applications WHERE id=$1 FOR UPDATE")
+pub async fn lock_stage(
+    conn: &mut PgConnection,
+    id: Uuid,
+) -> sqlx::Result<Option<LockedApplication>> {
+    sqlx::query_as("SELECT stage,status,archive_reasons,(extract(epoch from updated_at)*1000)::bigint AS updated_at FROM applications WHERE id=$1 FOR UPDATE")
         .bind(id)
         .fetch_optional(conn)
         .await
@@ -119,4 +131,46 @@ pub async fn lock(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<bool> {
             .await?
             .is_some(),
     )
+}
+
+pub async fn pipeline(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<JobPipeline>> {
+    sqlx::query_as("WITH visible AS (
+        SELECT a.* FROM applications a JOIN jobs j ON j.id=a.job_id
+        WHERE ($1::uuid IS NULL OR a.talent_id=$1) AND ($2::uuid IS NULL OR a.job_id=$2)
+          AND ($3::uuid IS NULL OR $3 IN (j.owner_id,j.hiring_manager_id) OR $3=ANY(j.collaborator_ids)
+          OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$3 AND task.withdrawn_at IS NULL)
+          OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$3))
+        ) SELECT j.id AS job_id,j.title AS job_title,j.department,j.status AS job_status,
+          count(a.id) FILTER(WHERE a.status='active') AS active,
+          count(a.id) FILTER(WHERE a.status='archived') AS archived,
+          jsonb_build_object(
+            'screening',count(a.id) FILTER(WHERE a.status='active' AND a.stage='screening'),
+            'assessment',count(a.id) FILTER(WHERE a.status='active' AND a.stage='assessment'),
+            'interview',count(a.id) FILTER(WHERE a.status='active' AND a.stage='interview'),
+            'offer',count(a.id) FILTER(WHERE a.status='active' AND a.stage='offer'),
+            'hired',count(a.id) FILTER(WHERE a.status='active' AND a.stage='hired')) AS stages
+        FROM jobs j LEFT JOIN visible a ON a.job_id=j.id
+        WHERE ($2::uuid IS NULL OR j.id=$2) AND ($3::uuid IS NULL OR $3 IN (j.owner_id,j.hiring_manager_id)
+          OR $3=ANY(j.collaborator_ids) OR EXISTS(SELECT 1 FROM visible v WHERE v.job_id=j.id))
+        GROUP BY j.id ORDER BY (j.status='open') DESC,lower(j.title),j.id")
+        .bind(query.talent_id).bind(query.job_id).bind(query.actor_id).fetch_all(pool).await
+}
+pub async fn update_status(
+    conn: &mut PgConnection,
+    id: Uuid,
+    current: &LockedApplication,
+    status: &str,
+    reasons: &[String],
+) -> sqlx::Result<()> {
+    sqlx::query(
+        "UPDATE applications SET status=$2,archive_reasons=$3,updated_at=now() WHERE id=$1",
+    )
+    .bind(id)
+    .bind(status)
+    .bind(reasons)
+    .execute(&mut *conn)
+    .await?;
+    sqlx::query("INSERT INTO application_status_changes (application_id,from_status,to_status,archive_reasons) VALUES ($1,$2,$3,$4)")
+        .bind(id).bind(&current.status).bind(status).bind(reasons).execute(conn).await?;
+    Ok(())
 }

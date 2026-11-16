@@ -1,0 +1,57 @@
+{
+  "regressionRun": "20261116T110051Z-06193213",
+  "guiRound": "20261116T111702Z-3347ff16",
+  "guiAssertions": 31,
+  "integrationRound": "20261116T110615Z-0e89e9cf",
+  "legacyMigration": "passed against isolated schema through migration 24; transaction rolled back",
+  "browserViewports": [
+    [
+      1440,
+      1000
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "buildGates": [
+    "component source and forbidden controls",
+    "typecheck",
+    "page contract tests",
+    "semantic derivation audit",
+    "frontend production build",
+    "cargo fmt and workspace clippy"
+  ],
+  "production": {
+    "status": "passed",
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "deployedRevision": "7307bc5eed8e3748a1ee97fa62a2017ad6756a0f",
+    "semanticsRevision": "21f3aba03fb8ed4f2261fcce9fc31b881ed0fd136afb66eab208a54a3d270250",
+    "assets": 71,
+    "migration": 25,
+    "backup": "/opt/recruitment/backups/7307bc5eed8e3748a1ee97fa62a2017ad6756a0f.dump",
+    "viewports": [
+      "normal Chrome desktop",
+      "390x844"
+    ],
+    "observed": [
+      "Job shows pipeline counts and links instead of an applicant table",
+      "Job Interview count opens Application scoped by job and stage",
+      "All Active includes Hired; Archived lists retained stage and reasons",
+      "Candidate rows include canonical Talent work and education",
+      "Job items stay on one line with ellipsis and full-title Tooltip",
+      "Repeated heading/description removed; workspace begins beside navigation",
+      "Desktop stage changed and archive with preset plus custom reason saved/reloaded",
+      "Archived stage selector disabled; narrow Restore resumed Interview",
+      "Narrow stage selector and archive dialog opened; save/reload/restore passed",
+      "API and permission-scoped Agent SQL return the same status/stage/archive reasons",
+      "Empty job click and return worked; default viewport restored"
+    ],
+    "cleanup": {
+      "ownedApplicationsRemaining": 0,
+      "temporarySessionRevoked": true
+    },
+    "subsequentConcurrentRelease": "people-edf91e75 activated during acceptance and retained this workflow; final signed-in Applications reload showed the updated pipeline and single-line job items. Semantics stayed on this task revision."
+  },
+  "sourceRevision": "7307bc5eed8e3748a1ee97fa62a2017ad6756a0f"
+}

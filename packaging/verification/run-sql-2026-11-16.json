@@ -1,0 +1,122 @@
+{
+  "date": "2026-11-16",
+  "status": "published_installed_and_production_verified",
+  "sourceCommit": "1c79d077ef8f2a81f930d61a627dfe8582b44021",
+  "contract": {
+    "input": "one SQL string",
+    "cli": "SQL table and row count; errors on stderr",
+    "python": "pandas.DataFrame; SqlError on failure or truncation"
+  },
+  "components": {
+    "release": "0.2.23",
+    "skill": "0.2.22",
+    "runtime": "0.2.14",
+    "semantics": "0.1.5"
+  },
+  "checks": {
+    "rustTestsPassed": 42,
+    "rustTestsIgnored": 1,
+    "pythonTestsPassed": 34,
+    "fmt": "passed",
+    "clippy": "passed",
+    "realApiAssertions": 87,
+    "signedConsumerInstallAndRuntime": "passed"
+  },
+  "regression": {
+    "runId": "20261116T102135Z-dea43fe6",
+    "rounds": [
+      {
+        "round": 2,
+        "id": "20261116T102321Z-c61d37f9",
+        "assertions": 47
+      },
+      {
+        "round": 3,
+        "id": "20261116T102659Z-9d136ccf",
+        "assertions": 28
+      },
+      {
+        "round": 4,
+        "id": "20261116T102847Z-3bb9fdda",
+        "assertions": 11
+      },
+      {
+        "round": 5,
+        "id": "20261116T105651Z-7177d7de",
+        "assertions": 48,
+        "scope": "Output alias collision and all semantic SQL boundaries"
+      }
+    ],
+    "latestCounts": {
+      "passed": 4
+    },
+    "retainedInitialFailure": "CURRENT_USER was initially rejected; fixed and reverified in round 2",
+    "retainedFailures": [
+      "CURRENT_USER initially rejected; fixed in round 2.",
+      "Installed-client scalar SELECT exposed an output-wrapper alias collision; fixed and verified in round 5 plus production."
+    ]
+  },
+  "boundaries": {
+    "maximumRows": 200,
+    "statementTimeoutSeconds": 5,
+    "dataSourcesPerQuery": 1,
+    "recursiveCtes": "rejected"
+  },
+  "limitations": [
+    "Dynamic personal asset registration and uploads are not part of this repair.",
+    "Row policies use the current ATS protected views; a general external policy provider remains future work.",
+    "Automatic large-result pagination is not implemented; partial DataFrames are rejected."
+  ],
+  "production": {
+    "release": "run-sql-186433c",
+    "recruitmentSourceCommit": "186433c2a67220af2a145ebc377ad5a14069e504",
+    "semanticsVersion": "0.1.5",
+    "metadataRevision": "d7b687b017c42839acadefb32c42ed419741541de1983701da8b002c3b92c705",
+    "migration24": "applied",
+    "candidatePreflight": "fresh isolated DB with production config passed",
+    "backups": "private on production host",
+    "browser": "signed-in Talent reload, Applications navigation and authorized table YAML source verified in Chrome",
+    "curlHealth": "CLI curl TLS reset remains distinct from passing Chrome and strict-TLS installed runtime SQL requests.",
+    "wrapperFixSourceCommit": "186433c2a67220af2a145ebc377ad5a14069e504",
+    "semanticsRelease": "run-sql-1c79d07",
+    "semanticsSourceCommit": "1c79d077ef8f2a81f930d61a627dfe8582b44021",
+    "originalFrontendPreserved": true
+  },
+  "verifiedAt": "2026-11-16T19:07:24.930888+08:00",
+  "installedClient": {
+    "registeredEntry": "/Users/yuzhiyuan/.agents/skills/recruitment-superpower",
+    "artifactFilesMatched": 36,
+    "workingDirectory": "/tmp",
+    "cliQueries": [
+      "talent_preview",
+      "pipeline",
+      "jobs",
+      "domains",
+      "empty",
+      "cte",
+      "scalar"
+    ],
+    "dataframe": {
+      "type": "DataFrame",
+      "shape": [
+        5,
+        2
+      ],
+      "groupbyAndMerge": true,
+      "emptyColumnsPreserved": true,
+      "duplicatesPreserved": true,
+      "int64AndDecimalExactThroughRuntime": true,
+      "silent": true
+    },
+    "errors": {
+      "physicalNamesRejected": true,
+      "truncationExplicit": true,
+      "partialDataframeRejected": true
+    }
+  },
+  "github": {
+    "release": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.23",
+    "distributionCommit": "cc38c581feb928a04d78cf78f7c3ce248134fa7f",
+    "status": "published_and_verified"
+  }
+}

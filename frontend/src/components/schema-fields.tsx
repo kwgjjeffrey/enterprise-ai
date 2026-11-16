@@ -35,6 +35,7 @@ function NodeInput({ field, value, change, options = {}, disabled, required = fa
   if (ui?.widget === "checkbox" || field.type === "boolean") return <Field orientation="horizontal" className="w-fit gap-2">
     {control}<FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>
   </Field>;
+  if (ui?.hideLabel) return <Field>{control}</Field>;
   return <Field>{accessory ? <div className="flex flex-wrap items-center gap-3">
     <FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>{accessory}
   </div> : <FieldLabel htmlFor={id}>{ui?.label ?? field.description}</FieldLabel>}{control}</Field>;

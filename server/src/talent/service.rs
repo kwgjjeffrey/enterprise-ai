@@ -89,7 +89,8 @@ impl TalentService {
             .ok_or(ApiError::Conflict(
                 "This candidate already has an application for this job.",
             ))?;
-            crate::application::dao::record_stage(&mut tx, application_id, None, "applied").await?;
+            crate::application::dao::record_stage(&mut tx, application_id, None, "screening")
+                .await?;
         }
         tx.commit().await?;
         dao::get(&self.0, saved)
@@ -142,7 +143,7 @@ impl TalentService {
     }
 }
 
-fn summarize(TalentListRow { fields, mut resume }: TalentListRow) -> TalentSummary {
+pub(crate) fn summarize(TalentListRow { fields, mut resume }: TalentListRow) -> TalentSummary {
     // Current roles come first, then past roles by end and start date (ISO year/month/date).
     resume.experience.sort_by(|a, b| {
         a.end

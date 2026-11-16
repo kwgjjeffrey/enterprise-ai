@@ -5,45 +5,76 @@ description: Applications.
 params:
   q:
     type: string
-    description: Search applications.
+    description: Search candidates.
+  status:
+    type: string
+    description: Application status.
+    values:
+      - value: active
+        description: active
+      - value: archived
+        description: archived
   stage:
     type: string
-    description: Application stage.
+    description: Current stage. Null shows all stages for the selected status.
     nullable: true
     values:
-      - value: applied
-        description: Applied
       - value: screening
-        description: Screening
+        description: screening
       - value: assessment
-        description: Assessment
+        description: assessment
       - value: interview
-        description: Interview
+        description: interview
       - value: offer
-        description: Offer
+        description: offer
       - value: hired
-        description: Hired
-      - value: rejected
-        description: Rejected
-      - value: withdrawn
-        description: Withdrawn
+        description: hired
   talentId:
     type: string
     description: Talent filter.
     reference: recruitment/talent/detail
   jobId:
     type: string
-    description: Job filter.
+    description: Job filter; empty selects all jobs.
     reference: recruitment/jobs/detail
 returns:
   items[].id: Application identifier used to open its recruiting process.
   items[].talentId: Candidate whose application this is.
-  items[].jobId: Job this candidate is being considered for.
   items[].talentName: Candidate name.
+  items[].jobId: Job this candidate is being considered for.
   items[].jobTitle: Job title.
+  items[].status: Application status.
+  items[].archiveReasons[]: Preset and custom archive reasons stored together
+  items[].updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
   items[].stage: Current recruiting stage.
-  total: Matching rows.
-  visibleCount: Displayed rows.
+  items[].candidate.id: Talent identifier.
+  items[].candidate.name: Candidate name.
+  items[].candidate.location: Location.
+  items[].candidate.experienceYears: Years of work experience
+  items[].candidate.recentWork[].company: Company.
+  items[].candidate.recentWork[].role: Role.
+  items[].candidate.education[].school: School.
+  items[].candidate.education[].field: Field of study.
+  total: Number of matching applications
+  visibleCount: Displayed applications
+  jobs[].jobId: Job identifier.
+  jobs[].jobTitle: Job title.
+  jobs[].department: Department.
+  jobs[].jobStatus: Job status.
+  jobs[].active: All active applications including Hired
+  jobs[].archived: Archived applications
+  jobs[].stages.screening: Screening count
+  jobs[].stages.assessment: Assessment count
+  jobs[].stages.interview: Interview count
+  jobs[].stages.offer: Offer count
+  jobs[].stages.hired: Hired count
+  pipeline.active: All active applications including Hired
+  pipeline.archived: Archived applications
+  pipeline.stages.screening: Screening count
+  pipeline.stages.assessment: Assessment count
+  pipeline.stages.interview: Interview count
+  pipeline.stages.offer: Offer count
+  pipeline.stages.hired: Hired count
 invocation:
   kind: page
   target: recruitment

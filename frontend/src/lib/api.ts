@@ -8,8 +8,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, options?: RequestInit & { quietUnauthorized?: boolean }): Promise<T> {
-  const { quietUnauthorized, ...fetchOptions } = options ?? {};
+export async function request<T>(path: string, options?: RequestInit & { quietUnauthorized?: boolean; parseJson?: (text: string) => T; invalidate?: boolean }): Promise<T> {
+  const { quietUnauthorized, parseJson, invalidate = true, ...fetchOptions } = options ?? {};
   const span = startRequest(path, options?.method ?? "GET");
   const headers = new Headers(options?.headers);
   for (const [key, value] of Object.entries(span?.headers ?? {})) headers.set(key, value);
@@ -27,9 +27,9 @@ export async function request<T>(path: string, options?: RequestInit & { quietUn
       catch { if (response.status < 500 && body) message = body; }
       throw new ApiError(message, response.status);
     }
-    const data = await response.json() as T;
+    const data = parseJson ? parseJson(await response.text()) : await response.json() as T;
     span?.end(status, "success");
-    if (options?.method && options.method !== "GET" && options.method !== "HEAD") invalidateReads();
+    if (invalidate && options?.method && options.method !== "GET" && options.method !== "HEAD") invalidateReads();
     return data;
   } catch (error) {
     span?.end(status, options?.signal?.aborted ? "cancelled" : "failure");

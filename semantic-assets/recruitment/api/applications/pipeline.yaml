@@ -1,0 +1,55 @@
+type: function
+description: "Read each visible job and its current counts: all Active (including Hired), Archived,
+  and active Screening/Assessment/Interview/Offer/Hired counts. Includes empty jobs available to the
+  user. Counts are independent of search and stage filters."
+effect: read
+inputSchema:
+  type: object
+  properties:
+    jobId:
+      type: string
+      format: uuid
+    talentId:
+      type: string
+      format: uuid
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object
+    properties:
+      jobId:
+        type: string
+      jobTitle:
+        type: string
+      department:
+        type: string
+      jobStatus:
+        type: string
+      active:
+        type: integer
+      archived:
+        type: integer
+      stages:
+        type: object
+        properties:
+          screening:
+            type: integer
+          assessment:
+            type: integer
+          interview:
+            type: integer
+          offer:
+            type: integer
+          hired:
+            type: integer
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/applications/pipeline
+  path_params: []
+  query:
+    - jobId
+    - talentId

@@ -1,0 +1,26 @@
+{
+  "source": "/opt/recruitment/builds/run-sql-1c79d07",
+  "reason": "Preserve the already activated SQL executor, grant policy and migration 24 before application migration 25.",
+  "files": {
+    "Cargo.toml": "e346a6156a8742bbddfeaa707b451cd7ed883d82c424714e058841a0a2971aaa",
+    "Cargo.lock": "3501b279940f5344c3a834180c6031992af0c991fcfe5e9bf8f0ad01083a03ee",
+    "server/Cargo.toml": "272bb12f393cf207304c325bf5457c329d3dc4cfe27dbec823a6ded869f686ba",
+    "server/build.rs": "9bc5f4339e43386204ebb3c0236278d630c39357a27edb4e98d997ddca26291e",
+    "server/migrations/0024_sql_query_boundary.sql": "705193d652babb41e01ec9b6b5186cd13fed17968b935e0107ea25771a7bb9de",
+    "server/tests/job_people.py": "f5d0b78d01a6e3db116def2ed6645ab9d5eee0800bf4886b1c39b2819368523d",
+    "server/src/http.rs": "7ce2d8f61a9781a28b8765fdb84134487b669a424183795cedeb4bc040085d49",
+    "server/src/auth/mod.rs": "6d484226a31cde934b41b5460f1eaa5dbe41431684bf67e7fa6fdf86a89d0609",
+    "server/src/auth/agent.rs": "756a0b5be8bbb7b37e3171781ce4265f5544ed34ed6cb1d45309b2a09f20e97b",
+    "server/src/auth/api.rs": "9cc27b4e49fa6bf7fbc161ec4c76ea7b74b9a5e15e7ceb9c17b639207865a0f0",
+    "server/src/sql/service.rs": "6888ae44bed9e01f982f287e709f69321fa2066ece2b7082041416fefac3234a",
+    "server/src/sql/AGENTS.md": "f6d52946c8336617d9c09fa292302602346601ac6c5ba200cba6c5fb0591f3e7",
+    "server/src/sql/api.rs": "9fc3c742918167c8cb4d99ab6e039847d0845c75003e98d648b2b134dc1fb345",
+    "semantics/Cargo.toml": "9bb6b6e11ada6c35869823f082f9caaa514983eb17fd3cda5d0fed67821824a4",
+    "semantics/README.md": "5a6e162036ee86df761b88becf83747017af8f8c9109718d8059a82fc8ed3a0e",
+    "semantics/src/invocation/service.rs": "e50b332c63c6cb59c0ddb2fb15520e96f6a4178d85e4658751ea9e3a8e68408e",
+    "semantics/src/metadata/api.rs": "f37aceb3deb888eec6e425f0fe2e26bbd625e1a1a59f48870c6a71b1f06465df",
+    "query-core/Cargo.toml": "be5d2e89e53b35ae281b304b73de42d2dc7d56b4a98869f4440805d1a656dde2",
+    "query-core/AGENTS.md": "69a062c917573cdd6ce50d61e1c913cb26ad8b81868979d8e4c6327256b81c64",
+    "query-core/src/lib.rs": "41ca9f2d340fd98c0f795b5670c2e61bd844b28a5572cb47fd46325492c4fd75"
+  }
+}
