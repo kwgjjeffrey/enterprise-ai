@@ -6,6 +6,7 @@ import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
+import { invalidateReads } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
 import { LocalPathContext, useChatDraft } from "./draft-context";
 
@@ -156,7 +157,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         } else if (event.type === "done" || event.type === "error") {
           activeTurn.current = false;
           setRun("");
-          if (event.type === "done") socket.send(JSON.stringify({ type: "list" }));
+          if (event.type === "done") { socket.send(JSON.stringify({ type: "list" })); invalidateReads(); }
           if (event.type === "error" || event.status === "failed") {
             setFeedback(event.message || "Codex could not finish this response.");
           } else if (event.status === "interrupted") {
