@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import React, { useState } from "react";
 
 export function CopyTerminalCommandButton({ command, openTerminal }) {
@@ -33,9 +34,9 @@ export function CopyTerminalCommandButton({ command, openTerminal }) {
 
   return (
     <>
-      <button type="button" disabled={!canCopy || copying} onClick={copyCommand}>
+      <Button type="button" disabled={!canCopy || copying} onClick={copyCommand}>
         {openTerminal ? "复制命令并打开终端" : "复制命令"}
-      </button>
+      </Button>
       {canCopy && <pre>{commandToCopy}</pre>}
       <p role="status">{status}</p>
     </>

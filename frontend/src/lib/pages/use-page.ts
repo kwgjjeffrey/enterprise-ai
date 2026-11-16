@@ -4,9 +4,10 @@ import { accept, defaults, queryFor, readParams } from "./contract";
 import { useViewBinding } from "./use-binding";
 import { fillRoute, viewRoute } from "./routes";
 import type { PageSchema, PageView, Params } from "./schema";
+import {surface} from "./schema";
 /** URL-backed filters and selectors, shared by manual input and Agent assignments. */
 export function usePageParams<P extends PageSchema, K extends keyof P["views"] & string>(page: P, name: K) {
-  const view = page.views[name] as P["views"][K];
+  const view = surface(page,name) as P["views"][K];
   const { search } = useLocation();
   const path = useParams();
   const navigate = useNavigate();

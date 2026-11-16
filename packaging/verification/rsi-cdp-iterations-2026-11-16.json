@@ -1,0 +1,176 @@
+{
+  "verifiedAt": "2026-11-16",
+  "status": "production_chat_iterations_verified_with_remaining_path_issues",
+  "sourceCommit": "81332b038cf101d5ca2f6a7614f4c44f1ee75b53",
+  "rollbackPoints": [
+    "9d39890",
+    "6de374c",
+    "ec641d1",
+    "81332b0"
+  ],
+  "delivery": {
+    "skill": "0.2.12",
+    "runtime": "0.2.9",
+    "bundle": "0.2.13",
+    "consumerInstall": "npx skills update recruitment-superpower --global --yes, then registered setup.sh",
+    "skillFilesByteMatched": 34,
+    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.13",
+    "semanticsRelease": "required-locators-6de374c",
+    "metadataFilesVerified": 65,
+    "recruitmentReleasePreserved": "runtime-recovery-98593db",
+    "concurrentRecoveryPreserved": true
+  },
+  "method": {
+    "browser": "Installed Agent Dev Suite CDP attached to existing signed-in Chrome; owned tab per case",
+    "businessDispatch": "Only original business query through real ATS Chat composer; fresh session; no direct task CLI/API or App Server turn injection",
+    "trajectory": "Exact browser-created session canonical Codex transcript with full tool IO + thread-scoped private operation audit",
+    "identity": "Installed Skill root content verified per session; no release-store command substitution",
+    "independentPersistence": "Before/final QA snapshots and six business/preservation assertions in each round",
+    "counter": "Resource operations, including loops and batches; unknown programs require hash-bound manual review against printed IO and journal",
+    "workbench": "Blueprint source preview, latest round cases/reflection and case trajectory checked through installed Dev Suite",
+    "developerToolPatch": "Existing-Chrome attach committed in Trace source20609cb and installed locally through its setup updater; no public Trace artifact release claimed"
+  },
+  "results": {
+    "A01": {
+      "business_result": "passed",
+      "session_id": "01a1e029-c74c-76b3-bbe4-3312eefd3ccc",
+      "resource_units_before": 8,
+      "resource_units_after": 6,
+      "path_efficiency": 83.3,
+      "rubric": "business_paths_v3_2",
+      "evaluation_phase": "pre_dispatch_reference",
+      "canonical_source_sha256": "5b80a75db43c4af6b8592c5408d9647e1b4e932909b721e3259f11fb2bf4745c",
+      "runtime_audit_complete": true,
+      "duration_ms_before": 54498,
+      "duration_ms_after": 48405
+    },
+    "A02": {
+      "business_result": "passed",
+      "session_id": "01a1e02b-885f-7532-9ae4-27d79d6bdfa0",
+      "resource_units_before": 6,
+      "resource_units_after": 2,
+      "path_efficiency": 100.0,
+      "rubric": "business_paths_v3_2",
+      "evaluation_phase": "pre_dispatch_reference",
+      "canonical_source_sha256": "05d0643e86d604a0416be51db20bbbcc03670d1df9f9f08dd30a54c400007a47",
+      "runtime_audit_complete": true,
+      "duration_ms_before": 42057,
+      "duration_ms_after": 19489
+    },
+    "A03": {
+      "business_result": "passed",
+      "session_id": "01a1e02c-e9a4-7413-9b24-0be5eaa33748",
+      "resource_units_before": 8,
+      "resource_units_after": 7,
+      "path_efficiency": 85.7,
+      "rubric": "business_paths_v3_3",
+      "evaluation_phase": "post_execution_reference_calibration",
+      "canonical_source_sha256": "35a6cce23e0ed532f7b4a4903a4102015993dc06903f7ed74fe187393c0ea734",
+      "runtime_audit_complete": true,
+      "duration_ms_before": 49553,
+      "duration_ms_after": 57253
+    },
+    "A04": {
+      "business_result": "passed",
+      "session_id": "01a1e02e-b2b6-7400-a028-5ddafa244b3e",
+      "resource_units_before": 8,
+      "resource_units_after": 4,
+      "path_efficiency": 100.0,
+      "rubric": "business_paths_v3_2",
+      "evaluation_phase": "pre_dispatch_reference",
+      "canonical_source_sha256": "8f1291183d7cfbe0a29f6bded20ed1439f1eabea1e3e8e92d1f49f400166f7ad",
+      "runtime_audit_complete": true,
+      "duration_ms_before": 54665,
+      "duration_ms_after": 31749
+    },
+    "A05": {
+      "business_result": "passed",
+      "session_id": "01a1e030-4c0c-7c23-a8dd-6f0982e0c5ee",
+      "resource_units_before": 19,
+      "resource_units_after": 16,
+      "path_efficiency": 87.5,
+      "rubric": "business_paths_v3_2",
+      "evaluation_phase": "pre_dispatch_reference",
+      "canonical_source_sha256": "62cc4e9ed0a69e48187b55dd4e1831ebf5af61c1258758f35bccee3c132efdef",
+      "runtime_audit_complete": true,
+      "duration_ms_before": 81420,
+      "duration_ms_after": 83138
+    },
+    "A06": {
+      "business_result": "passed",
+      "session_id": "01a1e032-b486-7902-a204-7d36d40472dd",
+      "resource_units_before": 14,
+      "resource_units_after": 14,
+      "path_efficiency": 85.7,
+      "rubric": "business_paths_v3_2",
+      "evaluation_phase": "pre_dispatch_reference",
+      "canonical_source_sha256": "395c662087a9c0fcb4d6f9206af77238b38734a6f54e6a304f1d3079e3c611d3",
+      "runtime_audit_complete": true,
+      "duration_ms_before": 79093,
+      "duration_ms_after": 71339
+    }
+  },
+  "limits": {
+    "paired_score_comparison": "Unavailable: Round0 is unexecuted reference; versioned criteria changed. No fictitious baseline mean.",
+    "A03": "Original reference incorrectly forced a new detail contract. Archived old evaluation; score85.7 is explicitly post-execution recalibration using reused editor reference6.",
+    "performance": "Descriptive metrics only; A03/A05 slower, and three provider/tool fingerprints differ. No general latency/token saving claim.",
+    "remainingPathIssues": [
+      "A01 option preview",
+      "A03 extra list revisit",
+      "A05 duplicate Job resolution",
+      "A06 duplicate original-stage reads"
+    ],
+    "remainingQuestions": "B/C/D eighteen not executed; next references prepared but no execution claim.",
+    "budget": "Two measured rounds completed; no hidden third measured batch."
+  },
+  "optionalEmailRegression": {
+    "productionUiSavesAndReload": true,
+    "writes": 4,
+    "emptyPreservedAsNull": true,
+    "nonemptyAndClear": true,
+    "fixtureRestored": true,
+    "independentBusinessProjectionUnchanged": true,
+    "agentVisibleRead": {
+      "passed": true,
+      "unscored_probe": true,
+      "session": "01a1e03b-079a-75d0-9f14-8ad653645740",
+      "installed_skill_digest": "986c5c501da403ad1f8c4fb45eef4df934ba606e8885f0e90db93ee5fd10d8b6",
+      "actual_page_email": null,
+      "actual_summary": "Controlled RSI acceptance fixture",
+      "no_business_write": true
+    }
+  },
+  "tests": {
+    "frontendPageContracts": 9,
+    "frontendTypecheckAndBuildGates": "passed",
+    "runtimeTests": 9,
+    "runtimeLiveHttpsTest": "ignored by unit run; real HTTPS covered by published consumer + live Chat calls",
+    "releaseTransportFocused": 3,
+    "counterTests": 9,
+    "downloadedConsumerInstallReuseStartStop": "passed",
+    "evaluationDisplayProjection": 2
+  },
+  "evidence": {
+    "project": "recruitment_semantics",
+    "sprint": "batch_a_business_v3",
+    "rounds": [
+      "001",
+      "002"
+    ],
+    "workbench": "http://127.0.0.1:56714/",
+    "canonicalHashAndMetricSource": "round002 metrics, environment-comparison, descriptive-comparison, persistence-assertions and per-case raw/transcript.json",
+    "blueprintScripts": "blueprint/harness; normalization and grading in normalize/; no test artifacts shipped in the Skill"
+  },
+  "workbenchAcceptance": {
+    "status": "verified",
+    "sourcePreview": true,
+    "round2Annotated": "6/6",
+    "overallReflection": true,
+    "A05AnnotationAndActualTrajectoryTabs": true,
+    "canonicalToolArgumentsAndResultsVisible": true,
+    "pageErrors": 0,
+    "evidence": "RSI project runs/workbench-review/final-canonical-trajectory",
+    "fixedAdapterDefect": "Nested evaluator objects were passed into RSI text fields, causing React31. The project adapter now projects readable text; full scoring_reference, frozen contracts and canonical trajectories remain unchanged.",
+    "futureDataset": "path_contracts/business_v3_4, prepared but not executed"
+  }
+}

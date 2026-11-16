@@ -1,0 +1,54 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Applications.
+params:
+  q:
+    type: string
+    description: Search applications.
+  stage:
+    type: string
+    description: Application stage.
+    nullable: true
+    values:
+      - value: applied
+        description: Applied
+      - value: screening
+        description: Screening
+      - value: assessment
+        description: Assessment
+      - value: interview
+        description: Interview
+      - value: offer
+        description: Offer
+      - value: hired
+        description: Hired
+      - value: rejected
+        description: Rejected
+      - value: withdrawn
+        description: Withdrawn
+  talentId:
+    type: string
+    description: Talent filter.
+    reference: recruitment/talent/detail
+  jobId:
+    type: string
+    description: Job filter.
+    reference: recruitment/jobs/detail
+returns:
+  items[].id: Application identifier used to open its recruiting process.
+  items[].talentId: Candidate whose application this is.
+  items[].jobId: Job this candidate is being considered for.
+  items[].talentName: Candidate name.
+  items[].jobTitle: Job title.
+  items[].stage: Current recruiting stage.
+  total: Matching rows.
+  visibleCount: Displayed rows.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications
+  handler: recruitment/applications/list
+  default_section: main
+  surface: main
+  navigation: {}

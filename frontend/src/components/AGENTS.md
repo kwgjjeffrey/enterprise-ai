@@ -1,0 +1,9 @@
+# Component source and semantics
+
+The root UI component contract is mandatory: first inspect Omni Builder for a suitable component; prefer it when suitable, otherwise use an established library and document why. Do not hand-build generic controls available from either source. The current business scalar path is `SemanticControl` → actual omni-builder `AutoInput` and `f`, copied under `omni/`; this describes the existing implementation, not a requirement that every future component originate in Omni. `SchemaFields` owns recursive layout and schema/options forwarding. Keep shared integration and one business state contract instead of parallel feature renderers.
+
+`omni/source.json` records the real mother source path and original SHA256 plus explicitly reviewed consumer patches. Never label an unrelated/local implementation as an Omni component. Do not edit the installed Builder Skill or a platform checkout to make this application work. Copy-in updates must compare dependencies and retain host adaptations.
+
+Date/time/month are controlled semantic fields with canonical values (`YYYY-MM-DD`, `HH:mm`, `YYYY-MM`, nullable end month = Present). Their host rendering uses installed Calendar/Select/Popover libraries, not native temporal inputs, handwritten calendars/month grids/wheels, or CSS hiding browser indicators. Child option popups in a Dialog must inherit its PortalRootProvider; increasing z-index alone is not a fix.
+
+A source or inventory change fails `check:components` until reviewed. Run `audit:components` only after inspecting the source/adapter diff; it records hashes and inventory, not proof of browser acceptance. Record actual desktop/narrow expanded interactions, keyboard/Escape/focus, empty/disabled/error and real save/reload results in `docs/component-audit.md` before handoff. Keep upstream media/chat primitives distinct from business semantic inputs in that audit.

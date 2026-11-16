@@ -45,6 +45,7 @@ pub fn extract(
             "Binding must stay on its target origin"
         );
         if b["kind"] == "page" {
+            validate_page_routes(b, &base)?;
             anyhow::ensure!(
                 b["handler"].as_str().is_some_and(|h| !h.is_empty()),
                 "Page handler missing"
@@ -52,9 +53,7 @@ pub fn extract(
             if let Some(views) = b["views"].as_object() {
                 for (name, view) in views {
                     anyhow::ensure!(
-                        a.document["views"]
-                            .as_array()
-                            .is_some_and(|items| items.iter().any(|item| item["view"] == *name)),
+                        crate::metadata::page::definition(&a.document, name).is_some(),
                         "Unknown invocation view"
                     );
                     let route = view["route"]
@@ -96,10 +95,54 @@ pub fn extract(
             }
         }
         let mut definition = b.clone();
+        if let Some(views) = a.document["views"]
+            .as_array()
+            .filter(|views| views.iter().all(|view| view["asset"].is_string()))
+        {
+            let mut bindings = serde_json::Map::new();
+            for view in views {
+                let path = view["asset"].as_str().expect("validated tab");
+                bindings.insert(
+                    view["view"].as_str().expect("validated view").into(),
+                    catalog.assets[path].document["invocation"].clone(),
+                );
+            }
+            definition["views"] = serde_json::json!(bindings);
+        }
         definition["origin"] = serde_json::json!(base.origin().ascii_serialization());
         definitions.insert(a.asset_path.clone(), definition);
     }
     Ok(definitions)
+}
+
+fn validate_page_routes(binding: &Value, base: &url::Url) -> anyhow::Result<()> {
+    if let Some(route) = binding["route"].as_str() {
+        anyhow::ensure!(
+            route.starts_with('/')
+                && !route.starts_with("//")
+                && !route.contains(['?', '#'])
+                && base.join(route)?.origin() == base.origin(),
+            "Invalid page/action route"
+        );
+    }
+    if let Some(navigation) = binding.get("navigation") {
+        anyhow::ensure!(
+            navigation
+                .as_object()
+                .is_some_and(|items| items.values().all(Value::is_string)),
+            "Invalid page/action navigation"
+        );
+    }
+    for section in ["views", "sections", "actions"] {
+        for child in binding[section]
+            .as_object()
+            .into_iter()
+            .flat_map(|children| children.values())
+        {
+            validate_page_routes(child, base)?;
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -143,14 +186,14 @@ mod tests {
         let mut metadata = catalog();
         metadata
             .assets
-            .get_mut("recruitment/jobs")
+            .get_mut("recruitment/jobs/list")
             .unwrap()
             .document["invocation"]["route"] = serde_json::json!("//foreign.example/jobs");
         assert!(extract(&metadata, &targets).is_err());
         let mut metadata = catalog();
         metadata
             .assets
-            .get_mut("recruitment/jobs")
+            .get_mut("recruitment/jobs/list")
             .unwrap()
             .document["invocation"]["kind"] = serde_json::json!("http");
         assert!(extract(&metadata, &targets).is_err());

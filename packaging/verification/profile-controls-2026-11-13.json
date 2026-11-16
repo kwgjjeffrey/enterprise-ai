@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-13",
+  "origin": "https://recruitment.zhiyuanwangluo.online",
+  "changes": [
+    "Profile Edit appears only in Resume content and is named Edit",
+    "Application job options include the associated stage Badge",
+    "Selected stage uses an interactive pill trigger"
+  ],
+  "components": {
+    "selection": "Existing Omni Select for navigation; Status/shadcn Badge for job labels; existing SemanticControl/AutoInput/EnumSelect for stage",
+    "motherSourceModified": false,
+    "sharedStateAndApi": "unchanged schema, accept/provide, stage action and expectedStage concurrency check",
+    "inventory": "76 JSX modules / 15 verified mother files"
+  },
+  "checks": {
+    "typecheck": "passed",
+    "componentSourceAndInventory": "passed",
+    "pageContractTests": "passed: 6",
+    "componentAndTimeTests": "passed: 5",
+    "semanticDriftAndAudit": "passed: 15 pages / 6 tabs / 13 action forms / 21 metadata files",
+    "build": "passed; production tracing retained"
+  },
+  "local": {
+    "origin": "http://127.0.0.1:4592",
+    "realApi": true,
+    "desktopAnd390x844": "passed",
+    "expandedApplicationAndStageMenus": "passed",
+    "keyboard": "ArrowUp/Enter selected the other Application",
+    "escape": "both menus dismissed; Application trigger focus return observed",
+    "persistedStage": "Applied to Interview; reload and job-menu badge showed Interview",
+    "edit": "present in Resume, absent in Interview; opened actual Edit Talent form",
+    "talentOnly": "no stage control when Talent profile is selected",
+    "disabled": "observed during selected Application loading",
+    "error": "external writer changed Interview to Offer; stale Hired update showed HTTP 409 message; reload showed Offer",
+    "cleanup": "2 applications, 2 jobs and 1 talent deleted"
+  },
+  "production": {
+    "initialRelease": "profile-controls-2415f782",
+    "initialBase": "catalog-ec1c37a2d624",
+    "verifiedActiveRelease": "catalog-compatible-20261113",
+    "backendReused": true,
+    "backendSha256": "e46aae706f0dbc1034949be5a7094de627144dae391bcbd10599feece91dede6",
+    "initialFrontendSourceSha256": "74aaddbc28d87e6ac97e110b3a6a6ab53191682f81bce968bce721743e0ed662",
+    "initialWebArchiveSha256": "2415f782166b234bbaa6cb5157a1067070d64d4a010ce13f1ae76f99b2e987bd",
+    "verifiedIndexSha256": "43e2ee939de321a35d19364fdf3a0915d55819494699f4b924f078a24977c7b3",
+    "existingCandidate": "read-only; Resume Edit and expanded menu badges Applied/Interview/Screening visually observed",
+    "syntheticStageSave": "Applied to Screening through UI; fresh page showed Screening; PostgreSQL confirmed Screening and other Application remained Interview",
+    "syntheticRecords": {
+      "talent": "bef0a909-dcac-4ee1-ac33-ffd1af1814cc",
+      "jobs": [
+        "4b28eae1-debd-4338-8763-ccae88e4e3a2",
+        "019abbc8-cf34-4a49-89ee-26850d9ea39c"
+      ],
+      "applications": [
+        "af3d8944-f1e6-4054-a1b9-4ff65482b34f",
+        "dca18345-9448-436e-9789-7ff5899b2038"
+      ]
+    },
+    "screenshot": "/tmp/ats-profile-controls-production.png",
+    "health": "ok",
+    "anonymousTalentStatus": 401,
+    "narrowWidth": "not separately claimed in production"
+  },
+  "cleanup": {
+    "applicationsDeleted": 2,
+    "talentsDeleted": 1,
+    "jobsDeleted": 1,
+    "retainedJob": {
+      "id": "4b28eae1-debd-4338-8763-ccae88e4e3a2",
+      "title": "QA Platform Engineer",
+      "reason": "A parallel QA acceptance flow reused this job; preserve that separate flow and its application instead of deleting its data.",
+      "referencingApplication": "163695f8-0637-4264-9685-63b70160dc0b"
+    },
+    "initialAttempt": "transaction rolled back on the shared job foreign key; corrected cleanup deletes only unreferenced jobs"
+  },
+  "notes": [
+    "A concurrent compatibility deployment retained these UI changes; final browser acceptance used that active release.",
+    "Native Agent execution was not changed or newly tested; business state still uses the existing declared page contract."
+  ]
+}

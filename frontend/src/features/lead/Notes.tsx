@@ -2,16 +2,14 @@ import { SchemaForm } from "@/components/schema-fields";
 import { usePageForm } from "@/lib/pages/use-form";
 import { useViewNavigation } from "@/lib/pages/navigation";
 import { describePage } from "../chat/page-bridge";
-import { leadPage } from "./schema";
-import { talentPage } from "../talent/schema";
-import { applicationPage } from "../application/schema";
+import { leadDetailPage } from "./schema";
+import { candidatePage } from "../talent/schema";
+
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Field, FormError, formatDate, inputText } from "@/components/workflow";
+import { FormError, formatDate } from "@/components/workflow";
 import { send, useAction, useApi } from "@/lib/api";
 import { PageError } from "../talent/shared";
 import type { Lead, LeadNote, LeadSummary, TalentNote } from "./api";
@@ -38,22 +36,22 @@ export function LeadNotes({ lead, refresh }: { lead: Lead; refresh: () => void }
   const editing=query.get("panel")==="notes";
   const note=lead.notes.find(item=>item.id===query.get("noteId"));
   const writable=!lead.convertedTalentId;
-  const form=usePageForm({page:leadPage,view:"notes",initial:note?{...note,noteId:note.id}:{},enabled:editing,
+  const form=usePageForm({page:leadDetailPage,view:"write_note",initial:note?{...note,noteId:note.id}:{},enabled:editing,
     error:!writable?"Converted Lead notes are locked. Add new notes on Talent.":query.get("noteId")&&!note?"Note not found on this Lead.":undefined,
     loaded:{notes:lead.notes,writable},actions:{save:async values=>{
       if(!writable)throw new Error("Converted Lead notes are locked. Add new notes on Talent.");
       const noteId=String(values.noteId??"");
       if(noteId&&!lead.notes.some(item=>item.id===noteId))throw new Error("Note not found on this Lead.");
       const saved=await send<LeadNote>("/api/leads/"+lead.id+"/notes"+(noteId?"/"+noteId:""),noteId?"PUT":"POST",{body:values.body,author:values.author});
-      refresh();go(leadPage,"detail",{id:lead.id});return {id:saved.id};
+      refresh();go(leadDetailPage,"main",{id:lead.id});return {id:saved.id};
     }}});
   return <Card><CardHeader><div className="workflow-section-heading"><CardTitle><h2>Notes</h2></CardTitle>
-    {writable&&!editing&&<Button size="sm" variant="outline" onClick={()=>go(leadPage,"notes",{id:lead.id})}>Add note</Button>}
+    {writable&&!editing&&<Button size="sm" variant="outline" onClick={()=>go(leadDetailPage,"write_note",{id:lead.id})}>Add note</Button>}
   </div></CardHeader><CardContent className="workflow-form">
     {!writable&&<p className="workflow-muted">These notes were copied to the Talent profile at conversion. Add new notes there.</p>}
-    {writable&&editing&&<SchemaForm controller={form} label="Save note" onCancel={()=>go(leadPage,"detail",{id:lead.id})}/>}
+    {writable&&editing&&<SchemaForm controller={form} label="Save note" onCancel={()=>go(leadDetailPage,"main",{id:lead.id})}/>}
     {lead.notes.length?<ul className="note-list">{lead.notes.map(note=><NoteItem key={note.id} body={note.body} author={note.author} timestamp={note.createdAt}
-      actions={writable&&<Button size="sm" variant="ghost" onClick={()=>go(leadPage,"notes",{id:lead.id,noteId:note.id})}>Edit note</Button>}/>)}</ul>:<p className="workflow-muted">No notes yet.</p>}
+      actions={writable&&<Button size="sm" variant="ghost" onClick={()=>go(leadDetailPage,"write_note",{id:lead.id,noteId:note.id})}>Edit note</Button>}/>)}</ul>:<p className="workflow-muted">No notes yet.</p>}
   </CardContent></Card>;
 }
 
@@ -64,7 +62,7 @@ export function TalentNotes({ talentId, applicationId, active = true }: { talent
 
   const { hash } = useLocation();
 
-  const form=usePageForm({page:applicationId?applicationPage:talentPage,view:"notes",enabled:active,
+  const form=usePageForm({page:candidatePage,view:"notes",enabled:active,
     ready:!notes.loading&&!leads.loading,error:notes.error||leads.error,
     loaded:{notes:notes.data??[],leads:leads.data??[]},
     actions:{save:async values=>{

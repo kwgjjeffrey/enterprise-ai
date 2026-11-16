@@ -1,0 +1,67 @@
+{
+  "date": "2026-11-14",
+  "status": "published_awaiting_production_browser_acceptance",
+  "code_revision": "720a0058fb8732d289dabeb072bc6458c13b1c5d",
+  "changes": {
+    "talent": "Canonicalize absent/blank optional email in the server for every save entry",
+    "semantics": "Job editor original-state contract; explicit Test append versus edit; preserved concurrent YAML presentation",
+    "skill": "Selective context/discovery, reuse known contracts, direct known-value submission, required readback preserved",
+    "runtime": "Private per-thread resource-operation audit and auth/semantics/browser/API timing; no tokens, input/output payloads or chat history stored"
+  },
+  "deployment": {
+    "release": "path-v2-720a005",
+    "server_build_revision": "ac79b3aee9c01902f204d6eef18e6085aa254d38",
+    "frontend_build_revision": "ac79b3aee9c01902f204d6eef18e6085aa254d38",
+    "semantics_binary_revision": "6c0b879b4ffead8304d01024b6e9e5a8133c2a6e",
+    "metadata_revision": "720a0058fb8732d289dabeb072bc6458c13b1c5d",
+    "candidate_preflight": "passed against real configuration",
+    "health_and_unauthorized_checks": "passed",
+    "database_backups": "private on host before activation"
+  },
+  "client": {
+    "bundle": "0.2.10",
+    "skill": "0.2.9",
+    "runtime": "0.2.6",
+    "distribution": "Signed HTTPS channel plus GitHub release; npx skills update then installed setup start",
+    "installed_artifact_files_byte_verified": 34
+  },
+  "checks": {
+    "cargo_fmt": "passed",
+    "workspace_clippy_all_targets_warnings_denied": "passed",
+    "daemon_tests": 5,
+    "optional_email_absence_test": 1,
+    "yaml_output_tests": 4,
+    "page_contract_and_frontend_build": "passed before deployment"
+  },
+  "evaluation": {
+    "previous_full_marks": "withdrawn; immutable original evidence retained",
+    "new_contracts": "24 pre-annotated cases; datasets/path_contracts/v2_2",
+    "retrospective_six_case_scores": [
+      60.0,
+      66.7,
+      66.7,
+      83.3,
+      76.2,
+      73.7
+    ],
+    "score_scope": "Reference path efficiency; NOT a comprehensive satisfaction score",
+    "outcome_scope": "Reference-path quality target; business_result tracked independently",
+    "remaining_cases": "18 unexecuted, dynamic/fault fixtures must be frozen before execution"
+  },
+  "harness": {
+    "owner": "RSI project Blueprint, not distributed Recruitment Skill",
+    "browser_transport": "Installed Agent Dev Suite CDP lifecycle, persistent dedicated profile, run-owned tab leases",
+    "dispatch": "Real ATS Chat composer, one business instruction only",
+    "recovery": "Exact browser-created thread ID, canonical Codex rollout, task_complete, all tool IO, loaded installed Skill content and private per-thread audit",
+    "native_CUA_attempt": "Cancelled before business dispatch; no new task result claimed",
+    "current_blocker": "Dedicated CDP profile requires normal Google login; no copied personal cookies or injected browser tokens",
+    "workbench": "Blueprint script tree/source preview and separate non-perfect quality baseline matrix exercised using CDP",
+    "not_yet_verified": [
+      "New six-query production Chat replay",
+      "Production UI optional-email save/reload regression",
+      "Observed improvement in latency, tokens and resource paths"
+    ]
+  },
+  "latestAcceptance": "rsi-cdp-iterations-2026-11-16.json",
+  "latestAcceptanceStatus": "Two production Chat rounds accepted for business behavior; remaining path/performance issues explicitly recorded."
+}

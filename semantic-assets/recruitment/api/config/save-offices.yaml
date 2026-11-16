@@ -1,0 +1,43 @@
+type: function
+description: Save office buildings, addresses, floors and meeting rooms used by on-site interview scheduling. First read current offices and pass that exact snapshot as expected to reject concurrent edits. Existing interview arrangements retain saved location details.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    offices:
+      type: array
+      maxItems: 100
+      items: &building
+        type: object
+        properties:
+          name: {type: string, maxLength: 180}
+          address: {type: string, maxLength: 500}
+          floors:
+            type: array
+            maxItems: 100
+            items:
+              type: object
+              properties:
+                name: {type: string, maxLength: 180}
+                rooms:
+                  type: array
+                  maxItems: 200
+                  uniqueItems: true
+                  items: {type: string, maxLength: 180}
+              required: [name, rooms]
+        required: [name, address, floors]
+    expected:
+      type: array
+      items: *building
+  required: [offices, expected]
+  additionalProperties: false
+outputSchema:
+  type: array
+  items: *building
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/config/offices
+  path_params: []
+  query: []

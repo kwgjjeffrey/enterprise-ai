@@ -1,0 +1,43 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Add the Talent to an open Job, excluding existing applications.
+parent:
+  asset_path: recruitment/talent/detail
+  section: resume
+params:
+  id:
+    type: string
+    description: Talent identifier.
+    reference: recruitment/talent/detail
+  jobId:
+    type: string
+    description: Job identifier.
+    reference: recruitment/jobs/detail
+    choices: Invoke this page with its record identifiers, without saving; read state.options.jobs. Each
+      choice has value and label; assign value to this parameter.
+requires:
+  - id
+returns:
+  values.jobId: Job identifier.
+  options.jobs[].value: Value to assign.
+  options.jobs[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - jobId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /talent/:id
+  handler: recruitment/talent/detail
+  default_section: resume
+  surface: resume
+  navigation:
+    panel: add_application
+  editor: add_to_job

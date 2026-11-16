@@ -12,6 +12,7 @@ mod lead;
 mod sql;
 mod talent;
 mod telemetry;
+mod video;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -31,9 +32,12 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
 
+    activity::initialize_offices(&pool).await?;
     let auth = auth::Auth::load(pool.clone())?;
+    let video = video::Video::load(pool.clone())?;
     let resources = Router::new()
         .merge(telemetry::routes(telemetry.intake.clone()))
+        .merge(video::api::protected(video.clone()))
         .merge(activity::tasks::routes(pool.clone())?)
         .nest(
             "/applications",
@@ -52,6 +56,7 @@ async fn main() -> anyhow::Result<()> {
         ));
     let api = Router::new()
         .merge(resources)
+        .nest("/video", video::api::public(video))
         .nest("/auth", auth::api::routes(auth))
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });

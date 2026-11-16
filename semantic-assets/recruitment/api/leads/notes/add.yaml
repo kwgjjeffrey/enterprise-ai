@@ -1,5 +1,4 @@
 type: function
-display_name: Add lead note
 description: Append communication notes. Converted lead notes are locked; add further notes to the linked
   talent.
 effect: write

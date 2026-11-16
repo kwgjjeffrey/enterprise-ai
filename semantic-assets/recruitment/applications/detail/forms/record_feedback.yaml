@@ -1,0 +1,72 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create or edit Interview feedback. Reference a scheduled arrangement to evaluate it, or
+  omit arrangementId to record feedback directly and create its arrangement automatically.
+parent:
+  asset_path: recruitment/applications/detail
+  section: interview
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  activityId:
+    type: string
+    description: Existing activity to edit; empty creates a new record.
+  arrangementId:
+    type: string
+    description: Scheduled interview to evaluate; optional.
+  outcome:
+    type: string
+    description: Result.
+    values:
+      - value: strong_yes
+        description: Strong yes
+      - value: yes
+        description: Yes
+      - value: mixed
+        description: Mixed
+      - value: no
+        description: No
+  notes:
+    type: string
+    description: Feedback.
+  interviewer:
+    type: string
+    description: Interviewer.
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.interviewers. Each choice has value and label; assign value to this parameter.
+requires:
+  - id
+  - applicationId
+returns:
+  values.outcome: Result.
+  values.notes: Feedback.
+  values.interviewer: Interviewer.
+  options.interviewers[].value: Value to assign.
+  options.interviewers[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+      - interviewer
+      - outcome
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: interview
+  surface: interview
+  navigation:
+    tab: interview
+    editor: interview
+  editor: record_feedback

@@ -1,0 +1,101 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read a person's resume and shared communication history; list their applications to
+  continue a recruiting process.
+params:
+  id:
+    type: string
+    description: Talent identifier.
+    reference: recruitment/talent/detail
+  section:
+    type: string
+    description: Which section of this page to display and read.
+    values:
+      - value: resume
+        description: Candidate resume, contacts and available applications. Open an Application to inspect
+          its stage and recruiting activities.
+      - value: notes
+        description: Read communication history and related Leads; add a new Talent note.
+requires:
+  - id
+sections:
+  resume:
+    description: Candidate resume, contacts and available applications. Open an Application to inspect
+      its stage and recruiting activities.
+    returns:
+      record.name: Name.
+      record.phoneE164: Phone.
+      record.email: Email.
+      record.location: Location.
+      record.availability: Availability.
+      record.tags[]: Tag.
+      record.resume.summary: Summary.
+      record.resume.skills[]: Skill.
+      record.resume.experience[].role: Role.
+      record.resume.experience[].company: Company.
+      record.resume.experience[].start: Start month.
+      record.resume.experience[].end: End date, or null for the current role.
+      record.resume.experience[].description: Description.
+      record.resume.education[].school: School.
+      record.resume.education[].degree: Degree.
+      record.resume.education[].field: Field.
+      record.resume.education[].graduationYear: Graduation year.
+      record.headline: Role derived from the latest work experience; current roles first, then end month
+        and start month descending.
+      record.company: Company from the same work experience as the derived role.
+      record.experienceYears: Completed years from the union of dated work periods, excluding gaps,
+        overlaps and future months.
+      applications[].id: Application identifier used to open its recruiting process.
+      applications[].jobId: Job this candidate is being considered for.
+      applications[].jobTitle: Job title.
+    forms:
+      - asset_path: recruitment/talent/detail/forms/add_to_job
+        description: Add the Talent to an open Job, excluding existing applications.
+  notes:
+    description: Read communication history and related Leads; add a new Talent note.
+    params:
+      body:
+        type: string
+        description: Note.
+    returns:
+      values.body: Note.
+      notes[].id: Note identifier.
+      notes[].author: Author.
+      notes[].body: Note.
+      notes[].createdAt: Creation timestamp in milliseconds.
+      notes[].updatedAt: Update timestamp in milliseconds.
+      notes[].sourceLeadId: Lead from which this note was copied.
+      notes[].sourceCreatedAt: Original Lead note time, as a Unix timestamp in milliseconds.
+      leads[].id: Lead identifier.
+      leads[].name: Name.
+      leads[].source: Source.
+    actions:
+      save:
+        description: Validate the current draft and persist it using the normal page submission. Returns the
+          saved record identifier.
+        requires:
+          - id
+          - body
+        returns:
+          id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /talent/:id
+  handler: recruitment/talent/detail
+  default_section: resume
+  sections:
+    resume:
+      surface: resume
+      route: /talent/:id
+      navigation: {}
+      set_params:
+        applicationId: ""
+    notes:
+      surface: notes
+      route: /talent/:id
+      navigation:
+        tab: notes
+      set_params:
+        applicationId: ""

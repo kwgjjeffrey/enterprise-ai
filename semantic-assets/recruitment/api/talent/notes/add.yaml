@@ -1,5 +1,4 @@
 type: function
-display_name: Add talent note
 description: Append communication notes.
 effect: write
 inputSchema:

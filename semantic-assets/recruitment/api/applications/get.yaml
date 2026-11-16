@@ -1,5 +1,4 @@
 type: function
-display_name: Read application
 description: Read an application and its stage history.
 effect: read
 inputSchema:

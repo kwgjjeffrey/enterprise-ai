@@ -12,6 +12,6 @@ export default defineConfig({
   },
   server: {
     headers: { "Content-Security-Policy": "frame-ancestors 'self' http://127.0.0.1:53482" },
-    proxy: { "/api": { target: process.env.ATS_API_PROXY || "http://127.0.0.1:4182" } },
+    proxy: { "/api": { target: process.env.ATS_API_PROXY || "http://127.0.0.1:4182", ws: true } },
   },
 });

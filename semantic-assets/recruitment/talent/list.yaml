@@ -1,0 +1,66 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Talent list.
+params:
+  q:
+    type: string
+    description: Search candidate names, companies, roles and resume text.
+  availability:
+    type: string
+    description: Candidate availability. Null clears this filter.
+    nullable: true
+    values:
+      - value: open
+        description: Open to work
+      - value: in_conversation
+        description: In conversation
+      - value: unavailable
+        description: Unavailable
+  location:
+    type: string
+    description: Exact location, for example London, UK. Empty string clears this filter.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.locations.
+      Each choice has value and label; assign value to this parameter.
+  minExperience:
+    type: integer
+    description: Minimum years of experience, including values outside the suggested UI presets. Null
+      clears this filter.
+    nullable: true
+    range:
+      min: 0
+    unit: years
+    suggestions:
+      - value: 3
+        description: 3+ years
+      - value: 5
+        description: 5+ years
+      - value: 8
+        description: 8+ years
+      - value: 10
+        description: 10+ years
+  page:
+    type: integer
+    description: One-based result page. Changing filters resets this to 1.
+returns:
+  options.locations[].value: Value to assign.
+  options.locations[].label: Label shown by the page.
+  total: Total candidates matching the current filters.
+  page: Actual one-based page returned by the server.
+  visibleCount: Number of candidate rows on the current page.
+  items[].id: Candidate identifier.
+  items[].name: Candidate name.
+  items[].experienceYears: Years of work experience.
+  items[].tags[]: Candidate tag.
+  items[].recentWork[].company: Company.
+  items[].recentWork[].role: Role.
+  items[].education[].school: School.
+  items[].education[].field: Field of study.
+invocation:
+  kind: page
+  target: recruitment
+  route: /talent
+  handler: recruitment/talent/list
+  default_section: main
+  surface: main
+  navigation: {}

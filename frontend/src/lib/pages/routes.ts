@@ -1,6 +1,7 @@
 import { matchPath } from "react-router-dom";
 import type { PageSchema, PageView } from "./schema";
-export const viewRoute = (page: PageSchema, view: string) => page.views[view].route ?? page.invocation.route;
+import {surface} from "./schema";
+export const viewRoute = (page: PageSchema, view: string) => surface(page,view).route ?? page.invocation.route;
 export const routeKeys = (route: string) => [...route.matchAll(/:([A-Za-z][A-Za-z0-9_]*)/g)].map((match) => match[1]);
 export function fillRoute(route: string, params: Record<string, unknown>) {
   return route.replace(/:([A-Za-z][A-Za-z0-9_]*)/g, (_, name: string) => {
@@ -9,7 +10,7 @@ export function fillRoute(route: string, params: Record<string, unknown>) {
   });
 }
 export function matchView(page: PageSchema, name: string, pathname: string, search: string) {
-  const view = page.views[name];
+  const view = surface(page,name);
   const route = [viewRoute(page, name), ...(view.aliases ?? [])].map((path) => matchPath({ path, end: true }, pathname)).find(Boolean);
   const query = new URLSearchParams(search);
   return route && Object.entries(view.navigation ?? {}).every(([key, value]) => query.get(key) === value) ? route.params : null;

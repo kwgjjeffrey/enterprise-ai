@@ -1,5 +1,4 @@
 type: function
-display_name: Update recruiting activity
 description: Record a recruiting activity. Creating interview feedback without arrangementId also creates
   a completed arrangement. To evaluate a scheduled interview, supply its arrangementId. The feedback author may differ from the scheduled interviewer.
   New arrangements must have scheduled status.
@@ -80,6 +79,9 @@ inputSchema:
       arrangementId: *id004
       kind:
         const: interview_arrangement
+      interviewerId:
+        type: [string, "null"]
+        description: Registered interviewer user ID; when provided the server resolves the name. Legacy name-only requests require an unambiguous registered user.
       interviewer:
         type: string
         maxLength: 120
@@ -135,6 +137,9 @@ inputSchema:
       arrangementId: *id004
       kind:
         const: interview
+      interviewerId:
+        type: [string, "null"]
+        description: Registered interviewer user ID; when provided the server resolves the name. Legacy name-only requests require an unambiguous registered user.
       interviewer:
         type: string
         maxLength: 120

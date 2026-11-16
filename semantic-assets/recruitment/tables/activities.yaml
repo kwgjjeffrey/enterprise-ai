@@ -1,5 +1,4 @@
 type: table
-display_name: Activities
 description: Resume evaluations, tests, interview feedback and offers
 columns:
 - name: id

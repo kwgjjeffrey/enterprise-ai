@@ -5,3 +5,5 @@
 - Keep signing keys outside the repository. RECRUITMENT_SIGNING_KEY points to a publisher-owned RSA private key.
 - The configured SSH static provider uploads immutable versions and verifies bytes over HTTPS. Channel promotion follows isolated consumer acceptance and uses a remote lock plus prior-channel checksum.
 - The generic artifact-release Skill currently supports GitLab and corporate CDN providers. This repository owns the SSH static provider while retaining immutable manifests, component versions and prepare/upload/verify/promote receipts.
+
+- After signed-channel promotion, publish only the verified consumer artifact tree with publish_skill_repository.py. The GitHub repository registers npx installs and update checks; never upload the full ATS checkout, local state, credentials or evaluation data.

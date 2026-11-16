@@ -70,5 +70,16 @@
     "rootSpanName": "ats.page.load",
     "rootSampleMs": 39302.399902,
     "limitation": "One cold navigation sample; includes navigation startup/download time. Not a production population percentile."
+  },
+  "sourceSnapshotSha256": "0157bbf8c992a42e110d464fdb798f780ed2c5b8c38d4d8c235ea50a882db305",
+  "providerMetricsVerified": {
+    "operation": "ats.gui.applications.list.main",
+    "provider": "grafana-tempo",
+    "windowMinutes": 60,
+    "scope": "matching root span duration",
+    "p50Ms": 68719.47673600001,
+    "p90Ms": 68719.47673600001,
+    "p95Ms": 68719.47673600001,
+    "grafanaUrl": "https://calmbeech1555.grafana.net/a/grafana-exploretraces-app/explore?var-ds=grafanacloud-traces&from=now-1h&to=now&timezone=browser&var-primarySignal=nestedSetParent%3C0&var-metric=duration&var-groupBy=resource.service.name&var-durationPercentiles=0.5%2C0.9%2C0.95&actionView=traceList&var-filters=span.trace.operation.id%7C%3D%7Cats.gui.applications.list.main"
   }
 }

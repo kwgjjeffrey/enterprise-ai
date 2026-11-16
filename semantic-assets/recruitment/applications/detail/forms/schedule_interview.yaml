@@ -1,0 +1,121 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Schedule an interview. Job interviewers appear first and the first account is
+  preselected. Save to job appends the selected interviewer without granting access.
+parent:
+  asset_path: recruitment/applications/detail
+  section: interview
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  activityId:
+    type: string
+    description: Existing activity to edit; empty creates a new record.
+  saveToJob:
+    type: boolean
+    description: Append the selected people to this job’s defaults when saving. Unchecked leaves the job
+      unchanged.
+  mode:
+    type: string
+    description: Interview format.
+    values:
+      - value: on_site
+        description: On site
+      - value: remote
+        description: Remote
+  interviewer:
+    type: string
+    description: Interviewer.
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.interviewers. Each choice has value and label; assign value to this parameter.
+  date:
+    type: string
+    description: "Date. Value: YYYY-MM-DD, no time or time zone."
+    format: YYYY-MM-DD; calendar date.
+  timeZone:
+    type: string
+    description: Time zone.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.timeZones.
+      Each choice has value and label; assign value to this parameter.
+  startTime:
+    type: string
+    description: "Start time. Value: HH:mm, 24-hour local time."
+    format: HH:mm; local 24-hour time.
+  endTime:
+    type: string
+    description: "End time. Value: HH:mm, 24-hour local time."
+    format: HH:mm; local 24-hour time.
+  building:
+    type: string
+    description: Building.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.buildings.
+      Each choice has value and label; assign value to this parameter.
+  floor:
+    type: string
+    description: Floor.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.floors.
+      Each choice has value and label; assign value to this parameter.
+  meetingRoom:
+    type: string
+    description: Meeting room.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.rooms.
+      Each choice has value and label; assign value to this parameter.
+  location:
+    type: string
+    description: Venue.
+requires:
+  - id
+  - applicationId
+returns:
+  values.saveToJob: Append the selected people to this job’s defaults when saving. Unchecked leaves
+    the job unchanged.
+  values.mode: Interview format.
+  values.interviewer: Interviewer.
+  values.date: "Date. Value: YYYY-MM-DD, no time or time zone."
+  values.timeZone: Time zone.
+  values.startTime: "Start time. Value: HH:mm, 24-hour local time."
+  values.endTime: "End time. Value: HH:mm, 24-hour local time."
+  values.building: Building.
+  values.floor: Floor.
+  values.meetingRoom: Meeting room.
+  values.location: Venue.
+  options.interviewers[].value: Value to assign.
+  options.interviewers[].label: Label shown by the page.
+  options.timeZones[].value: Value to assign.
+  options.timeZones[].label: Label shown by the page.
+  options.buildings[].value: Value to assign.
+  options.buildings[].label: Label shown by the page.
+  options.floors[].value: Value to assign.
+  options.floors[].label: Label shown by the page.
+  options.rooms[].value: Value to assign.
+  options.rooms[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+      - interviewer
+      - date
+      - timeZone
+      - startTime
+      - endTime
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: interview
+  surface: interview
+  navigation:
+    tab: interview
+    editor: interview_arrangement
+  editor: schedule_interview

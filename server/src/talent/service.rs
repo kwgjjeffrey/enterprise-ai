@@ -39,23 +39,15 @@ impl TalentService {
     ) -> Result<TalentDetail, crate::http::ApiError> {
         use crate::http::{ApiError, text};
         text(&mut input.name, "Name", 180, true)?;
-        text(&mut input.headline, "Role", 180, false)?;
-        text(&mut input.company, "Company", 180, false)?;
         text(&mut input.location, "Location", 120, false)?;
-        if let Some(email) = &mut input.email {
-            text(email, "Email", 320, false)?;
-        }
+        crate::http::optional_text(&mut input.email, "Email", 320)?;
         input.phone_e164 = crate::lead::service::contact_phone(Some(&input.phone_e164))
             .ok_or_else(|| ApiError::Invalid("Phone is required.".into()))?;
-        if !(0..=60).contains(&input.experience_years)
-            || !matches!(
-                input.availability.as_str(),
-                "open" | "in_conversation" | "unavailable"
-            )
-        {
-            return Err(ApiError::Invalid(
-                "Check experience and availability.".into(),
-            ));
+        if !matches!(
+            input.availability.as_str(),
+            "open" | "in_conversation" | "unavailable"
+        ) {
+            return Err(ApiError::Invalid("Check availability.".into()));
         }
         let mut tx = self.0.begin().await?;
         let job_id = input.job_id;

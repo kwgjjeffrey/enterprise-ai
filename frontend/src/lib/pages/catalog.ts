@@ -1,26 +1,42 @@
-import { applicationPage } from "../../features/application/schema";
-import { leadPage } from "../../features/lead/schema";
-import { taskPage } from "../../features/activity/tasks.schema";
-import { jobPage } from "../../features/job/schema";
-import { talentPage } from "../../features/talent/schema";
+import type {PageSchema} from "./schema";
+import {surfaceEntries} from "./schema";
+import {viewRoute} from "./routes";
+import {screenIds,type ScreenId} from "../../screen-ids";
+import {talentListPage} from "@/features/talent/pages/list/schema";
+import {talentCreatePage} from "@/features/talent/pages/create/schema";
+import {talentEditPage} from "@/features/talent/pages/edit/schema";
+import {jobsListPage} from "@/features/job/pages/list/schema";
+import {jobsCreatePage} from "@/features/job/pages/create/schema";
+import {jobsEditPage} from "@/features/job/pages/edit/schema";
+import {leadsListPage} from "@/features/lead/pages/list/schema";
+import {leadsCreatePage} from "@/features/lead/pages/create/schema";
+import {leadsEditPage} from "@/features/lead/pages/edit/schema";
+import {applicationsListPage} from "@/features/application/pages/list/schema";
+import {jobsDetailPage} from "@/features/job/pages/detail/schema";
+import {leadsDetailPage} from "@/features/lead/pages/detail/schema";
+import {talentDetailPage} from "@/features/talent/pages/detail/schema";
+import {tasksListPage} from "@/features/tasks/pages/list/schema";
+import {settingsOfficesPage} from "@/features/settings/pages/offices/schema";
+import {videoPage} from "../../features/video/schema";
+export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,videoPage];
 
-/** Application composition only. Identity, bindings and contracts stay with each feature. */
-export const pages = [talentPage, jobPage, applicationPage, leadPage, taskPage] as const;
-
-import { screenIds } from "../../screen-ids";
-import type { ScreenId } from "../../screen-ids";
-import type { PageSchema } from "./schema";
-import { viewRoute } from "./routes";
 export function collectPageRoutes(catalog:readonly PageSchema[]){
-  const routes=new Map<string,ScreenId>();
-  for(const page of catalog)for(const [name,view] of Object.entries(page.views)){
-    const screen=view.screen??page.screen;
-    if(!screenIds.includes(screen as ScreenId))throw new Error("Unregistered screen for "+page.asset_path+"#"+name);
-    for(const path of [viewRoute(page,name),...(view.aliases??[])]){
-      if(routes.has(path)&&routes.get(path)!==screen)throw new Error("Conflicting screens for "+path);
-      routes.set(path,screen as ScreenId);
-    }
+ const routes=new Map<string,ScreenId>();
+ for(const page of catalog)for(const [name,view]of surfaceEntries(page)){
+  const screen=view.screen??page.screen;
+  if(!screenIds.includes(screen as ScreenId))throw new Error("Unregistered screen "+page.asset_path+"#"+name);
+  for(const path of [viewRoute(page,name),...(view.aliases??[])]){
+   if(routes.has(path)&&routes.get(path)!==screen)throw new Error("Conflicting screens for "+path);
+   routes.set(path,screen as ScreenId);
   }
-  return [...routes].map(([path,screen])=>({path,screen}));
+ }
+ return [...routes].map(([path,screen])=>({path,screen}));
 }
 export const pageRoutes=collectPageRoutes(pages);
+
+/** Shared public identity map; page declarations also generate the service metadata. */
+import {publicTargets} from "./publication";
+export function publicPageTarget(asset:string){
+ for(const page of pages)for(const target of publicTargets(page))if(target.asset===asset)return {page,target};
+ return undefined;
+}

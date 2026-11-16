@@ -1,0 +1,96 @@
+{
+  "provider": "omni-builder",
+  "module": "development/omni-runtime/page/templates/pages/_shared",
+  "files": [
+    {
+      "path": "api.ts",
+      "sourceSha256": "4087be8f54731e2c6b182d70c61c3e22896085ed83de571dc1c9dabcffae6610",
+      "consumerSha256": "4087be8f54731e2c6b182d70c61c3e22896085ed83de571dc1c9dabcffae6610"
+    },
+    {
+      "path": "auto.tsx",
+      "sourceSha256": "5c137a05f877f30c7962901e8b4e0bffb96452e1760c2b1052d6196a84a27ee7",
+      "consumerSha256": "a49f79778ab566fe2cfe5c32e86ff986855cd2341fe4eaa6c586da3fcf581672"
+    },
+    {
+      "path": "field-controls.tsx",
+      "sourceSha256": "f803f222d171f3d74daa7dd652f1441c941122dc45cc445e4fef89c56c02ad7c",
+      "consumerSha256": "e64259ee50aed5731b1197b5a0cfa051c8652ec4669d813359db5e04cbefefc4"
+    },
+    {
+      "path": "file_field.tsx",
+      "sourceSha256": "0966a76f7418ea9e62df26f7199bf92eb43170a069d416dfc81bd504649422ca",
+      "consumerSha256": "0966a76f7418ea9e62df26f7199bf92eb43170a069d416dfc81bd504649422ca"
+    },
+    {
+      "path": "portal.tsx",
+      "sourceSha256": "06c0723ce271c93f0a824d77cb89807b4532ef92547af9a99013f170dc8207f2",
+      "consumerSha256": "06c0723ce271c93f0a824d77cb89807b4532ef92547af9a99013f170dc8207f2"
+    },
+    {
+      "path": "remix-icons.tsx",
+      "sourceSha256": "af7d445fc52de52467d0bada60c317b4851285a47bbe576f9c61bb3bcfa0da53",
+      "consumerSha256": "af7d445fc52de52467d0bada60c317b4851285a47bbe576f9c61bb3bcfa0da53"
+    },
+    {
+      "path": "schema.ts",
+      "sourceSha256": "85532ea0ac38f8d80f2713a3467e418d2682a5354e1bcdedbdcf5ae08e4467f7",
+      "consumerSha256": "85532ea0ac38f8d80f2713a3467e418d2682a5354e1bcdedbdcf5ae08e4467f7"
+    },
+    {
+      "path": "ui/daterange.css",
+      "sourceSha256": "8ee0b0a355595b100db187ca08f24a3b32797709469163387ee2a9f1a4bccceb",
+      "consumerSha256": "8ee0b0a355595b100db187ca08f24a3b32797709469163387ee2a9f1a4bccceb"
+    },
+    {
+      "path": "ui/daterange.tsx",
+      "sourceSha256": "ccd0c81e50b17f6f4fba488ee6c55910339b2ae58399ef3b060cdc739c4e2fa0",
+      "consumerSha256": "b078b64075fede02527c9bf8b823b5f5fb2880e7166a10274d7afbdb13224b0c"
+    },
+    {
+      "path": "ui/select.tsx",
+      "sourceSha256": "dcb38750e727006ce0820df0c85d4e2e3081eb86174adb56c3a4f1bb262886d3",
+      "consumerSha256": "dcb38750e727006ce0820df0c85d4e2e3081eb86174adb56c3a4f1bb262886d3"
+    },
+    {
+      "path": "ui.tsx",
+      "sourceSha256": "ecb73973c84c448299cc8f72450259c741dbd6cc8cdfaeaa92f8822a9c029b67",
+      "consumerSha256": "ecb73973c84c448299cc8f72450259c741dbd6cc8cdfaeaa92f8822a9c029b67"
+    },
+    {
+      "path": "upload.ts",
+      "sourceSha256": "dbed05631d066876cce597f4b6f25884986005764037674a77e1c60212ca6989",
+      "consumerSha256": "dbed05631d066876cce597f4b6f25884986005764037674a77e1c60212ca6989"
+    },
+    {
+      "path": "viz.ts",
+      "sourceSha256": "fa6a4f5459c2fd531335692d824af98f1b62549d003f637a5e44c7750bcbdfdf",
+      "consumerSha256": "fa6a4f5459c2fd531335692d824af98f1b62549d003f637a5e44c7750bcbdfdf"
+    },
+    {
+      "path": "navigation.tsx",
+      "sourceSha256": "cc1ff6dce9839eb46613f0b488ed42faac140e29728a2d963ba929045b0d5621",
+      "consumerSha256": "cc1ff6dce9839eb46613f0b488ed42faac140e29728a2d963ba929045b0d5621"
+    },
+    {
+      "path": "ui/drawer.tsx",
+      "sourcePath": "development/omni-runtime/page/components/ui/drawer.tsx",
+      "sourceSha256": "fa2120e7e1e1ab0a6885d4e3c2fc858265cfa8dda115416db574bd0e090e33bd",
+      "consumerSha256": "2092d0c5b4cab1a2ab1d2d89cfe2372e4928cf2e1cc62936a2e8ee3ddd98c375"
+    }
+  ],
+  "consumerPatches": [
+    "auto.tsx: Omni dispatch preserved; date/time/month delegated to the shared host adapter; native temporal branches removed; English empty/clear labels and host constraints forwarded.",
+    "field-controls.tsx: English labels and shared tag-length limit.",
+    "ui/daterange.tsx: remove unscoped day-picker stylesheet that overrides the host Calendar theme.",
+    "schema.ts and navigation.tsx: unchanged mother source.",
+    "ui/drawer.tsx: English close label; nonmodal/push layout supplied by consumer, Radix manages focus/Escape."
+  ],
+  "adapters": [
+    {
+      "path": "ui/temporal.tsx",
+      "description": "Host temporal renderer using installed Calendar, Select and Popover; no native temporal input or calendar grid implementation.",
+      "consumerSha256": "02ce30c066b90bb9cbaff4ab11c75199204aa927159ba4d7b8b05aa4fb6a78cb"
+    }
+  ]
+}

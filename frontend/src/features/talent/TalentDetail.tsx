@@ -1,14 +1,16 @@
+import { InterviewMinutes } from "../activity/InterviewForm";
+import type { Activity, Arrangement } from "../activity/api";
 import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
 import { ViewFailure } from "@/lib/pages/view-failure";
 import { describePage } from "../chat/page-bridge";
-import { talentPage } from "./schema";
-import { applicationPage } from "../application/schema";
+import { candidatePage } from "./schema";
+
 import { useParams, useLocation, useSearchParams, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, GraduationCap, Mail, MapPin, Phone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs } from "@/components/omni/navigation";
 import { Activities } from "../activity/Activities";
 import { activityTabs } from "../activity/api";
 import { TalentApplicationControls } from "../application/Applications";
@@ -19,20 +21,21 @@ import { WorkflowLink } from "@/components/workflow";
 import { AvailabilityBadge, PageError } from "./shared";
 
 export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
-  const { id, applicationId } = useParams();
+  const {id,applicationId:pathApplicationId}=useParams();
+  const applicationId=pathApplicationId??new URLSearchParams(window.location.search).get("applicationId")??undefined;
   // Warm the selected application alongside the profile; the stage control
   // shares this request/cache rather than adding a third network round trip.
   useApi<Application>(applicationId ? "/api/applications/" + applicationId : null);
   const applications = useApi<ApplicationSummary[]>(id ? "/api/applications?talentId=" + id : null);
   const profile = useApi<TalentProfile>("/api/talent/" + encodeURIComponent(id ?? ""));
   const location=useLocation(),active=describePage(location.pathname,location.search);
-  const controls=usePageParams(talentPage,"detail");
-  usePageObservation(talentPage,"detail",controls,profile.data?{record:profile.data}:undefined,profile.error,{
-    enabled:!applicationId&&active.view==="detail",
+  const controls=usePageParams(candidatePage,"resume");
+  usePageObservation(candidatePage,"resume",controls,profile.data&&applications.data?{record:profile.data,application:null,applications:applications.data}:undefined,profile.error||applications.error,{
+    enabled:!applicationId&&active.view==="resume"&&!active.editor,
   });
 
   return <div className="talent-content profile-content">
-    {profile.error&&active.asset_path===applicationPage.asset_path&&<ViewFailure page={applicationPage} view={active.view??"detail"} error={profile.error}/>}
+    {profile.error&&active.asset_path===candidatePage.asset_path&&<ViewFailure page={candidatePage} view={active.editor??active.view??"resume"} error={profile.error}/>}
     {profile.loading ? (
       <Card className="profile-hero" aria-label="Loading profile" aria-busy="true">
         <div className="grid flex-1 gap-3"><Skeleton className="h-8 w-44" /><Skeleton className="h-4 w-56" /></div>
@@ -48,17 +51,21 @@ function Profile({ person, applications, applicationId, currentUserId }: { perso
   const selected = applications.data?.find((item) => item.id === applicationId);
   const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();
   const tab=query.get("tab")??"resume";
+  const minutesId=query.get("editor")==="minutes"?query.get("activityId"):null;
+  const minutesRecords=useApi<Activity[]>(minutesId&&applicationId?"/api/applications/"+applicationId+"/activities":null);
+  const minutes=minutesRecords.data?.find((item):item is Arrangement=>item.id===minutesId&&item.kind==="interview_arrangement");
+  function closeMinutes(){const next=new URLSearchParams(query);next.delete("editor");next.delete("activityId");navigate({pathname:location.pathname,search:next.toString(),hash:location.hash});}
   const active=describePage(location.pathname,location.search);
   function selectTab(value:string){
     const next=new URLSearchParams(query);
     if(value==="resume")next.delete("tab");else next.set("tab",value);
-    for(const key of ["editor","activityId","arrangementId","taskId","panel"])next.delete(key);
+    for(const key of (minutesId?["arrangementId","taskId","panel"]:["editor","activityId","arrangementId","taskId","panel"]))next.delete(key);
     navigate({pathname:location.pathname,search:next.toString(),hash:window.location.hash});
   }
   return <>
     <Card className="profile-hero">
       <div className="profile-topline">
-        <h1>{person.name}</h1><WorkflowLink to={"/talent/" + person.id + "/edit"}>Edit Talent</WorkflowLink>
+        <h1>{person.name}</h1>
         <TalentApplicationControls talentId={person.id} applications={applications} selected={selected} person={person} />
       </div>
       <div className="profile-title">
@@ -72,27 +79,25 @@ function Profile({ person, applications, applicationId, currentUserId }: { perso
           {person.email && <a href={"mailto:" + person.email}><Mail size={16} aria-hidden="true" />{person.email}</a>}
           <a href={"tel:" + person.phoneE164}><Phone size={16} aria-hidden="true" />{person.phoneE164}</a>
         </div>
+        {person.tags.length > 0 && <div className="profile-skills" role="group" aria-label="Tags">
+          {person.tags.map((tag) => <Badge key={tag} variant="outline">{tag}</Badge>)}
+        </div>}
         {person.resume.skills.length > 0 && <div className="profile-skills" role="group" aria-label="Skills">
           {person.resume.skills.map((skill) => <Badge key={skill} variant="secondary">{skill}</Badge>)}
         </div>}
       </div>
     </Card>
-    {applicationId && applications.data && !selected && <><ViewFailure page={applicationPage} view={active.view??"detail"} error="This application could not be found for this candidate."/><p role="alert" className="workflow-error">This application could not be found for this candidate.</p></>}
-    <Tabs value={tab} onValueChange={selectTab} className="profile-tabs">
-      <div className="profile-tab-strip">
-        <TabsList variant="line" aria-label="Candidate details">
-          <TabsTrigger value="resume">Resume</TabsTrigger>
-          {activityTabs.map(({ value, label }) => <TabsTrigger key={value} value={value}>{label}</TabsTrigger>)}
-          <TabsTrigger value="notes">Notes</TabsTrigger>
-        </TabsList>
-      </div>
-      <TabsContent value="resume"><Resume person={person} /></TabsContent>
-      {activityTabs.map(({ value }) => <TabsContent key={value} value={value}>
-        {selected ? <Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} />
-          : <Card><CardContent className="workflow-muted">{applications.loading ? "Loading applications…" : "Select an application to view its activities."}</CardContent></Card>}
-      </TabsContent>)}
-      <TabsContent value="notes" keepMounted><TalentNotes talentId={person.id} applicationId={applicationId} active={tab==="notes"} /></TabsContent>
-    </Tabs>
+    {applicationId && applications.data && !selected && <><ViewFailure page={candidatePage} view={active.editor??active.view??"resume"} error="This application could not be found for this candidate."/><p role="alert" className="workflow-error">This application could not be found for this candidate.</p></>}
+    <div className="profile-tabs"><Tabs label="Candidate details" value={tab} onChange={selectTab} items={[
+      {value:"resume",label:"Resume",content:tab==="resume"?<div className="profile-content">
+        <div className="workflow-actions"><WorkflowLink to={"/talent/"+person.id+"/edit"}>Edit</WorkflowLink></div>
+        <Resume person={person}/>
+      </div>:null},
+      ...activityTabs.map(({value,label})=>({value,label,content:tab!==value?null:selected?<Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId}/>:<Card><CardContent className="workflow-muted">{applications.loading?"Loading applications…":"Select an application to view its activities."}</CardContent></Card>})),
+      {value:"notes",label:"Notes",content:<TalentNotes talentId={person.id} applicationId={applicationId} active={tab==="notes"}/>},
+    ]}/></div>
+    {minutes&&applicationId&&<InterviewMinutes key={minutes.id} path={"/api/applications/"+applicationId+"/activities"} arrangement={minutes} onClose={closeMinutes} onSaved={minutesRecords.retry}/>}
+    {minutesId&&!minutesRecords.loading&&!minutes&&<p role="alert">{minutesRecords.error??"Interview arrangement not found."}</p>}
   </>;
 }
 

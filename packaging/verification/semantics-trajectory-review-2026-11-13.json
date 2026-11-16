@@ -1,0 +1,155 @@
+{
+  "date": "2026-11-13",
+  "threadId": "01a1d514-a4a0-7952-8b78-941ba01349e5",
+  "turnId": "01a1d514-a972-7ce1-bb97-a37709c8fe7a",
+  "assessment": "The demonstrated business workflow passes. Semantic quality does not yet pass: discovery relevance, missing business rules and locator/draft consistency caused unnecessary exploration and a retry.",
+  "operatorBoundary": {
+    "duringAgentExecution": "One business message entered in production ATS Chat. No operator business-page actions, commands, asset paths or record IDs were supplied to the Agent.",
+    "afterAgentExecution": "The operator refreshed the tab and opened Test and Notes for independent persistence checks."
+  },
+  "evidenceSource": {
+    "owner": "Codex App Server-owned rollout",
+    "sourceFilename": "rollout-2026-11-13T21-24-22-01a1d514-a4a0-7952-8b78-941ba01349e5.jsonl",
+    "sourceSha256": "3ac31c8cb010abb072987dbd6251e39a86f4d00b8c6d75176a05c602fe8d3153",
+    "normalizedTrajectory": ".trial/page-assets-v3/production-acceptance/trajectory.json",
+    "normalizedTrajectorySha256": "03ed40cc0e9fad2f835eb60c647d076e40e2be891126cf12bef75518134609c6",
+    "semanticSnapshots": ".trial/page-assets-v3/production-acceptance/semantic-snapshots.json",
+    "rawBusinessOutputsCommitted": false
+  },
+  "versions": {
+    "model": "gpt-6-sol",
+    "reasoningEffort": "xhigh",
+    "skill": "0.2.4",
+    "runtime": "0.2.2",
+    "catalogRevision": "1abe2506648d8a2d3b1960028c6157bdd8f6466eab949d0358751427ed7e3c51",
+    "catalogSourceCommit": "251241fa9d7be4e00ab0d50ccdcb452d1ce80568"
+  },
+  "metrics": {
+    "toolCalls": 20,
+    "toolResults": 20,
+    "businessPrompts": 1,
+    "searchRequests": 3,
+    "viewRequests": 7,
+    "directPageAttempts": 21,
+    "pageReadsInsideAgentPythonLoop": 20,
+    "pageAttempts": 41,
+    "successfulPageOperations": 40,
+    "executedMutations": 4,
+    "observedPageReads": 36,
+    "failedPageAttempts": 1,
+    "truncatedToolOutputs": 0,
+    "durationMs": 342577,
+    "tokenUsage": {
+      "input_tokens": 989460,
+      "cached_input_tokens": 952192,
+      "cache_write_input_tokens": 0,
+      "output_tokens": 5208,
+      "reasoning_output_tokens": 714,
+      "total_tokens": 994668
+    }
+  },
+  "passed": [
+    "The Agent found Talent create as rank 1 for candidate create and Jobs list as rank 1 for jobs list.",
+    "The profile page index led to separate Test and Notes definitions, rather than requiring the whole page catalog.",
+    "Four mutations used the installed Skill page execution path: Talent, Application, Test and Note.",
+    "Subsequent observed state matched saved Talent, selected Job/Application, Test passed/81 and note text.",
+    "No direct business HTTP/SQL or DOM automation was used by the Agent."
+  ],
+  "findings": [
+    {
+      "id": "S1",
+      "priority": "P1",
+      "category": "Missing business semantics and missing bounded lookup capability",
+      "evidence": {
+        "trajectoryTool": 7,
+        "behavior": "The Agent imported the public invoke() function and opened 20 profiles to inspect their phones. It reported checked=20 and matches=[].",
+        "metadata": "Talent list q describes names/companies/roles/resume text, not phone; create phoneE164 only says Phone and has no duplicate-phone rule.",
+        "codeCheck": "server/src/talent/service.rs save maps unique-phone violations to Conflict without updating the existing record; server/src/talent/dao.rs list does not search phone_e164."
+      },
+      "judgment": "The list metadata was truthful about its actual search scope. The capability gap and omission of the create conflict/no-overwrite rule together encouraged a full-library sweep. Renaming a field or adding a phone keyword alone would be false semantics.",
+      "change": "Describe the existing duplicate-phone rejection/no-overwrite behavior on create from the authoritative page schema. If a pre-create lookup is required, add a real shared phone filter to the page/API and then publish it."
+    },
+    {
+      "id": "S2",
+      "priority": "P2",
+      "category": "Discovery relevance",
+      "evidence": {
+        "query": "talent phone",
+        "ranking": [
+          "recruitment/leads/detail",
+          "recruitment/talent/edit",
+          "recruitment/talent/create",
+          "recruitment/talent/list"
+        ],
+        "codeCheck": "semantics/src/index/service.rs joins query terms with OR; migrations/0001_index.sql indexes title and body without separate weights. Nested field descriptions count at the same layer as asset identity."
+      },
+      "judgment": "A query about Talent phones ranked Lead detail first. This is evidence of weak entity-intent relevance, not evidence that a phone-lookup page exists. Only three English queries were observed; no broader or Chinese relevance claim is supported.",
+      "change": "Prioritize entity/name and term coverage over incidental nested-field matches. Evaluate the captured queries against explicit expected capability types; make partial matches visible rather than treating rank-fusion scores as confidence."
+    },
+    {
+      "id": "S3",
+      "priority": "P1",
+      "category": "Locator versus draft contract inconsistency",
+      "evidence": {
+        "failedTool": 11,
+        "retryTool": 12,
+        "request": {
+          "asset": "recruitment/talent/detail/resume",
+          "params": {
+            "action": "add_to_job",
+            "submit": false
+          }
+        },
+        "error": "INVALID_PARAMS: Missing page location parameter id.",
+        "recovery": "Agent supplied the already discovered id and continued without operator help.",
+        "instruction": "The installed Action Skill says omitted parameters retain current values.",
+        "codeCheck": "frontend/src/features/chat/page-bridge.ts matches current state against the target editor surface; the normal resume does not match the unopened add_to_job editor."
+      },
+      "judgment": "This is not a broken data mutation, but the public partial-update rule does not clearly state the locator boundary. The Agent had just opened the correct Talent and reasonably tried to retain that context.",
+      "change": "Keep asset path explicit. State and enforce one consistent locator rule for id/applicationId, separately from draft values that may be retained. Do not make an action silently depend on whether its editor happens to be open."
+    },
+    {
+      "id": "S4",
+      "priority": "P2",
+      "category": "Return meaning too generic",
+      "evidence": {
+        "snapshots": [
+          "recruitment/talent/create",
+          "recruitment/talent/detail/resume",
+          "recruitment/talent/detail/test",
+          "recruitment/talent/detail/notes"
+        ],
+        "description": "Persisted record identifier.",
+        "affectedActions": [
+          "create/save",
+          "add_to_job",
+          "record_test",
+          "notes/save"
+        ]
+      },
+      "judgment": "Observed IDs were valid and the Agent completed the chain. However, the definitions do not tell it plainly whether the ID denotes Talent, Application, Activity or Note. No failure is attributed to this ambiguity in this run.",
+      "change": "Keep stable keys but describe each returned identifier by its actual entity and usable relationship, derived from the same action schema."
+    }
+  ],
+  "separateRuntimeObservation": {
+    "notAConclusionAboutSemanticsAlone": true,
+    "observation": "The captured developer assembly contains the installed Skill plus a global Available skills catalog. The Agent re-read root and module instructions in tool 1. The transcript reports 989460 cumulative input tokens, including 952192 cached input tokens, over the run.",
+    "limits": "Cumulative request tokens are not one prompt length, unique context size or a monetary cost. The trajectory does not isolate which instruction or metadata block caused each token or latency increment.",
+    "followup": "Audit the actual ATS prompt/Skill scope separately and compare equivalent runs before assigning cost improvements to semantic changes."
+  },
+  "captureCoverage": {
+    "matchedToolPairs": 20,
+    "truncatedToolOutputs": 0,
+    "internalLoopLimitation": "The 20 invoke() calls inside one Agent Python process returned only selected phone-check fields to Codex. Complete original per-invocation responses cannot be reconstructed from its stdout.",
+    "traceSuiteBoundary": "tracing/README.md explicitly excludes chat/agent executions from complete operation coverage; existing ordinary HTTP spans are not a substitute for this trajectory.",
+    "nextBoundary": "Correlate daemon semantic/page/function/SQL invocation records with Codex thread/turn and request IDs, including chosen asset, metadata revision, parameters, outcome, timing and before/after observation references. Retain Codex as chat history owner; do not claim existing daemon storage already captures these records."
+  },
+  "nextAcceptanceGates": [
+    "Repeat the same business requirements through ATS Chat using a separate explicit QA record; provide no technical hints.",
+    "Avoid full-library phone scanning through real bounded lookup or truthful documented duplicate protection.",
+    "No missing-locator retry caused by ambiguity about retaining page state.",
+    "Captured discovery queries prioritize the relevant entity/capability; absent capabilities are not fabricated in metadata.",
+    "Action identifiers have entity-specific meaning and saved results are independently read back.",
+    "Recover the actual input, tool calls/results, metadata snapshots/revisions and explicit capture gaps before rating semantic quality."
+  ]
+}

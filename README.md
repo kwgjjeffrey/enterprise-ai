@@ -50,11 +50,16 @@ Codex App Server owns the conversations. The runtime loads the installed Skill's
 
 A Talent record has a unique normalized phone number, list fields and a JSONB resume for work experience, education and skills. Search covers selected profile and resume fields in PostgreSQL. Search projections and additional indexes can be designed when real data volumes and queries are known. The bundled Skill can discover the Talent page, apply its filters and read the actual result.
 
+Work history is the editable source for career information. Role and company come from the same most recent experience: current roles first, then end month and start month descending, with array position breaking ties. Future starts are excluded. Completed experience years use the union of dated work periods, excluding overlaps, gaps and future months; year-only legacy dates use January. Undated legacy role/company facts are preserved as work-history entries. PostgreSQL projects the summary columns for every writer, including Lead conversion; Talent reads and minimum-experience filters calculate years as of the current month. Create/edit page and API contracts do not accept a separate role, company or year counter. Run `psql -v ON_ERROR_STOP=1 -d ats -f server/tests/talent_career.sql` against a migrated development database to check these rules; the test rolls its fixtures back.
+
 ## Recruiting workflows
 
 - Jobs have editable requirements and an internal draft, open or closed status. Open jobs accept new applications.
+- Jobs have an owner, collaborators and a hiring manager. Any of these roles can see the job and its Applications; API lists, direct links, nested activities and controlled SQL enforce the same account boundary. New Jobs default their owner to the signed-in account. Migration 17 assigns legacy records automatically only in a single-account installation.
+- Resume evaluators and interviewers are Job defaults. They do not grant access. Sending for evaluation prefills all default evaluators and creates their tasks atomically. Scheduling an interview puts the Job's interviewer accounts first and preselects the first account. **Save to job** starts unchecked and appends selected accounts without replacing existing defaults. Actual task assignments retain the access needed to process that Application.
 - An Application connects one Talent to one Job. Select a job from the Talent profile to see that application's stage history and activities. Interview feedback completes a scheduled arrangement or creates a completed arrangement in the same transaction.
 - A Lead can be created without a phone. At conversion the normalized phone resolves the Talent, and the lead's notes are copied with provenance. Lead notes become read only, and new notes go on the Talent profile.
+- Leads have an owner, defaulting to the signed-in account. Edit it in the Lead form or directly in the Lead grid; selecting an owner in the grid saves that cell immediately.
 
 SQLx records applied migrations in the database. To run an earlier Git checkpoint, use a database snapshot from that checkpoint or run it against a fresh development database.
 

@@ -1,5 +1,6 @@
 //! Independent Semantics service: metadata, search projection and invocation resolution.
 mod auth;
+mod browser;
 mod config;
 mod http;
 mod index;
@@ -54,13 +55,15 @@ async fn main() -> anyhow::Result<()> {
     let protected = Router::new()
         .route("/search", get(index::search))
         .route("/view", get(metadata::view))
+        .route("/source", get(metadata::source))
         .route("/invocations/resolve", post(invocation::resolve))
         .route("/invocations/sql", post(invocation::sql))
         .with_state(state.clone())
-        .route_layer(middleware::from_fn_with_state(auth, auth::require));
+        .route_layer(middleware::from_fn_with_state(auth.clone(), auth::require));
     let readiness = json!({"status":"ok","service":"semantics","version":env!("CARGO_PKG_VERSION"),"revision":state.catalog.revision,"searchMode":if state.embedding.is_some(){"hybrid"}else{"keyword"}});
     let app = Router::new()
         .nest("/v1", protected)
+        .nest("/ui", browser::router(state, auth, config.browser_auth)?)
         .route(
             "/health",
             get(move || {
@@ -68,12 +71,7 @@ async fn main() -> anyhow::Result<()> {
                 async move { Json(readiness) }
             }),
         )
-        .route(
-            "/",
-            get(|| async {
-                Json(json!({"service":"semantics","api":"/v1","authentication":"Bearer JWT"}))
-            }),
-        );
+        .fallback_service(browser::static_files());
     let listener = tokio::net::TcpListener::bind(&config.listen).await?;
     println!("Semantics listening on {}", listener.local_addr()?);
     axum::serve(listener, app)

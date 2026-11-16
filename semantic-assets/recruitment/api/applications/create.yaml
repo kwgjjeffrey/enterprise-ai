@@ -1,5 +1,4 @@
 type: function
-display_name: Add talent to job
 description: Create an application linking a talent to a job; a duplicate link is rejected.
 effect: write
 inputSchema:

@@ -1,5 +1,5 @@
 use crate::http::ApiError;
-use axum::{Json, Router, extract::State, routing::post};
+use axum::{Extension, Json, Router, extract::State, routing::post};
 use serde::Deserialize;
 use serde_json::Value;
 use sqlx::PgPool;
@@ -12,7 +12,10 @@ pub fn routes(pool: PgPool) -> Router {
 }
 async fn query(
     State(pool): State<PgPool>,
+    actor: Option<Extension<uuid::Uuid>>,
     Json(input): Json<Query>,
 ) -> Result<Json<Value>, ApiError> {
-    Ok(Json(super::service::query(&pool, &input.query).await?))
+    Ok(Json(
+        super::service::query(&pool, &input.query, actor.map(|a| a.0)).await?,
+    ))
 }

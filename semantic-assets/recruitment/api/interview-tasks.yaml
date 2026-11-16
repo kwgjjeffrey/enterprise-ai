@@ -1,0 +1,31 @@
+type: function
+description: Read real scheduled or completed interviews assigned to the signed-in user. Cancelled interviews are excluded. activityId is null until feedback is submitted. Uses the registered interviewer ID, with unambiguous legacy name matching for older arrangements.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  additionalProperties: false
+outputSchema:
+  type: array
+  items:
+    type: object
+    properties:
+      id: {type: string, description: Interview arrangement ID}
+      applicationId: {type: string}
+      talentId: {type: string}
+      candidate: {type: string}
+      job: {type: string}
+      assignee: {type: string}
+      activityId: {type: [string, "null"]}
+      scheduledAt: {type: integer}
+      endsAt: {type: [integer, "null"]}
+      timeZone: {type: string}
+      mode: {type: string}
+    required: [id, applicationId, talentId, candidate, job, assignee, activityId, scheduledAt, endsAt, timeZone, mode]
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/interview-tasks
+  path_params: []
+  query: []

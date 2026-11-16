@@ -1,0 +1,43 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Withdraw an outstanding evaluation request assigned by the current user.
+parent:
+  asset_path: recruitment/applications/detail
+  section: resume_evaluation
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  taskId:
+    type: string
+    description: Evaluation request to withdraw.
+requires:
+  - id
+  - applicationId
+  - taskId
+returns: {}
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+      - taskId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: resume_evaluation
+  surface: resume_evaluation
+  navigation:
+    tab: resume_evaluation
+    editor: withdraw
+  editor: withdraw_evaluation

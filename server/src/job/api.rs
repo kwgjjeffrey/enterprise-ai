@@ -4,7 +4,7 @@ use super::{
 };
 use crate::http::ApiError;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path, Query, State},
     http::StatusCode,
     routing::get,
@@ -21,8 +21,10 @@ pub fn routes(pool: PgPool) -> Router {
 
 async fn list(
     State(pool): State<PgPool>,
-    Query(query): Query<JobQuery>,
+    actor: Option<Extension<Uuid>>,
+    Query(mut query): Query<JobQuery>,
 ) -> Result<Json<Vec<JobSummary>>, ApiError> {
+    query.actor_id = actor.map(|a| a.0);
     Ok(Json(service::list(&pool, query).await?))
 }
 
@@ -32,8 +34,13 @@ async fn detail(State(pool): State<PgPool>, Path(id): Path<Uuid>) -> Result<Json
 
 async fn create(
     State(pool): State<PgPool>,
-    Json(input): Json<JobInput>,
+    actor: Option<Extension<Uuid>>,
+    Json(mut input): Json<JobInput>,
 ) -> Result<(StatusCode, Json<Job>), ApiError> {
+    input.owner_id = input.owner_id.or(actor.map(|a| a.0));
+    if actor.is_some() && input.owner_id.is_none() {
+        return Err(ApiError::Invalid("Select a job owner.".into()));
+    }
     Ok((
         StatusCode::CREATED,
         Json(service::save(&pool, None, input).await?),
@@ -43,7 +50,11 @@ async fn create(
 async fn update(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
+    actor: Option<Extension<Uuid>>,
     Json(input): Json<JobInput>,
 ) -> Result<Json<Job>, ApiError> {
+    if actor.is_some() && input.owner_id.is_none() {
+        return Err(ApiError::Invalid("Select a job owner.".into()));
+    }
     Ok(Json(service::save(&pool, Some(id), input).await?))
 }

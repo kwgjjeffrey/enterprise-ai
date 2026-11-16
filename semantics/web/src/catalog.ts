@@ -1,0 +1,33 @@
+export type AssetEntry = { asset_path: string; type: string; display_name?: string; description?: string }
+export type ResourceNode = { key: string; title: string; isLeaf: boolean; selectable: boolean; asset?: AssetEntry; children?: ResourceNode[] }
+
+export function ancestors(path: string): string[] {
+  return path.split('/').slice(0, -1).map((_, i, parts) => `dir:${parts.slice(0, i + 1).join('/')}`)
+}
+
+/** File and directory keys are distinct: `jobs.yaml` can coexist with `jobs/`. */
+export function resourceTree(assets: AssetEntry[]): ResourceNode[] {
+  const roots: ResourceNode[] = [], directories = new Map<string, ResourceNode>()
+  for (const asset of assets) {
+    const parts = asset.asset_path.split('/')
+    let siblings = roots
+    for (let i = 0; i < parts.length - 1; i++) {
+      const key = `dir:${parts.slice(0, i + 1).join('/')}`
+      let directory = directories.get(key)
+      if (!directory) {
+        directory = { key, title: parts[i], isLeaf: false, selectable: false, children: [] }
+        directories.set(key, directory); siblings.push(directory)
+      }
+      siblings = directory.children!
+    }
+    siblings.push({ key: asset.asset_path, title: `${parts.at(-1)}.yaml`, isLeaf: true, selectable: true, asset })
+  }
+  const sort = (nodes: ResourceNode[]) => { nodes.sort((a, b) => Number(a.isLeaf) - Number(b.isLeaf) || a.title.localeCompare(b.title)); nodes.forEach(n => n.children && sort(n.children)) }
+  sort(roots)
+  return roots
+}
+
+export function filterAssets(assets: AssetEntry[], query: string): AssetEntry[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return assets.filter(a => words.every(word => `${a.asset_path} ${a.type} ${a.display_name ?? ''} ${a.description ?? ''}`.toLowerCase().includes(word)))
+}

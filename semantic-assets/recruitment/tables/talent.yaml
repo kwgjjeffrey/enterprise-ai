@@ -1,5 +1,4 @@
 type: table
-display_name: Talent
 description: Candidate profiles, phone deduplication and nested resumes
 columns:
 - name: id

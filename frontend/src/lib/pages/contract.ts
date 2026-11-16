@@ -1,11 +1,14 @@
 import Ajv, { type ValidateFunction } from "ajv";
-import { semanticSchema, type FieldSchema, type PageView, type Params } from "./schema";
+import { validationSchema, type FieldSchema, type PageView, type Params } from "./schema";
+import { observationSchema } from "./publication";
+import type { PageSchema } from "./schema";
+import {surface} from "./schema";
 
 const ajv = new Ajv({ allErrors: true, strict: true });
 const validators = new WeakMap<FieldSchema, ValidateFunction>();
 export function compileSchema(schema: FieldSchema) {
   let validate = validators.get(schema);
-  if (!validate) { validate = ajv.compile(semanticSchema(schema)); validators.set(schema, validate); }
+  if (!validate) { validate = ajv.compile(validationSchema(schema)); validators.set(schema, validate); }
   return validate;
 }
 export function assertValue(schema: FieldSchema, value: unknown) {
@@ -36,6 +39,21 @@ export function readParams<V extends PageView>(view: V, query: URLSearchParams):
   return result as Params<V>;
 }
 
+/** Object patches edit individual fields; arrays are explicitly replaced as a whole.
+ * Keep this in accept() so human controls and Agent calls preserve the same draft.
+ */
+function mergeValue(current: unknown, patch: unknown): unknown {
+  const object = (value: unknown): value is Record<string, unknown> =>
+    value !== null && typeof value === "object" && !Array.isArray(value);
+  if (!object(current) || !object(patch)) return structuredClone(patch);
+  // Data-property construction keeps reserved keys visible to validation rather
+  // than treating __proto__ as an object-prototype assignment.
+  return Object.fromEntries([
+    ...Object.entries(current).map(([key, value]) => [key, structuredClone(value)]),
+    ...Object.entries(patch).map(([key, value]) => [key, mergeValue(current[key], value)]),
+  ]);
+}
+
 /** Atomic patch: validate everything before changing the URL or triggering a request. */
 export function accept<V extends PageView>(view: V, current: Params<V>, patch: Record<string, unknown>): Params<V> {
   const result: Record<string, unknown> = { ...current };
@@ -43,7 +61,7 @@ export function accept<V extends PageView>(view: V, current: Params<V>, patch: R
   for (const [name, value] of Object.entries(patch)) {
     if (!Object.hasOwn(fields, name)) throw new Error(`Unknown page parameter "${name}".`);
     const field = fields[name];
-    const next = value === null || value === "" ? structuredClone(field.default) : value;
+    const next = value === null || value === "" ? structuredClone(field.default) : mergeValue(current[name], value);
     if (field.ui?.readOnlyWhen?.some(key => current[key]) && JSON.stringify(next) !== JSON.stringify(current[name]))
       throw new Error(`The field "${name}" is fixed by its linked record.`);
     try { assertValue(field, next); }
@@ -91,4 +109,15 @@ export function provide(view: PageView, loaded: object): object {
   const state = project(view.returns, loaded);
   assertValue(view.returns, state);
   return state as object;
+}
+
+/** Project the same loaded page state into its public business observation. */
+export function observe(page: PageSchema, name: string, loaded: object) {
+  const complete=provide(surface(page,name),loaded) as Record<string,unknown>;
+  const contract=observationSchema(page,name);
+  const state=project(contract,complete) as object;
+  assertValue(contract,state);
+  const feedback=surface(page,name).mode==="form"&&("pending"in complete||"error"in complete)
+    ? {busy:complete.pending===true,error:typeof complete.error==="string"?complete.error:""}:undefined;
+  return {state,...(feedback?{feedback}:{})};
 }

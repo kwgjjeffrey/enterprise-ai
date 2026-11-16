@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-13",
+  "release": "interview-54dff7fb",
+  "backendSourceSha256": "54dff7fb020be15a352b768c159b1ad701917cb928741e07ecae5d48d00d1af7",
+  "backendBinarySha256": "8bd30dc609852b7ae1a741c0dd4f95a70d696942a86f5ad652c89db3480d7751",
+  "webIndexSha256": "fef8a6b42b1ed5d35e848e307d0db4be7474a4c8044946a5c4c5eae5a578d4db",
+  "preserved": "Current migration16 career behavior, tracing enabled and current Semantics browser UI retained. Backend snapshot compared byte-for-byte with current server sources.",
+  "semantics": {
+    "assets": 41,
+    "revision": "27a044bed33df39c742a7956a7886443973ce5266f8dffa394f2aecd9eaa0d15"
+  },
+  "checks": {
+    "jsxInventory": 76,
+    "motherSources": 15,
+    "typecheck": "passed",
+    "componentTimeTests": 5,
+    "pageContractTests": 10,
+    "serverTests": 8,
+    "clippy": "passed",
+    "format": "passed",
+    "frontendBuild": "passed",
+    "linuxBuild": "passed",
+    "productionPreflight": "passed"
+  },
+  "localBrowser": [
+    "Real library nonmodal drawer opens with Resume selected",
+    "Draft preserved across Interview and Resume tabs",
+    "Underlying resume/tab/Assistant interactions remain available",
+    "390x844 layout has no horizontal overflow; drawer controls remain accessible",
+    "Assistant open: content right=828, drawer left=828/right=1308/top=0, assistant left=1308/top=0 at width1728",
+    "Closed drawer returns focus to main"
+  ],
+  "productionBrowser": [
+    "Original user arrangement 1488fba8-d5c2-4f56-8638-817fc8113a59 visible in Pending My Tasks: Amara Okafor, Staff Backend Engineer, 16:42, assigned Zhiyuan Yu",
+    "New temporary interview saved via actual signed-in user and appeared in My Tasks",
+    "Task link opens Resume and independent drawer",
+    "Draft survives tab switches; multiline Save minutes invoked",
+    "Database subsequently confirmed exact saved note and registered interviewer UUID"
+  ],
+  "fixture": {
+    "talent": "67755a4d-1028-4dc9-aed9-8df2e3802783",
+    "job": "6c1e0fd6-4a0b-4405-a72e-7f173b935fc0",
+    "application": "c8536704-5f57-4e7c-9129-a44edfb2a3ee"
+  },
+  "cleanup": "Exact temporary application, arrangement, job and candidate deleted; candidate remaining count0. Original user arrangement still scheduled. No fixture users inserted.",
+  "limitations": [
+    "Production browser connection interrupted after notes save; full feedback completion/cancellation browser cycle not exercised",
+    "Chat connection/live messages were not modified or reverified; only panel layout checked"
+  ],
+  "screenshot": "/tmp/ats-interview-tasks-production.png"
+}

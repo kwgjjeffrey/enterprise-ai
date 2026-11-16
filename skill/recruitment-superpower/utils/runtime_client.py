@@ -11,7 +11,6 @@ import urllib.error
 import urllib.request
 from uuid import uuid4
 
-SKILL = Path(__file__).resolve().parents[1]
 HOME = Path(os.environ.get('RECRUITMENT_HOME', str(Path.home()/'.local/share/recruitment-superpower'))).expanduser()
 
 
@@ -49,14 +48,24 @@ def _probe(settings):
         return None
 
 
+def _wanted_versions(settings):
+    entry = Path(settings.get('skillTarget', str(Path.home()/'.agents/skills/recruitment-superpower')))
+    metadata = entry/'skill-project.json'
+    if metadata.is_file():
+        versions = json.loads(metadata.read_text()).get('componentVersions')
+        if versions:
+            return versions
+    receipt = HOME/'current/receipt.json'
+    return json.loads(receipt.read_text())['componentVersions'] if receipt.is_file() else None
+
+
 def _selected_runtime(info, settings):
     if not info or info.get('protocolVersion', 1) < 2:
         return False
     if info.get('origin') != settings.get('origin', info.get('origin')) or info.get('port') != settings.get('port', info.get('port')):
         return False
-    receipt=HOME/'current/receipt.json'
-    if receipt.is_file():
-        versions=json.loads(receipt.read_text())['componentVersions']
+    versions = _wanted_versions(settings)
+    if versions:
         return info.get('runtimeVersion')==versions['runtime'] and info.get('skillVersion')==versions['skill']
     return True
 
@@ -70,9 +79,13 @@ def ensure_runtime():
         info = _probe(settings)
         if _selected_runtime(info, settings):
             return info, settings
-        installer = SKILL/'setup/scripts/manage_skill_installation.py'
+        # Recovery must use the same registered entry as ordinary Skill commands.
+        entry = Path(settings.get('skillTarget', str(Path.home()/'.agents/skills/recruitment-superpower')))
+        installer = entry/'setup/scripts/manage_skill_installation.py'
         binary = HOME/'current/skill/local-runtime/bin/ats-daemon'
-        if not binary.is_file() or (info and info.get("protocolVersion",1)<2):
+        receipt = HOME/'current/receipt.json'
+        selected = json.loads(receipt.read_text())['componentVersions'] if receipt.is_file() else None
+        if not binary.is_file() or selected != _wanted_versions(settings) or (info and info.get("protocolVersion",1)<2):
             print('Installing or repairing the local runtime…', file=sys.stderr, flush=True)
             subprocess.run([sys.executable, str(installer), 'install', '--home', str(HOME)], check=True, stdout=sys.stderr, timeout=240)
         command = 'restart' if info else 'start'
@@ -87,6 +100,8 @@ def ensure_runtime():
         info = _probe(settings)
         if not info or info.get('protocolVersion', 1) < 2:
             raise RuntimeError('The installed runtime uses an older protocol. Run setup.sh upgrade, then retry.')
+        if not _selected_runtime(info, settings):
+            raise RuntimeError('The running daemon does not match the installed Skill. Run setup.sh restart after updating through npx skills.')
         return info, settings
 
 
@@ -161,10 +176,14 @@ def request(action):
         return json.load(response)
 
 
-def display(action):
+def display(action, output='json'):
     try:
         result=request(action)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         result={'ok':False,'error':{'message':str(error)}}
-    print(json.dumps(result,ensure_ascii=False))
+    if output == 'yaml':
+        from utils.yaml_output import render
+        print(render(result), end='')
+    else:
+        print(json.dumps(result,ensure_ascii=False))
     return 1 if result.get('ok') is False else 0

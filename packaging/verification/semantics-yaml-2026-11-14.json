@@ -1,0 +1,71 @@
+{
+  "date": "2026-11-14",
+  "capability": "YAML semantics discovery with Omni-style catalog/page/child-view projections",
+  "status": "passed",
+  "sourceCommit": "6c0b879b4ffead8304d01024b6e9e5a8133c2a6e",
+  "baseCommit": "a5e5c836623ced2880ce4ba19e91189cf0f401a5",
+  "branch": "codex/semantics-yaml",
+  "changes": [
+    "Search/view CLI defaults to YAML using a packaged pure-Python serializer; no user-side pip install. Explicit --format json and Python dictionary results remain available.",
+    "Directory view returns entities and accepts --type; independent pages and child views are distinct. Page summaries include descriptions and authorized child references.",
+    "Child view returns type, semantic_ref, parent and its own view contract; summary omits invocation plumbing. --show full retains the authoritative source definition.",
+    "Root Skill starts with the Talent/Application page map and uses search only for unfamiliar capabilities.",
+    "Metadata explorer keeps its complete-definition browser contract."
+  ],
+  "release": {
+    "bundle": "0.2.9",
+    "skill": "0.2.8",
+    "runtime": "0.2.5",
+    "platformVerified": "darwin-arm64",
+    "publishedAndPromoted": true,
+    "isolatedConsumerAcceptance": "passed",
+    "githubPublication": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.9",
+    "normalGlobalUpdate": "npx skills update recruitment-superpower --global --yes, then setup.sh upgrade/restart",
+    "installedArtifactFilesCompared": 34,
+    "installedArtifactMismatches": 0
+  },
+  "production": {
+    "origin": "https://semantics.zhiyuanwangluo.online",
+    "release": "6c0b879b4ffead8304d01024b6e9e5a8133c2a6e",
+    "metadataRevision": "ea8e9e67a31c7bc9fec2a8a533390e394dad0e60f4d0cf618608c868c2160052",
+    "metadataCopiedFromPreviousActiveSnapshot": true,
+    "recruitmentProcessRestarted": false,
+    "cliAssertions": [
+      "Catalog is YAML, contains 15 pages with six child-tab references; excludes API/table and standalone view rows under --type page.",
+      "Child YAML identifies its parent and contains no invocation declarations.",
+      "Search YAML returns one matching view with count/type/semantic_ref/description.",
+      "Explicit JSON and default YAML parse to equal data. Full metadata still includes invocation."
+    ],
+    "metadataBrowser": "Signed in; real catalog of 57 resources and Test view parameters/reads/actions loaded successfully."
+  },
+  "productionChat": {
+    "threadId": "01a1da55-ff1b-7c63-baf0-6dfee1af68db",
+    "businessQueryOnly": true,
+    "operatorPageActionsDuringAgentExecution": 0,
+    "toolCalls": 8,
+    "semanticSearchCalls": 0,
+    "semanticViews": 5,
+    "pageReads": 4,
+    "versionStoreCommandReferences": 0,
+    "businessMutations": 0,
+    "result": "Benji Park found, Staff Backend Engineer Application selected, empty Test and Talent Notes read and reported correctly.",
+    "trajectory": ".trial/semantics-yaml-fix/trajectory.json"
+  },
+  "automatedChecks": {
+    "semanticsRustTests": 20,
+    "daemonRustTests": 3,
+    "pythonPackagingAndOutputTests": 19,
+    "barePythonWithoutSitePackages": "passed",
+    "sourceWhitelistValidation": "passed"
+  },
+  "evidence": {
+    "catalog": ".trial/semantics-yaml-fix/catalog.yaml",
+    "childView": ".trial/semantics-yaml-fix/test-view.yaml",
+    "search": ".trial/semantics-yaml-fix/search.yaml",
+    "deployment": ".trial/semantics-yaml-fix/deploy.log",
+    "releaseAcceptance": ".trial/semantics-yaml-fix/accept.log"
+  },
+  "limits": [
+    "The production business acceptance covers the existing read-only Benji workflow. It is not full CRUD or a new search relevance benchmark."
+  ]
+}

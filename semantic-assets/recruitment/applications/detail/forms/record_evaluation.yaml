@@ -1,0 +1,66 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create or edit Resume evaluation.
+parent:
+  asset_path: recruitment/applications/detail
+  section: resume_evaluation
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  activityId:
+    type: string
+    description: Existing activity to edit; empty creates a new record.
+  outcome:
+    type: string
+    description: Decision.
+    values:
+      - value: yes
+        description: Yes
+      - value: no
+        description: No
+  reasons:
+    type: array
+    description: Evaluation reasons; choose presets or add custom reasons.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.reasons.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Reason.
+  notes:
+    type: string
+    description: Notes.
+requires:
+  - id
+  - applicationId
+returns:
+  values.outcome: Decision.
+  values.reasons[]: Reason.
+  values.notes: Notes.
+  options.reasons[].value: Value to assign.
+  options.reasons[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+      - outcome
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: resume_evaluation
+  surface: resume_evaluation
+  navigation:
+    tab: resume_evaluation
+    editor: resume_evaluation
+  editor: record_evaluation

@@ -1,0 +1,46 @@
+type: function
+description: Assign one or more registered accounts. Creates pending tasks
+  atomically; repeated assignments reuse pending tasks. Save to job appends
+  evaluators to the job defaults.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    applicationId:
+      type: string
+      format: uuid
+    assigneeIds:
+      type: array
+      uniqueItems: true
+      maxItems: 100
+      items:
+        type: string
+        format: uuid
+    saveToJob:
+      type: boolean
+      default: false
+      description: Append selected evaluators to job defaults without changing visibility.
+  required:
+    - applicationId
+    - assigneeIds
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+    ids:
+      type: array
+      items:
+        type: string
+  required:
+    - id
+    - ids
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/evaluation-tasks
+  path_params: []
+  query: []

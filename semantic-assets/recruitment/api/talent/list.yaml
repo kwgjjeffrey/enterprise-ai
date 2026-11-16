@@ -1,5 +1,4 @@
 type: function
-display_name: Search talent
 description: Search and filter talent through the recruiting API.
 inputSchema:
   type: object

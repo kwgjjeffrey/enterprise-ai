@@ -1,5 +1,4 @@
 type: function
-display_name: Create job
 description: Create a recruiting position.
 effect: write
 inputSchema:
@@ -26,12 +25,42 @@ inputSchema:
     status:
       type: string
       enum:
-      - draft
-      - open
-      - closed
+        - draft
+        - open
+        - closed
+    ownerId:
+      type: &a1
+        - string
+        - "null"
+      format: uuid
+      description: Job owner. Grants access to this job and its applications.
+    collaboratorIds:
+      type: array
+      uniqueItems: true
+      maxItems: 100
+      items: &a2
+        type: string
+        format: uuid
+      description: Collaborating accounts. Grants access to this job and its applications.
+    hiringManagerId:
+      type: *a1
+      format: uuid
+      description: Hiring manager. Grants access to this job and its applications.
+    resumeEvaluatorIds:
+      type: array
+      uniqueItems: true
+      maxItems: 100
+      items: *a2
+      description: Default resume evaluator accounts. No visibility grant.
+    interviewerIds:
+      type: array
+      uniqueItems: true
+      maxItems: 100
+      items: *a2
+      description: Preferred interviewer accounts. No visibility grant.
   required:
-  - title
-  - status
+    - title
+    - status
   additionalProperties: false
 outputSchema:
   type: object

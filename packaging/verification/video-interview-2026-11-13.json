@@ -1,0 +1,74 @@
+{
+  "verifiedAt": "2026-11-13T10:39:57.920295+08:00",
+  "productionUrl": "https://recruitment.zhiyuanwangluo.online",
+  "sourceRevision": "b7046f7f86ba759198124e94630b64b4fea5bdb5",
+  "sourceParent": "e021f4c7097b4925b70d36b873bb18b41b69f816",
+  "mode": "direct-only preview",
+  "turn": {
+    "enabled": false,
+    "verified": false,
+    "blocker": "Existing Cloudflare API authorization lacks Calls permissions; dedicated TURN credentials are not configured."
+  },
+  "buildChecks": {
+    "frontendTypecheck": "passed",
+    "frontendBuild": "passed",
+    "pageContracts": {
+      "passed": 8
+    },
+    "rustFormat": "passed",
+    "workspaceClippy": "passed",
+    "serverUnitTests": {
+      "passed": 8
+    }
+  },
+  "productionBrowser": {
+    "result": "passed",
+    "relay": false,
+    "checks": [
+      "preflight",
+      "anonymous candidate admission",
+      "desktop and mobile layout",
+      "two-way video and audio packets",
+      "mute",
+      "camera toggle",
+      "one participant per role",
+      "signaling reconnect",
+      "leave and audio-only rejoin",
+      "invalid invitation rejection"
+    ],
+    "stats": [
+      {
+        "kind": "audio",
+        "packets": 10
+      },
+      {
+        "kind": "video",
+        "packets": 22,
+        "frames": 4
+      }
+    ],
+    "browserErrors": [],
+    "consoleErrors": [],
+    "syntheticMediaDevices": true,
+    "separateAuthenticatedAndAnonymousContexts": true
+  },
+  "security": {
+    "anonymousRecruitingApi": 401,
+    "anonymousHostAdmission": 401,
+    "wrongRoomInvitation": 401,
+    "invalidInvitation": 401
+  },
+  "cancelledInterview": {
+    "newAdmissionRejected": true,
+    "liveSessionEnded": true,
+    "mediaDevicesReleased": true
+  },
+  "testDataCleanup": "passed",
+  "cleanupRemainingCounts": {
+    "applications": 0,
+    "talents": 0,
+    "jobs": 0,
+    "rooms": 0,
+    "sessions": 0
+  }
+}

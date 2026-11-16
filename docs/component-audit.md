@@ -1,0 +1,202 @@
+# ATS component audit — 2026-11-13
+
+## RSI iteration — 2026-11-14
+
+Profile general tags use the existing shadcn Badge in an independently labelled Tags group. Omni Builder's common-components manual was checked: its TagsInput owns editable arrays, while Badge is display-only and already approved here. Skills retain their separate group. The profile observation includes exactly these displayed tags; there is no Agent-only projection. No picker, popup or input implementation changed. Shared accept() now preserves omitted nested object fields and replaces explicitly supplied arrays; atomic partial-resume tests protect existing work history. Production RSI Round 1 verified six fresh Chat business flows with actual saved data. At 390×844, profile QA/RSI tags and Go skills remained separate; an edited summary was saved through the human form, reloaded and restored. Independent snapshots confirmed that work history, education, skills and tags were preserved. The UI restored the summary; a separate guarded evaluator cleanup restored an untouched email from empty string to its original null. This nullable-field normalization is an open follow-up, not an exact UI-only restoration claim. Evidence is referenced in `packaging/verification/rsi-batch-a-2026-11-14.json`. No dropdown/calendar implementation changed, and unrelated picker workflows are not claimed as revalidated.
+
+## Scope and source
+
+Selection policy: first evaluate Omni Builder for a suitable existing component; prefer it when suitable. Otherwise choose a mature component library and document why. Omni provenance is not mandatory. Do not hand-build generic controls already provided by these libraries. The implementation described below records the current choices, not an exclusive source requirement.
+
+All 74 JSX source modules are inventoried in `frontend/component-inventory.json`, including business pages, shared composition, UI primitives, assistant/media components and the Omni copy-in dependency closure. This is a source inventory, not a claim that every business route was tested.
+
+Business scalar controls now dispatch through the real omni-builder `AutoInput` and `f` mother sources. Fourteen copied source modules have original SHA256 provenance and reviewed consumer fingerprints in `frontend/src/components/omni/source.json`. ATS keeps its existing API, schema/accept/provide state and routes. `SemanticControl` adapts those declarations to mother nodes; it does not maintain another field state or render a replacement text/select/radio implementation. `SchemaFields` owns recursive layout only.
+
+The installed mother version itself used native temporal inputs. Its consumer copy has an explicit shared temporal adaptation: Calendar from the installed shadcn registry (react-day-picker), mother Select (Radix), and Popover (Base UI). The installed Builder and its development repository were not modified or silently republished. The old page-local month grid was removed. Calendar behavior/date navigation, dropdown behavior, focus and dismissal are library-owned.
+
+## Findings and corrections
+
+| Family | Finding | Correction |
+| --- | --- | --- |
+| Text, number, textarea | ATS-maintained scalar dispatch duplicated the mother renderer | Actual Omni AutoInput; host min/max/required/maxLength forwarded; nullable score and zero normalization retained |
+| Date/time | Native browser pickers were passed off as semantic controls; expanded state not checked | Shared date/calendar and 24-hour hour/minute Select adapter; no native temporal inputs |
+| Resume months | Separate hand-written month grid | Omni temporal dispatch with library month/year Select and Present=null |
+| Tags | Array field was rendered as a textarea | Actual mother TagsInput with chips, Enter/Add/remove and schema item-length limit |
+| Result/decision/status | Mixed locally composed toggle controls | Mother radio semantics; value stays the declared enum |
+| Reasons | Local multi-choice implementation | Mother CheckboxGroup + TagsInput sharing the same reasons array |
+| Dynamic selectors | Local field implementation, missing empty-choice disabling | Mother EnumSelect with actual API choices; empty choice sources disable the selector |
+| Dialog + selector | Popup was portalled under the outer canvas and could be obscured by the dialog backdrop | Shared nested PortalRootProvider in DialogContent; popup remains inside the actual dialog |
+| Lead grid editor | Library text editor bypassed business schema; replacement initially lacked autofocus | SemanticControl from leadFields; explicit editor autofocus; grid still owns Enter/Escape/commit |
+| Application/stage/tasks/tabs | Business controls directly used primitive renderers | Mother navigation/Select or schema SemanticControl, retaining the existing page handlers |
+| Native readonly output/button | Video invitation used raw input; utility used raw button | Approved readonly Input / Button primitives, no editable business state |
+| Chat/media | Upstream assistant-ui media and conversation primitives have their own interaction/state contracts | Source reviewed and retained; not mislabeled as business semantic fields or reimplemented |
+
+Existing shadcn display primitives (Card, Badge, Table, Skeleton, icons, separators) remain their installed implementations. They do not own editable business state. Auth/account actions, route menus, video media actions and assistant-ui controls remain their purpose-built library components; future library choices must preserve the shared business schema/state contract and document their rationale.
+
+## Automated gates
+
+- `npm run check:components`: scans every JSX module; rejects raw business input/select/textarea/button, native temporal controls/showPicker, handwritten listbox/dialog/tablist roles outside approved source modules, parallel month pickers, missing or modified mother files, and inventory drift.
+- `npm run audit:components`: explicitly records reviewed source fingerprints and full inventory; not a substitute for interaction acceptance.
+- `npm run test:components`: canonical date/time protocol, invalid times, nullable scores/zero/Present and option value/label preservation, plus time-zone/DST cases.
+- `npm run typecheck`, `npm run test:pages`, `npm run derive`, `npm run check:semantics`, `npm run build`.
+- Build executes component source checks, component contract tests and semantic drift checks before bundling.
+
+## Observed local browser acceptance
+
+Real PostgreSQL-backed API at `http://127.0.0.1:4582`, desktop and 390×844 viewport. Fixtures: Talent `16cf777a-1da8-4162-b2ad-dd9895382c49`, Application `1c96105f-1ba2-43ce-82b8-f722421de32f`, Lead `586d1c2e-0989-4a5f-a930-1c2faaacb1b6`.
+
+| Interaction | Observed result |
+| --- | --- |
+| Talent text/contact fields, tags Enter, Availability selection, experience add/remove composition | Created Talent through UI and actual API |
+| Resume month selector and year selector | November 2022 persisted as `2022-11`; dropdown selection returned focus |
+| End month → January → Present | Persisted `null`, displayed Present after save |
+| Add-to-job route selector and dialog job selector | Expanded dialog child menu visually above backdrop; keyboard option selection and Create application succeeded |
+| Application stage selector and candidate tabs | Stage persisted to Interview; correct interview tab mounted |
+| Date popup | Full library calendar expanded; date selected, next/previous month and Escape exercised |
+| Time hour and minute | Expanded library menus; chose 10:30; end time automatically became 11:30; no native time popup |
+| Narrow time popup | Expanded at 390×844 without horizontal overflow |
+| Interview save/reload/edit | 2026-11-14 10:30–11:30 Asia/Shanghai persisted and reloaded |
+| Missing required interviewer | Visible form validation error; no fake save |
+| Feedback radio and multiline textarea | Mixed + multiline text saved through API; arrangement completed |
+| Score/result | Passed and score 86 saved through API |
+| Reasons | Preset checkbox and custom reason Enter updated the same selected array |
+| Lead search/status | Library status choice and URL-backed query returned the synthetic QA row |
+| Lead grid | Editor autofocus and keyboard Return persisted the edited Role through the cell API |
+
+Authentication-dependent resume-evaluation submission and task completion are not claimed from the unauthenticated local instance. Production verification is recorded below after activation. Camera/microphone permissions and live media negotiation are outside this field-component change and are not claimed as newly tested here.
+
+## Production acceptance
+
+Signed-in Chrome against `https://recruitment.zhiyuanwangluo.online`, real production API, using temporary synthetic records. Active release: `208e0c7-compat-b6ee48581aa9`; deployed web index SHA256 `0dcfda750ca6b48421ee18ac1cba1e22cbe5128a7470bf6e0f8808005a91359f`.
+
+| Interaction | Observed result |
+| --- | --- |
+| Talent create, month/year and Present | Saved through UI; profile displayed `2025-11 – Present` |
+| Application route selector and dialog selector | Selected temporary job and created application |
+| Calendar | Opened themed library calendar and selected November 14, 2026 |
+| Hour/minute menus and keyboard | Selected 10:03; end followed to 11:03; Escape returned focus |
+| Empty offices | Building/floor/room disabled with explicit configuration message; venue accepted |
+| Schedule save and browser reload | Displayed November 14, 2026, 10:03–11:03, Asia/Shanghai after reload |
+| Feedback | Result first; current user preselected in later Interviewer selector; Mixed + multiline feedback saved, arrangement became Completed |
+| Minutes | Opened side panel; manual multiline notes saved and survived close/reopen; AI recording/transcription shows Coming soon |
+| API persistence | PostgreSQL confirmed canonical epoch timestamps, completed arrangement, mixed outcome and exact notes |
+| Cleanup and health | Exact synthetic application, job and talent IDs removed in one transaction; public health returned ok and anonymous talent API returned 401 |
+
+Screenshots: `/tmp/ats-omni-calendar-production.png`, `/tmp/ats-omni-time-production.png`. Narrow width was exercised locally, not claimed as a separate production mobile run. Production resume-evaluation/task completion and camera/media negotiation are not claimed here.
+
+Activation encountered an existing migration-14/backend compatibility mismatch during concurrent deployment. Production was recovered with the compatible active release above before signed-in write verification. The component web assets were retained. A separate attempted Linux rebuild failed at linking and was not deployed; local server tests and clippy passed. `server/build.rs` now tracks the migrations directory so new migrations invalidate cached embedded migrations.
+
+Final checks: 74-module component audit and 14-source fingerprints passed; TypeScript passed; 5 component/time tests and 8 page-contract tests passed; semantics drift check, frontend build, 8 server tests and clippy passed. Source audit coverage is exhaustive for the inventoried JSX modules; browser evidence is the explicit interaction matrix above, not every route/action.
+
+## Settings follow-up
+
+Added the previously missing `/settings` page and main-navigation entry, with a declared page schema and shared `SchemaForm`/Omni scalar controls. Building and floor collections reuse the existing recursive form composition; rooms reuse TagsInput. No new generic control implementation was introduced. The inventory now contains 75 JSX modules.
+
+The hierarchy is stored in PostgreSQL `workspace_settings` by migration 0015. Existing JSON configuration is imported only on first initialization. The same GET `/api/config/offices` feeds Settings and interview scheduling; PUT validates the hierarchy and compares the expected snapshot to avoid overwriting concurrent edits. Configuration changes do not rewrite historical arrangements.
+
+Local real-API/browser observations: added building/address/floor/Room A, saved, refreshed and restarted the API with values retained; selected the configured building in an interview draft and observed address fill, floor options and room options. Real API rejected blank names, duplicate buildings and stale edits; original API-test configuration was restored. Page-contract regression covers incremental blank drafts and clearing all buildings. Production acceptance is recorded in the Settings release receipt.
+
+Production Settings acceptance passed: signed-in hierarchy create/save/reload; SQL confirmation; interview draft building/address/floor/room cascade. Temporary configuration was restored to the original empty array. No interview was submitted. Release `settings-31acff64`; 40 semantic assets validated. Narrow width was not separately exercised for this new page. Exact receipt: `packaging/verification/office-settings-2026-11-13.json`.
+
+## Talent career source and canvas focus — 2026-11-13
+
+Removed editable Talent `headline`, `company` and `experienceYears` from new/edit forms and their Agent contracts, and removed the separate year counter from Lead conversion. Retained the existing Omni scalar/month/availability controls and source manifest; no new control, dependency or parallel state was introduced. Summary fields remain declared read outputs. Migration 0016 makes the database work-history projection authoritative for all writers and backfills existing profiles; a lead with only role/company facts is converted to an undated experience instead of losing those facts.
+
+The large green rectangle was the global focus outline applied to the main scroll container. Shared stylesheet overrides now suppress canvas/panel outlines while retaining the controls' keyboard focus rings. This is a focus-style change, not a change to chat transport, history or input behavior.
+
+| Exact interaction | Observed result |
+| --- | --- |
+| Local `/talent/new`, existing Omni month/year and Present controls | Entered one 2020-01–Present experience; created through real API; profile showed matching role/company and 6 completed years |
+| Local `/talent/:id/edit`, 390×844 | Opened month menu, selected February with ArrowDown/Enter, edited company, saved and refreshed; `2020-02` and updated company persisted |
+| Local End month menu | Escape closed it and returned focus to its trigger |
+| Local clearing history | Remove experience → save → refresh cleared role/company and returned 0 years |
+| Local Lead conversion | Form had no year counter; conversion retained legacy role/company as one undated experience |
+| Production `/talent/new` and `/talent/:id/edit` | Signed-in create succeeded; changed current role and added overlapping 2022-01–2025-01 past experience at 390×844; save/reload retained current role/company and 6 years |
+| Production expanded month/year and Present | Narrow dropdown remained within viewport; end year selected; Escape returned focus; no horizontal overflow |
+| Production saving and validation | Pending state disabled fields; empty required Name blocked submission; duplicate phone displayed the real API conflict message |
+| Production Lead create/convert | Converted without a manual year value; profile and PostgreSQL retained role/company in an undated experience |
+| Production `/talent`, `/jobs`, `/applications`, `/leads`, `/tasks`, `/settings` | Activated Skip to content on each; actual focused `main-content` had `outline-style:none`. These are focus checks, not complete workflow acceptance for unrelated modules |
+| Production keyboard focus | Tab moved from Name to Phone; input focus ring remained, while focusing main did not draw a canvas rectangle |
+| Live Agent catalog via installed Skill | New/edit params omit all three derived fields; detail returns still expose them. The native function execution check could not complete local-agent authorization and is not claimed as passed |
+
+Checks passed: source/inventory gate (75 JSX modules, 14 mother files), typecheck, 9 page-contract tests, 5 component/time tests, semantic derivation/drift check, production web build, Rust format/clippy, 8 server tests and PostgreSQL career assertions. Assertions cover ranking independently of array order, concurrent roles, gaps, overlaps, invalid/unknown/year-only/future dates, empty history and trigger enforcement against conflicting summaries.
+
+Application release `career-bab1503c` passed production preflight, migration and readiness checks. A concurrent frontend deployment subsequently activated `bootstrap-trace-career-20261113` while preserving the exact career backend binary SHA256 `4eeaccfabde458fdd63734122f47abcf6ff932d2fc6297dcf604ec9a612110b7`. The browser observations above were completed against that active release. Semantics release `career-bab1503c` validated 40 assets, catalog revision `7a70c4a8007e37ae23d5accbbdd8645f131b9469f735795a15110c9653614ef7`. Exact synthetic IDs and cleanup results are in `packaging/verification/talent-career-2026-11-13.json`. Screenshot: `/tmp/ats-career-production-new.png`.
+
+## Profile actions and Application status labels — 2026-11-13
+
+Moved the profile edit link into the Resume tab's content and named it **Edit**. Other tabs do not render this link. The reusable Resume display remains unchanged for Lead and evaluation-task consumers. Candidate profiles opened directly and through the Application route aliases share this placement.
+
+Component selection: the existing Omni navigation Select already supports rich option children, so its options now compose the established `Status` / shadcn Badge with each job title. Radix still owns option selection, type-ahead, keyboard and dismissal. The selected Application's stage continues through `SemanticControl` → mother `AutoInput` / `EnumSelect`, using the same form draft, accept/provide and concurrency-checked API action. Header-scoped stylesheet rules give its trigger a pill appearance. It is required because the stage enum has no empty value. No new generic control or mother-source patch was introduced; the source manifest remains unchanged. The component inventory was reviewed and recorded.
+
+| Exact interaction | Observed result |
+| --- | --- |
+| Local Application selector, desktop | Opened both job choices with their status badges; ArrowUp + Enter selected the other Application |
+| Local stage save/reload | Applied → Interview persisted through the real API and appeared in the job-menu badge after reload |
+| Local Escape and focus | Both Application and Application stage menus dismissed; Application focus return observed directly |
+| Local 390×844 | Opened both menus; job names and status tags fit the viewport; Interview tab had no profile Edit link |
+| Local Edit and Talent-only context | Resume's Edit opened the actual editor; selecting Talent profile hid the stage control and retained Resume Edit |
+| Local loading/disabled | Stage control disabled while the newly selected Application loaded |
+| Local concurrency error | Another writer moved Interview → Offer; stale Hired change displayed the real 409 message; reload showed Offer |
+| Production existing candidate | Resume contains Edit; Interview has no top-level Edit Talent; expanded job menu showed Applied / Interview / Screening tags alongside the matching job titles |
+| Production temporary Application | Applied → Screening saved through the stage control; a fresh page load displayed Screening; PostgreSQL confirmed Screening while the other Application remained Interview |
+| Production screenshot | `/tmp/ats-profile-controls-production.png` shows the expanded real job selector, per-job status tags, selected status pill and Resume Edit |
+
+Automated checks: TypeScript, source/inventory gate (76 JSX modules, 15 mother files), 6 page-contract tests, 5 component/time tests, semantic drift/audit (15 pages, 6 tabs, 13 action forms / 21 metadata files), and production build passed. No business schema or backend change was required. Browser evidence is limited to the exact interactions above; production narrow-width and native Agent execution are not separately claimed.
+
+Initial release `profile-controls-2415f782` reused the active backend and passed preflight, activation, health and authentication checks. A concurrent compatibility release then activated `catalog-compatible-20261113`; final production browser verification used that release and confirmed these UI changes were retained. The backend hash stayed `e46aae706f0dbc1034949be5a7094de627144dae391bcbd10599feece91dede6`. Exact release hashes, synthetic IDs and cleanup are recorded in `packaging/verification/profile-controls-2026-11-13.json`.
+
+Cleanup removed this acceptance run's two Applications, candidate and unreferenced Job in production, and all five local fixture records. The other temporary Job was reused by a separate `QA Skill Acceptance 1113-B` flow; that Job and the separate flow's Application were preserved. The first cleanup transaction rolled back safely on this foreign key before the scoped cleanup was corrected. Final health was ok and anonymous Talent access remained 401.
+
+## Interview tasks and minutes drawer follow-up
+
+Release `interview-54dff7fb` adds real interview tasks alongside resume evaluations (All tasks / Resume evaluation / Interview). The task query derives from actual arrangements, assigned user IDs and feedback, excludes cancellations and supports unique legacy user-name matches. Newly saved arrangements retain the registered interviewer ID; no fixture users were inserted.
+
+Minutes now reuse the actual Omni library Drawer (Radix Dialog) in nonmodal mode, mounted independently of activity tabs. Opening defaults to Resume; switching candidate tabs preserves draft state. Desktop content makes room; drawer and Chat align at top 0 and share exact adjoining edges. Activity toolbar/list/item spacing is explicit. Inventory: 76 JSX modules and 15 source modules. Local browser verified desktop, 390×844, draft preservation, background interaction, close/focus and Chat adjacency.
+
+Production browser confirmed the user's original 16:42 Amara Okafor interview in Pending My Tasks, then created a temporary business fixture with the actual signed-in user, observed its task, opened resume/notes from that task, switched tabs and saved multiline notes. SQL confirmed exact persisted notes and registered user ID. Browser connectivity interrupted before the full feedback/cancellation cycle; that cycle is not claimed. Exact fixture IDs were cleaned transactionally; the original arrangement remains scheduled. No chat connection/message behavior was changed. Full receipt: `packaging/verification/interview-tasks-drawer-2026-11-13.json`.
+
+
+## Semantics metadata explorer and existing auth — 2026-11-13
+
+The independent `semantics/web` frontend has its own source manifest and build inventory. It imports no ATS frontend code. Inspected the installed Omni page/common-components instructions and actual navigation/UI source before selecting controls: copied unmodified `Button`, `Input`, `Tabs` and `Accordion`, with four original SHA256 fingerprints in `semantics/web/component-sources.json`. Their consumers are the standalone App and schema Preview only. The inspected Omni library has no selectable keyboard file tree; the maintained [Ant Design ecosystem Tree](https://github.com/react-component/tree) owns tree selection, expansion and keyboard behavior. The host only supplies resource paths and theme. The sign-in action is a navigation link into existing application auth.
+
+Production release `auth-9c258e0f76ea` preserves the exact current 41-file catalog (`27a044bed33df39c742a7956a7886443973ce5266f8dffa394f2aecd9eaa0d15`) and the existing ATS frontend from `interview-54dff7fb`. Browser and Agent use the same auth users, allowlist, signing keys, PKCE code/grant store, refresh rotation and introspection; no separate account registry or manual token entry exists.
+
+| Exact production interaction | Observed result |
+| --- | --- |
+| Sign in from selected Talent file in Chrome | Reused existing application auth session, returned directly to the selected file |
+| Sign out, then Sign in from selected table/source tab | Browser session cleared; existing auth returned to the same file and source mode |
+| Resource tree folders and keyboard | Click expanded folders; Home/Left collapsed root; Right/Down selected focus; Left/Right collapsed/expanded API folder |
+| Page / Function / Table selection | Rendered Talent Pool views and schemas, Create Talent input/output and invocation, and Talent table's 12 columns |
+| Omni Tabs and Accordion | Arrow keys switched Preview/YAML; Enter expanded/collapsed nested schema; raw YAML rendered unchanged |
+| Search empty/clear/focus | No-match message; Escape cleared and retained input focus; Clear search restored tree |
+| Busy and error states | Refresh was disabled during real API loading; missing file showed real 404 message and Back restored the selected file |
+| URL and reload | File and source mode retained after reload; Back restored selection after the missing-file check |
+| 390×844 | Tree above preview; selected table, opened source and signed in/out; document width stayed 390px |
+| Current installed Agent | Existing auth read all 41 resources after deployment |
+
+Checked the original YAML API and browser reads under the same resource grants. This is a read-only explorer, so business save/persistence controls do not apply. No live account/grant revocation was forced; actual long session expiry and timed refresh are not claimed as exercised. The zero-grant catalog is covered by backend tests, while the browser empty state exercised was search with no matches. Native temporal inputs, handwritten popups and second Agent-only field/selection state were not introduced.
+
+Checks: 9 ATS and 14 Semantics tests, workspace format/clippy, standalone TypeScript/build, two resource-tree tests, component fingerprints/inventory and deployment shell syntax passed. Both service activations passed production readiness/authentication; HTTP checks rejected unauthenticated reads, unbound callbacks, obsolete token entry and cross-origin sign-out. Exact receipt: `semantics/verification/2026-11-13-browser.json`.
+
+
+## Job people and Lead ownership — 2026-11-13
+
+Inspected the installed omni-builder page/common-components instructions and the copied AutoInput, EnumSelect, Checkbox and CheckboxGroup source. Job access roles and default rosters use the actual Omni CheckboxGroup and canonical account-ID arrays; single-account fields use its existing Radix-backed EnumSelect. Save to job uses the actual Omni boolean Checkbox. These finite registered-account rosters need neither free-text tags nor a new popup implementation. The host's pure schema adapter now maps checkbox-group and checkbox widgets to their mother constructors. Mother component source is unchanged; source fingerprints and the full 76-module inventory passed the build gates.
+
+Consumers reviewed: Job create/edit/detail, Lead create/edit/detail/grid, new and existing evaluation assignment forms, interview arrangement and feedback forms. Only LeadGrid requests SemanticControl autoFocus; the shared adapter now focuses the real control by its generated ID. Selecting an owner commits that single grid cell through react-data-grid's existing commit API. Other fields retain their existing draft/commit behavior.
+
+Exact exercised interactions:
+
+- Local Job create: selected collaborator, hiring manager, resume evaluator and interviewer; Owner dropdown Escape returned focus; saved and reloaded the real Job and team. Production Job create saved owner/collaborator/hiring manager and empty defaults, then actual evaluation/interview actions appended their account IDs.
+- Evaluation assignment: local preset evaluator was checked automatically; clearing all selections showed the actual required-field error; Space toggled a checkbox; multiple accounts and Save to job saved two tasks and appended the new default. Reload/reopen showed both accounts checked. Production Send saved a task and default; reopen showed the account checked while Save to job reset to false. Initial loading and real submissions disabled the affected controls.
+- Interview arrangement: local 390×844 dropdown put Job accounts first, preselected a Job account, accepted another selection and returned focus to Interviewer on Escape. Opened the real calendar and chose November 14, opened the time dropdown and chose hour 10, then saved a remote arrangement and reloaded its actual time/account. The local feedback consumer selected an account ID and saved completed feedback. Production keyboard Enter selected the interviewer; Escape returned focus to the trigger; checked Save to job persisted the roster and reopening preselected “Job · Zhiyuan Yu”. Reload retained the actual scheduled arrangement. Local 390px document had no horizontal overflow.
+- Lead create/edit: local selected Manager, saved/reloaded, changed to Owner and saved. Lead grid keyboard End/Left reached Owner at 390px; selected Manager and reloaded its detail with that owner. Production grid Enter opened the owner dropdown, Escape returned focus to the trigger, Clear saved null, and selecting the existing account committed immediately. A real Agent API read confirmed both the empty and restored owner; browser reload showed the restored name.
+- Native Agent catalog and controlled SQL read the deployed contracts and the exact persisted Job roles/default arrays and Lead owner. Page actions continue to use the same schema, in-memory draft and options as manual controls. No separate Agent-only field state was added.
+
+The isolated HTTP regression used six fixture accounts in ats_job_people_check only: 90 checks cover each visibility role, default-only exclusion, direct/nested/encoded-ID requests, SQL/CTE visibility, hidden-table alias rejection, atomic multi-account assignments, duplicate retry, withdrawal and Lead owner writes. It inserts no production accounts. Server tests (10), page contract tests (6), component/time tests (5), typecheck, workspace format/clippy, semantic derivation and build gates passed. Production multi-account isolation is not claimed: the real workspace currently has one approved account, and its role matrix was verified in the isolated real API instead.
+
+Production Job edit also saved and retained all five people fields. Full receipt: `packaging/verification/job-people-2026-11-13.json`.
+
+Production existing evaluation reassignment and interview arrangement editing saved through their normal forms; the original task/arrangement identifiers and registered accounts remained unchanged. Exact temporary records and their linked tasks/activities were removed transactionally after verification.

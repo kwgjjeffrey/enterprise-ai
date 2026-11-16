@@ -1,0 +1,48 @@
+{
+  "verifiedAt": "2026-11-14T22:03:43.195574+08:00",
+  "host": "aliyun-server-2g",
+  "ip": "120.26.91.121",
+  "hostnames": [
+    "recruitment.zhiyuanwangluo.online",
+    "semantics.zhiyuanwangluo.online"
+  ],
+  "nginx": "deployed; nginx -t passed; reload completed",
+  "certificate": "ats-direct; trusted SAN certificate; expiry 2027-02-12",
+  "directHealthSeconds": {
+    "recruitment": 0.129692,
+    "semantics": 0.118067
+  },
+  "anonymousTalentApiStatus": 401,
+  "dnsMigration": "COMPLETED: recruitment and semantics are DNS-only A 120.26.91.121; authoritative A verified; no AAAA or CNAME for either hostname",
+  "tunnelRemoval": "COMPLETED: recruitment-cloudflared.service disabled and inactive; recruitment.service and semantics.service active; nginx -t passed",
+  "noTlsValidationBypass": true,
+  "browserVerification": "Actual authenticated Applications list/detail/return; all observed site peers 120.26.91.121; no page errors; strict certificate validation",
+  "diagnosticSession": "revoked after final browser verification",
+  "latestRecheckAt": "2026-11-15T15:19:13.634705+00:00",
+  "latestPublicDirectHealth": "FAILED: TLS ClientHello with either configured hostname receives connection reset",
+  "latestLoopbackHealth": "200 through trusted HTTPS with recruitment hostname",
+  "tlsDiagnostic": {
+    "configuredHostnames": "ConnectionResetError on recruitment, semantics and existing topus.club",
+    "controls": "TLS handshake succeeds without SNI and with unrelated example.com or localhost SNI; diagnostic handshake only, no application or credential transfer",
+    "packetCapture": "SYN/SYN-ACK and ClientHello reach ECS; reset packets arrive as client-source packets; ECS did not originate these resets",
+    "conclusion": "Hostname-dependent reset on network path. Specific operator/cause not established."
+  },
+  "cutoverTrial": {
+    "hostname": "semantics.zhiyuanwangluo.online",
+    "authoritativeA": "120.26.91.121",
+    "httpsResult": "curl exit 35, connection reset, HTTP 000",
+    "rollback": "original proxied Tunnel CNAME restored; authoritative DNS 104.21.90.231 and 172.67.162.55",
+    "screenshot": "/tmp/ats-browser-check/dns-cutover-rolled-back.png"
+  },
+  "finalScreenshot": "/tmp/ats-browser-check/dns-direct-final.png",
+  "availability": "Authenticated Chrome production verification PASSED through normal public DNS, no proxy and no resolver overrides. All observed ATS peers 120.26.91.121. Applications list/detail/breadcrumb return and real API passed without page errors. Strict trusted TLS.",
+  "finalWorkflowScreenshot": "/tmp/ats-browser-check/direct-final-applications.png",
+  "remainingDiagnostic": "Command-line curl TLS handshake still resets; Chrome site access passed. No certificate validation bypass.",
+  "userBrowserRecovery": {
+    "at": "2026-11-15T15:24:30.166717+00:00",
+    "causeEvidence": "Chrome initially resolved Cloudflare edge IPs; router response retained old IPs with TTL 24. After cache expiry Chrome DNS lookup showed 120.26.91.121. Existing local proxy used 127.0.0.1:10808.",
+    "change": "Preserved existing Wi-Fi proxy exclusions and added only recruitment.zhiyuanwangluo.online and semantics.zhiyuanwangluo.online. Reapplied Chrome proxy settings and flushed stale host/socket caches.",
+    "acceptance": "Actual user Chrome tab recovered from Cloudflare 525 to ATS sign-in, existing Google login completed, authenticated Talent Pool displayed candidate rows.",
+    "proxyBackup": "/tmp/ats-browser-check/proxy-bypass-before.json"
+  }
+}

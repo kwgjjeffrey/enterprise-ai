@@ -70,7 +70,7 @@ pub async fn run(
     let mut pages = SkillChannel::new()?;
     let mut context = crate::broker::Context {
         tab: Some(tab_id.clone()),
-        user: None,
+        ..Default::default()
     };
     let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
@@ -177,7 +177,8 @@ pub async fn run(
             }
             _ = page_poll.tick(), if session.busy && !session.stopping && job.is_none() => {
                 if let Some(request) = pages.poll().await? {
-                    let broker=broker.clone(); let context=context.clone();
+                    let broker=broker.clone(); let mut context=context.clone();
+                    context.thread=session.thread_id.clone();
                     job=Some(tokio::spawn(async move {
                         let result=broker.execute(request["action"].clone(),context).await;
                         (request["id"].as_str().unwrap_or("").to_owned(),result)
@@ -298,7 +299,7 @@ impl Session {
                     .await
                     .context("The installed Recruitment Superpower Skill is unavailable")?;
                 let instructions = format!(
-                    "Installed Recruitment Superpower Skill directory: {}\nBundled CLI interpreter: {}. Use this executable for the Skill's Python scripts.\n\n{skill}",
+                    "Registered Recruitment Superpower Skill entry: {}\nBundled CLI interpreter: {}.\nUse RECRUITMENT_SKILL_DIR for reading Skill modules and running its Python scripts. It points to the registered Skill entry. Never resolve that link or copy version-store paths from earlier history into commands. The root Skill instructions are already loaded below.\n\n{skill}",
                     skill_path.display(),
                     std::env::var("RECRUITMENT_PYTHON")?
                 );

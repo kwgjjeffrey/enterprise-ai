@@ -3,6 +3,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { accept, assertSubmission, assertValue, defaults } from "./contract";
 import { useViewBinding } from "./use-binding";
 import type { PageSchema, PageView, Params } from "./schema";
+import {surface} from "./schema";
 import { describePage } from "../../features/chat/page-bridge";
 export type PageActions = Record<string, (values: Record<string, unknown>) => Promise<object>>;
 export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch }: {
@@ -12,7 +13,7 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
   /** Business-dependent defaults are applied identically to controls and Agent patches. */
   preparePatch?: (patch: Record<string, unknown>, current: Record<string, unknown>) => Record<string, unknown>;
 }) {
-  const view = page.views[name];
+  const view = surface(page,name);
   const path = useParams();
   const location = useLocation();
   const active = describePage(location.pathname, location.search);
@@ -20,7 +21,7 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
   const contextKey = (view.query ?? []).map(key => key + "=" + (context.get(key) ?? "")).join("&");
   const identity = page.asset_path + "#" + name + ":" + location.pathname + "?" + contextKey;
   const select = (input: Record<string, unknown>) => Object.fromEntries(Object.entries(input).filter(([key]) => Object.hasOwn(view.params.properties, key)));
-  const makeInitial = () => accept(view, defaults(view), select({ ...initial, ...Object.fromEntries((view.query ?? []).map(key => [key, context.get(key) ?? view.params.properties[key].default])), ...path }));
+  const makeInitial = () => accept(view, defaults(view), select({ ...initial, ...Object.fromEntries((view.query ?? []).map(key => [key, context.get(key) ?? view.params.properties[key].default])), ...path, applicationId:path.applicationId??context.get("applicationId")??initial.applicationId??"" }));
   const [draft, setDraft] = useState(() => ({ identity: ready ? identity : "", values: makeInitial() }));
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState("");
@@ -66,7 +67,7 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
       if (loaded !== undefined && observed === undefined) return undefined;
       return { values, pending, error: failure, options: options?.() ?? {}, ...observed };
     }, error, run,
-    enabled: enabled && active.asset_path === page.asset_path && active.view === name && (draft.identity === identity || Boolean(error)),
+    enabled: enabled && active.asset_path === page.asset_path && (active.editor??active.view) === name && (draft.identity === identity || Boolean(error)),
   });
   return { view, values, change, pending, error: failure || error || "", ready: available, run, getOptions: () => options?.() ?? {},
     invoke: (name = "save") => { void run(name).catch(() => {}); },

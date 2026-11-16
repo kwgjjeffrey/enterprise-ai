@@ -1,0 +1,1754 @@
+{
+  "src/CopyTerminalCommandButton.jsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "p",
+      "pre"
+    ],
+    "imports": [
+      "./components/ui/button"
+    ]
+  },
+  "src/components/assistant-ui/elements/attachment.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "AlertCircleIcon",
+      "AttachmentPreview",
+      "AttachmentPreviewDialog",
+      "AttachmentPrimitive.Name",
+      "AttachmentPrimitive.Remove",
+      "AttachmentPrimitive.Root",
+      "AttachmentRemove",
+      "AttachmentThumb",
+      "AttachmentUI",
+      "Avatar",
+      "AvatarFallback",
+      "AvatarImage",
+      "ComposerPrimitive.AddAttachment",
+      "ComposerPrimitive.Attachments",
+      "Dialog",
+      "DialogContent",
+      "DialogTitle",
+      "DialogTrigger",
+      "FileText",
+      "Loader2Icon",
+      "MessagePrimitive.Attachments",
+      "PlusIcon",
+      "Tooltip",
+      "TooltipContent",
+      "TooltipIconButton",
+      "TooltipProvider",
+      "TooltipTrigger",
+      "XIcon",
+      "button",
+      "div",
+      "img",
+      "p"
+    ],
+    "imports": [
+      "@/components/assistant-ui/elements/tooltip-icon-button",
+      "@/components/ui/avatar",
+      "@/components/ui/dialog",
+      "@/components/ui/tooltip",
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/collapsible-root.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "Collapsible.Panel",
+      "Collapsible.Root",
+      "Collapsible.Trigger"
+    ],
+    "imports": [
+      "@base-ui/react/collapsible"
+    ]
+  },
+  "src/components/assistant-ui/elements/file.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "AudioPlayer",
+      "DownloadIcon",
+      "FileDownload",
+      "FileIconDisplay",
+      "FileName",
+      "FilePlayer",
+      "FileRoot",
+      "FileSize",
+      "IconComponent",
+      "VideoPlayer",
+      "a",
+      "div",
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/assistant-ui/elements/follow-up-suggestions.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "AuiIf",
+      "FollowupSuggestionsRow",
+      "ThreadPrimitive.Suggestion",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/image.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "CopyIcon",
+      "DownloadIcon",
+      "ImageContentFilterError",
+      "ImageFilename",
+      "ImageGenerating",
+      "ImageIcon",
+      "ImageOffIcon",
+      "ImagePreview",
+      "ImageRoot",
+      "ImageZoom",
+      "Loader2Icon",
+      "RefreshCwIcon",
+      "RegenerateButton",
+      "ShieldAlertIcon",
+      "XIcon",
+      "a",
+      "button",
+      "div",
+      "img",
+      "p",
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/assistant-ui/elements/markdown-text.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "CheckIcon",
+      "CopyIcon",
+      "MarkdownTextPrimitive",
+      "TooltipIconButton",
+      "a",
+      "blockquote",
+      "code",
+      "div",
+      "h1",
+      "h2",
+      "h3",
+      "h4",
+      "h5",
+      "h6",
+      "hr",
+      "li",
+      "ol",
+      "p",
+      "pre",
+      "span",
+      "strong",
+      "sup",
+      "table",
+      "td",
+      "th",
+      "tr",
+      "ul"
+    ],
+    "imports": [
+      "@/components/assistant-ui/elements/tooltip-icon-button",
+      "@assistant-ui/react-markdown",
+      "@assistant-ui/react-markdown/styles/dot.css"
+    ]
+  },
+  "src/components/assistant-ui/elements/media-player.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "PauseIcon",
+      "PlayIcon",
+      "audio",
+      "button",
+      "div",
+      "img",
+      "input",
+      "span",
+      "video"
+    ],
+    "imports": []
+  },
+  "src/components/assistant-ui/elements/reasoning.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "MarkdownText",
+      "ReasoningContent",
+      "ReasoningRoot",
+      "ReasoningRootBase",
+      "ReasoningText",
+      "ReasoningTrigger"
+    ],
+    "imports": [
+      "@/components/assistant-ui/elements/markdown-text",
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/reasoning.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "BrainIcon",
+      "ChevronDownIcon",
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger",
+      "ReasoningFade",
+      "ReasoningPreviewContext.Provider",
+      "div",
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/assistant-ui/elements/surfaces.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/assistant-ui/elements/thread-list.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "ArchiveIcon",
+      "AuiIf",
+      "Button",
+      "Fragment",
+      "Input",
+      "Loader2Icon",
+      "MoreHorizontalIcon",
+      "PencilIcon",
+      "PlusIcon",
+      "SearchIcon",
+      "Skeleton",
+      "ThreadListItemGroups",
+      "ThreadListItemMore",
+      "ThreadListItemMorePrimitive.Content",
+      "ThreadListItemMorePrimitive.Item",
+      "ThreadListItemMorePrimitive.Root",
+      "ThreadListItemMorePrimitive.Trigger",
+      "ThreadListItemPrimitive.Archive",
+      "ThreadListItemPrimitive.Delete",
+      "ThreadListItemPrimitive.Root",
+      "ThreadListItemPrimitive.Title",
+      "ThreadListItemPrimitive.Trigger",
+      "ThreadListItemRename",
+      "ThreadListItems",
+      "ThreadListNew",
+      "ThreadListPrimitive.ItemByIndex",
+      "ThreadListPrimitive.New",
+      "ThreadListPrimitive.Root",
+      "ThreadListRoot",
+      "ThreadListSearch",
+      "ThreadListSkeleton",
+      "TrashIcon",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/input",
+      "@/components/ui/skeleton",
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/thread.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "ActionBarMorePrimitive.Content",
+      "ActionBarMorePrimitive.Item",
+      "ActionBarMorePrimitive.Root",
+      "ActionBarMorePrimitive.Trigger",
+      "ActionBarPrimitive.Copy",
+      "ActionBarPrimitive.Edit",
+      "ActionBarPrimitive.ExportMarkdown",
+      "ActionBarPrimitive.FeedbackNegative",
+      "ActionBarPrimitive.FeedbackPositive",
+      "ActionBarPrimitive.Reload",
+      "ActionBarPrimitive.Root",
+      "ArrowDownIcon",
+      "ArrowUpIcon",
+      "AssistantActionBar",
+      "AssistantMessageComponent",
+      "AudioLinesIcon",
+      "AuiIf",
+      "BranchPicker",
+      "BranchPickerPrimitive.Count",
+      "BranchPickerPrimitive.Next",
+      "BranchPickerPrimitive.Number",
+      "BranchPickerPrimitive.Previous",
+      "BranchPickerPrimitive.Root",
+      "Button",
+      "CheckIcon",
+      "ChevronLeftIcon",
+      "ChevronRightIcon",
+      "Composer",
+      "ComposerAction",
+      "ComposerExtra",
+      "ComposerPrimitive.Cancel",
+      "ComposerPrimitive.Dictate",
+      "ComposerPrimitive.Input",
+      "ComposerPrimitive.Resume",
+      "ComposerPrimitive.Root",
+      "ComposerPrimitive.Send",
+      "ComposerPrimitive.StopDictation",
+      "CopyIcon",
+      "DefaultToolGroup",
+      "DownloadIcon",
+      "EditComposer",
+      "ErrorPrimitive.Message",
+      "ErrorPrimitive.Root",
+      "File",
+      "Image",
+      "MarkdownText",
+      "MessageError",
+      "MessageFile",
+      "MessagePrimitive.Error",
+      "MessagePrimitive.GroupedParts",
+      "MessagePrimitive.Parts",
+      "MessagePrimitive.Root",
+      "MicIcon",
+      "MoreHorizontalIcon",
+      "PencilIcon",
+      "PhoneIcon",
+      "PlayIcon",
+      "Reasoning",
+      "ReasoningContent",
+      "ReasoningGroup",
+      "ReasoningRoot",
+      "ReasoningText",
+      "ReasoningTrigger",
+      "RefreshCwIcon",
+      "Skeleton",
+      "SpokenActionBar",
+      "SpokenMessage",
+      "SquareIcon",
+      "SuggestionPrimitive.Description",
+      "SuggestionPrimitive.Title",
+      "SuggestionPrimitive.Trigger",
+      "TaskGroupComponent",
+      "ThreadComponentsContext.Provider",
+      "ThreadFollowupSuggestions",
+      "ThreadHistorySkeleton",
+      "ThreadLoadEarlier",
+      "ThreadMessage",
+      "ThreadPrimitive.LoadEarlier",
+      "ThreadPrimitive.Messages",
+      "ThreadPrimitive.Root",
+      "ThreadPrimitive.ScrollToBottom",
+      "ThreadPrimitive.Suggestions",
+      "ThreadPrimitive.Viewport",
+      "ThreadPrimitive.ViewportFooter",
+      "ThreadRoot",
+      "ThreadScrollToBottom",
+      "ThreadSuggestionItem",
+      "ThreadSuggestions",
+      "ThumbsDownIcon",
+      "ThumbsUpIcon",
+      "ToolFallbackComponent",
+      "ToolGroup",
+      "ToolGroupContent",
+      "ToolGroupRoot",
+      "ToolGroupTrigger",
+      "TooltipIconButton",
+      "UserActionBar",
+      "UserMessage",
+      "UserMessageAttachments",
+      "Welcome",
+      "button",
+      "div",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/assistant-ui/elements/attachment.aui",
+      "@/components/assistant-ui/elements/file",
+      "@/components/assistant-ui/elements/follow-up-suggestions.aui",
+      "@/components/assistant-ui/elements/image",
+      "@/components/assistant-ui/elements/markdown-text",
+      "@/components/assistant-ui/elements/reasoning.aui",
+      "@/components/assistant-ui/elements/tool-fallback.aui",
+      "@/components/assistant-ui/elements/tool-group.aui",
+      "@/components/assistant-ui/elements/tooltip-icon-button",
+      "@/components/ui/button",
+      "@/components/ui/skeleton",
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/tool-fallback.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "Button",
+      "ChevronDownIcon",
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger",
+      "Icon",
+      "Textarea",
+      "ToolFallbackApproval",
+      "ToolFallbackApprovalImpl",
+      "ToolFallbackApprovalQuestions",
+      "ToolFallbackApprovalReceipt",
+      "ToolFallbackArgs",
+      "ToolFallbackContent",
+      "ToolFallbackDuration",
+      "ToolFallbackError",
+      "ToolFallbackResult",
+      "ToolFallbackRoot",
+      "ToolFallbackTrigger",
+      "b",
+      "code",
+      "div",
+      "li",
+      "p",
+      "pre",
+      "span",
+      "ul"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/textarea",
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/tool-group.aui.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "ChevronDownIcon",
+      "Collapsible",
+      "CollapsibleContent",
+      "CollapsibleTrigger",
+      "LoaderIcon",
+      "ToolGroupContent",
+      "ToolGroupRoot",
+      "ToolGroupTrigger",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@assistant-ui/react"
+    ]
+  },
+  "src/components/assistant-ui/elements/tooltip-icon-button.jsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "Button",
+      "Tooltip",
+      "TooltipContent",
+      "TooltipProvider",
+      "TooltipTrigger",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/tooltip"
+    ]
+  },
+  "src/components/create-menu.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Link",
+      "Plus",
+      "div",
+      "nav"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/components/omni/auto.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "AutoInput",
+      "AutoObject",
+      "AutoTable",
+      "AvatarDot",
+      "Badge",
+      "CascadeSelect",
+      "Checkbox",
+      "CheckboxGroup",
+      "CollapsedTags",
+      "DatePicker",
+      "DateRangeInput",
+      "DateRangePicker",
+      "DateTimePicker",
+      "DeptSelect",
+      "DynamicEnumSelect",
+      "EnumSelect",
+      "Field",
+      "FileField",
+      "FloatingLayer",
+      "Fragment",
+      "Input",
+      "MonthPicker",
+      "MultiSelect",
+      "PanelError",
+      "PercentInput",
+      "PersonSelect",
+      "RadioGroup",
+      "RiAddLine",
+      "RiArrowDownSLine",
+      "RiAttachment2Line",
+      "RiCheckLine",
+      "RiCloseLine",
+      "RiErrorWarningLine",
+      "SelectContent",
+      "SelectItem",
+      "SelectShell",
+      "SelectTrigger",
+      "SelectValue",
+      "SelectionMark",
+      "ShSelect",
+      "Switch",
+      "TagsInput",
+      "Textarea",
+      "TimePicker",
+      "TreeReadonly",
+      "TreeSelect",
+      "TriggerIcon",
+      "a",
+      "button",
+      "col",
+      "colgroup",
+      "div",
+      "fieldset",
+      "img",
+      "input",
+      "legend",
+      "span",
+      "table",
+      "tbody",
+      "td",
+      "th",
+      "thead",
+      "tr"
+    ],
+    "imports": [
+      "./schema",
+      "./ui/daterange",
+      "./ui/select",
+      "./ui/temporal"
+    ]
+  },
+  "src/components/omni/field-controls.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "Button",
+      "Checkbox",
+      "Input",
+      "RiCloseLine",
+      "button",
+      "div",
+      "input",
+      "label",
+      "li",
+      "span",
+      "ul"
+    ],
+    "imports": []
+  },
+  "src/components/omni/file_field.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "FileView",
+      "RiAddLine",
+      "RiAttachment2Line",
+      "RiCloseLine",
+      "RiErrorWarningLine",
+      "UploadCell",
+      "a",
+      "button",
+      "div",
+      "input",
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/omni/navigation.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "RiArrowDownSLine",
+      "RiCheckLine",
+      "button",
+      "details",
+      "div",
+      "li",
+      "ol",
+      "p",
+      "span",
+      "summary"
+    ],
+    "imports": []
+  },
+  "src/components/omni/portal.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "Ctx.Provider",
+      "div"
+    ],
+    "imports": []
+  },
+  "src/components/omni/remix-icons.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "RemixIcon",
+      "path",
+      "svg"
+    ],
+    "imports": []
+  },
+  "src/components/omni/ui/daterange.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "DayPicker",
+      "FloatingLayer",
+      "Icon",
+      "RiCalendarLine",
+      "button",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "../schema"
+    ]
+  },
+  "src/components/omni/ui/drawer.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "DialogPrimitive.Close",
+      "DialogPrimitive.Content",
+      "DialogPrimitive.Description",
+      "DialogPrimitive.Overlay",
+      "DialogPrimitive.Portal",
+      "DialogPrimitive.Title",
+      "PortalRootProvider",
+      "RiCloseLine"
+    ],
+    "imports": [
+      "@radix-ui/react-dialog"
+    ]
+  },
+  "src/components/omni/ui/select.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "RiArrowDownSLine",
+      "RiArrowUpSLine",
+      "SelectPrimitive.Content",
+      "SelectPrimitive.Icon",
+      "SelectPrimitive.Item",
+      "SelectPrimitive.ItemText",
+      "SelectPrimitive.Portal",
+      "SelectPrimitive.ScrollDownButton",
+      "SelectPrimitive.ScrollUpButton",
+      "SelectPrimitive.Trigger",
+      "SelectPrimitive.Viewport"
+    ],
+    "imports": [
+      "@radix-ui/react-select"
+    ]
+  },
+  "src/components/omni/ui/temporal.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "Button",
+      "Calendar",
+      "CalendarDays",
+      "DatePicker",
+      "Part",
+      "Popover",
+      "PopoverContent",
+      "PopoverHeader",
+      "PopoverTitle",
+      "PopoverTrigger",
+      "Select",
+      "SelectContent",
+      "SelectGroup",
+      "SelectItem",
+      "SelectTrigger",
+      "SelectValue",
+      "TimePicker",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/calendar",
+      "@/components/ui/popover"
+    ]
+  },
+  "src/components/omni/ui.tsx": {
+    "source": "omni-builder mother / declared host adapter",
+    "controls": [
+      "Button",
+      "ErrorState",
+      "Fragment",
+      "Icon",
+      "Loading",
+      "PortalRootProvider",
+      "RiCloseCircleLine",
+      "button",
+      "dd",
+      "dialog",
+      "div",
+      "dl",
+      "dt",
+      "h1",
+      "h2",
+      "header",
+      "input",
+      "label",
+      "span",
+      "textarea"
+    ],
+    "imports": []
+  },
+  "src/components/page-filters.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ListFilter",
+      "Search",
+      "SemanticControl",
+      "X",
+      "div",
+      "form",
+      "kbd"
+    ],
+    "imports": [
+      "../lib/pages/schema",
+      "./ui/button"
+    ]
+  },
+  "src/components/schema-fields.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Field",
+      "FieldGroup",
+      "FieldLabel",
+      "NodeInput",
+      "SchemaFields",
+      "SemanticControl",
+      "div",
+      "form",
+      "h2",
+      "h3",
+      "p",
+      "section"
+    ],
+    "imports": [
+      "../lib/pages/schema",
+      "./ui/button",
+      "./ui/field"
+    ]
+  },
+  "src/components/semantic-control.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AutoInput",
+      "CheckboxGroup",
+      "Tabs",
+      "TagsInput",
+      "div",
+      "fieldset"
+    ],
+    "imports": [
+      "./omni/auto",
+      "./omni/field-controls",
+      "./omni/navigation",
+      "@/lib/pages/omni-fields",
+      "@/lib/pages/schema"
+    ]
+  },
+  "src/components/ui/avatar.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "AvatarPrimitive.Fallback",
+      "AvatarPrimitive.Image",
+      "AvatarPrimitive.Root",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@base-ui/react/avatar"
+    ]
+  },
+  "src/components/ui/badge.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [],
+    "imports": [
+      "@base-ui/react/merge-props",
+      "@base-ui/react/use-render"
+    ]
+  },
+  "src/components/ui/button.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "ButtonPrimitive"
+    ],
+    "imports": [
+      "@base-ui/react/button"
+    ]
+  },
+  "src/components/ui/calendar.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "Button",
+      "CalendarDayButton",
+      "ChevronDownIcon",
+      "ChevronLeftIcon",
+      "ChevronRightIcon",
+      "DayPicker",
+      "div",
+      "td"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/components/ui/card.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "div"
+    ],
+    "imports": []
+  },
+  "src/components/ui/dialog.jsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "Button",
+      "DialogOverlay",
+      "DialogPortal",
+      "DialogPrimitive.Backdrop",
+      "DialogPrimitive.Close",
+      "DialogPrimitive.Description",
+      "DialogPrimitive.Popup",
+      "DialogPrimitive.Portal",
+      "DialogPrimitive.Root",
+      "DialogPrimitive.Title",
+      "DialogPrimitive.Trigger",
+      "PortalRootProvider",
+      "XIcon",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "../omni/portal",
+      "@/components/ui/button",
+      "@base-ui/react/dialog"
+    ]
+  },
+  "src/components/ui/dropdown-menu.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "CheckIcon",
+      "ChevronRightIcon",
+      "DropdownMenuContent",
+      "MenuPrimitive.CheckboxItem",
+      "MenuPrimitive.CheckboxItemIndicator",
+      "MenuPrimitive.Group",
+      "MenuPrimitive.GroupLabel",
+      "MenuPrimitive.Item",
+      "MenuPrimitive.Popup",
+      "MenuPrimitive.Portal",
+      "MenuPrimitive.Positioner",
+      "MenuPrimitive.RadioGroup",
+      "MenuPrimitive.RadioItem",
+      "MenuPrimitive.RadioItemIndicator",
+      "MenuPrimitive.Root",
+      "MenuPrimitive.Separator",
+      "MenuPrimitive.SubmenuRoot",
+      "MenuPrimitive.SubmenuTrigger",
+      "MenuPrimitive.Trigger",
+      "span"
+    ],
+    "imports": [
+      "@base-ui/react/menu"
+    ]
+  },
+  "src/components/ui/field.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "Label",
+      "Separator",
+      "div",
+      "fieldset",
+      "legend",
+      "li",
+      "p",
+      "span",
+      "ul"
+    ],
+    "imports": [
+      "@/components/ui/label",
+      "@/components/ui/separator"
+    ]
+  },
+  "src/components/ui/input.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "InputPrimitive"
+    ],
+    "imports": [
+      "@base-ui/react/input"
+    ]
+  },
+  "src/components/ui/label.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "label"
+    ],
+    "imports": []
+  },
+  "src/components/ui/popover.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "PopoverPrimitive.Description",
+      "PopoverPrimitive.Popup",
+      "PopoverPrimitive.Portal",
+      "PopoverPrimitive.Positioner",
+      "PopoverPrimitive.Root",
+      "PopoverPrimitive.Title",
+      "PopoverPrimitive.Trigger",
+      "div"
+    ],
+    "imports": [
+      "@base-ui/react/popover"
+    ]
+  },
+  "src/components/ui/radio-group.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "RadioGroupPrimitive",
+      "RadioPrimitive.Indicator",
+      "RadioPrimitive.Root",
+      "span"
+    ],
+    "imports": [
+      "@base-ui/react/radio",
+      "@base-ui/react/radio-group"
+    ]
+  },
+  "src/components/ui/select.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "CheckIcon",
+      "ChevronDownIcon",
+      "ChevronUpIcon",
+      "SelectPrimitive.Group",
+      "SelectPrimitive.GroupLabel",
+      "SelectPrimitive.Icon",
+      "SelectPrimitive.Item",
+      "SelectPrimitive.ItemIndicator",
+      "SelectPrimitive.ItemText",
+      "SelectPrimitive.List",
+      "SelectPrimitive.Popup",
+      "SelectPrimitive.Portal",
+      "SelectPrimitive.Positioner",
+      "SelectPrimitive.ScrollDownArrow",
+      "SelectPrimitive.ScrollUpArrow",
+      "SelectPrimitive.Separator",
+      "SelectPrimitive.Trigger",
+      "SelectPrimitive.Value",
+      "SelectScrollDownButton",
+      "SelectScrollUpButton",
+      "span"
+    ],
+    "imports": [
+      "@base-ui/react/select"
+    ]
+  },
+  "src/components/ui/separator.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "SeparatorPrimitive"
+    ],
+    "imports": [
+      "@base-ui/react/separator"
+    ]
+  },
+  "src/components/ui/skeleton.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "div"
+    ],
+    "imports": []
+  },
+  "src/components/ui/table.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "caption",
+      "div",
+      "table",
+      "tbody",
+      "td",
+      "tfoot",
+      "th",
+      "thead",
+      "tr"
+    ],
+    "imports": []
+  },
+  "src/components/ui/tabs.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "TabsPrimitive.List",
+      "TabsPrimitive.Panel",
+      "TabsPrimitive.Root",
+      "TabsPrimitive.Tab"
+    ],
+    "imports": [
+      "@base-ui/react/tabs"
+    ]
+  },
+  "src/components/ui/textarea.jsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "textarea"
+    ],
+    "imports": []
+  },
+  "src/components/ui/toggle-group.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "ToggleGroupContext.Provider",
+      "ToggleGroupPrimitive",
+      "TogglePrimitive"
+    ],
+    "imports": [
+      "@/components/ui/toggle",
+      "@base-ui/react/toggle",
+      "@base-ui/react/toggle-group"
+    ]
+  },
+  "src/components/ui/toggle.tsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "TogglePrimitive"
+    ],
+    "imports": [
+      "@base-ui/react/toggle"
+    ]
+  },
+  "src/components/ui/tooltip.jsx": {
+    "source": "installed shadcn primitive",
+    "controls": [
+      "TooltipPrimitive.Arrow",
+      "TooltipPrimitive.Popup",
+      "TooltipPrimitive.Portal",
+      "TooltipPrimitive.Positioner",
+      "TooltipPrimitive.Provider",
+      "TooltipPrimitive.Root",
+      "TooltipPrimitive.Trigger"
+    ],
+    "imports": [
+      "@base-ui/react/tooltip"
+    ]
+  },
+  "src/components/workflow.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Badge",
+      "Link",
+      "div",
+      "h1",
+      "header",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/badge",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/activity/Activities.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ActivityForm",
+      "ActivityItem",
+      "AssignmentForm",
+      "Badge",
+      "Button",
+      "Card",
+      "CardContent",
+      "FormError",
+      "InterviewForm",
+      "LegacyActivityForm",
+      "PageError",
+      "Plus",
+      "SchemaForm",
+      "Status",
+      "Video",
+      "ViewFailure",
+      "WithdrawRequest",
+      "article",
+      "div",
+      "h3",
+      "li",
+      "ol",
+      "p",
+      "span",
+      "time"
+    ],
+    "imports": [
+      "../talent/schema",
+      "./schema",
+      "@/components/schema-fields",
+      "@/components/ui/badge",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/workflow",
+      "@/lib/pages/schema"
+    ]
+  },
+  "src/features/activity/InterviewForm.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Drawer",
+      "DrawerContent",
+      "DrawerDescription",
+      "DrawerTitle",
+      "Link",
+      "SchemaFields",
+      "div",
+      "form",
+      "h3",
+      "p"
+    ],
+    "imports": [
+      "../talent/schema",
+      "./schema",
+      "@/components/omni/ui/drawer",
+      "@/components/schema-fields",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/activity/Tasks.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ActivityForm",
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "FormError",
+      "Link",
+      "Resume",
+      "SchemaForm",
+      "SemanticControl",
+      "Tabs",
+      "ViewFailure",
+      "div",
+      "h1",
+      "h2",
+      "h3",
+      "p"
+    ],
+    "imports": [
+      "../talent/schema",
+      "./tasks.schema",
+      "@/components/omni/navigation",
+      "@/components/schema-fields",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/application/Applications.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AddCandidate",
+      "AddToJob",
+      "ApplicationStage",
+      "ApplicationTable",
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "Dialog",
+      "DialogContent",
+      "DialogHeader",
+      "DialogTitle",
+      "FormError",
+      "Link",
+      "PageError",
+      "PageFilters",
+      "Plus",
+      "SchemaForm",
+      "Select",
+      "SelectContent",
+      "SelectGroup",
+      "SelectItem",
+      "SelectTrigger",
+      "SelectValue",
+      "SemanticControl",
+      "Status",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "div",
+      "h2",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "../job/schema",
+      "../job/schema",
+      "../talent/schema",
+      "./schema",
+      "@/components/omni/ui/select",
+      "@/components/page-filters",
+      "@/components/schema-fields",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/dialog",
+      "@/components/ui/table",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/auth/AccountMenu.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Avatar",
+      "AvatarFallback",
+      "AvatarImage",
+      "Button",
+      "ChevronsUpDown",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuGroup",
+      "DropdownMenuItem",
+      "DropdownMenuLabel",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+      "LogOut",
+      "div",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/avatar",
+      "@/components/ui/button",
+      "@/components/ui/dropdown-menu"
+    ]
+  },
+  "src/features/auth/AgentConnect.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "h1",
+      "main",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/card"
+    ]
+  },
+  "src/features/auth/AuthGate.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "ScanFace",
+      "a",
+      "h1",
+      "main",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/card"
+    ]
+  },
+  "src/features/chat/AssistantPanel.jsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "CodexChat",
+      "Copy",
+      "StartDaemon",
+      "Terminal",
+      "code",
+      "div",
+      "p",
+      "pre"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/chat/CodexChat.jsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeftIcon",
+      "AssistantRuntimeProvider",
+      "Button",
+      "HistoryIcon",
+      "SquarePenIcon",
+      "Thread",
+      "ThreadList",
+      "ThreadListPrimitive.New",
+      "code",
+      "div",
+      "h2",
+      "header",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "@/components/assistant-ui/elements/thread-list.aui",
+      "@/components/assistant-ui/elements/thread.aui",
+      "@/components/ui/button",
+      "@assistant-ui/react"
+    ]
+  },
+  "src/features/job/Jobs.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "JobApplications",
+      "Link",
+      "PageError",
+      "PageFilters",
+      "Plus",
+      "SchemaForm",
+      "Status",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "WorkflowHeader",
+      "WorkflowLink",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "h2",
+      "p"
+    ],
+    "imports": [
+      "./record.schema",
+      "./schema",
+      "@/components/page-filters",
+      "@/components/schema-fields",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/table",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/lead/LeadGrid.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "DataGrid",
+      "Dialog",
+      "DialogContent",
+      "DialogHeader",
+      "DialogTitle",
+      "FormError",
+      "Link",
+      "ResumeEditor",
+      "SemanticControl",
+      "div",
+      "form",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/lead/LeadResume.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "Dialog",
+      "DialogContent",
+      "DialogHeader",
+      "DialogTitle",
+      "FormError",
+      "Resume",
+      "ResumeEditor",
+      "div",
+      "form",
+      "h2",
+      "p",
+      "pre"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/dialog",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/lead/Leads.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "ConvertLead",
+      "LeadGrid",
+      "LeadNotes",
+      "LeadProfile",
+      "PageError",
+      "PageFilters",
+      "SchemaForm",
+      "Status",
+      "ViewFailure",
+      "WorkflowHeader",
+      "WorkflowLink",
+      "a",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "h2",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/page-filters",
+      "@/components/schema-fields",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/lead/Notes.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "Link",
+      "NoteItem",
+      "PageError",
+      "SchemaForm",
+      "div",
+      "h2",
+      "h3",
+      "li",
+      "p",
+      "section",
+      "span",
+      "strong",
+      "time",
+      "ul"
+    ],
+    "imports": [
+      "../talent/schema",
+      "./schema",
+      "@/components/schema-fields",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/settings/Settings.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "SchemaForm",
+      "Tabs",
+      "div",
+      "h1",
+      "h2",
+      "p"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/navigation",
+      "@/components/schema-fields",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/talent/EditTalent.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Card",
+      "CardContent",
+      "PageError",
+      "SchemaForm",
+      "WorkflowHeader",
+      "div",
+      "p"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/schema-fields",
+      "@/components/ui/card",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/talent/ResumeEditor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "SchemaFields",
+      "div"
+    ],
+    "imports": [
+      "./resume.schema",
+      "@/components/schema-fields",
+      "@/lib/pages/schema"
+    ]
+  },
+  "src/features/talent/TalentDetail.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Activities",
+      "AvailabilityBadge",
+      "Badge",
+      "BriefcaseBusiness",
+      "Card",
+      "CardContent",
+      "CardHeader",
+      "CardTitle",
+      "GraduationCap",
+      "InterviewMinutes",
+      "Mail",
+      "MapPin",
+      "PageError",
+      "Phone",
+      "Profile",
+      "Resume",
+      "Skeleton",
+      "Tabs",
+      "TalentApplicationControls",
+      "TalentNotes",
+      "ViewFailure",
+      "WorkflowLink",
+      "a",
+      "div",
+      "h1",
+      "h2",
+      "h3",
+      "li",
+      "ol",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/navigation",
+      "@/components/ui/badge",
+      "@/components/ui/card",
+      "@/components/ui/skeleton",
+      "@/components/workflow"
+    ]
+  },
+  "src/features/talent/TalentList.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Badge",
+      "Button",
+      "CandidateAvatar",
+      "Card",
+      "ChevronLeft",
+      "ChevronRight",
+      "Link",
+      "PageError",
+      "PageFilters",
+      "Search",
+      "Skeleton",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "div",
+      "li",
+      "p",
+      "span",
+      "strong",
+      "ul"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/page-filters",
+      "@/components/ui/badge",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/skeleton",
+      "@/components/ui/table"
+    ]
+  },
+  "src/features/talent/shared.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AlertCircle",
+      "Avatar",
+      "AvatarFallback",
+      "Badge",
+      "Button",
+      "div",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/ui/avatar",
+      "@/components/ui/badge",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/video/VideoInterview.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AuthGate",
+      "Badge",
+      "Button",
+      "Camera",
+      "CameraOff",
+      "Card",
+      "CardContent",
+      "CardDescription",
+      "CardFooter",
+      "CardHeader",
+      "CardTitle",
+      "Check",
+      "Copy",
+      "Input",
+      "MediaVideo",
+      "Mic",
+      "MicOff",
+      "PhoneOff",
+      "ScanFace",
+      "Video",
+      "VideoInterview",
+      "Volume2",
+      "a",
+      "details",
+      "div",
+      "footer",
+      "h1",
+      "h2",
+      "header",
+      "main",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong",
+      "summary",
+      "video"
+    ],
+    "imports": [
+      "@/components/ui/badge",
+      "@/components/ui/button",
+      "@/components/ui/card",
+      "@/components/ui/input"
+    ]
+  },
+  "src/lib/pages/view-failure.tsx": {
+    "source": "business composition",
+    "controls": [],
+    "imports": [
+      "./schema"
+    ]
+  },
+  "src/main.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AccountMenu",
+      "AgentConnect",
+      "ApplicationList",
+      "AssistantPanel",
+      "AuthGate",
+      "BrowserRouter",
+      "Button",
+      "ChevronRight",
+      "CreateMenu",
+      "EditJob",
+      "EditLead",
+      "EditTalent",
+      "Icon",
+      "JobDetail",
+      "JobList",
+      "LeadDetail",
+      "LeadList",
+      "Link",
+      "MyTasks",
+      "Navigate",
+      "PageBridgeContext.Provider",
+      "PanelLeftClose",
+      "PanelLeftOpen",
+      "PanelRight",
+      "PanelRightClose",
+      "PortalRootProvider",
+      "Route",
+      "Routes",
+      "ScanFace",
+      "Settings",
+      "Suspense",
+      "TalentDetail",
+      "TalentList",
+      "VideoEntry",
+      "Workspace",
+      "a",
+      "aside",
+      "div",
+      "header",
+      "main",
+      "nav",
+      "p",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./components/create-menu",
+      "./components/omni/portal",
+      "./features/job/schema",
+      "./features/talent/schema",
+      "./features/video/schema",
+      "@/components/ui/button"
+    ]
+  }
+}

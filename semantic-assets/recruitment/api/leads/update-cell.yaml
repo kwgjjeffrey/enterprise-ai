@@ -1,7 +1,6 @@
 type: function
-display_name: Update lead cell
-description: Atomically update one lead field without overwriting edits to other fields
-  by people or agents.
+description: Atomically update one lead field without overwriting edits to other
+  fields by people or agents.
 effect: write
 inputSchema:
   type: object
@@ -12,69 +11,71 @@ inputSchema:
     field:
       type: string
       enum:
-      - name
-      - email
-      - phoneE164
-      - headline
-      - company
-      - location
-      - source
-      - resume
+        - name
+        - email
+        - phoneE164
+        - headline
+        - company
+        - location
+        - source
+        - resume
+        - ownerId
     value:
       oneOf:
-      - &id001
-        type: string
-      - type: object
-        properties:
-          summary: *id001
-          skills:
-            type: array
-            items: *id001
-          experience:
-            type: array
-            items:
-              type: object
-              properties:
-                role: *id001
-                company: *id001
-                start: *id001
-                end:
-                  type:
-                  - string
-                  - 'null'
-                description: *id001
-              required:
-              - role
-              - company
-              - start
-              - description
-              additionalProperties: true
-          education:
-            type: array
-            items:
-              type: object
-              properties:
-                school: *id001
-                degree: *id001
-                field: *id001
-                graduationYear:
-                  type: integer
-              required:
-              - school
-              - degree
-              - field
-              - graduationYear
-              additionalProperties: true
-        required:
-        - summary
-        - skills
-        - experience
-        - education
-        additionalProperties: true
+        - &a1
+          type: string
+        - type: object
+          properties:
+            summary: *a1
+            skills:
+              type: array
+              items: *a1
+            experience:
+              type: array
+              items:
+                type: object
+                properties:
+                  role: *a1
+                  company: *a1
+                  start: *a1
+                  end:
+                    type:
+                      - string
+                      - "null"
+                  description: *a1
+                required:
+                  - role
+                  - company
+                  - start
+                  - description
+                additionalProperties: true
+            education:
+              type: array
+              items:
+                type: object
+                properties:
+                  school: *a1
+                  degree: *a1
+                  field: *a1
+                  graduationYear:
+                    type: integer
+                required:
+                  - school
+                  - degree
+                  - field
+                  - graduationYear
+                additionalProperties: true
+          required:
+            - summary
+            - skills
+            - experience
+            - education
+          additionalProperties: true
+        - type: "null"
   required:
-  - id
-  - field
-  - value
+    - id
+    - field
+    - value
   additionalProperties: false
 outputSchema:
   type: object
@@ -84,5 +85,5 @@ invocation:
   method: PATCH
   path: /api/leads/{id}
   path_params:
-  - id
+    - id
   query: []

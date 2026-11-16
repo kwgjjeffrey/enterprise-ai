@@ -28,6 +28,7 @@ from uuid import uuid4
 
 NAME = "recruitment-superpower"
 RELEASE_BASE = "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower"
+GITHUB_RELEASES = "https://github.com/kwgjjeffrey/recruitment-superpower/releases/"
 DEFAULT_ORIGIN = "https://recruitment.zhiyuanwangluo.online"
 VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
 MAX_DOWNLOAD = 64 * 1024 * 1024
@@ -66,26 +67,50 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("The release URL redirected. Use its canonical HTTPS address.")
 
 
+def release_mirror(url):
+    """Map only known release files to the same publisher's official immutable mirror.
+
+    Mirror bytes still pass the existing pinned signature and component hash checks.
+    No application credentials are sent to either distribution endpoint.
+    """
+    relative = url[len(RELEASE_BASE) + 1:]
+    if relative in ('stable.json', 'installer.py', 'install.sh'):
+        filename = 'manifest.json' if relative == 'stable.json' else relative
+        return GITHUB_RELEASES + 'latest/download/' + filename
+    match = re.fullmatch(r'versions/(\d+\.\d+\.\d+)/([A-Za-z0-9._-]+)', relative)
+    if match:
+        return GITHUB_RELEASES + 'download/v' + match[1] + '/' + match[2]
+    return None
+
+
 def download(url, limit=MAX_DOWNLOAD, timeout=60):
     address = urllib.parse.urlsplit(url)
     if address.scheme != "https" or address.netloc != urllib.parse.urlsplit(RELEASE_BASE).netloc:
         raise ValueError("Release downloads must use the configured HTTPS host.")
     if not address.path.startswith(urllib.parse.urlsplit(RELEASE_BASE).path + "/"):
         raise ValueError("Release downloads must stay within the configured release directory.")
+    # Stock macOS curl may have an older TLS backend. Prefer a modern installed curl
+    # when present, but never require Homebrew; the signed GitHub mirror works with stock curl.
+    curl = next((str(path) for path in (Path('/opt/homebrew/opt/curl/bin/curl'), Path('/usr/local/opt/curl/bin/curl'))
+                 if path.is_file()), 'curl')
+    mirror = release_mirror(url)
     for attempt in range(3):
+        source = mirror if mirror and attempt > 0 else url
         fetched = subprocess.run([
-            "curl", "-q", "--http1.1", "--fail", "--silent", "--show-error", "--proto", "=https",
+            curl, "-q", "--http1.1", "--fail", "--silent", "--show-error", "--proto", "=https",
+            *(["--location", "--max-redirs", "4", "--proto-redir", "=https"] if source == mirror else []),
             "--connect-timeout", "5", "--max-time", str(timeout), "--max-filesize", str(limit),
-            "--user-agent", "RecruitmentSuperpower/1.0", url,
+            "--user-agent", "RecruitmentSuperpower/1.0", source,
         ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout + 2)
         if not fetched.returncode:
             break
-        if fetched.returncode not in (7, 18, 28, 35, 52, 56, 92) or attempt == 2:
+        if fetched.returncode not in (7, 18, 22, 28, 35, 52, 56, 60, 92) or attempt == 2:
             raise ValueError("Could not download the release over HTTPS: " +
                              fetched.stderr.decode(errors="replace").strip())
         if timeout <= 3:
             raise ValueError("The update check timed out.")
-        print("Download interrupted. Retrying…", file=sys.stderr, flush=True)
+        print("Release download interrupted. Retrying with the publisher's verified release mirror…" if mirror
+              else "Download interrupted. Retrying…", file=sys.stderr, flush=True)
         time.sleep(1)
     content = fetched.stdout
     if len(content) > limit:
@@ -220,13 +245,33 @@ def installed_receipt(home):
     return read_json(current / "receipt.json")
 
 
+def npx_managed_skill(target):
+    """Recognize the registered npx entry; never adopt an arbitrary directory.
+
+    npx owns this directory and its updates. The signed installer owns only the
+    separate immutable runtime store and must not replace the npx registration.
+    """
+    if target.is_symlink() or not target.is_dir():
+        return False
+    try:
+        record = read_json(target.parents[1] / '.skill-lock.json')['skills'][NAME]
+        metadata = read_json(target / 'skill-project.json')
+        return (record.get('sourceType') == 'github'
+                and record.get('source') == 'kwgjjeffrey/recruitment-superpower'
+                and record.get('skillPath') == 'skills/recruitment-superpower/SKILL.md'
+                and metadata.get('name') == NAME)
+    except (OSError, ValueError, KeyError, IndexError):
+        return False
+
+
 def register_skill(home, target):
     expected = home / "current/skill"
     if target.is_symlink():
         if target.readlink() != expected:
             raise ValueError(f"Another Skill link already exists at {target}.")
     elif target.exists():
-        raise ValueError(f"An unmanaged Skill directory already exists at {target}.")
+        if not npx_managed_skill(target):
+            raise ValueError(f"An unmanaged Skill directory already exists at {target}.")
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.symlink_to(expected, target_is_directory=True)
@@ -279,9 +324,14 @@ def install(home, target, manifest_url, origin, port):
         settings.update(origin=origin, port=port, channel=manifest_url, skillTarget=str(target),
                         lastCheckedAt=time.time(), availableVersions={name: components[name]["version"] for name in ("skill", "runtime")})
         migrate_legacy_link(home, target, settings)
+        npx_owned = npx_managed_skill(target)
         if target.exists() or target.is_symlink():
-            if not target.is_symlink() or target.readlink() != home / "current/skill":
+            if npx_owned:
+                if read_json(target / 'skill-project.json')['version'] != components['skill']['version']:
+                    raise ValueError('Update the registered Skill with npx skills update recruitment-superpower --global --yes, then retry runtime setup.')
+            elif not target.is_symlink() or target.readlink() != home / "current/skill":
                 raise ValueError(f"Another Skill installation exists at {target}.")
+        settings['skillManager'] = 'npx-skills' if npx_owned else 'signed-bundle'
         activation.parent.mkdir(parents=True, exist_ok=True)
         required_skill_files = [file.relative_to(skill) for file in skill.rglob('*') if file.is_file()]
         repair_activation = activation.exists() and any(not (activation / 'skill' / file).is_file() for file in required_skill_files)
@@ -378,6 +428,10 @@ def start(home, settings, no_open, background=True, force=False):
     origin, port = settings["origin"], settings["port"]
     with (home / ".startup.lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        # Agent commands use the registered entry, never the immutable package path.
+        # Preserve its lexical path: resolve() would bypass the Skill registration.
+        skill_entry = Path(settings.get("skillTarget", str(Path.home() / ".agents/skills" / NAME))).expanduser().absolute()
+        register_skill(home, skill_entry)
         state = probe(origin, port)
         running = managed_runtime(home)
         versions = installed_receipt(home)["componentVersions"]
@@ -397,7 +451,7 @@ def start(home, settings, no_open, background=True, force=False):
             raise ValueError(f"Port {port} is occupied ({state}). No process was stopped.")
         release = (home / "current").resolve()
         binary = release / "skill/local-runtime/bin/ats-daemon"
-        environment = dict(os.environ, RECRUITMENT_HOME=str(home), RECRUITMENT_SKILL_DIR=str(release / "skill"),
+        environment = dict(os.environ, RECRUITMENT_HOME=str(home), RECRUITMENT_SKILL_DIR=str(skill_entry),
                            RECRUITMENT_PYTHON=str(Path(sys.executable).resolve()), ATS_WEB_ORIGIN=origin, ATS_DAEMON_PORT=str(port))
         if not no_open: open_page(origin)
         if not background:
@@ -459,7 +513,10 @@ def main():
         raise ValueError("The runtime port must be between 1 and 65535.")
     manifest_url = args.manifest_url or settings.get("channel", RELEASE_BASE + "/stable.json")
     receipt = installed_receipt(home)
-    if args.command in ("install", "upgrade") or (not receipt and args.command == "start"):
+    wanted = read_json(target / 'skill-project.json').get('componentVersions') if npx_managed_skill(target) else None
+    needs_alignment = wanted and (not receipt or receipt['componentVersions'] != wanted)
+    if (args.command in ("install", "upgrade") or (not receipt and args.command == "start")
+            or (args.command in ("start", "restart") and needs_alignment)):
         receipt = install(home, target, manifest_url, origin, port)
         settings = read_json(settings_path)
     if not receipt:

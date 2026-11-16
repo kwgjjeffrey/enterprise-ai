@@ -6,19 +6,19 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useApi, type TalentFacets, type TalentPage } from "./api";
-import { talentPage } from "./schema";
+import { talentListPage } from "./schema";
 import { PageFilters } from "@/components/page-filters";
 import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
 import { CandidateAvatar, PageError } from "./shared";
 
 export function TalentList() {
   const { search, hash } = useLocation();
-  const controls = usePageParams(talentPage, "list");
+  const controls = usePageParams(talentListPage, "main");
   const { params: filters } = controls;
   const page = useApi<TalentPage>("/api/talent?" + controls.query);
   const facets = useApi<TalentFacets>("/api/talent/facets");
-  usePageObservation(talentPage, "list", controls, page.data && {
-    ...page.data, visibleCount: page.data.items.length,
+  usePageObservation(talentListPage, "main", controls, page.data && {
+    ...page.data, visibleCount: page.data.items.length,options:{locations:(facets.data?.locations??[]).map(value=>({value,label:value}))},
   }, page.error);
   const hasFilters = Boolean(filters.q || filters.location || filters.availability || filters.minExperience !== null);
   const clear = controls.reset;

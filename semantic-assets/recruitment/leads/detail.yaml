@@ -1,0 +1,42 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Lead details.
+params:
+  id:
+    type: string
+    description: Lead identifier.
+requires:
+  - id
+returns:
+  record.ownerId: Account responsible for this Lead.
+  record.name: Name.
+  record.headline: Role.
+  record.company: Company.
+  record.location: Location.
+  record.email: Email.
+  record.phoneE164: Phone (optional).
+  record.source: Source.
+  record.convertedTalentId: Linked Talent after conversion.
+  record.convertedAt: Conversion time, as a Unix timestamp in milliseconds.
+  record.notes[].id: Note identifier.
+  record.notes[].author: Author.
+  record.notes[].body: Note.
+  record.notes[].createdAt: Creation timestamp in milliseconds.
+  record.notes[].updatedAt: Update timestamp in milliseconds.
+  record.notes[].sourceLeadId: Lead from which this note was copied.
+  record.notes[].sourceCreatedAt: Original Lead note time, as a Unix timestamp in milliseconds.
+forms:
+  - asset_path: recruitment/leads/detail/forms/convert
+    description: Convert the Lead to Talent using a phone value. Existing Talent is reused by phone;
+      Lead notes are snapshotted and locked.
+  - asset_path: recruitment/leads/detail/forms/write_note
+    description: Create or edit a communication note on an unconverted Lead. Converted notes are immutable.
+invocation:
+  kind: page
+  target: recruitment
+  route: /leads/:id
+  handler: recruitment/leads/detail
+  default_section: main
+  surface: main
+  navigation: {}

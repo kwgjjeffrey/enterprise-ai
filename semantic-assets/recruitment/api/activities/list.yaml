@@ -1,5 +1,4 @@
 type: function
-display_name: Read recruiting activities
 description: Read evaluations, tests, linked interview arrangements and feedback, and offers for one application.
 effect: read
 inputSchema:

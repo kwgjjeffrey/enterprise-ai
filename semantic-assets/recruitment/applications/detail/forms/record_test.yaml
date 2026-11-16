@@ -1,0 +1,63 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create or edit a Test for this Application. Set activityId to an empty string to append
+  a new Test without replacing existing records; use a persisted activityId only to edit that
+  record.
+parent:
+  asset_path: recruitment/applications/detail
+  section: test
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  activityId:
+    type: string
+    description: Existing activity to edit; empty creates a new record.
+  status:
+    type: string
+    description: Result.
+    values:
+      - value: pending
+        description: Pending
+      - value: passed
+        description: Passed
+      - value: failed
+        description: Failed
+  score:
+    type: integer
+    description: Optional score, out of 100.
+    nullable: true
+    range:
+      min: 0
+      max: 100
+    unit: points out of 100
+requires:
+  - id
+  - applicationId
+returns:
+  values.status: Result.
+  values.score: Optional score, out of 100.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: test
+  surface: test
+  navigation:
+    tab: test
+    editor: test
+  editor: record_test

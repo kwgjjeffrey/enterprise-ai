@@ -3,6 +3,7 @@ import { jobStatuses } from "./schema";
 export { jobStatuses };
 
 export type JobSummary = {
+  ownerId:string|null; hiringManagerId:string|null; collaboratorIds:string[]; resumeEvaluatorIds:string[]; interviewerIds:string[];
   id: string;
   title: string;
   department: string;

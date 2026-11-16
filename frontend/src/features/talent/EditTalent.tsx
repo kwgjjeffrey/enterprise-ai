@@ -6,13 +6,13 @@ import { request, send, useApi } from "@/lib/api";
 import { usePageForm } from "@/lib/pages/use-form";
 import { PageError } from "./shared";
 import type { TalentDetail } from "./api";
-import { talentPage } from "./schema";
+import { talentCreatePage,talentEditPage } from "./schema";
 export function EditTalent() {
   const { id } = useParams();
   const profile = useApi<TalentDetail>(id ? "/api/talent/" + id : null);
   const navigate = useNavigate();
   const { hash } = useLocation();
-  const form = usePageForm({page:talentPage,view:id?"edit":"new", initial:profile.data?{...profile.data}: {},ready:!profile.loading,error:profile.error,
+  const form = usePageForm({page:id?talentEditPage:talentCreatePage,view:"main", initial:profile.data?{...profile.data}: {},ready:!profile.loading,error:profile.error,
     actions:{save:async values=>{
       const {id:_id,...draft}=values;
       const result=await send<TalentDetail>(id?"/api/talent/"+id:"/api/talent",id?"PUT":"POST",draft);

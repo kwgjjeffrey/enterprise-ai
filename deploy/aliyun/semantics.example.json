@@ -9,5 +9,10 @@
     "introspection_url": "http://127.0.0.1:4182/api/auth/agent/me"
   }],
   "targets": {"recruitment": "https://recruitment.zhiyuanwangluo.online"},
-  "embedding": null
+  "embedding": null,
+  "browser_auth": {
+    "public_origin": "https://semantics.zhiyuanwangluo.online",
+    "authorization_url": "https://recruitment.zhiyuanwangluo.online/api/auth/semantics/authorize",
+    "token_url": "http://127.0.0.1:4182/api/auth/agent/token"
+  }
 }

@@ -1,0 +1,310 @@
+{
+  "scope": "First paired RSI batch-A iteration; not all 24 questions",
+  "sprint": "batch_a_20261114",
+  "round": 1,
+  "production_frontend_and_metadata_source": "e771962458f6fd6a23a4ba758167c214e5955157",
+  "consumer_bundle": "0.2.8",
+  "skill_version": "0.2.7",
+  "runtime_version": "0.2.4",
+  "distribution": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.8",
+  "installed_with": "npx skills add, then actual npx skills update",
+  "business_passed": 6,
+  "cases": [
+    {
+      "case_id": "A01",
+      "session_id": "01a1d9a9-8ae2-7f01-982a-f6bb3e17bc9b",
+      "installed_skill_digest": "dae047d414fb841ba9b03c5f0851e7f7e49722df1657f211e9f778f05fc08c9e",
+      "canonical_transcript_source": "/Users/yuzhiyuan/.codex/sessions/2026/11/14/rollout-2026-11-14T18-45-29-01a1d9a9-8ae2-7f01-982a-f6bb3e17bc9b.jsonl",
+      "normalized_transcript_sha256": "cd8e7917ef882104a0cdd8f41b12285fa41ca3a22883b12bda18ee70efb3d9ef",
+      "new_business_messages": 1
+    },
+    {
+      "case_id": "A02",
+      "session_id": "01a1d9ac-9251-7d82-85ab-1928b658dfec",
+      "installed_skill_digest": "dae047d414fb841ba9b03c5f0851e7f7e49722df1657f211e9f778f05fc08c9e",
+      "canonical_transcript_source": "/Users/yuzhiyuan/.codex/sessions/2026/11/14/rollout-2026-11-14T18-48-47-01a1d9ac-9251-7d82-85ab-1928b658dfec.jsonl",
+      "normalized_transcript_sha256": "8753ad9dd34c75a6b3a44a1d31f50cab66478ada4ecc3296e7cbafe67ed7bcf8",
+      "new_business_messages": 1
+    },
+    {
+      "case_id": "A03",
+      "session_id": "01a1d9ae-8f4c-7032-a634-a2b41bbd21be",
+      "installed_skill_digest": "dae047d414fb841ba9b03c5f0851e7f7e49722df1657f211e9f778f05fc08c9e",
+      "canonical_transcript_source": "/Users/yuzhiyuan/.codex/sessions/2026/11/14/rollout-2026-11-14T18-50-58-01a1d9ae-8f4c-7032-a634-a2b41bbd21be.jsonl",
+      "normalized_transcript_sha256": "9b7c3de73b475a4fbd42d3085b2d265f5f31a8f9e63208281698e3c0b613c1f5",
+      "new_business_messages": 1
+    },
+    {
+      "case_id": "A04",
+      "session_id": "01a1d9b0-bb6f-7010-abe4-70a2d9fa1a72",
+      "installed_skill_digest": "dae047d414fb841ba9b03c5f0851e7f7e49722df1657f211e9f778f05fc08c9e",
+      "canonical_transcript_source": "/Users/yuzhiyuan/.codex/sessions/2026/11/14/rollout-2026-11-14T18-53-20-01a1d9b0-bb6f-7010-abe4-70a2d9fa1a72.jsonl",
+      "normalized_transcript_sha256": "60d4b57e5f4b4a1a763a62b5a682c660f97594435562276bff406c5bc120dcbb",
+      "new_business_messages": 1
+    },
+    {
+      "case_id": "A05",
+      "session_id": "01a1d9b3-33d9-7011-a175-e893086d0ed2",
+      "installed_skill_digest": "dae047d414fb841ba9b03c5f0851e7f7e49722df1657f211e9f778f05fc08c9e",
+      "canonical_transcript_source": "/Users/yuzhiyuan/.codex/sessions/2026/11/14/rollout-2026-11-14T18-56-02-01a1d9b3-33d9-7011-a175-e893086d0ed2.jsonl",
+      "normalized_transcript_sha256": "527bd4d8c66a5beacac07eec804274e7e89d785015285d25dbfad8083acc9083",
+      "new_business_messages": 1
+    },
+    {
+      "case_id": "A06",
+      "session_id": "01a1d9b8-5fc6-7522-958d-77ce2bb2e1cc",
+      "installed_skill_digest": "dae047d414fb841ba9b03c5f0851e7f7e49722df1657f211e9f778f05fc08c9e",
+      "canonical_transcript_source": "/Users/yuzhiyuan/.codex/sessions/2026/11/14/rollout-2026-11-14T19-01-41-01a1d9b8-5fc6-7522-958d-77ce2bb2e1cc.jsonl",
+      "normalized_transcript_sha256": "17428798a154586daa59826a169e3534f746db68fa7030bff2f386623b8cf540",
+      "new_business_messages": 1
+    }
+  ],
+  "independent_assertions": {
+    "A01": {
+      "passed": true,
+      "matched": [
+        "RSI-261114-A Ada",
+        "RSI-261114-A Bea"
+      ],
+      "scope": "Independent controlled-fixture oracle plus actual page replies"
+    },
+    "A02": {
+      "passed": true,
+      "filters": {
+        "q": "React",
+        "location": "",
+        "availability": "open",
+        "minExperience": 5
+      },
+      "visible": 3
+    },
+    "A03": {
+      "passed": true,
+      "requirements": "Original QA requirement\n熟悉 Rust 和 PostgreSQL",
+      "other_tab": "URL, loaded content and complete database row unchanged"
+    },
+    "A04": {
+      "passed": true,
+      "id": "894e4b26-3697-400d-b5e6-a0a59f98bf77",
+      "summary": "专用验收记录",
+      "tags": [
+        "QA"
+      ],
+      "duplicates": 0
+    },
+    "A05": {
+      "passed": true,
+      "talent_id": "576fa83b-0ff4-45e6-9528-68dafebe1d10",
+      "application_id": "5964a752-55bc-41e2-a2c6-9e7a45cb72b6",
+      "test_count": 1,
+      "test_score": 81,
+      "note_count": 1,
+      "note": "RSI-A05-261114-once"
+    },
+    "A06": {
+      "passed": true,
+      "alpha_stage": "screening",
+      "alpha_scores": [
+        31
+      ],
+      "beta_stage": "interview",
+      "beta_scores": [
+        64,
+        76
+      ],
+      "all_original_tests_preserved": true
+    }
+  },
+  "performance": [
+    {
+      "case_id": "A01",
+      "baseline_calls": 11,
+      "round_calls": 7,
+      "baseline_ms": 108683,
+      "round_ms": 119614,
+      "baseline_tokens": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 308224,
+        "input_tokens": 332236,
+        "output_tokens": 2007,
+        "reasoning_output_tokens": 681,
+        "total_tokens": 334243
+      },
+      "round_tokens": {
+        "input_tokens": 677214,
+        "cached_input_tokens": 592640,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1150,
+        "reasoning_output_tokens": 227,
+        "total_tokens": 678364
+      }
+    },
+    {
+      "case_id": "A02",
+      "baseline_calls": 3,
+      "round_calls": 3,
+      "baseline_ms": 41429,
+      "round_ms": 77771,
+      "baseline_tokens": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 92416,
+        "input_tokens": 96192,
+        "output_tokens": 496,
+        "reasoning_output_tokens": 56,
+        "total_tokens": 96688
+      },
+      "round_tokens": {
+        "input_tokens": 332278,
+        "cached_input_tokens": 327168,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 506,
+        "reasoning_output_tokens": 52,
+        "total_tokens": 332784
+      }
+    },
+    {
+      "case_id": "A03",
+      "baseline_calls": 14,
+      "round_calls": 7,
+      "baseline_ms": 88681,
+      "round_ms": 84011,
+      "baseline_tokens": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 390016,
+        "input_tokens": 398708,
+        "output_tokens": 1711,
+        "reasoning_output_tokens": 239,
+        "total_tokens": 400419
+      },
+      "round_tokens": {
+        "input_tokens": 385942,
+        "cached_input_tokens": 272128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 934,
+        "reasoning_output_tokens": 105,
+        "total_tokens": 386876
+      }
+    },
+    {
+      "case_id": "A04",
+      "baseline_calls": 15,
+      "round_calls": 4,
+      "baseline_ms": 100752,
+      "round_ms": 89954,
+      "baseline_tokens": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 401536,
+        "input_tokens": 433346,
+        "output_tokens": 2142,
+        "reasoning_output_tokens": 505,
+        "total_tokens": 435488
+      },
+      "round_tokens": {
+        "input_tokens": 414835,
+        "cached_input_tokens": 256768,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 622,
+        "reasoning_output_tokens": 61,
+        "total_tokens": 415457
+      }
+    },
+    {
+      "case_id": "A05",
+      "baseline_calls": 21,
+      "round_calls": 12,
+      "baseline_ms": 140151,
+      "round_ms": 266224,
+      "baseline_tokens": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 730624,
+        "input_tokens": 764070,
+        "output_tokens": 3349,
+        "reasoning_output_tokens": 451,
+        "total_tokens": 767419
+      },
+      "round_tokens": {
+        "input_tokens": 1136789,
+        "cached_input_tokens": 1048448,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 2207,
+        "reasoning_output_tokens": 325,
+        "total_tokens": 1138996
+      }
+    },
+    {
+      "case_id": "A06",
+      "baseline_calls": 16,
+      "round_calls": 9,
+      "baseline_ms": 103796,
+      "round_ms": 105691,
+      "baseline_tokens": {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 483968,
+        "input_tokens": 495327,
+        "output_tokens": 2756,
+        "reasoning_output_tokens": 299,
+        "total_tokens": 498083
+      },
+      "round_tokens": {
+        "input_tokens": 672885,
+        "cached_input_tokens": 548608,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1826,
+        "reasoning_output_tokens": 156,
+        "total_tokens": 674711
+      }
+    }
+  ],
+  "limitations": {
+    "actual_observations": [
+      {
+        "run": "baseline",
+        "session_id": "01a1d964-2463-7721-95af-b646907a7c56",
+        "cli_version": "0.155.0",
+        "model_provider": "openai",
+        "base_instructions_sha256": "a8567d97e0fb03f19942650430e0905fd2e092f102e8d98c03fc1b89995619c2",
+        "base_instructions_chars": 18748,
+        "first_input_tokens": 22172,
+        "tool_interfaces": [
+          "custom_tool_call:exec"
+        ]
+      },
+      {
+        "run": "round_1",
+        "session_id": "01a1d9ac-9251-7d82-85ab-1928b658dfec",
+        "cli_version": "0.155.0",
+        "model_provider": "openai",
+        "base_instructions_sha256": "ac8ae107a0d72fe3476b430afb161ea4e67da2e446d778aefc44828160559807",
+        "base_instructions_chars": 20751,
+        "first_input_tokens": 81107,
+        "tool_interfaces": [
+          "function_call:exec_command"
+        ]
+      }
+    ],
+    "codex_transport_source_identical_to_baseline_release": true,
+    "interpretation": "Model label and CLI version match, but canonical tool interface and provider base instructions differ. Gross tokens/latency are observational and not a controlled causal estimate of Skill changes. No known reason for the larger request prefix has been established.",
+    "follow_up": "Fingerprint harness/tool catalog and isolate prompt prefix before claiming performance improvement; do not silently disable the user's MCP or change global Codex config."
+  },
+  "manual_ui": {
+    "viewport": "390x844",
+    "verified": [
+      "General Tags separate from Skills",
+      "Summary save through human form and real API",
+      "Reload of saved summary",
+      "Work/education/skills/tags siblings retained",
+      "Temporary summary restored through UI; separately documented evaluator-only cleanup restored null email after the full form normalized it to empty string. Complete QA snapshot then matched."
+    ],
+    "evidence_directory": "/Users/yuzhiyuan/.local/state/rsi/.data/projects/recruitment_semantics/sprints/batch_a_20261114/rounds/001",
+    "screenshots": [
+      "narrow-profile.png",
+      "narrow-save-reloaded.png"
+    ],
+    "open_issue": "Untouched optional email null becomes empty string on full-form save; both snapshots and guarded evaluator cleanup retained."
+  },
+  "unrun_batches": [
+    "B",
+    "C",
+    "D"
+  ]
+}

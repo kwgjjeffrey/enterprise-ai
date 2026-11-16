@@ -1,173 +1,198 @@
 type: function
-display_name: Create recruiting activity
-description: Record a recruiting activity. Creating interview feedback without arrangementId also creates
-  a completed arrangement. To evaluate a scheduled interview, supply its arrangementId. The feedback author may differ from the scheduled interviewer.
-  New arrangements must have scheduled status.
+description: Record a recruiting activity. Creating interview feedback without
+  arrangementId also creates a completed arrangement. To evaluate a scheduled
+  interview, supply its arrangementId. The feedback author may differ from the
+  scheduled interviewer. New arrangements must have scheduled status.
 effect: write
 inputSchema:
   oneOf:
-  - type: object
-    properties:
-      id: &id001
-        type: string
-        format: uuid
-      title: &id002
-        type: string
-        minLength: 1
-        maxLength: 180
-      notes: &id003
-        type: string
-        maxLength: 12000
-      arrangementId: &id004
-        type:
-        - string
-        - 'null'
-        format: uuid
-      kind:
-        const: resume_evaluation
-      reviewer:
-        type: string
-        maxLength: 120
-      outcome: &id005
-        type: string
-        enum:
-        - strong_yes
-        - 'yes'
-        - mixed
-        - 'no'
-    required:
-    - id
-    - title
-    - kind
-    - outcome
-    additionalProperties: false
-  - type: object
-    properties:
-      id: *id001
-      title: *id002
-      notes: *id003
-      arrangementId: *id004
-      kind:
-        const: test
-      status:
-        type: string
-        enum:
-        - pending
-        - passed
-        - failed
-      score:
-        type:
-        - integer
-        - 'null'
-        minimum: 0
-        maximum: 100
-    required:
-    - id
-    - title
-    - kind
-    - status
-    additionalProperties: false
-  - type: object
-    properties:
-      id: *id001
-      title: *id002
-      notes: *id003
-      arrangementId: *id004
-      kind:
-        const: interview_arrangement
-      interviewer:
-        type: string
-        maxLength: 120
-      scheduledAt:
-        type: integer
-      endsAt:
-        type: [integer, 'null']
-        description: End timestamp in Unix milliseconds; must follow scheduledAt.
-      mode:
-        type: string
-        enum: ['', on_site, remote]
-      timeZone:
-        type: string
-        maxLength: 120
-      building:
-        type: string
-        maxLength: 180
-      floor:
-        type: string
-        maxLength: 180
-      meetingRoom:
-        type: string
-        maxLength: 180
-      minutes:
-        type: string
-        maxLength: 12000
-        description: Human interview minutes. Use the dedicated minutes action to edit existing notes.
-      location:
-        type: string
-        maxLength: 500
-      status:
-        type: string
-        enum:
-        - scheduled
-        - completed
-        - cancelled
-    required:
-    - id
-    - title
-    - kind
-    - interviewer
-    - scheduledAt
-    - location
-    - status
-    additionalProperties: false
-  - type: object
-    properties:
-      id: *id001
-      title: *id002
-      notes: *id003
-      arrangementId: *id004
-      kind:
-        const: interview
-      interviewer:
-        type: string
-        maxLength: 120
-      occurredAt:
-        type: integer
-      outcome: *id005
-    required:
-    - id
-    - title
-    - kind
-    - interviewer
-    - occurredAt
-    - outcome
-    additionalProperties: false
-  - type: object
-    properties:
-      id: *id001
-      title: *id002
-      notes: *id003
-      arrangementId: *id004
-      kind:
-        const: offer
-      status:
-        type: string
-        enum:
-        - draft
-        - extended
-        - accepted
-        - declined
-        - withdrawn
-      terms:
-        type: string
-        maxLength: 12000
-    required:
-    - id
-    - title
-    - kind
-    - status
-    - terms
-    additionalProperties: false
+    - type: object
+      properties:
+        id: &a1
+          type: string
+          format: uuid
+        title: &a2
+          type: string
+          minLength: 1
+          maxLength: 180
+        notes: &a3
+          type: string
+          maxLength: 12000
+        arrangementId: &a4
+          type:
+            - string
+            - "null"
+          format: uuid
+        kind:
+          const: resume_evaluation
+        reviewer:
+          type: string
+          maxLength: 120
+        outcome: &a5
+          type: string
+          enum:
+            - strong_yes
+            - yes
+            - mixed
+            - no
+      required:
+        - id
+        - title
+        - kind
+        - outcome
+      additionalProperties: false
+    - type: object
+      properties:
+        id: *a1
+        title: *a2
+        notes: *a3
+        arrangementId: *a4
+        kind:
+          const: test
+        status:
+          type: string
+          enum:
+            - pending
+            - passed
+            - failed
+        score:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 100
+      required:
+        - id
+        - title
+        - kind
+        - status
+      additionalProperties: false
+    - type: object
+      properties:
+        id: *a1
+        title: *a2
+        notes: *a3
+        arrangementId: *a4
+        kind:
+          const: interview_arrangement
+        interviewerId:
+          type:
+            - string
+            - "null"
+          description: Registered interviewer user ID; when provided the server resolves
+            the name. Legacy name-only requests require an unambiguous
+            registered user.
+        interviewer:
+          type: string
+          maxLength: 120
+        scheduledAt:
+          type: integer
+        endsAt:
+          type:
+            - integer
+            - "null"
+          description: End timestamp in Unix milliseconds; must follow scheduledAt.
+        mode:
+          type: string
+          enum:
+            - ""
+            - on_site
+            - remote
+        timeZone:
+          type: string
+          maxLength: 120
+        building:
+          type: string
+          maxLength: 180
+        floor:
+          type: string
+          maxLength: 180
+        meetingRoom:
+          type: string
+          maxLength: 180
+        minutes:
+          type: string
+          maxLength: 12000
+          description: Human interview minutes. Use the dedicated minutes action to edit
+            existing notes.
+        location:
+          type: string
+          maxLength: 500
+        status:
+          type: string
+          enum:
+            - scheduled
+            - completed
+            - cancelled
+        saveToJob:
+          type: boolean
+          default: false
+          description: Append this interviewer to the job defaults in the same
+            transaction. Does not grant access.
+      required:
+        - id
+        - title
+        - kind
+        - interviewer
+        - scheduledAt
+        - location
+        - status
+      additionalProperties: false
+    - type: object
+      properties:
+        id: *a1
+        title: *a2
+        notes: *a3
+        arrangementId: *a4
+        kind:
+          const: interview
+        interviewerId:
+          type:
+            - string
+            - "null"
+          description: Registered interviewer user ID; when provided the server resolves
+            the name. Legacy name-only requests require an unambiguous
+            registered user.
+        interviewer:
+          type: string
+          maxLength: 120
+        occurredAt:
+          type: integer
+        outcome: *a5
+      required:
+        - id
+        - title
+        - kind
+        - interviewer
+        - occurredAt
+        - outcome
+      additionalProperties: false
+    - type: object
+      properties:
+        id: *a1
+        title: *a2
+        notes: *a3
+        arrangementId: *a4
+        kind:
+          const: offer
+        status:
+          type: string
+          enum:
+            - draft
+            - extended
+            - accepted
+            - declined
+            - withdrawn
+        terms:
+          type: string
+          maxLength: 12000
+      required:
+        - id
+        - title
+        - kind
+        - status
+        - terms
+      additionalProperties: false
 outputSchema:
   type: object
 invocation:
@@ -176,5 +201,5 @@ invocation:
   method: POST
   path: /api/applications/{id}/activities
   path_params:
-  - id
+    - id
   query: []

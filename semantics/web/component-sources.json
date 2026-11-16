@@ -1,0 +1,33 @@
+{
+  "provider": "omni-builder",
+  "installedSource": "~/.agents/skills/omni-builder",
+  "files": [
+    {
+      "path": "src/components/omni/navigation.tsx",
+      "upstream": "development/omni-runtime/page/templates/pages/_shared/navigation.tsx",
+      "sha256": "cc1ff6dce9839eb46613f0b488ed42faac140e29728a2d963ba929045b0d5621"
+    },
+    {
+      "path": "src/components/omni/portal.tsx",
+      "upstream": "development/omni-runtime/page/templates/pages/_shared/portal.tsx",
+      "sha256": "06c0723ce271c93f0a824d77cb89807b4532ef92547af9a99013f170dc8207f2"
+    },
+    {
+      "path": "src/components/omni/remix-icons.tsx",
+      "upstream": "development/omni-runtime/page/templates/pages/_shared/remix-icons.tsx",
+      "sha256": "af7d445fc52de52467d0bada60c317b4851285a47bbe576f9c61bb3bcfa0da53"
+    },
+    {
+      "path": "src/components/omni/ui.tsx",
+      "upstream": "development/omni-runtime/page/templates/pages/_shared/ui.tsx",
+      "sha256": "ecb73973c84c448299cc8f72450259c741dbd6cc8cdfaeaa92f8822a9c029b67"
+    }
+  ],
+  "libraryFallbacks": [
+    {
+      "package": "@rc-component/tree",
+      "source": "https://github.com/react-component/tree",
+      "reason": "Inspected Omni common-components and actual navigation source; no selectable file tree with keyboard expansion is provided. Library owns tree interaction; host supplies metadata nodes and theme."
+    }
+  ]
+}

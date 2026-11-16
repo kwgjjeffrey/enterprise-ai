@@ -1,20 +1,23 @@
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
+import { Settings } from "./features/settings/Settings";
 import { initializePerformance, observePageCommit } from "./lib/performance";
 import { pageRoutes } from "./lib/pages/catalog";
 import type { ScreenId } from "./screen-ids";
 import { type ReactNode } from "react";
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
+import { PortalRootProvider } from "./components/omni/portal";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
 import { TalentList } from "./features/talent/TalentList";
 import { EditJob, JobDetail, JobList } from "./features/job/Jobs";
-import { jobPage } from "./features/job/schema";
-import { talentPage } from "./features/talent/schema";
+import { jobListPage } from "./features/job/schema";
+import { talentListPage } from "./features/talent/schema";
+import { videoPage } from "./features/video/schema";
 import { CreateMenu } from "./components/create-menu";
 import { EditTalent } from "./features/talent/EditTalent";
 import { ApplicationList } from "./features/application/Applications";
@@ -26,17 +29,20 @@ import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge
 import "./styles.css";
 
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
+const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
 const sections = [
   { path: "/tasks", label: "My Tasks", detail: "Task", icon: ClipboardList },
-  { path: talentPage.invocation.route, label: talentPage.display_name, detail: "Profile", icon: UsersRound },
-  { path: jobPage.invocation.route, label: jobPage.display_name, detail: "Job", icon: BriefcaseBusiness },
+  { path: talentListPage.invocation.route, label: talentListPage.display_name, detail: "Profile", icon: UsersRound },
+  { path: jobListPage.invocation.route, label: jobListPage.display_name, detail: "Job", icon: BriefcaseBusiness },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
+  { path: "/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
 ];
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
   const navigate = useNavigate();
   const navigateRef = useRef(navigate);
@@ -113,12 +119,14 @@ function Workspace({ session }: { session?: SessionControls }) {
   const navAction = navCollapsed ? "Expand navigation" : "Collapse navigation";
 
   const screens: Record<ScreenId,ReactNode> = {
+    "settings":<Settings/>,
+    "video-interview":<VideoEntry/>,
     "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,
     "talent-editor":<EditTalent/>,"application-list":<ApplicationList/>,
     "job-list":<JobList/>,"job-detail":<JobDetail/>,"job-editor":<EditJob/>,
     "lead-list":<LeadList/>,"lead-profile":<LeadDetail/>,"lead-editor":<EditLead/>,
   };
-  return <PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
+  return <PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
     <a href="#main-content" className="skip-link" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main-content")?.focus();
@@ -177,4 +185,7 @@ initializePerformance();
 const stopTracePreview = mountTracePreview();
 if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
 prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : pageRoutes.find(route => route.path === window.location.pathname)?.screen);
-createRoot(document.getElementById("root")!).render(<BrowserRouter><AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate></BrowserRouter>);
+createRoot(document.getElementById("root")!).render(<PortalRootProvider el={document.getElementById("root")}><BrowserRouter><Suspense fallback={<p role="status">Loading…</p>}><Routes>
+  <Route path={videoPage.invocation.route} element={<VideoEntry/>}/>
+  <Route path="*" element={<AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate>}/>
+</Routes></Suspense></BrowserRouter></PortalRootProvider>);

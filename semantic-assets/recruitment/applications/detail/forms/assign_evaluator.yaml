@@ -1,0 +1,61 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Send resume evaluations to the selected accounts. Prefills the job’s resume evaluators.
+  Reassignment selects one account. Save to job appends the selected evaluators without granting
+  access.
+parent:
+  asset_path: recruitment/applications/detail
+  section: resume_evaluation
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  taskId:
+    type: string
+    description: Existing evaluation request, when changing evaluator.
+  assigneeIds:
+    type: array
+    description: Registered evaluator accounts. Prefilled from this job’s resume evaluators.
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.evaluators. Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Registered user identifier.
+  saveToJob:
+    type: boolean
+    description: Append the selected people to this job’s defaults when saving. Unchecked leaves the job
+      unchanged.
+requires:
+  - id
+  - applicationId
+returns:
+  values.assigneeIds[]: Registered user identifier.
+  values.saveToJob: Append the selected people to this job’s defaults when saving. Unchecked leaves
+    the job unchanged.
+  options.evaluators[].value: Value to assign.
+  options.evaluators[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+      - assigneeIds
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: resume_evaluation
+  surface: resume_evaluation
+  navigation:
+    tab: resume_evaluation
+    editor: assignment
+  editor: assign_evaluator

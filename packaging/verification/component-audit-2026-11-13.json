@@ -1,0 +1,44 @@
+{
+  "date": "2026-11-13",
+  "scope": "Omni component audit and semantic input correction",
+  "sourceAudit": {
+    "jsxModules": 74,
+    "motherSourceModules": 14,
+    "result": "passed"
+  },
+  "checks": {
+    "typecheck": "passed",
+    "componentAndTimeTests": 5,
+    "pageContractTests": 8,
+    "serverTests": 8,
+    "clippy": "passed",
+    "frontendBuild": "passed",
+    "semanticDrift": "passed"
+  },
+  "production": {
+    "release": "208e0c7-compat-b6ee48581aa9",
+    "webIndexSha256": "0dcfda750ca6b48421ee18ac1cba1e22cbe5128a7470bf6e0f8808005a91359f",
+    "health": "ok",
+    "anonymousTalentStatus": 401,
+    "schedule": "2026-11-14 10:03–11:03 Asia/Shanghai",
+    "feedback": "mixed; default current user; saved",
+    "minutes": "saved and reopened; Coming soon AI label",
+    "fixture": {
+      "job": "50d7bb9f-b8c8-4670-8e2d-385bd3c6f85b",
+      "talent": "775777f0-4807-4b98-9eea-11ae9d4dcd0e",
+      "application": "7f91caee-8cbc-4dea-86c6-353301944925"
+    },
+    "fixtureCleanup": "exact IDs removed transactionally; talent count 0"
+  },
+  "screenshots": [
+    "/tmp/ats-omni-calendar-production.png",
+    "/tmp/ats-omni-time-production.png"
+  ],
+  "limitations": [
+    "Narrow viewport verified locally at 390x844",
+    "Not every business route/action exercised",
+    "Camera/media and production resume-evaluation/task completion not newly verified",
+    "Separate Linux runtime rebuild failed linking; candidate not deployed; compatible production runtime verified"
+  ],
+  "audit": "docs/component-audit.md"
+}

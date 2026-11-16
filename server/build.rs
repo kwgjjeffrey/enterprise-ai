@@ -1,4 +1,5 @@
 fn main() {
+    println!("cargo:rerun-if-changed=migrations");
     println!("cargo:rerun-if-env-changed=ATS_CODE_REVISION");
     println!("cargo:rerun-if-changed=../.git/HEAD");
     let revision = std::env::var("ATS_CODE_REVISION")

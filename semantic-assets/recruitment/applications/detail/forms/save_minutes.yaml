@@ -1,0 +1,46 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read and save human interview minutes. AI transcription is coming soon.
+parent:
+  asset_path: recruitment/applications/detail
+  section: interview
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  activityId:
+    type: string
+    description: Interview arrangement identifier.
+  minutes:
+    type: string
+    description: Interview minutes.
+requires:
+  - id
+  - applicationId
+  - activityId
+returns:
+  values.minutes: Interview minutes.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+      - activityId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: interview
+  surface: interview
+  navigation:
+    editor: minutes
+  editor: save_minutes

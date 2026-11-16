@@ -1,0 +1,88 @@
+{
+  "verifiedAt": "2026-11-16",
+  "branch": "codex/runtime-network-recovery",
+  "sourceCommit": "98593dbf04f21c275e57d7683a4eddb347160f83",
+  "rollbackCommit": "91c9678",
+  "diagnosis": {
+    "daemonInitiallyRunning": {
+      "pid": 86168,
+      "port": 4184,
+      "runtimeVersion": "0.2.7"
+    },
+    "controlledCurlComparison": "Same modern curl, same hostname and trusted certificate validation: X25519 returned connection reset; X25519MLKEM768:X25519 returned HTTP 200.",
+    "scope": "Client TLS compatibility difference reproduced. The specific network intermediary/operator cause is not established.",
+    "correction": "The separate HTTP 80 Non-compliance ICP Filing page did not establish that the observed HTTPS failure was caused by filing; that earlier attribution was too strong.",
+    "dnsOrTunnelChanged": false
+  },
+  "implementation": [
+    "One explicit modern Rustls HTTPS client shared by authorization, Semantics and API calls; normal trust roots, SNI and certificate verification retained.",
+    "Bounded retries for reads and pre-send connection failures; no automatic replay of an ambiguous write or rotating refresh.",
+    "Remote failures report runtime running, stage, service and attempt count without credentials.",
+    "Hosting/proxy errors and malformed replies preserve saved login grants. Semantics 401 forces access refresh using the existing grant instead of erasing it.",
+    "Official publisher GitHub mirror for release downloads; pinned manifest signatures, hashes and atomic activation still apply. Startup bootstrap uses the official GitHub release."
+  ],
+  "release": {
+    "bundle": "0.2.12",
+    "skill": "0.2.11",
+    "runtime": "0.2.8",
+    "signedChannel": "promoted",
+    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.12",
+    "installedEntry": "~/.agents/skills/recruitment-superpower",
+    "installedVia": "npx skills update, then automatic CLI installation and startup",
+    "installedSkillFilesMatched": 34,
+    "isolatedHttpsConsumerInstallReuseStartStop": "passed",
+    "stockMacCurlMirrorSignatureCheck": "passed"
+  },
+  "production": {
+    "url": "https://recruitment.zhiyuanwangluo.online",
+    "appRelease": "runtime-recovery-98593db",
+    "semantics": "unchanged",
+    "backendBinary": "unchanged",
+    "preflight": "real configuration and migrations passed; unauthenticated API returned 401"
+  },
+  "tests": {
+    "runtime": 9,
+    "liveVerifiedHttps": {
+      "recruitment": 200,
+      "semantics": 200
+    },
+    "packaging": 22,
+    "frontendTypecheckAndBuildGates": "passed"
+  },
+  "originalCommandAcceptance": {
+    "workingDirectory": "/tmp",
+    "command": "python3 \"$HOME/.agents/skills/recruitment-superpower/semantics/view_semantics_asset.py\" recruitment/applications/detail --section test",
+    "initialProcessStopped": true,
+    "runtimeInstalledAndStartedAutomatically": true,
+    "expiredStoredAccessTokenRefreshedWithoutManualLogin": true,
+    "finalPid": 48428,
+    "runtimeVersion": "0.2.8",
+    "returnedAsset": "recruitment/applications/detail",
+    "section": "test",
+    "readFields": 6,
+    "secondCallReusedSamePid": true,
+    "secondCallStderrEmpty": true
+  },
+  "chatAcceptance": {
+    "thread": "01a1e002-38d8-7002-80af-ac3929bdafae",
+    "businessOnlyPrompt": true,
+    "models": [
+      "gpt-6-sol"
+    ],
+    "toolCalls": 5,
+    "successes": 5,
+    "searchCalls": 0,
+    "releaseStoreCommandPaths": 0,
+    "observedInBrowser": "New production page loaded actual candidate rows, Chat connected, business query submitted and Agent page filtering observed.",
+    "completedResultSource": "Codex App Server trajectory: found candidate, both companies and applied Job. No business writes.",
+    "finalScreenshotLimitation": "A separate Allow remote debugging permission sheet prevented the final native-window capture; no permission was granted.",
+    "trajectoryIncludesHiddenReasoningOrPrivilegedPrompts": false
+  },
+  "localEvidenceSha256": {
+    "auto-start.yaml": "ff11a28fdbe5292efb944011505e4c746dbc3c6002979e3631c7f04977bff7aa",
+    "auto-start.stderr": "352652c43a193a14c22298a4ccde7bdb51cb660ba93c142aa27a3d17bf4a3667",
+    "reuse.yaml": "ff11a28fdbe5292efb944011505e4c746dbc3c6002979e3631c7f04977bff7aa",
+    "reuse.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "chat-trajectory.json": "a05bd606da4dd7add885d30370fb7566cb796b700a5d2c35f83aa6acc1678913"
+  }
+}

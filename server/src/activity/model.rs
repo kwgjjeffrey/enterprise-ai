@@ -59,6 +59,8 @@ pub enum ActivityDetails {
     },
     InterviewArrangement {
         interviewer: String,
+        #[serde(default)]
+        interviewer_id: Option<Uuid>,
         scheduled_at: i64,
         location: String,
         status: ArrangementStatus,
@@ -79,6 +81,8 @@ pub enum ActivityDetails {
     },
     Interview {
         interviewer: String,
+        #[serde(default)]
+        interviewer_id: Option<Uuid>,
         occurred_at: i64,
         outcome: Recommendation,
     },
@@ -91,6 +95,8 @@ pub enum ActivityDetails {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActivityInput {
+    #[serde(default)]
+    pub save_to_job: bool,
     pub title: String,
     #[serde(default)]
     pub notes: String,
@@ -130,13 +136,6 @@ pub struct Evaluator {
     pub display_name: String,
     pub email: String,
 }
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct EvaluationAssignment {
-    pub application_id: Uuid,
-    pub assignee_id: Uuid,
-}
-
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct PendingEvaluation {
@@ -151,6 +150,8 @@ pub struct PendingEvaluation {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EvaluationTaskChange {
+    #[serde(default)]
+    pub save_to_job: bool,
     pub expected_assignee_id: Uuid,
     pub assignee_id: Uuid,
 }
@@ -163,4 +164,31 @@ pub struct EvaluationTaskWithdrawal {
 pub struct ManagedEvaluation {
     pub assignee_id: Uuid,
     pub assigned_by: Uuid,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct InterviewTask {
+    pub id: Uuid,
+    pub application_id: Uuid,
+    pub talent_id: Uuid,
+    pub candidate: String,
+    pub job: String,
+    pub assignee: String,
+    pub activity_id: Option<Uuid>,
+    pub scheduled_at: i64,
+    pub ends_at: Option<i64>,
+    pub time_zone: String,
+    pub mode: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EvaluationBatch {
+    pub application_id: Uuid,
+    pub assignee_id: Option<Uuid>,
+    #[serde(default)]
+    pub assignee_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub save_to_job: bool,
 }

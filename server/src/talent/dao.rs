@@ -23,11 +23,11 @@ pub async fn list(
                 WHERE strpos(lower(concat_ws(' ', entry->>'school', entry->>'degree', entry->>'field')), lower($1)) > 0))
               AND ($2::text IS NULL OR location = $2)
               AND ($3::text IS NULL OR availability = $3)
-              AND ($4::smallint IS NULL OR experience_years >= $4)
+              AND ($4::smallint IS NULL OR (SELECT experience_years FROM talent_career(resume)) >= $4)
          ), page AS (
             SELECT id FROM matches ORDER BY lower(name), id LIMIT $5 OFFSET $6
          ), records AS (
-            SELECT id, name, headline, company, location, experience_years AS \"experienceYears\",
+            SELECT id, name, headline, company, location, (SELECT experience_years FROM talent_career(resume)) AS \"experienceYears\",
                    availability, tags, resume
             FROM page JOIN talents USING (id)
          )
@@ -47,7 +47,7 @@ pub async fn list(
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<TalentDetail>> {
     crate::telemetry::step("ats.db.talent.get", async {
         sqlx::query_as(
-            "SELECT id, name, headline, company, location, experience_years,
+            "SELECT id, name, headline, company, location, (SELECT experience_years FROM talent_career(resume)) AS experience_years,
         availability, tags, phone_e164, email, resume FROM talents WHERE id = $1",
         )
         .bind(id)
@@ -122,7 +122,6 @@ pub struct TalentFromLead<'a> {
     pub headline: &'a str,
     pub company: &'a str,
     pub location: &'a str,
-    pub experience_years: i16,
     pub availability: &'a str,
 }
 
@@ -130,11 +129,36 @@ pub async fn find_or_create_from_lead(
     conn: &mut sqlx::PgConnection,
     input: TalentFromLead<'_>,
 ) -> sqlx::Result<Uuid> {
-    let created = sqlx::query_scalar("INSERT INTO talents (phone_e164,name,email,headline,company,location,experience_years,availability,resume)
-        VALUES ($1,$2,NULLIF($3,''),$4,$5,$6,$7,$8,$9) ON CONFLICT (phone_e164) DO NOTHING RETURNING id")
-        .bind(input.phone).bind(input.name).bind(input.email).bind(input.headline).bind(input.company)
-        .bind(input.location).bind(input.experience_years).bind(input.availability).bind(Json(input.resume))
-        .fetch_optional(&mut *conn).await?;
+    let mut resume = input.resume.clone();
+    // A lead may only have a company/title. Preserve those facts in work history
+    // without inventing dates, so conversion still has a single career source.
+    if !resume
+        .experience
+        .iter()
+        .any(|work| !work.role.trim().is_empty() || !work.company.trim().is_empty())
+        && (!input.headline.trim().is_empty() || !input.company.trim().is_empty())
+    {
+        resume.experience.push(super::model::Experience {
+            extra: Default::default(),
+            role: input.headline.to_owned(),
+            company: input.company.to_owned(),
+            start: String::new(),
+            end: None,
+            description: String::new(),
+        });
+    }
+    let created = sqlx::query_scalar(
+        "INSERT INTO talents (phone_e164,name,email,location,availability,resume)
+        VALUES ($1,$2,NULLIF($3,''),$4,$5,$6) ON CONFLICT (phone_e164) DO NOTHING RETURNING id",
+    )
+    .bind(input.phone)
+    .bind(input.name)
+    .bind(input.email)
+    .bind(input.location)
+    .bind(input.availability)
+    .bind(Json(resume))
+    .fetch_optional(&mut *conn)
+    .await?;
     if let Some(id) = created {
         return Ok(id);
     }
@@ -151,19 +175,16 @@ pub async fn save(
     input: super::model::TalentInput,
 ) -> sqlx::Result<Option<Uuid>> {
     let query = if id.is_some() {
-        "UPDATE talents SET name=$2,phone_e164=$3,email=$4,headline=$5,company=$6,location=$7,experience_years=$8,availability=$9,tags=$10,resume=$11 WHERE id=$1 RETURNING id"
+        "UPDATE talents SET name=$2,phone_e164=$3,email=$4,location=$5,availability=$6,tags=$7,resume=$8 WHERE id=$1 RETURNING id"
     } else {
-        "INSERT INTO talents (id,name,phone_e164,email,headline,company,location,experience_years,availability,tags,resume) VALUES (COALESCE($1,gen_random_uuid()),$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id"
+        "INSERT INTO talents (id,name,phone_e164,email,location,availability,tags,resume) VALUES (COALESCE($1,gen_random_uuid()),$2,$3,$4,$5,$6,$7,$8) RETURNING id"
     };
     sqlx::query_scalar(query)
         .bind(id)
         .bind(input.name)
         .bind(input.phone_e164)
         .bind(input.email)
-        .bind(input.headline)
-        .bind(input.company)
         .bind(input.location)
-        .bind(input.experience_years)
         .bind(input.availability)
         .bind(input.tags)
         .bind(Json(input.resume))

@@ -1,12 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { bindingKey, pageError, usePageBridge, type PageRequest, type PageResult } from "../../features/chat/page-bridge";
-import { provide, assertValue } from "./contract";
+import { observe, assertValue } from "./contract";
 import type { PageSchema } from "./schema";
+import {surface,ownerView} from "./schema";
 import { bindingRoute } from "./routes";
 type Pending = { from: string; expected: string; action?: string; running?: boolean; resolve: (result: PageResult) => void };
 /** Shared accept/provide lifecycle for URL state and controlled form drafts. */
-export function useViewBinding({ page, view: name, params, patch, apply, loaded, error, run, enabled = true }: {
+export function useViewBinding({ page, view:name, params, patch, apply, loaded, error, run, enabled = true }: {
   page: PageSchema; view: string; params: Record<string, unknown>;
   patch: (patch: Record<string, unknown>) => Record<string, unknown>;
   apply: (params: Record<string, unknown>) => void;
@@ -14,7 +15,7 @@ export function useViewBinding({ page, view: name, params, patch, apply, loaded,
 }) {
   const bridge = usePageBridge();
   const { pathname, search } = useLocation();
-  const view = page.views[name];
+  const view = surface(page,name);
   const route = bindingRoute(view, pathname, search);
   const key = JSON.stringify(params);
   const pending = useRef<Pending | null>(null);
@@ -22,8 +23,9 @@ export function useViewBinding({ page, view: name, params, patch, apply, loaded,
   const finish = (result: PageResult) => { const p = pending.current; if (p) { pending.current = null; p.resolve(result); } };
   const handle = useEffectEvent((message: PageRequest) => {
     if (pending.current) return pageError("PAGE_BUSY", "This view is processing another request.");
-    if (message.asset_path !== page.asset_path || message.view !== name) return pageError("UNKNOWN_VIEW", "The request does not match the active view.");
-    const { action, ...values } = message.params;
+    if (message.asset_path !== page.asset_path || (message.editor??message.view) !== name) return pageError("UNKNOWN_VIEW", "The request does not match the active view.");
+    const { action:requestedAction, submit, ...values } = message.params;
+    const action=message.editor?(submit===false?undefined:"save"):requestedAction;
     let next: Record<string, unknown>;
     try {
       if (action !== undefined && (typeof action !== "string" || !view.actions?.[action] || !run)) throw new Error("This action is unavailable.");
@@ -49,13 +51,13 @@ export function useViewBinding({ page, view: name, params, patch, apply, loaded,
     if (error) { finish(pageError("LOAD_FAILED", error)); return; }
     const observed = typeof loaded === "function" ? loaded() : loaded;
     if (!observed) return;
-    let state: object;
-    try { state = provide(view, observed); } catch (failure) { finish(pageError("INVALID_OUTPUT", (failure as Error).message)); return; }
-    if (!request.action) { finish({ ok: true, asset_path: page.asset_path, view: name, params, state }); return; }
+    let observation:ReturnType<typeof observe>;
+    try { observation = observe(page,name,observed); } catch (failure) { finish(pageError("INVALID_OUTPUT", (failure as Error).message)); return; }
+    if (!request.action) { finish({ ok: true, asset_path: page.asset_path, view: ownerView(page,name), ...(page.editors?.[name]?{action:name}:{}), params,phase:"observed",...observation }); return; }
     request.running = true;
     void run!(request.action).then(result => {
       assertValue(view.actions![request.action!].returns, result);
-      finish({ ok: true, asset_path: page.asset_path, view: name, params, state, result });
+      finish({ ok: true, asset_path: page.asset_path, view: ownerView(page,name), ...(page.editors?.[name]?{action:name}:{}), params,phase:"executed",result });
     }).catch(failure => finish(pageError("ACTION_FAILED", failure instanceof Error ? failure.message : "The operation failed.")));
   }, [request, key, loaded, error, params, page, name, run, view]);
 }

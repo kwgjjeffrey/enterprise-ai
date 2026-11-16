@@ -1,7 +1,6 @@
 type: function
-display_name: Update lead
-description: Create or update a lead with optional contact details and a complete
-  structured resume. Converted lead notes remain read only.
+description: Create or update a lead with optional contact details and a
+  complete structured resume. Converted lead notes remain read only.
 effect: write
 inputSchema:
   type: object
@@ -29,61 +28,68 @@ inputSchema:
       maxLength: 180
     phoneE164:
       type:
-      - string
-      - 'null'
+        - string
+        - "null"
       description: Phone as entered; no format restriction
     resume:
       type: object
       properties:
-        summary: &id001
+        summary: &a1
           type: string
         skills:
           type: array
-          items: *id001
+          items: *a1
         experience:
           type: array
           items:
             type: object
             properties:
-              role: *id001
-              company: *id001
-              start: *id001
+              role: *a1
+              company: *a1
+              start: *a1
               end:
                 type:
-                - string
-                - 'null'
-              description: *id001
+                  - string
+                  - "null"
+              description: *a1
             required:
-            - role
-            - company
-            - start
-            - description
+              - role
+              - company
+              - start
+              - description
             additionalProperties: true
         education:
           type: array
           items:
             type: object
             properties:
-              school: *id001
-              degree: *id001
-              field: *id001
+              school: *a1
+              degree: *a1
+              field: *a1
               graduationYear:
                 type: integer
             required:
-            - school
-            - degree
-            - field
-            - graduationYear
+              - school
+              - degree
+              - field
+              - graduationYear
             additionalProperties: true
       required:
-      - summary
-      - skills
-      - experience
-      - education
+        - summary
+        - skills
+        - experience
+        - education
       additionalProperties: true
+    ownerId:
+      type:
+        - string
+        - "null"
+      format: uuid
+      description: Account responsible for the Lead. Creation defaults to the
+        signed-in user.
   required:
-  - name
-  - id
+    - name
+    - id
   additionalProperties: false
 outputSchema:
   type: object
@@ -93,5 +99,5 @@ invocation:
   method: PUT
   path: /api/leads/{id}
   path_params:
-  - id
+    - id
   query: []

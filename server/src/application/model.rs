@@ -33,6 +33,8 @@ impl Stage {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationQuery {
+    #[serde(skip)]
+    pub actor_id: Option<Uuid>,
     pub talent_id: Option<Uuid>,
     pub job_id: Option<Uuid>,
     pub stage: Option<Stage>,

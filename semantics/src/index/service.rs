@@ -66,10 +66,14 @@ struct Doc {
 fn documents(c: &Catalog) -> Vec<Doc> {
     let mut out = Vec::new();
     for a in c.assets.values() {
-        let kind = a.document["type"].as_str().unwrap_or("");
+        let kind = if a.document["page"].is_string() {
+            "view"
+        } else {
+            a.document["type"].as_str().unwrap_or("")
+        };
         let title = a.document["display_name"]
             .as_str()
-            .unwrap_or(&a.asset_path)
+            .unwrap_or_else(|| a.document["view"].as_str().unwrap_or(&a.asset_path))
             .to_owned();
         out.push(Doc {
             key: a.asset_path.clone(),
@@ -77,7 +81,7 @@ fn documents(c: &Catalog) -> Vec<Doc> {
             fragment: None,
             kind: kind.into(),
             title: title.clone(),
-            body: a.document.to_string(),
+            body: crate::metadata::discovery::text(&a.document),
             snippet: a.document["description"].as_str().unwrap_or("").to_owned(),
         });
         let (field, name, childkind) = if kind == "page" {
@@ -85,15 +89,20 @@ fn documents(c: &Catalog) -> Vec<Doc> {
         } else {
             ("columns", "name", "column")
         };
-        for child in a.document[field].as_array().into_iter().flatten() {
+        for child in a.document[field]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|child| !child["asset"].is_string())
+        {
             if let Some(name) = child[name].as_str() {
                 out.push(Doc {
                     key: format!("{}#{name}", a.asset_path),
                     path: a.asset_path.clone(),
                     fragment: Some(name.into()),
                     kind: childkind.into(),
-                    title: format!("{title} {name}"),
-                    body: child.to_string(),
+                    title: format!("{title} {}", child["display_name"].as_str().unwrap_or(name)),
+                    body: crate::metadata::discovery::text(child),
                     snippet: child["description"].as_str().unwrap_or("").to_owned(),
                 })
             }
@@ -224,7 +233,9 @@ pub async fn search(s: &crate::AppState, p: &Principal, q: Search) -> Result<Val
             v
         })
         .collect::<Vec<_>>();
-    Ok(json!({"query":q.q,"mode":mode,"results":results,"revision":s.catalog.revision}))
+    Ok(
+        json!({"query":q.q,"mode":mode,"count":results.len(),"results":results,"revision":s.catalog.revision}),
+    )
 }
 fn add(
     scores: &mut std::collections::BTreeMap<String, (f64, Value)>,
@@ -235,6 +246,6 @@ fn add(
     let path: String = r.get("asset_path");
     let fragment: Option<String> = r.get("fragment");
     let snippet: String = r.get("snippet");
-    let item=scores.entry(key).or_insert_with(||(0.0,json!({"asset_path":path,"semantic_ref":fragment.map_or(path.clone(),|f|format!("{path}#{f}")),"kind":r.get::<String,_>("kind"),"display_name":r.get::<String,_>("title"),"snippet":snippet.chars().take(160).collect::<String>()})));
+    let item=scores.entry(key).or_insert_with(||(0.0,json!({"asset_path":path,"semantic_ref":fragment.map_or(path.clone(),|f|format!("{path}#{f}")),"type":r.get::<String,_>("kind"),"description":snippet.chars().take(160).collect::<String>()})));
     item.0 += 1.0 / (60.0 + rank as f64 + 1.0);
 }

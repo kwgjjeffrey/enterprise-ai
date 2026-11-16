@@ -1,0 +1,101 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create job.
+params:
+  title:
+    type: string
+    description: Job title.
+  department:
+    type: string
+    description: Department.
+  location:
+    type: string
+    description: Location.
+  employmentType:
+    type: string
+    description: Employment type.
+  status:
+    type: string
+    description: Status.
+    values:
+      - value: draft
+        description: Draft
+      - value: open
+        description: Open
+      - value: closed
+        description: Closed
+  description:
+    type: string
+    description: Description.
+  requirements:
+    type: string
+    description: Requirements.
+  ownerId:
+    type: string
+    description: Account responsible for this job; grants access to the job and its applications.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  collaboratorIds:
+    type: array
+    description: Accounts collaborating on this job; grants access to the job and its applications.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Registered user identifier.
+  hiringManagerId:
+    type: string
+    description: Hiring manager account; grants access to the job and its applications.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  resumeEvaluatorIds:
+    type: array
+    description: Default accounts prefilled when sending resumes for evaluation. Does not grant access.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Registered user identifier.
+  interviewerIds:
+    type: array
+    description: Preferred interviewer accounts offered first when scheduling interviews. Does not grant access.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Registered user identifier.
+returns:
+  values.title: Job title.
+  values.department: Department.
+  values.location: Location.
+  values.employmentType: Employment type.
+  values.status: Status.
+  values.description: Description.
+  values.requirements: Requirements.
+  values.ownerId: Account responsible for this job; grants access to the job and its applications.
+  values.collaboratorIds[]: Registered user identifier.
+  values.hiringManagerId: Hiring manager account; grants access to the job and its applications.
+  values.resumeEvaluatorIds[]: Registered user identifier.
+  values.interviewerIds[]: Registered user identifier.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - title
+      - ownerId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /jobs/new
+  handler: recruitment/jobs/create
+  default_section: main
+  surface: main
+  navigation: {}

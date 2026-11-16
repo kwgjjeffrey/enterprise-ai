@@ -1,5 +1,4 @@
 type: function
-display_name: Save interview minutes
 description: Save human notes on an interview arrangement, including completed interviews, independently of feedback. AI transcription is not available yet.
 effect: write
 inputSchema:

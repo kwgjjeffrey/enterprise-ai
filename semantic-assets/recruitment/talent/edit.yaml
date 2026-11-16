@@ -1,0 +1,131 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Edit talent.
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  name:
+    type: string
+    description: Name.
+  phoneE164:
+    type: string
+    description: Phone.
+  email:
+    type: string
+    description: Email.
+  location:
+    type: string
+    description: Location.
+  availability:
+    type: string
+    description: Availability.
+    values:
+      - value: open
+        description: Open to work
+      - value: in_conversation
+        description: In conversation
+      - value: unavailable
+        description: Unavailable
+  tags:
+    type: array
+    description: General candidate tags, not limited to skills.
+    items:
+      type: string
+      description: Tag.
+  resume:
+    type: object
+    description: Structured resume.
+    fields:
+      summary:
+        type: string
+        description: Summary.
+      skills:
+        type: array
+        description: Resume skills.
+        items:
+          type: string
+          description: Skill.
+      experience:
+        type: array
+        description: Work history, most recent first.
+        items:
+          type: object
+          description: Work experience.
+          fields:
+            role:
+              type: string
+              description: Role.
+            company:
+              type: string
+              description: Company.
+            start:
+              type: string
+              description: Start month.
+              format: YYYY-MM; null means Present.
+            end:
+              type: string
+              description: End date, or null for the current role.
+              nullable: true
+              format: YYYY-MM; null means Present.
+            description:
+              type: string
+              description: Description.
+      education:
+        type: array
+        description: Education history.
+        items:
+          type: object
+          description: Education entry.
+          fields:
+            school:
+              type: string
+              description: School.
+            degree:
+              type: string
+              description: Degree.
+            field:
+              type: string
+              description: Field.
+            graduationYear:
+              type: integer
+              description: Graduation year.
+requires:
+  - id
+returns:
+  values.name: Name.
+  values.phoneE164: Phone.
+  values.email: Email.
+  values.location: Location.
+  values.availability: Availability.
+  values.tags[]: Tag.
+  values.resume.summary: Summary.
+  values.resume.skills[]: Skill.
+  values.resume.experience[].role: Role.
+  values.resume.experience[].company: Company.
+  values.resume.experience[].start: Start month.
+  values.resume.experience[].end: End date, or null for the current role.
+  values.resume.experience[].description: Description.
+  values.resume.education[].school: School.
+  values.resume.education[].degree: Degree.
+  values.resume.education[].field: Field.
+  values.resume.education[].graduationYear: Graduation year.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - name
+      - phoneE164
+    returns:
+      id: Updated Talent identifier. Use it as id to open the candidate profile.
+invocation:
+  kind: page
+  target: recruitment
+  route: /talent/:id/edit
+  handler: recruitment/talent/edit
+  default_section: main
+  surface: main
+  navigation: {}

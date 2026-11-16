@@ -1,0 +1,174 @@
+{
+  "date": "2026-11-13",
+  "capability": "Independent page files, referenced profile tabs and explicit page actions",
+  "status": "deployed; production Chat Skill acceptance passed",
+  "sourceCommit": "251241fa9d7be4e00ab0d50ccdcb452d1ce80568",
+  "branch": "codex/page-assets-v3",
+  "rollbackCheckpoint": "79dde67e0898257e161ca835b509293cb1aefc00",
+  "structure": {
+    "pages": 15,
+    "profileTabs": 6,
+    "pageAndViewMetadataFiles": 21,
+    "profileIndexLines": 24,
+    "largestFileLines": 260,
+    "actionsAreViews": false,
+    "viewDisplayNames": false,
+    "genericProtocolEmbeddedInMetadata": false,
+    "singleSource": "Page schema.ts, per-tab views/*.schema.ts and actions/*.schema.ts drive real UI state and the generated metadata. Metadata publishes business inputs/observations; UI validation remains in code."
+  },
+  "automatedChecks": {
+    "pageTests": 6,
+    "componentTests": 5,
+    "serviceTests": 18,
+    "runtimeTests": 1,
+    "metadataBrowserTests": 4,
+    "componentSourceAndForbiddenControlGates": "passed",
+    "pageMetadataAudit": "passed",
+    "typechecksAndBuilds": "passed",
+    "scope": "These are implementation checks, not substitutes for Agent task acceptance."
+  },
+  "distributedClient": {
+    "bundle": "0.2.5",
+    "skill": "0.2.4",
+    "runtime": "0.2.2",
+    "sourceCommit": "86b460c1e18bc488933b20d17788ab16697b5073",
+    "verifiedPlatform": "darwin-arm64",
+    "manifestSha256": "6eabe01390b7b3200174cd947fbc05d81797315b6bdc49176f6cf3d270f32406",
+    "installation": "Downloaded signed HTTPS release into an empty consumer directory; no source symlink. Published, accepted and promoted stable. Global installed client then upgraded through its normal installer."
+  },
+  "agentAcceptance": {
+    "environment": "Native Chrome Chat, disposable PostgreSQL and real Recruitment API, independent Semantics service; normally installed signed Skill/runtime.",
+    "thread": "01a1d4f3-4f8c-7372-87b7-9660f8813782",
+    "input": "在这个测试环境里，找到名为 Schema acceptance candidate 的人选，把他加入 Senior Product Designer 的招聘流程；若已存在则复用。通过页面完成，随后在该流程的 Test 页记录通过、81 分，并在 Notes 留下“V3 skill acceptance”。完成后重新读取页面核对保存结果。",
+    "providedCommandsOrAssetPathsOrRecordIds": false,
+    "agentActions": [
+      "Read Skill instructions",
+      "Search and view live assets",
+      "Find candidate and Job through page results",
+      "Add existing Talent to Job",
+      "Save Test passed with score 81",
+      "Save communication note",
+      "Read Job applicants, Test and Notes again"
+    ],
+    "result": "passed",
+    "applicationId": "c3048a40-c793-4b8d-abea-07725611950d",
+    "testRecordId": "3a2bf942-1c26-4c54-ac8b-41999da6b3d9",
+    "noteId": "51277201-ab05-4541-a564-3e968968b00e",
+    "limitations": "This is one representative happy path. It does not claim every page/action was independently selected and exercised by an Agent. Final metadata wording/irrelevant-field cleanup followed this task; the final source passed builds and metadata checks."
+  },
+  "metadataBrowserLocal": {
+    "result": "passed",
+    "exercised": [
+      "Parent index with six links",
+      "Separate Test view resource and parent link",
+      "YAML source/Preview via mouse and arrow keys",
+      "Action accordion mouse and Enter",
+      "400px responsive action expansion"
+    ],
+    "catalogAtUiCheck": "84dbff4d6765c6af89c188227f524a4438a3c5a334e57fd7996b15b96b5630cd",
+    "scope": "Final three activity-field cleanup was checked by generated-file audit and authenticated production Skill view; browser interaction occurred immediately before that cleanup."
+  },
+  "production": {
+    "semanticsRelease": "/opt/semantics/releases/251241fa9d7be4e00ab0d50ccdcb452d1ce80568",
+    "activatedRecruitmentRelease": "/opt/recruitment/releases/251241fa9d7be4e00ab0d50ccdcb452d1ce80568",
+    "laterRecruitmentRelease": "/opt/recruitment/releases/catalog-ec1c37a2d624",
+    "concurrentDeployment": "A separate deployment switched the Recruitment frontend after activation. It contains the new page identities and editor/action protocol, including the final Test field cleanup. It was preserved.",
+    "catalogRevision": "1abe2506648d8a2d3b1960028c6157bdd8f6466eab949d0358751427ed7e3c51",
+    "indexedPages": 15,
+    "indexedViews": 6,
+    "invocationRevisions": 1,
+    "databaseBackupBeforeActivation": true,
+    "health": "both services healthy",
+    "unauthenticatedNativeStatus": 401,
+    "unauthenticatedBrowserStatus": 401,
+    "authenticatedInstalledSkillView": "passed; recruitment/talent/detail/test returns actual Test-specific metadata and actions",
+    "browserAcceptance": {
+      "status": "passed",
+      "date": "2026-11-13",
+      "origin": "https://recruitment.zhiyuanwangluo.online",
+      "thread": "01a1d514-a4a0-7952-8b78-941ba01349e5",
+      "businessInput": "请全部通过页面完成下面这件事：在人才库新增一名专用于验收的测试人选，姓名为 QA Skill Acceptance 1113-B，手机号为 +12025550192，概要写“Temporary acceptance record”，标签加 QA。若手机号已被使用，请停止并报告，不要修改已有记录。然后把这名人选加入现有的 QA Platform Engineer 岗位，在他的应聘流程中记录一次 Test：通过、81 分；再添加沟通记录“Online acceptance 1113-B”。保存后离开详情页，再重新打开该人选，核对应聘岗位、测试结果和沟通记录都已保存，最后告诉我实际核对到的内容。不要修改其他人选或岗位。",
+      "businessPromptCount": 1,
+      "operatorProvidedCommandsOrAssetPathsOrRecordIds": false,
+      "operatorExecutedSkillBusinessCommands": false,
+      "operatorIntervenedDuringAgentExecution": false,
+      "agentToolCalls": 20,
+      "agentWorkflow": [
+        "Read the normally installed Skill instructions",
+        "Discover and inspect live semantic assets using search/view",
+        "Check the existing 20 candidate profiles for the requested phone",
+        "Create the QA candidate through the real page form",
+        "Find and select the existing QA Platform Engineer job",
+        "Create the Application through the page action",
+        "Save Test passed with score 81",
+        "Save the communication note",
+        "Leave the detail page, search the candidate again, reopen and read saved Test/Notes/Application"
+      ],
+      "savedRecords": {
+        "talent": {
+          "id": "143fe4d0-a75f-4ba0-be0e-54f5945effef",
+          "name": "QA Skill Acceptance 1113-B",
+          "phone": "+12025550192",
+          "summary": "Temporary acceptance record",
+          "tags": [
+            "QA"
+          ]
+        },
+        "application": {
+          "id": "163695f8-0637-4264-9685-63b70160dc0b",
+          "jobId": "4b28eae1-debd-4338-8763-ccae88e4e3a2",
+          "job": "QA Platform Engineer",
+          "stage": "applied"
+        },
+        "test": {
+          "id": "ab3ca6fe-d8aa-44a0-b124-f3a4a2e7f17a",
+          "status": "passed",
+          "score": 81
+        },
+        "note": {
+          "id": "73cc2268-bfbb-45a4-a70b-a7e9e4744131",
+          "body": "Online acceptance 1113-B"
+        }
+      },
+      "operatorPostChecks": [
+        "Reloaded the production tab and observed the same Chat history",
+        "Observed the persisted QA Platform Engineer application selection",
+        "Opened Test after reload and observed Passed Score 81/100",
+        "Opened Notes after reload and observed Online acceptance 1113-B"
+      ],
+      "selfRecovery": [
+        {
+          "error": "INVALID_PARAMS: Missing page location parameter id",
+          "behavior": "Agent supplied the previously discovered candidate id and continued without any operator hint or follow-up message."
+        }
+      ],
+      "limitations": [
+        "This verifies one complete production business workflow, not every action.",
+        "The page does not currently offer phone search, so the Agent inspected all 20 existing profiles before creation."
+      ],
+      "productionRecordUrl": "https://recruitment.zhiyuanwangluo.online/talent/143fe4d0-a75f-4ba0-be0e-54f5945effef?applicationId=163695f8-0637-4264-9685-63b70160dc0b&tab=notes#thread=01a1d514-a4a0-7952-8b78-941ba01349e5",
+      "evidence": {
+        "commands": ".trial/page-assets-v3/production-acceptance/agent-commands.json",
+        "input": ".trial/page-assets-v3/production-acceptance/business-input.json",
+        "finalReply": ".trial/page-assets-v3/production-acceptance/agent-final.txt",
+        "screenshot": ".trial/page-assets-v3/production-acceptance/result.png"
+      }
+    },
+    "mutatedRecruitingRecordsForVerification": true,
+    "mutationScope": "Agent created one explicitly marked QA Talent, its Application, one Test and one Note. Existing candidates and Jobs were not mutated by the task."
+  },
+  "evidence": {
+    "agentCommands": ".trial/page-assets-v3/agent-commands.json",
+    "agentScreenshot": ".trial/page-assets-v3/agent-completed.png",
+    "productionSkillView": ".trial/page-assets-v3/production-skill-view.json",
+    "releaseAcceptance": ".trial/page-assets-v3/client-accept.log",
+    "releasePromotion": ".trial/page-assets-v3/client-promote.log",
+    "productionScreenshot": ".trial/page-assets-v3/production-acceptance/result.png"
+  },
+  "semanticQualityReview": {
+    "status": "needs-improvement",
+    "report": "packaging/verification/semantics-trajectory-review-2026-11-13.json",
+    "functionalAcceptanceDoesNotImplySemanticQuality": true,
+    "trajectory": ".trial/page-assets-v3/production-acceptance/trajectory.json"
+  }
+}

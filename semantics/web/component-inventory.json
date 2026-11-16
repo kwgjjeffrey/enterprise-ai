@@ -1,0 +1,155 @@
+{
+  "src/Preview.tsx": {
+    "source": "generic metadata composition",
+    "controls": [
+      "Accordion",
+      "BusinessFields",
+      "BusinessPage",
+      "Code",
+      "LegacySchema",
+      "Section",
+      "a",
+      "code",
+      "div",
+      "h2",
+      "h3",
+      "li",
+      "p",
+      "pre",
+      "section",
+      "span",
+      "ul"
+    ],
+    "imports": [
+      "./components/omni/navigation",
+      "react",
+      "react"
+    ]
+  },
+  "src/components/omni/navigation.tsx": {
+    "source": "omni-builder mother",
+    "controls": [
+      "RiArrowDownSLine",
+      "RiCheckLine",
+      "button",
+      "details",
+      "div",
+      "li",
+      "ol",
+      "p",
+      "span",
+      "summary"
+    ],
+    "imports": [
+      "./remix-icons",
+      "./ui",
+      "react"
+    ]
+  },
+  "src/components/omni/portal.tsx": {
+    "source": "omni-builder mother",
+    "controls": [
+      "Ctx.Provider",
+      "div"
+    ],
+    "imports": [
+      "react",
+      "react-dom"
+    ]
+  },
+  "src/components/omni/remix-icons.tsx": {
+    "source": "omni-builder mother",
+    "controls": [
+      "RemixIcon",
+      "path",
+      "svg"
+    ],
+    "imports": [
+      "react"
+    ]
+  },
+  "src/components/omni/ui.tsx": {
+    "source": "omni-builder mother",
+    "controls": [
+      "Button",
+      "ErrorState",
+      "Fragment",
+      "Icon",
+      "Loading",
+      "PortalRootProvider",
+      "RiCloseCircleLine",
+      "button",
+      "dd",
+      "dialog",
+      "div",
+      "dl",
+      "dt",
+      "h1",
+      "h2",
+      "header",
+      "input",
+      "label",
+      "span",
+      "textarea"
+    ],
+    "imports": [
+      "./portal",
+      "./remix-icons",
+      "class-variance-authority",
+      "react",
+      "tailwind-merge"
+    ]
+  },
+  "src/main.tsx": {
+    "source": "generic metadata composition",
+    "controls": [
+      "App",
+      "Braces",
+      "Button",
+      "ChevronRight",
+      "Code",
+      "Code2",
+      "FileCode2",
+      "Folder",
+      "FolderOpen",
+      "Input",
+      "Layers3",
+      "LogOut",
+      "Preview",
+      "RefreshCw",
+      "Search",
+      "ShieldCheck",
+      "Tabs",
+      "Tree",
+      "X",
+      "a",
+      "aside",
+      "br",
+      "code",
+      "div",
+      "footer",
+      "h1",
+      "h2",
+      "header",
+      "i",
+      "main",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./Preview",
+      "./catalog",
+      "./components/omni/navigation",
+      "./components/omni/ui",
+      "./styles.css",
+      "@rc-component/tree",
+      "@rc-component/tree/assets/index.css",
+      "lucide-react",
+      "react",
+      "react-dom/client"
+    ]
+  }
+}

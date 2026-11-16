@@ -7,7 +7,7 @@ use super::{
 };
 use crate::http::ApiError;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path, Query, State},
     http::StatusCode,
     routing::{get, patch},
@@ -25,8 +25,10 @@ pub fn routes(pool: PgPool) -> Router {
 
 async fn list(
     State(pool): State<PgPool>,
-    Query(query): Query<ApplicationQuery>,
+    actor: Option<Extension<Uuid>>,
+    Query(mut query): Query<ApplicationQuery>,
 ) -> Result<Json<Vec<ApplicationSummary>>, ApiError> {
+    query.actor_id = actor.map(|a| a.0);
     Ok(Json(service::list(&pool, query).await?))
 }
 
@@ -39,8 +41,12 @@ async fn detail(
 
 async fn create(
     State(pool): State<PgPool>,
+    actor: Option<Extension<Uuid>>,
     Json(input): Json<ApplicationInput>,
 ) -> Result<(StatusCode, Json<CreatedApplication>), ApiError> {
+    if let Some(Extension(actor)) = actor {
+        crate::auth::access::job(&pool, actor, input.job_id).await?;
+    }
     Ok((
         StatusCode::CREATED,
         Json(service::create(&pool, input).await?),

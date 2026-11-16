@@ -1,0 +1,36 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Job list.
+params:
+  q:
+    type: string
+    description: Search job title, department and location.
+  status:
+    type: string
+    description: Internal recruiting status. Null clears this filter.
+    nullable: true
+    values:
+      - value: draft
+        description: Draft
+      - value: open
+        description: Open
+      - value: closed
+        description: Closed
+returns:
+  total: Number of matching jobs.
+  visibleCount: Number of rows displayed.
+  items[].id: Job identifier.
+  items[].title: Job title.
+  items[].department: Hiring department.
+  items[].location: Work location.
+  items[].employmentType: Employment type.
+  items[].status: Internal recruiting status.
+invocation:
+  kind: page
+  target: recruitment
+  route: /jobs
+  handler: recruitment/jobs/list
+  default_section: main
+  surface: main
+  navigation: {}

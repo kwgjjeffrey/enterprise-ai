@@ -1,6 +1,6 @@
 [package]
 name = "semantics-service"
-version = "0.1.1"
+version = "0.1.3"
 edition = "2024"
 
 [dependencies]
@@ -18,3 +18,5 @@ sqlparser = { version = "0.53", features = ["visitor"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "json", "macros", "migrate"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
 url = { version = "2", features = ["serde"] }
+tower-http = { version = "0.6", features = ["fs", "compression-gzip", "compression-br"] }
+ring = "0.17"

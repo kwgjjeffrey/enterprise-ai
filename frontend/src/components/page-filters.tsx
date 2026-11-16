@@ -2,8 +2,7 @@ import { beginFilter, filterApplied } from "../lib/performance";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { SemanticControl } from "./semantic-control";
 import type { FieldSchema } from "../lib/pages/schema";
 import type { PageControls } from "../lib/pages/use-page";
 
@@ -29,7 +28,7 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
   const searchValue = search ? String(params[search[0]] ?? "") : "";
   const [draft, setDraft] = useState(searchValue);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLFormElement>(null);
   const current = useRef(controls);
   current.current = controls;
   const queryKey = query.toString();
@@ -39,7 +38,7 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
     function focus(event: KeyboardEvent) {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || !(event.target instanceof Element)
         || event.target.closest("input, textarea, select, [contenteditable=true]")) return;
-      event.preventDefault(); input.current?.focus();
+      event.preventDefault(); input.current?.querySelector("input")?.focus();
     }
     window.addEventListener("keydown", focus);
     return () => window.removeEventListener("keydown", focus);
@@ -51,15 +50,12 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
   }
   const active = fields.some(([name, field]) => field.ui?.widget !== "hidden" && params[name] !== field.default);
   return <div className="directory-toolbar">
-    {search && <form className="talent-search" role="search" onSubmit={(event) => { event.preventDefault(); apply({}); }}>
+    {search && <form ref={input} className="talent-search" role="search" onSubmit={(event) => { event.preventDefault(); apply({}); }}>
       <Search size={17} aria-hidden="true" />
-      <Input ref={input} aria-label={search[1].ui!.label} placeholder={search[1].ui!.placeholder} maxLength={search[1].maxLength}
-        value={draft} onChange={(event) => {
-          beginFilter(true);
-          const value = event.target.value;
-          setDraft(value); clearTimeout(timer.current);
-          timer.current = setTimeout(() => { filterApplied(); current.current.change({ [search[0]]: value.trim() }); }, 220);
-        }} />
+      <SemanticControl field={search[1]} value={draft} change={next=>{
+        beginFilter(true);const value=String(next);setDraft(value);clearTimeout(timer.current);
+        timer.current=setTimeout(()=>{current.current.change({[search[0]]:value.trim()});filterApplied();},220);
+      }}/>
       {draft ? <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear search" onClick={() => { setDraft(""); apply({ [search[0]]: "" }); }}><X aria-hidden="true" /></Button> : <kbd aria-hidden="true">/</kbd>}
     </form>}
     <div className="filter-row">
@@ -68,17 +64,8 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
         const options = fieldOptions(field, params[name], sources);
         const value = params[name];
         const selected = value === null || value === "" ? "__all" : "value:" + value;
-        return <Select key={name} value={selected} onValueChange={(next) => {
-          if (next !== null) apply({ [name]: next === "__all" ? null : options.find((option) => "value:" + option.value === next)?.value });
-        }}>
-          <SelectTrigger aria-label={field.ui!.label} className="filter-control w-auto min-w-28">
-            <SelectValue>{options.find((option) => option.value === value)?.label ?? field.ui!.label}</SelectValue>
-          </SelectTrigger>
-          <SelectContent><SelectGroup>
-            <SelectItem value="__all">Any {field.ui!.label.toLowerCase()}</SelectItem>
-            {options.map((option) => <SelectItem key={option.value} value={"value:" + option.value}>{option.label}</SelectItem>)}
-          </SelectGroup></SelectContent>
-        </Select>;
+        return <div key={name} className="filter-control"><SemanticControl field={field} value={selected} choices={[{value:"__all",label:`Any ${field.ui!.label.toLowerCase()}`},...options.map(option=>({value:"value:"+option.value,label:option.label}))]} change={next=>apply({[name]:next==="__all"?null:options.find(option=>"value:"+option.value===next)?.value})}/></div>;
+
       })}
       {clearFilters && active && <Button variant="ghost" size="sm" onClick={() => { clearTimeout(timer.current); reset(); }}>Clear filters</Button>}
       {actions}

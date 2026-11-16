@@ -1,5 +1,4 @@
 type: function
-display_name: Read lead
 description: Read a lead, notes and any converted talent link.
 effect: read
 inputSchema:

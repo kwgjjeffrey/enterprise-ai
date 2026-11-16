@@ -1,0 +1,49 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Convert the Lead to Talent using a phone value. Existing Talent is reused by phone;
+  Lead notes are snapshotted and locked.
+parent:
+  asset_path: recruitment/leads/detail
+  section: main
+params:
+  id:
+    type: string
+    description: Lead identifier.
+  phoneE164:
+    type: string
+    description: Phone for Talent.
+  availability:
+    type: string
+    description: Availability.
+    values:
+      - value: open
+        description: Open to work
+      - value: in_conversation
+        description: In conversation
+      - value: unavailable
+        description: Unavailable
+requires:
+  - id
+returns:
+  values.phoneE164: Phone for Talent.
+  values.availability: Availability.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - phoneE164
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /leads/:id
+  handler: recruitment/leads/detail
+  default_section: main
+  surface: main
+  navigation:
+    panel: convert
+  editor: convert

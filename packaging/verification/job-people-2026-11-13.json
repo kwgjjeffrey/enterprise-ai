@@ -1,0 +1,90 @@
+{
+  "verifiedAt": "2026-11-13T22:09:55.432096+08:00",
+  "origin": "https://recruitment.zhiyuanwangluo.online",
+  "release": "job-people-a4ee3717",
+  "backendSourceSha256": "a4ee37178a5b7ba1e3fdf10978cbecb6b2a019aef242304b17fd27a22df43765",
+  "backendSourceArchive": "/opt/recruitment/build-src/job-people-sql-source.tar.gz",
+  "binarySha256": "45a03dece97e44cd0a700cb38981d205d184d9ce26095278e08e89030a2a645c",
+  "webIndexSha256": "9f2f811cfc5529f55b4030f23c6cb8d0ada97b3d3e3d9349552b283b938b972d",
+  "databaseBackup": "/opt/recruitment/backups/job-people-a4ee3717.dump",
+  "migration": 17,
+  "semantics": {
+    "release": "job-people-c5c15849",
+    "assets": 57,
+    "revision": "d801d1626c84359bf0e067ce600574378c39a20fbb6ea7eae4366e3a6a126c9d",
+    "nativeCatalogRead": "passed"
+  },
+  "checks": {
+    "realHttpAssertions": 90,
+    "serverTests": 10,
+    "pageContractTests": 6,
+    "componentAndTimeTests": 5,
+    "typecheck": "passed",
+    "componentSourceAndForbiddenControlGates": "passed",
+    "derivedPageMetadataAndCatalogValidation": "passed",
+    "frontendBuild": "passed",
+    "workspaceFmtAndClippy": "passed",
+    "productionPreflightAndHealth": "passed"
+  },
+  "browser": {
+    "localOrigin": "http://127.0.0.1:4613",
+    "localNarrowViewport": {
+      "width": 390,
+      "height": 844
+    },
+    "jobCreateSaveReload": "passed locally and in production",
+    "jobEditSave": "passed in production; retained all access roles and both default rosters",
+    "ownerAndHiringManagerSelect": "opened and selected; Owner Escape returned focus",
+    "multiEvaluatorDefault": "prefilled, cleared, required error, Space toggle, multiple accounts, save/reopen passed locally",
+    "saveEvaluatorDefaults": "passed in production; reopened account checked, Save to job unchecked",
+    "interviewerDropdown": "job roster first; selected account IDs; keyboard Enter and Escape/focus passed",
+    "saveInterviewerDefaults": "passed in production; reload retained arrangement and reopening preselected Job account",
+    "calendarAndTime": "local 390px expanded calendar selected November 14 and hour 10; saved/reloaded 10:37\u201311:37 Asia/Shanghai",
+    "interviewFeedbackConsumer": "saved and persisted locally with canonical interviewer ID",
+    "leadCreateEdit": "saved/reloaded locally with changed owner",
+    "leadGrid": "local narrow selection persisted; production Enter/Escape focus, Clear/null API persistence, immediate account selection and reload passed",
+    "loadingAndPendingDisabled": "observed locally and in production",
+    "narrowOverflow": false,
+    "productionScreenshot": "/Users/yuzhiyuan/.codex/visualizations/2026/11/13/01a1d50d-bb69-7310-acf9-e97dadbc93e9/job-people-production.jpg",
+    "existingEvaluationAssignment": "passed in production: loaded current account, saved via PATCH and returned to pending requests",
+    "existingInterviewArrangement": "passed in production: saved the same arrangement ID, account and 22:57\u201323:57 schedule"
+  },
+  "nativeAgent": {
+    "catalog": "passed",
+    "jobState": {
+      "collaborator_ids": [
+        "49730002-8f0a-495c-99ee-90d2db50b1d0"
+      ],
+      "hiring_manager_id": "49730002-8f0a-495c-99ee-90d2db50b1d0",
+      "interviewer_ids": [
+        "49730002-8f0a-495c-99ee-90d2db50b1d0"
+      ],
+      "owner_id": "49730002-8f0a-495c-99ee-90d2db50b1d0",
+      "resume_evaluator_ids": [
+        "49730002-8f0a-495c-99ee-90d2db50b1d0"
+      ]
+    },
+    "leadState": {
+      "ownerId": "49730002-8f0a-495c-99ee-90d2db50b1d0"
+    },
+    "paths": "existing authenticated native runtime; real API and controlled SQL"
+  },
+  "scopeNotes": [
+    "Production contains one real approved account; role isolation used six fixture accounts in isolated PostgreSQL and actual HTTP APIs.",
+    "No production accounts were created.",
+    "No chat behavior changed; no new chat/live-event acceptance is claimed."
+  ],
+  "temporaryProductionRecords": {
+    "jobId": "3cd72787-680a-4855-8bda-cc373129fdeb",
+    "applicationId": "f508d54e-4714-44f2-9a4e-1f572978c017",
+    "talentId": "98bcf6aa-2fa4-4acf-84b6-7e5b10aa5c23",
+    "leadId": "ead01aa5-73b0-4b2c-ba29-14c5e7fedd53"
+  },
+  "fixtureCleanup": "passed: exact temporary Job/Application/Talent/Lead and their tasks/activities removed transactionally; no production users created or removed",
+  "anonymousProductionReads": {
+    "/api/jobs": "401",
+    "/api/applications": "401",
+    "/api/leads": "401"
+  },
+  "finalHealth": "passed"
+}

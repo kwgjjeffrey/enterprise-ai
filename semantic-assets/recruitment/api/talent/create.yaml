@@ -1,7 +1,8 @@
 type: function
-display_name: Create Talent
 description: Create a Talent profile with a free-form phone and complete resume. Optionally
-  select an open job to create its application in the same transaction.
+  select an open job to create its application in the same transaction. Role and company
+  come from the latest experience (current first, then end/start descending); completed years
+  come from merged work periods, excluding gaps, overlaps and future months.
 effect: write
 inputSchema:
   type: object
@@ -14,12 +15,6 @@ inputSchema:
       - string
       - 'null'
       maxLength: 320
-    headline:
-      type: string
-      maxLength: 180
-    company:
-      type: string
-      maxLength: 180
     location:
       type: string
       maxLength: 120
@@ -75,10 +70,6 @@ inputSchema:
       - experience
       - education
       additionalProperties: true
-    experienceYears:
-      type: integer
-      minimum: 0
-      maximum: 60
     availability:
       type: string
       enum:

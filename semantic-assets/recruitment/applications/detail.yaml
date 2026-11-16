@@ -1,0 +1,227 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Inspect one person's application for one job, its current stage, and its recruiting activities.
+params:
+  id:
+    type: string
+    description: Talent identifier.
+    reference: recruitment/talent/detail
+  applicationId:
+    type: string
+    description: Application identifier.
+    reference: recruitment/applications/detail
+  section:
+    type: string
+    description: Which section of this page to display and read.
+    values:
+      - value: resume
+        description: Candidate resume, contacts and selected Application. Change stage only with action
+          change_stage.
+      - value: resume_evaluation
+        description: Read actual resume evaluation records for the selected Application.
+      - value: test
+        description: Read actual test records for the selected Application.
+      - value: interview
+        description: Read actual interview records for the selected Application.
+      - value: offer
+        description: Read actual offer records for the selected Application.
+requires:
+  - id
+  - applicationId
+sections:
+  resume:
+    description: Candidate resume, contacts and selected Application. Change stage only with action
+      change_stage.
+    params:
+      stage:
+        type: string
+        description: Application stage.
+        values:
+          - value: applied
+            description: Applied
+          - value: screening
+            description: Screening
+          - value: assessment
+            description: Assessment
+          - value: interview
+            description: Interview
+          - value: offer
+            description: Offer
+          - value: hired
+            description: Hired
+          - value: rejected
+            description: Rejected
+          - value: withdrawn
+            description: Withdrawn
+    returns:
+      record.name: Name.
+      record.phoneE164: Phone.
+      record.email: Email.
+      record.location: Location.
+      record.availability: Availability.
+      record.tags[]: Tag.
+      record.resume.summary: Summary.
+      record.resume.skills[]: Skill.
+      record.resume.experience[].role: Role.
+      record.resume.experience[].company: Company.
+      record.resume.experience[].start: Start month.
+      record.resume.experience[].end: End date, or null for the current role.
+      record.resume.experience[].description: Description.
+      record.resume.education[].school: School.
+      record.resume.education[].degree: Degree.
+      record.resume.education[].field: Field.
+      record.resume.education[].graduationYear: Graduation year.
+      record.headline: Role derived from the latest work experience; current roles first, then end month
+        and start month descending.
+      record.company: Company from the same work experience as the derived role.
+      record.experienceYears: Completed years from the union of dated work periods, excluding gaps,
+        overlaps and future months.
+      application.talentName: Candidate name.
+      application.jobId: Job this candidate is being considered for.
+      application.jobTitle: Job title.
+      application.stage: Current recruiting stage.
+      applications[].id: Application identifier used to open its recruiting process.
+      applications[].jobId: Job this candidate is being considered for.
+      applications[].jobTitle: Job title.
+    actions:
+      change_stage:
+        description: Persist the selected stage using the same concurrency-checked handler as the stage control.
+        requires:
+          - applicationId
+          - stage
+        returns:
+          id: Persisted record identifier.
+  resume_evaluation:
+    description: Read actual resume evaluation records for the selected Application.
+    returns:
+      items[].id: Activity identifier.
+      items[].title: Activity title.
+      items[].notes: Notes.
+      items[].createdAt: Creation time, as a Unix timestamp in milliseconds.
+      items[].outcome: Decision.
+      items[].reviewer: Reviewer.
+      items[].reviewerId: Reviewer account.
+      items[].reasons[]: Reason.
+      pending[].id: Request identifier.
+      pending[].assigneeId: Record identifier.
+      pending[].assignee: Evaluator.
+      pending[].assignedById: Record identifier.
+      pending[].assignedBy: Assigned by.
+      pending[].createdAt: Assignment time, as a Unix timestamp in milliseconds.
+    forms:
+      - asset_path: recruitment/applications/detail/forms/record_evaluation
+        description: Create or edit Resume evaluation.
+      - asset_path: recruitment/applications/detail/forms/assign_evaluator
+        description: Send resume evaluations to the selected accounts. Prefills the job’s resume evaluators.
+          Reassignment selects one account. Save to job appends the selected evaluators without
+          granting access.
+      - asset_path: recruitment/applications/detail/forms/withdraw_evaluation
+        description: Withdraw an outstanding evaluation request assigned by the current user.
+  test:
+    description: Read actual test records for the selected Application.
+    returns:
+      items[].id: Test record identifier; use it to reopen this record for editing.
+      items[].title: Activity title.
+      items[].notes: Notes.
+      items[].createdAt: Creation time, as a Unix timestamp in milliseconds.
+      items[].status: Result.
+      items[].score: Score out of 100.
+    forms:
+      - asset_path: recruitment/applications/detail/forms/record_test
+        description: Create or edit a Test for this Application. Set activityId to an empty string to append
+          a new Test without replacing existing records; use a persisted activityId only to edit
+          that record.
+  interview:
+    description: Read actual interview records for the selected Application.
+    params:
+      activityId:
+        type: string
+        description: Scheduled interview to cancel.
+    returns:
+      items[].id: Activity identifier.
+      items[].kind: Activity kind.
+      items[].title: Activity title.
+      items[].notes: Notes.
+      items[].arrangementId: Related interview arrangement.
+      items[].createdAt: Creation time, as a Unix timestamp in milliseconds.
+      items[].status: Status.
+      items[].outcome: Result.
+      items[].interviewer: Interviewer.
+      items[].interviewerId: Registered interviewer account, if linked.
+      items[].scheduledAt: Scheduled start, as a Unix timestamp in milliseconds.
+      items[].endsAt: Scheduled end, as a Unix timestamp in milliseconds.
+      items[].occurredAt: Interview occurrence, as a Unix timestamp in milliseconds.
+      items[].timeZone: Time zone.
+      items[].mode: Interview format.
+      items[].building: Building.
+      items[].floor: Floor.
+      items[].meetingRoom: Meeting room.
+      items[].location: Meeting location.
+    actions:
+      cancel_interview:
+        description: Cancel the selected scheduled interview using the same handler as its card button.
+        requires:
+          - activityId
+        returns:
+          id: Arrangement identifier.
+      join_video:
+        description: Open the browser video room for the selected scheduled remote interview, using the same
+          action as its card button.
+        requires:
+          - activityId
+        returns:
+          id: Room identifier.
+          url: Authenticated interviewer page path.
+    forms:
+      - asset_path: recruitment/applications/detail/forms/schedule_interview
+        description: Schedule an interview. Job interviewers appear first and the first account is
+          preselected. Save to job appends the selected interviewer without granting access.
+      - asset_path: recruitment/applications/detail/forms/record_feedback
+        description: Create or edit Interview feedback. Reference a scheduled arrangement to evaluate it, or
+          omit arrangementId to record feedback directly and create its arrangement automatically.
+      - asset_path: recruitment/applications/detail/forms/save_minutes
+        description: Read and save human interview minutes. AI transcription is coming soon.
+  offer:
+    description: Read actual offer records for the selected Application.
+    returns:
+      items[].id: Activity identifier.
+      items[].title: Activity title.
+      items[].notes: Notes.
+      items[].createdAt: Creation time, as a Unix timestamp in milliseconds.
+      items[].status: Status.
+      items[].terms: Offer terms.
+    forms:
+      - asset_path: recruitment/applications/detail/forms/record_offer
+        description: Create or edit Offer.
+invocation:
+  kind: page
+  target: recruitment
+  route: /talent/:id
+  handler: recruitment/talent/detail
+  default_section: resume
+  sections:
+    resume:
+      surface: resume
+      route: /talent/:id
+      navigation: {}
+    resume_evaluation:
+      surface: resume_evaluation
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: resume_evaluation
+    test:
+      surface: test
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: test
+    interview:
+      surface: interview
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: interview
+    offer:
+      surface: offer
+      route: /applications/:applicationId/talent/:id
+      navigation:
+        tab: offer

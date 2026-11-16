@@ -5,11 +5,12 @@ use uuid::Uuid;
 pub async fn list(pool: &PgPool, query: JobQuery) -> sqlx::Result<Vec<JobSummary>> {
     crate::telemetry::step("ats.db.job.list", async {
     sqlx::query_as(
-        "SELECT id, title, department, location, employment_type, status FROM jobs
+        "SELECT * FROM jobs
          WHERE ($1 = '' OR strpos(lower(concat_ws(' ', title, department, location)), lower($1)) > 0)
            AND ($2::text IS NULL OR status = $2)
+           AND ($3::uuid IS NULL OR $3 IN (owner_id,hiring_manager_id) OR $3=ANY(collaborator_ids))
          ORDER BY created_at DESC, id",
-    ).bind(query.q).bind(query.status.map(|status| status.as_str())).fetch_all(pool).await
+    ).bind(query.q).bind(query.status.map(|status| status.as_str())).bind(query.actor_id).fetch_all(pool).await
 
     }).await
 }
@@ -22,16 +23,16 @@ pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Job>> {
 }
 
 pub async fn create(pool: &PgPool, input: JobInput) -> sqlx::Result<Job> {
-    sqlx::query_as("INSERT INTO jobs (title, department, location, employment_type, description, requirements, status)
-        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *")
+    sqlx::query_as("INSERT INTO jobs (title, department, location, employment_type, description, requirements, status,owner_id,hiring_manager_id,collaborator_ids,resume_evaluator_ids,interviewer_ids)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *")
         .bind(input.title).bind(input.department).bind(input.location).bind(input.employment_type)
-        .bind(input.description).bind(input.requirements).bind(input.status.as_str()).fetch_one(pool).await
+        .bind(input.description).bind(input.requirements).bind(input.status.as_str()).bind(input.owner_id).bind(input.hiring_manager_id).bind(input.collaborator_ids).bind(input.resume_evaluator_ids).bind(input.interviewer_ids).fetch_one(pool).await
 }
 
 pub async fn update(pool: &PgPool, id: Uuid, input: JobInput) -> sqlx::Result<Option<Job>> {
     sqlx::query_as(
         "UPDATE jobs SET title=$2, department=$3, location=$4, employment_type=$5,
-        description=$6, requirements=$7, status=$8, updated_at=now() WHERE id=$1 RETURNING *",
+        description=$6, requirements=$7, status=$8, owner_id=$9,hiring_manager_id=$10,collaborator_ids=$11,resume_evaluator_ids=$12,interviewer_ids=$13, updated_at=now() WHERE id=$1 RETURNING *",
     )
     .bind(id)
     .bind(input.title)
@@ -41,6 +42,7 @@ pub async fn update(pool: &PgPool, id: Uuid, input: JobInput) -> sqlx::Result<Op
     .bind(input.description)
     .bind(input.requirements)
     .bind(input.status.as_str())
+    .bind(input.owner_id).bind(input.hiring_manager_id).bind(input.collaborator_ids).bind(input.resume_evaluator_ids).bind(input.interviewer_ids)
     .fetch_optional(pool)
     .await
 }

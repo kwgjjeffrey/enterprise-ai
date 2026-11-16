@@ -1,7 +1,7 @@
 type: function
-display_name: Convert lead to talent
 description: Convert once using a phone number. Lead notes are snapshotted to Talent and become immutable
-  on the lead. Existing talent with the same phone is reused.
+  on the lead. Existing talent with the same phone is reused. Career summaries and years
+  are derived from work history. A lead with only role/company facts keeps them as undated experience.
 effect: write
 inputSchema:
   type: object
@@ -11,10 +11,6 @@ inputSchema:
       format: uuid
     phoneE164:
       type: string
-    experienceYears:
-      type: integer
-      minimum: 0
-      maximum: 60
     availability:
       type: string
       enum:

@@ -7,4 +7,5 @@ pub struct Config {
     pub issuers: Vec<crate::auth::IssuerConfig>,
     pub targets: BTreeMap<String, String>,
     pub embedding: Option<crate::index::Embedding>,
+    pub browser_auth: Option<crate::browser::AuthConfig>,
 }

@@ -15,6 +15,7 @@ mod broker;
 mod channel;
 mod codex;
 mod items;
+mod network;
 mod runtime;
 mod store;
 
@@ -183,6 +184,7 @@ async fn execute(
                 broker::Context {
                     tab: request["tabId"].as_str().map(str::to_owned),
                     user: request["userId"].as_str().map(str::to_owned),
+                    ..Default::default()
                 },
             )
             .await,

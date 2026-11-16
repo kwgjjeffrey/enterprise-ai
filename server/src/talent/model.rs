@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
 use uuid::Uuid;
 
-#[derive(Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Resume {
     #[serde(flatten)]
@@ -13,7 +13,7 @@ pub struct Resume {
     pub education: Vec<Education>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Experience {
     #[serde(flatten)]
@@ -25,7 +25,7 @@ pub struct Experience {
     pub description: String,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Education {
     #[serde(flatten)]
@@ -148,13 +148,7 @@ pub struct TalentInput {
     pub phone_e164: String,
     pub email: Option<String>,
     #[serde(default)]
-    pub headline: String,
-    #[serde(default)]
-    pub company: String,
-    #[serde(default)]
     pub location: String,
-    #[serde(default)]
-    pub experience_years: i16,
     pub availability: String,
     #[serde(default)]
     pub tags: Vec<String>,

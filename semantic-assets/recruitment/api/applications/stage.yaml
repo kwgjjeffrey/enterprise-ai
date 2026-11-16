@@ -1,5 +1,4 @@
 type: function
-display_name: Change application stage
 description: Change stage with optimistic concurrency. expectedStage must match the actual current stage;
   read the application before changing it.
 effect: write

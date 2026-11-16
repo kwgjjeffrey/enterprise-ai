@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-13",
+  "capability": "Business page semantics and observed page state",
+  "sourceCommit": "6f7a5ad61b9d37ec42ca39d24b09191376e4befa",
+  "branch": "codex/page-semantics-v2",
+  "rollbackCheckpoint": "f701d979e1b2581cda3d88a579a2d27237fdfe4f",
+  "catalogRevision": "6162329d9c8f9d13d3646057184729a5ab4ac21a19faab9609fd509fa4d4fa42",
+  "review": {
+    "structure": "Business groups contain views with purpose, locator context, editable inputs, observed returns and explicit actions. Runtime binding remains separate in the same asset.",
+    "talent": "List contains name, derived experience, general tags, recent jobs and education; detail contains profile header, resume and available Applications. Location choices come from actual facets.",
+    "jobs": "List uses actual table fields; detail includes requirements and displayed applicants.",
+    "applications": "List exposes candidate, job, current stage and navigation identifiers. No stage history or update timestamp is advertised. Activity reads are per kind; Interview minutes remain their own editor.",
+    "leads": "Grid exposes actual resume preview and conversion status; detail exposes contacts/conversion/notes. Full resume is available in the editor, not falsely advertised by the detail view.",
+    "tasks": "Assigned evaluation/interview tasks are distinguished; evaluation review exposes displayed resume and draft.",
+    "settings": "Office hierarchy draft, empty state and explicit save share the real form state.",
+    "unsupported": "Standalone video page has no live chat/page binding, so its invocation publication was removed and direct bridge invocation is rejected."
+  },
+  "automatedChecks": {
+    "pageContracts": 13,
+    "semanticsService": 18,
+    "metadataPreview": 3,
+    "componentContracts": 5,
+    "publishedPageFiles": 6,
+    "publishedViews": 35,
+    "componentSourceAndForbiddenControlGates": "passed",
+    "typechecksAndBuilds": "passed"
+  },
+  "browserAndRealApi": {
+    "environment": "Disposable real PostgreSQL/API fixture; signed distributed Skill 0.2.3 and Rust runtime 0.2.1; native Chrome.",
+    "observedViews": 35,
+    "savedAndReadBack": [
+      "Test score/result",
+      "Lead communication note",
+      "Evaluation assignment",
+      "Assigned task evaluation"
+    ],
+    "sharedState": "Manually typed Maya search observed through installed CLI as q=Maya and one visible Maya Chen row.",
+    "chat": "Codex App Server produced SEMANTICS_READY in the real browser Chat.",
+    "metadataUi": [
+      "Application list row fields inspected",
+      "Accordion mouse and Enter/Tab navigation",
+      "Preview/source tabs by mouse and arrow keys",
+      "400px responsive layout and accordion interaction"
+    ],
+    "limitations": "No changes to calendar/select/video media behavior; those interactions are not claimed as re-tested in this task."
+  },
+  "production": {
+    "deployed": true,
+    "recruitmentOrigin": "https://recruitment.zhiyuanwangluo.online",
+    "semanticsOrigin": "https://semantics.zhiyuanwangluo.online",
+    "backupBeforeActivation": true,
+    "apiExecutable": "Exact prior production executable retained; no API or migration changes in this release.",
+    "databaseAudit": {
+      "pages": 6,
+      "views": 35,
+      "invocationRevisions": 1,
+      "pageDocumentsWithTechnicalKeywordsOrStageHistory": 0
+    },
+    "unauthenticatedNativeViewStatus": 401,
+    "nativeSkillChildView": "v2, usage present, exact six list row fields verified",
+    "browser": "Existing application sign-in and grouped explorer verified; screenshot saved.",
+    "chatAcceptance": {
+      "thread": "01a1d473-1bb0-7c73-9bf9-bb5b8d25d3f8",
+      "steps": [
+        "View recruitment/applications#list through installed Skill",
+        "Invoke recruitment/applications list in originating production tab"
+      ],
+      "observedRowFields": [
+        "id",
+        "jobId",
+        "jobTitle",
+        "stage",
+        "talentId",
+        "talentName"
+      ],
+      "total": 4,
+      "visibleCount": 4,
+      "result": "passed; read-only"
+    }
+  },
+  "evidence": {
+    "productionScreenshot": ".trial/semantics-v2/production-semantics.png",
+    "localResults": ".trial/semantics-v2/journey-results.jsonl"
+  },
+  "verificationClassification": {
+    "manualCliRegression": "The 35 view checks used developer-authored CLI commands while a real browser/API was connected. They test contracts and transport, not an Agent independently choosing the Skill workflow.",
+    "chatAcceptance": "The two production read-only steps used an explicit technical prompt. This is not evidence of natural-language-only asset discovery and task completion.",
+    "supersededBy": "page-assets-2026-11-13.json records the separate natural-language-only Agent acceptance for the v3 structure."
+  }
+}

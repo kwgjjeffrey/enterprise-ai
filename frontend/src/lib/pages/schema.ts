@@ -7,6 +7,7 @@ export type FieldSchema = {
   minLength?: number;
   pattern?: string;
   maxItems?: number;
+  uniqueItems?: boolean;
   minimum?: number;
   maximum?: number;
   maxLength?: number;
@@ -14,10 +15,18 @@ export type FieldSchema = {
   items?: FieldSchema;
   required?: readonly string[];
   additionalProperties?: boolean;
+  /** Business meaning only; validation and presentation stay in their own projections. */
+  semantic?: {
+    reference?: string;
+    format?: string;
+    unit?: string;
+    range?: { min?: number; max?: number };
+    clearing?: string;
+  };
   /** Rendering hints stay in the application and are removed from published semantics. */
   ui?: {
     label: string;
-    widget?: "search" | "select" | "hidden" | "text" | "textarea" | "tags" | "pills" | "multi-choice" | "datetime" | "tabs" | "radio" | "month";
+    widget?: "search" | "select" | "hidden" | "text" | "textarea" | "tags" | "pills" | "multi-choice" | "datetime" | "date" | "time" | "tabs" | "radio" | "month" | "checkbox-group" | "checkbox";
     placeholder?: string;
     labels?: Readonly<Record<string, string>>;
     options?: readonly { value: string | number; label: string }[];
@@ -32,6 +41,7 @@ export type FieldSchema = {
 export type ObjectSchema = FieldSchema & { type: "object"; properties: Readonly<Record<string, FieldSchema>>; required: readonly string[]; additionalProperties: false };
 export type PageView = {
   description: string;
+  rules?: readonly string[];
   screen?: string;
   route?: string;
   aliases?: readonly string[];
@@ -40,13 +50,18 @@ export type PageView = {
   /** URL-backed fields. Other values are in-memory drafts, never URL credentials or storage. */
   query?: readonly string[];
   mode?: "form";
-  actions?: Readonly<Record<string, { description: string; label: string; returns: ObjectSchema }>>;
+  actions?: Readonly<Record<string, { description: string; label: string; requires?: readonly string[]; returns: ObjectSchema }>>;
   params: ObjectSchema;
   returns: ObjectSchema;
   /** A filter edit resets pagination; an explicit pagination edit does not. */
   resetOnChange?: readonly string[];
 };
+export type BusinessPageSchema={asset_path:string;description:string;sections:readonly string[];defaultSection:string;requires?:readonly string[];forms?:readonly string[];excludeParams?:readonly string[];excludeActions?:readonly string[];excludeReturns?:readonly string[];sectionDescriptions?:Readonly<Record<string,string>>};
 export type PageSchema = {
+  /** Business pages sharing this UI; section selection is a page parameter, never an asset. */
+  semanticPages?: readonly BusinessPageSchema[];
+  /** Standalone pages without a live Agent binding must not advertise invocation. */
+  browser_only?: string;
   asset_path: string;
   display_name: string;
   description: string;
@@ -54,6 +69,8 @@ export type PageSchema = {
   screen?: string;
   invocation: { kind: "page"; target: string; route: string; handler: string };
   views: Readonly<Record<string, PageView>>;
+  /** Actual controlled form declarations for page actions; never exported as views. */
+  editors?: Readonly<Record<string,{view:string;form:PageView}>>;
 };
 
 type Scalar<T> = T extends "string" ? string : T extends "integer" | "number" ? number : T extends "boolean" ? boolean : T extends "null" ? null : never;
@@ -64,32 +81,31 @@ export type Value<S> = FieldSchema extends S ? unknown : S extends { enum: reado
   : S extends { type: infer T } ? Scalar<T> : never;
 export type Params<V extends PageView> = { -readonly [K in keyof V["params"]["properties"]]: Value<V["params"]["properties"][K]> };
 
-/** Only schema keywords cross the service boundary; presentation hints do not. */
-export function semanticSchema(schema: FieldSchema): Record<string, unknown> {
-  const { ui: _ui, properties, items, ...node } = schema;
+/** The full execution contract. Never used as discovery metadata. */
+export function validationSchema(schema: FieldSchema): Record<string, unknown> {
+  const { ui: _ui, semantic: _semantic, properties, items, ...node } = schema;
   return { ...node,
-    ...(_ui?.optionsFrom ? {description: `${node.description} Available choices are returned in state.options.${_ui.optionsFrom}.`} : {}),
-    ...(properties ? { properties: Object.fromEntries(Object.entries(properties).map(([key, value]) => [key, semanticSchema(value)])) } : {}),
-    ...(items ? { items: semanticSchema(items) } : {}),
+    ...(properties ? { properties: Object.fromEntries(Object.entries(properties).map(([key, value]) => [key, validationSchema(value)])) } : {}),
+    ...(items ? { items: validationSchema(items) } : {}),
   };
 }
 
-export function pageMetadata(page: PageSchema) {
-  return {
-    type: "page", display_name: page.display_name, description: page.description, default_view: page.default_view,
-    views: Object.entries(page.views).map(([view, definition]) => ({
-      view, description: definition.description, params: invocationParams(definition), returns: semanticSchema(definition.returns),
-      ...(definition.actions ? { actions: Object.fromEntries(Object.entries(definition.actions).map(([name, action]) => [name, { description: action.description, returns: semanticSchema(action.returns) }])) } : {}),
-    })),
-    invocation: { ...page.invocation, views: Object.fromEntries(Object.entries(page.views).map(([name, view]) => [name, {
-      route: view.route ?? page.invocation.route, navigation: view.navigation ?? {},
-    }])) },
-  };
-}
-
+/** Invocation parameters for local validation, including the explicit action selector. */
 export function invocationParams(view: PageView): Record<string, unknown> {
-  const schema = semanticSchema(view.params);
+  const schema = validationSchema(view.params);
   return { ...schema, properties: { ...(schema.properties as object), ...(view.actions ? {
-    action: { type: "string", enum: Object.keys(view.actions), description: "Explicit page action. Omit to only fill fields or read the view. Saving performs the same operation as the visible submit button." },
+    action: { type: "string", enum: Object.keys(view.actions), description: "Explicit page action." },
   } : {}) } };
 }
+export { pageMetadata } from "./publication";
+
+/** A real view or the controlled editor implementing one of its actions. */
+export function surface(page:PageSchema,name:string):PageView {
+  const result=page.views[name]??page.editors?.[name]?.form;
+  if(!result)throw new Error(`Unknown page view or action ${page.asset_path}#${name}`);
+  return result;
+}
+export function surfaceEntries(page:PageSchema):[string,PageView][] {
+  return [...Object.entries(page.views),...Object.entries(page.editors??{}).map(([name,editor]):[string,PageView]=>[name,editor.form])];
+}
+export function ownerView(page:PageSchema,name:string){return page.editors?.[name]?.view??name;}

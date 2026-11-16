@@ -81,7 +81,7 @@ impl Auth {
                 .build()?,
         })
     }
-    async fn verify(&self, h: &HeaderMap) -> Result<Principal, crate::http::Error> {
+    pub(crate) async fn verify(&self, h: &HeaderMap) -> Result<Principal, crate::http::Error> {
         let token = h
             .get("Authorization")
             .and_then(|v| v.to_str().ok())

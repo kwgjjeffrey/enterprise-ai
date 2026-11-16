@@ -52,6 +52,9 @@ pub fn resolve_request(
         return Err(Error::invalid("Parameters must be an object."));
     }
     if b["kind"] == "page" {
+        if asset.document["schema_version"] == 4 {
+            return resolve_business_page(&asset.document, &r, b, base, &s.catalog.revision);
+        }
         if !["get_state", "apply_params"].contains(&r.operation.as_str()) {
             return Err(Error::invalid("Unknown page operation."));
         }
@@ -59,13 +62,28 @@ pub fn resolve_request(
             .view
             .as_deref()
             .or(asset.document["default_view"].as_str())
+            .or(b["view"].as_str())
             .unwrap_or("");
-        let definition = asset.document["views"]
+        let definition = if let Some(reference) = asset.document["views"]
             .as_array()
-            .and_then(|v| v.iter().find(|v| v["view"] == view))
-            .ok_or_else(|| Error::invalid("Unknown page view."))?;
+            .and_then(|views| views.iter().find(|item| item["view"] == view))
+            .and_then(|item| item["asset"].as_str())
+        {
+            if !p.can_invoke(reference) {
+                return Err(Error::missing());
+            }
+            s.catalog.get(reference, p)?.document.clone()
+        } else {
+            crate::metadata::page::definition(&asset.document, view)
+                .ok_or_else(|| Error::invalid("Unknown page view."))?
+        };
         if r.operation != "get_state" {
-            let mut schema = definition["params"].clone();
+            let mut schema = if asset.document["schema_version"] == 3 {
+                crate::metadata::page::action_contract(&definition, r.params["action"].as_str())
+            } else {
+                crate::metadata::page::input_contract(&definition)
+            }
+            .map_err(|error| Error::invalid(error.to_string()))?;
             schema["required"] = json!([]);
             if r.params
                 .as_object()
@@ -86,8 +104,12 @@ pub fn resolve_request(
             validate(&schema, &Value::Object(values))?;
         }
         let binding = b["views"].get(view).unwrap_or(b);
+        let binding = r.params["action"]
+            .as_str()
+            .and_then(|action| binding["actions"].get(action))
+            .unwrap_or(binding);
         return Ok(
-            json!({"kind":"page","asset_path":r.asset_path,"view":view,"method":r.operation,"params":r.params,"schema":definition["params"],"target":{"origin":base,"route":binding["route"],"navigation":binding["navigation"],"handler":b["handler"]},"revision":s.catalog.revision}),
+            json!({"kind":"page","asset_path":r.asset_path,"view":view,"method":r.operation,"params":r.params,"target":{"origin":base,"route":binding["route"],"navigation":binding["navigation"],"handler":b["handler"]},"revision":s.catalog.revision}),
         );
     }
     if b["kind"] != "http" {
@@ -326,31 +348,56 @@ mod tests {
         let out = resolve_request(
             &state(),
             &principal(),
-            request("recruitment/jobs", json!({"status":"open"})),
+            request("recruitment/jobs/list", json!({"status":"open"})),
         )
         .unwrap();
         assert_eq!(out["target"]["route"], "/jobs");
-        assert_eq!(out["target"]["handler"], "job");
-        assert_eq!(out["asset_path"], "recruitment/jobs");
+        assert_eq!(out["target"]["handler"], "recruitment/jobs/list");
+        assert_eq!(out["asset_path"], "recruitment/jobs/list");
     }
     #[tokio::test]
-    async fn nested_view_navigation_and_explicit_actions_come_from_metadata() {
-        let mut r = request(
-            "recruitment/applications",
-            json!({"action":"save","outcome":"yes"}),
+    async fn sections_and_real_form_pages_resolve_through_the_declared_binding() {
+        let out = resolve_request(
+            &state(),
+            &principal(),
+            request("recruitment/applications/detail", json!({"section":"test"})),
+        )
+        .unwrap();
+        assert_eq!(out["view"], "test");
+        assert_eq!(out["public"]["section"], "test");
+        assert!(out["params"].get("section").is_none());
+        let form = "recruitment/applications/detail/forms/record_evaluation";
+        let draft = resolve_request(
+            &state(),
+            &principal(),
+            request(form, json!({"outcome":"yes"})),
+        )
+        .unwrap();
+        assert_eq!(draft["params"]["action"], "record_evaluation");
+        assert_eq!(draft["params"]["submit"], false);
+        let saved = resolve_request(
+            &state(),
+            &principal(),
+            request(form, json!({"action":"save","outcome":"yes"})),
+        )
+        .unwrap();
+        assert_ne!(saved["params"]["submit"], false);
+        assert!(
+            resolve_request(
+                &state(),
+                &principal(),
+                request("recruitment/talent/detail", json!({"section":"test"}))
+            )
+            .is_err()
         );
-        r.view = Some("record_resume_evaluation".into());
-        let out = resolve_request(&state(), &principal(), r).unwrap();
-        assert_eq!(
-            out["target"]["route"],
-            "/applications/:applicationId/talent/:id"
+        assert!(
+            resolve_request(
+                &state(),
+                &principal(),
+                request(form, json!({"action":"invented"}))
+            )
+            .is_err()
         );
-        assert_eq!(out["target"]["navigation"]["tab"], "resume_evaluation");
-        assert_eq!(out["target"]["navigation"]["editor"], "resume_evaluation");
-        assert_eq!(out["params"]["action"], "save");
-        let mut r = request("recruitment/applications", json!({"action":"invented"}));
-        r.view = Some("record_resume_evaluation".into());
-        assert!(resolve_request(&state(), &principal(), r).is_err());
     }
     #[tokio::test]
     async fn page_rejects_unknown_fields_and_invalid_values_but_can_clear_filters() {
@@ -360,7 +407,7 @@ mod tests {
             resolve_request(
                 &s,
                 &p,
-                request("recruitment/talent", json!({"company":"x"}))
+                request("recruitment/talent/list", json!({"company":"x"}))
             )
             .is_err()
         );
@@ -368,7 +415,7 @@ mod tests {
             resolve_request(
                 &s,
                 &p,
-                request("recruitment/talent", json!({"availability":"maybe"}))
+                request("recruitment/talent/list", json!({"availability":"maybe"}))
             )
             .is_err()
         );
@@ -376,7 +423,7 @@ mod tests {
             resolve_request(
                 &s,
                 &p,
-                request("recruitment/talent", json!({"minExperience":-1}))
+                request("recruitment/talent/list", json!({"minExperience":-1}))
             )
             .is_err()
         );
@@ -385,7 +432,7 @@ mod tests {
                 &s,
                 &p,
                 request(
-                    "recruitment/talent",
+                    "recruitment/talent/list",
                     json!({"location":null,"availability":""})
                 )
             )
@@ -396,10 +443,10 @@ mod tests {
     async fn request_cannot_read_or_invoke_outside_authorized_assets() {
         let s = state();
         let mut p = principal();
-        p.assets = vec!["recruitment/jobs".into()];
-        assert!(resolve_request(&s, &p, request("recruitment/talent", json!({}))).is_err());
+        p.assets = vec!["recruitment/jobs/list".into()];
+        assert!(resolve_request(&s, &p, request("recruitment/talent/list", json!({}))).is_err());
         p.scope = "assets:read".into();
-        assert!(resolve_request(&s, &p, request("recruitment/jobs", json!({}))).is_err());
+        assert!(resolve_request(&s, &p, request("recruitment/jobs/list", json!({}))).is_err());
     }
     #[tokio::test]
     async fn function_binding_moves_only_declared_parameters_into_query_and_path() {
@@ -449,4 +496,52 @@ mod tests {
             );
         }
     }
+}
+
+fn resolve_business_page(
+    document: &Value,
+    r: &Resolve,
+    b: &Value,
+    origin: &str,
+    revision: &str,
+) -> Result<Value, Error> {
+    if !["get_state", "apply_params"].contains(&r.operation.as_str()) {
+        return Err(Error::invalid("Unknown page operation"));
+    }
+    let section = r.params["section"]
+        .as_str()
+        .or(b["default_section"].as_str())
+        .unwrap_or("main");
+    let definition = crate::metadata::page::business_definition(document, section)
+        .ok_or_else(|| Error::invalid("Unknown page section"))?;
+    let schema = crate::metadata::page::action_contract(&definition, r.params["action"].as_str())
+        .map_err(|e| Error::invalid(e.to_string()))?;
+    let values: serde_json::Map<String, Value> = r
+        .params
+        .as_object()
+        .expect("object")
+        .iter()
+        .filter(|(_, v)| !v.is_null() && v.as_str() != Some(""))
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    validate(&schema, &Value::Object(values))?;
+    let binding = b["sections"].get(section).unwrap_or(b);
+    let mut params = r.params.as_object().expect("object").clone();
+    params.remove("section");
+    if let Some(constants) = binding["set_params"].as_object() {
+        params.extend(constants.clone());
+    }
+    let form = binding["editor"].as_str();
+    if let Some(editor) = form {
+        let save = params.remove("action").as_ref().and_then(Value::as_str) == Some("save");
+        params.insert("action".into(), json!(editor));
+        if !save {
+            params.insert("submit".into(), json!(false));
+        }
+    }
+    Ok(
+        json!({"kind":"page","asset_path":r.asset_path,"view":binding["surface"],"method":r.operation,"params":params,
+   "public":{"section":if form.is_none(){json!(section)}else{Value::Null},"form":form},
+   "target":{"origin":origin,"route":binding["route"],"navigation":binding["navigation"],"handler":b["handler"]},"revision":revision}),
+    )
 }

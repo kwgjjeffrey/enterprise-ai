@@ -1,0 +1,60 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create or edit Offer.
+parent:
+  asset_path: recruitment/applications/detail
+  section: offer
+params:
+  id:
+    type: string
+    description: Talent identifier.
+  applicationId:
+    type: string
+    description: Application identifier.
+  activityId:
+    type: string
+    description: Existing activity to edit; empty creates a new record.
+  status:
+    type: string
+    description: Status.
+    values:
+      - value: draft
+        description: Draft
+      - value: extended
+        description: Extended
+      - value: accepted
+        description: Accepted
+      - value: declined
+        description: Declined
+      - value: withdrawn
+        description: Withdrawn
+  terms:
+    type: string
+    description: Offer terms.
+requires:
+  - id
+  - applicationId
+returns:
+  values.status: Status.
+  values.terms: Offer terms.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - applicationId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /applications/:applicationId/talent/:id
+  handler: recruitment/talent/detail
+  default_section: offer
+  surface: offer
+  navigation:
+    tab: offer
+    editor: offer
+  editor: record_offer

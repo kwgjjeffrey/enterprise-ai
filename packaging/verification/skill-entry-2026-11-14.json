@@ -1,0 +1,51 @@
+{
+  "date": "2026-11-14",
+  "capability": "Registered Skill entry used throughout Agent invocation",
+  "status": "passed",
+  "sourceCommit": "79ed71417a549030017129f7965b0c63a16ee8dd",
+  "branch": "codex/skill-entry-fix",
+  "rollbackCheckpoint": "12cb79f1a607aacaeaa67d230d37fa91f8d04251",
+  "changes": [
+    "Launcher exports RECRUITMENT_SKILL_DIR from the installed skillTarget without resolving its symlink.",
+    "Daemon obtains its Skill entry from installer-owned settings, falling back to ~/.agents/skills/recruitment-superpower; legacy release-path environment values do not choose the entry.",
+    "App Server instructions and shell environment use the registered entry. Root Skill instructions tell consumers to preserve that entry.",
+    "Automatic CLI recovery invokes its installer through the registered entry."
+  ],
+  "release": {
+    "bundle": "0.2.6",
+    "skill": "0.2.5",
+    "runtime": "0.2.3",
+    "channel": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/stable.json",
+    "platformVerified": "darwin-arm64",
+    "published": true,
+    "isolatedDownloadInstallReuseStartStopAcceptance": "passed",
+    "stablePromotion": "passed",
+    "normalLocalUpgrade": "passed"
+  },
+  "automatedChecks": {
+    "installerTests": 3,
+    "rustTests": 3,
+    "sourceAndArtifactWhitelistValidation": "passed"
+  },
+  "productionChat": {
+    "thread": "01a1d773-65ef-7cd2-b6c0-a0d29c178677",
+    "businessInput": "请通过页面找到 Benji Park，列出他的应聘岗位，查看其中后端工程师岗位的测试结果和沟通记录；没有记录就明确说没有。只查看，不修改数据。",
+    "userMessages": 1,
+    "technicalHintsProvided": false,
+    "injectedEntry": "/Users/yuzhiyuan/.agents/skills/recruitment-superpower",
+    "matchedAppServerToolCalls": 8,
+    "allToolInputsUseRegisteredSkillVariable": true,
+    "versionStoreCommandReferences": 0,
+    "result": "Agent discovered semantics, searched Talent, selected the Staff Backend Engineer Application and read empty Test and Notes state. Browser showed the selected Application, no notes and the completed Chat reply.",
+    "mutations": 0,
+    "trajectory": ".trial/skill-entry-fix/trajectory.json",
+    "screenshot": ".trial/skill-entry-fix/browser-result.png",
+    "limit": "Verifies the registered-entry fix using a new, read-only business task; it does not claim the separate semantic-quality findings are fixed."
+  },
+  "evidence": {
+    "tests": ".trial/skill-entry-fix/rust-tests.log",
+    "downloadAcceptance": ".trial/skill-entry-fix/accept.log",
+    "promotion": ".trial/skill-entry-fix/promote.log",
+    "localUpgrade": ".trial/skill-entry-fix/upgrade.log"
+  }
+}

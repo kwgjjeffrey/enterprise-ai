@@ -1,0 +1,39 @@
+type: function
+description: Read the job evaluator and interviewer account IDs for an
+  accessible Application. These defaults do not grant Job access.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    jobId:
+      type: string
+    resumeEvaluatorIds: &a1
+      type: array
+      uniqueItems: true
+      maxItems: 100
+      items:
+        type: string
+        format: uuid
+    interviewerIds: *a1
+  required:
+    - jobId
+    - resumeEvaluatorIds
+    - interviewerIds
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/applications/{id}/job-people
+  path_params:
+    - id
+  query: []

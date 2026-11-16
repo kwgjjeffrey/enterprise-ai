@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
   "package": "recruitment-superpower",
-  "version": "0.2.4",
+  "version": "0.2.21",
   "kind": "local",
   "channel": "stable",
   "source": {
-    "directory": "skill/recruitment-superpower"
+    "directory": "skill/recruitment-superpower",
+    "distributionRepository": "kwgjjeffrey/recruitment-superpower"
   },
   "provider": {
     "type": "ssh-static",
@@ -14,8 +15,8 @@
     "baseUrl": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower"
   },
   "components": {
-    "skill": "0.2.3",
-    "runtime": "0.2.1"
+    "skill": "0.2.20",
+    "runtime": "0.2.13"
   },
   "targets": {
     "darwin-arm64": "aarch64-apple-darwin",

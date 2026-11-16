@@ -1,4 +1,5 @@
 @import "tailwindcss";
+
 @import "tw-shimmer";
 
 @theme inline {
@@ -87,6 +88,9 @@
 .breadcrumbs a:hover { text-decoration: underline; }
 .breadcrumbs [aria-current="page"] { color: #203227; font-weight: 650; }
 .workspace-main { min-width: 0; overflow: auto; container: talent / inline-size; }
+/* Programmatic route/skip-link focus identifies the region without framing the canvas. */
+:is(.workspace-main, .workspace-assistant):focus-visible,
+[role="tabpanel"]:focus-visible { outline: none; }
 .skip-link { position: fixed; top: 8px; left: 8px; transform: translateY(-150%); z-index: 30; padding: 8px 12px; border-radius: 5px; background: white; }
 .skip-link:focus { transform: translateY(0); }
 
@@ -156,12 +160,43 @@
 .profile-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 20px; border: 1px solid #dfe6db; }
 .profile-topline { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 16px; }
 .profile-application-controls { min-width: 0; max-width: 100%; }
-.profile-selects { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.profile-selects { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .profile-application-select { width: 220px; min-width: 0; max-width: 100%; }
 .profile-application-select [data-slot="select-value"] { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .profile-stage-select { border-color: #d7e3d8; background: #eef4ee; color: #28533b; }
 .profile-stage-control { flex-shrink: 0; max-width: 55%; }
 .profile-stage-control .workflow-error { max-width: 24ch; font-size: 12px; }
+.profile-application-menu { max-width: min(420px, calc(100vw - 24px)); }
+.profile-application-option > span { min-width: 0; width: 100%; }
+.profile-application-choice { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.profile-application-job { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-application-choice .workflow-status { flex-shrink: 0; }
+.profile-stage-control [role="combobox"] {
+  width: auto; height: 24px; gap: 5px; padding: 2px 8px; border-radius: 999px;
+  border-color: var(--application-stage-border, #dce4dc);
+  background: var(--application-stage-background, #f5f7f3);
+  color: var(--application-stage-color, #405548); font-size: 12px; font-weight: 500;
+}
+.profile-stage-control [role="combobox"] svg { width: 12px; height: 12px; }
+.profile-application-choice .workflow-status {
+  border-color: var(--application-stage-border, #dce4dc);
+  background: var(--application-stage-background, #f5f7f3);
+  color: var(--application-stage-color, #405548);
+}
+:is(.workflow-status, .profile-stage-control)[data-status="screening"],
+:is(.workflow-status, .profile-stage-control)[data-status="assessment"],
+:is(.workflow-status, .profile-stage-control)[data-status="interview"] {
+  --application-stage-border: #d5def2; --application-stage-background: #edf2fc; --application-stage-color: #3f5c95;
+}
+:is(.workflow-status, .profile-stage-control)[data-status="offer"] {
+  --application-stage-border: #e9dfc2; --application-stage-background: #faf3df; --application-stage-color: #735618;
+}
+:is(.workflow-status, .profile-stage-control)[data-status="hired"] {
+  --application-stage-border: #cde5d2; --application-stage-background: #ecf7ec; --application-stage-color: #28603e;
+}
+:is(.workflow-status, .profile-stage-control)[data-status="rejected"] {
+  --application-stage-border: #eed4d1; --application-stage-background: #fbefed; --application-stage-color: #934c43;
+}
 .profile-tabs { flex-direction: column; min-width: 0; }
 .profile-tab-strip { overflow-x: auto; border-bottom: 1px solid #dce4dc; padding: 0; }
 .profile-tab-strip [data-slot="tabs-list"] { justify-content: flex-start; min-width: max-content; height: 36px; }
@@ -356,11 +391,23 @@
 .resume-editor-toolbar, .resume-section-heading { flex-wrap: wrap; }
 
 .interview-layout { display: grid; min-width: 0; gap: 1rem; align-items: start; }
-.interview-layout-open { grid-template-columns: minmax(0, 1fr) minmax(18rem, 40%); }
-.interview-layout > * { min-width: 0; }
-.interview-minutes { position: sticky; top: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--background); }
-.interview-minutes textarea { min-height: 45vh; resize: vertical; }
-@media (max-width: 850px) { .interview-layout-open { grid-template-columns: minmax(0, 1fr); } .interview-minutes { position: static; grid-row: 1; } }
+/* Nonmodal library drawer is independent of the activity tab; desktop canvas makes room. */
+:root { --notes-width: clamp(340px, 32vw, 480px); }
+.workspace-shell[data-minutes-open="true"] .workspace-body { margin-right: var(--notes-width); }
+.interview-notes-drawer { top: 0; bottom: 0; right: 0; width: var(--notes-width, 400px); max-width: none; padding: 24px; gap: 20px; border-radius: 0; box-shadow: -4px 0 20px #17271e12; }
+#root:has(.workspace-shell[data-assistant="true"]) .interview-notes-drawer { right: clamp(328px,29vw,420px); }
+.interview-notes-drawer textarea { min-height: 45vh; resize: vertical; line-height: 1.65; }
+.activity-content { display: grid; gap: 20px; }
+.activity-list { gap: 16px; }
+.activity-item { gap: 12px; }
+.activity-item .workflow-section-heading { gap: 12px 20px; }
+@media (max-width: 900px) {
+  .workspace-shell[data-minutes-open="true"] .workspace-body { margin-right: 0; padding-bottom:58dvh; }
+  .interview-notes-drawer { top: 42dvh; width: 100%; max-height: 58dvh; padding: 20px; }
+  #root:has(.workspace-shell[data-assistant="true"]) .interview-notes-drawer { right: 0; }
+  .interview-notes-drawer textarea { min-height: 120px; }
+}
+
 .interview-schedule-fields > [data-slot="field-group"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .interview-schedule-fields > [data-slot="field-group"] > :first-child,
 .interview-schedule-fields > [data-slot="field-group"] > :nth-child(2),
@@ -369,3 +416,50 @@
 /* Keep the interview drawer within the available column on narrow screens. */
 .workspace-body { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 600px) { .workspace-header { flex-wrap: wrap; padding-block: 8px; } }
+
+/* Browser interview room; media surfaces stay separate from recruiting panels. */
+.video-page { min-height: 100dvh; padding: 24px clamp(16px, 4vw, 64px); max-width: 1600px; margin: auto; display: flex; flex-direction: column; gap: 24px; }
+.video-page-header,.video-heading,.video-controls { display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap; }
+.video-page-header { padding-bottom:18px;border-bottom:1px solid var(--color-border); }
+.video-heading h1 { margin:0 0 8px;font-size:24px; }
+.video-room { display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:24px;align-items:start; }
+.video-stage { position:relative;min-width:0; }
+.video-tile { position:relative;aspect-ratio:16/10;background:var(--color-muted);border:1px solid var(--color-border);border-radius:16px;overflow:hidden; }
+.video-tile video { width:100%;height:100%;object-fit:cover;display:block; }
+.video-tile[data-local=true] video { transform:scaleX(-1); }
+.video-placeholder { position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--color-muted-foreground);padding:24px;text-align:center; }
+.video-tile-label { position:absolute;bottom:12px;left:12px;background:var(--color-background);color:var(--color-foreground);border:1px solid var(--color-border);border-radius:8px;padding:4px 10px;font-size:12px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.video-play { position:absolute;inset:45% auto auto 35%; }
+.video-room[data-joined=true] { grid-template-columns:minmax(0,1fr); }
+.video-room[data-joined=true] .video-tile { aspect-ratio:16/9;max-height:calc(100dvh - 270px);min-height:340px; }
+.video-room[data-joined=true] .video-self { position:absolute;bottom:18px;right:18px;width:23%;max-width:260px; }
+.video-room[data-joined=true] .video-self .video-tile { min-height:0;aspect-ratio:16/10; }
+.video-self { position:relative; }
+.video-self[data-camera=false] video { visibility:hidden; }
+.video-camera-off { position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--color-muted-foreground); }
+.video-preflight { min-width:0; }
+.video-controls { border-top:1px solid var(--color-border);padding-top:18px; }
+.video-connection { display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--color-muted-foreground); }
+.video-entry { width:min(100%,560px);margin:7vh auto; }
+.video-notice { margin:0; }
+.video-invitation summary { cursor:pointer;font-size:13px; }
+.video-invitation input { width:100%;margin-top:8px;min-height:32px;padding:6px 8px;border:1px solid var(--color-border);border-radius:8px;font-size:12px; }
+@media(max-width:760px) {
+  .video-page { gap:18px;padding:16px; }
+  .video-room { grid-template-columns:minmax(0,1fr);gap:16px; }
+  .video-heading h1 { font-size:21px; }
+  .video-room[data-joined=true] .video-tile { min-height:280px;max-height:65dvh;aspect-ratio:3/4; }
+  .video-room[data-joined=true] .video-self { width:32%;bottom:12px;right:12px; }
+  .video-controls { align-items:flex-start; }
+  .video-controls .workflow-actions { width:100%;justify-content:center;flex-wrap:wrap; }
+}
+
+/* Omni's shared controls consume the same host theme and overlay layer. */
+:root { --z-floating: 50; --shadow-float: 0 8px 24px rgb(0 0 0 / 0.12); }
+[data-component-source="omni-builder"] { min-width: 0; }
+[data-semantic-component="tabs"] [role="tablist"] { width: fit-content; border: 0; border-radius: var(--radius-lg); background: var(--color-muted); padding: 3px; gap: 2px; }
+[data-semantic-component="tabs"] [role="tab"] { border: 0; border-radius: var(--radius-md); padding: 4px 10px; }
+[data-semantic-component="tabs"] [role="tab"][aria-selected="true"] { background: var(--color-background); box-shadow: var(--shadow-sm); }
+[data-semantic-component="tabs"] [role="tabpanel"] { display: none; }
+.talent-search > [data-component-source="omni-builder"] { flex: 1; }
+.filter-control > [data-component-source="omni-builder"] { min-width: 7rem; }

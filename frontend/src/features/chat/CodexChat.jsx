@@ -5,7 +5,7 @@ import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { describePage, pageError, usePageBridge } from "./page-bridge";
+import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 
 function toThreadMessage({ id, role, content }) {
   return { id, role, content };
@@ -187,7 +187,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
     const entry = { id: crypto.randomUUID(), role: "user", content: [{ type: "text", text }] };
     socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text,
-      pageContext: describePage(window.location.pathname, window.location.search), userId,
+      pageContext: describeAgentPage(window.location.pathname, window.location.search), userId,
     }));
     activeTurn.current = true;
     setMessages((current) => [...current, entry]);

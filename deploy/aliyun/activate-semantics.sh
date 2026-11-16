@@ -9,7 +9,7 @@ flock -n 9 || { echo 'Another Semantics deployment is active' >&2; exit 1; }
 old=$(readlink -f /opt/semantics/current)
 [ "$old" = "$expected" ] || { echo 'The active Semantics release changed; inspect it before deploying' >&2; exit 1; }
 release=/opt/semantics/releases/$revision
-[ -x "$release/semantics-service" ] && [ -d "$release/assets" ] || { echo 'Release is incomplete' >&2; exit 1; }
+[ -x "$release/semantics-service" ] && [ -d "$release/assets" ] && [ -f "$release/web/index.html" ] || { echo 'Release needs the service, metadata and browser build' >&2; exit 1; }
 SEMANTICS_CONFIG="$release/validate.json" "$release/semantics-service" --validate
 chown -R root:semantics "$release"
 chmod -R o-rwx "$release"
@@ -29,6 +29,9 @@ for attempt in $(seq 1 40); do
   if curl --fail --silent --max-time 2 http://127.0.0.1:4210/health > "$release/health.json"; then
     code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 http://127.0.0.1:4210/v1/search?q=talent)
     [ "$code" = 401 ] || { echo 'Semantics authentication check failed' >&2; exit 1; }
+    curl --fail --silent --max-time 3 http://127.0.0.1:4210/ | grep -q 'Metadata explorer' || { echo 'Semantics browser check failed' >&2; exit 1; }
+    code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 http://127.0.0.1:4210/ui/api/view?asset_path=)
+    [ "$code" = 401 ] || { echo 'Semantics browser authentication check failed' >&2; exit 1; }
     success=true
     echo "Activated Semantics $revision"
     exit 0

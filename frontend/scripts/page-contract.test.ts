@@ -1,123 +1,84 @@
-import { strict as assert } from "node:assert";
-import { test } from "node:test";
-import { accept, defaults, provide, queryFor, readParams, assertSubmission } from "../src/lib/pages/contract";
-import { pageMetadata } from "../src/lib/pages/schema";
-import { talentPage } from "../src/features/talent/schema";
-import { jobPage } from "../src/features/job/schema";
-import { createPageBridge, bindingKey, describePage, type PageRequest } from "../src/features/chat/page-bridge";
-import { applicationPage } from "../src/features/application/schema";
-import { leadPage } from "../src/features/lead/schema";
-import { taskPage } from "../src/features/activity/tasks.schema";
-import { bindingRoute, fillRoute } from "../src/lib/pages/routes";
-import { pages, pageRoutes } from "../src/lib/pages/catalog";
-
-const talent = talentPage.views.list;
-test("manual and Agent patches share schema validation, clearing and pagination", () => {
-  const initial = readParams(talent, new URLSearchParams("location=London%2C+UK&page=3"));
-  const filtered = accept(talent, initial, { availability: "open", minExperience: 7 });
-  assert.equal(filtered.page, 1);
-  assert.equal(filtered.minExperience, 7); // Valid values are not restricted to UI presets.
-  assert.equal(filtered.location, "London, UK");
-  assert.deepEqual(readParams(talent, queryFor(talent, filtered)), filtered);
-  assert.equal(accept(talent, filtered, { availability: null }).availability, null);
-  assert.equal(accept(talent, filtered, { page: 2 }).page, 2);
-  assert.equal(accept(talent, filtered, { availability: "open", page: 4 }).page, 4);
-  for (const patch of [{ status: "open" }, { availability: "invented" }, { page: 1.5 }, { minExperience: "7" }, { q: "x".repeat(121) }])
-    assert.throws(() => accept(talent, filtered, patch));
-  assert.equal(filtered.availability, "open"); // Failed patches cannot partially mutate state.
+import {strict as assert}from'node:assert';
+import {test}from'node:test';
+import{accept,defaults,readParams,queryFor,assertSubmission,observe}from'../src/lib/pages/contract';
+import{pages,pageRoutes}from'../src/lib/pages/catalog';
+import{pagePublications}from'../src/lib/pages/publication';
+import{talentListPage,talentCreatePage,candidatePage}from'../src/features/talent/schema';
+import{jobDetailPage}from'../src/features/job/schema';
+import{createPageBridge,bindingKey,describePage,describeAgentPage,type PageRequest}from'../src/features/chat/page-bridge';
+import{pageUrl}from'../src/lib/pages/navigation';
+const id='11111111-1111-4111-8111-111111111111',app='22222222-2222-4222-8222-222222222222';
+Object.defineProperty(globalThis,'window',{configurable:true,value:{location:{origin:'https://app.example',pathname:'/talent',search:''},setTimeout,clearTimeout}});
+test('manual and Agent filters share validation, resets and URL state',()=>{
+ const view=talentListPage.views.main,initial=readParams(view,new URLSearchParams('location=London%2C+UK&page=3'));
+ const result=accept(view,initial,{availability:'open',minExperience:7});assert.equal(result.page,1);assert.equal(result.location,'London, UK');assert.deepEqual(readParams(view,queryFor(view,result)),result);
+ for(const patch of [{status:'open'},{availability:'invented'},{page:1.5},{minExperience:'7'},{q:'x'.repeat(121)}])assert.throws(()=>accept(view,result,patch));
+ assert.equal(accept(view,result,{availability:null}).availability,null);assert.equal(accept(view,result,{page:2}).page,2);
+});
+test('form submission stays explicit and nested patches remain atomic',()=>{
+ const view=talentCreatePage.views.main,draft=accept(view,defaults(view),{name:'Candidate',phoneE164:'13800000000',tags:['Referral'],resume:{summary:'',skills:[],experience:[],education:[]}});
+ assert.equal(queryFor(view,draft).size,0);assert.doesNotThrow(()=>assertSubmission(view,draft));assert.throws(()=>assertSubmission(view,defaults(view)));assert.throws(()=>accept(view,draft,{resume:{invented:true}}));assert.equal(draft.name,'Candidate');
+});
+test('partial resume edits preserve omitted sections and array clearing remains explicit',()=>{
+ const view=talentCreatePage.views.main;
+ const initial=accept(view,defaults(view),{name:'Candidate',phoneE164:'13800000000',tags:['Referral'],resume:{summary:'Original',skills:['Rust'],experience:[{company:'Existing employer',role:'Engineer',start:'2020-01',end:null,description:'Existing work'}],education:[]}});
+ const changed=accept(view,initial,{resume:{summary:'Updated summary'}});
+ assert.equal((changed.resume as any).summary,'Updated summary');
+ assert.deepEqual((changed.resume as any).experience,(initial.resume as any).experience);
+ assert.deepEqual((changed.resume as any).skills,['Rust']);assert.deepEqual(changed.tags,['Referral']);
+ assert.equal((initial.resume as any).summary,'Original');
+ const cleared=accept(view,changed,{resume:{skills:[]}});
+ assert.deepEqual((cleared.resume as any).skills,[]);assert.deepEqual((cleared.resume as any).experience,(initial.resume as any).experience);
+ assert.throws(()=>accept(view,changed,{name:'Must not apply',resume:{invented:true}}));assert.equal(changed.name,'Candidate');
+ assert.throws(()=>accept(view,changed,{resume:JSON.parse('{"__proto__":{"unexpected":true}}')}));
+ const minimal=accept(view,defaults(view),{name:'New Candidate',phoneE164:'13800000001',resume:{summary:'Only requested field'}});
+ assert.doesNotThrow(()=>assertSubmission(view,minimal));assert.deepEqual((minimal.resume as any).experience,[]);
+});
+test('real pages have separate identities while profile tabs and action editors stay distinct',()=>{
+ const cases=[['/talent','',talentListPage.asset_path,'main',undefined],['/talent/new','',talentCreatePage.asset_path,'main',undefined],[`/talent/${id}`,'',candidatePage.asset_path,'resume',undefined],[`/applications/${app}/talent/${id}`,'?tab=test',candidatePage.asset_path,'test',undefined],[`/applications/${app}/talent/${id}`,'?tab=interview&editor=interview',candidatePage.asset_path,'interview','record_feedback'],[`/jobs/${id}`,'?panel=add_candidate',jobDetailPage.asset_path,'main','add_candidate']]as const;
+ for(const [path,query,asset,view,editor]of cases){const found=describePage(path,query);assert.equal(found.asset_path,asset,path+query);assert.equal(found.view,view);assert.equal(found.editor,editor);}
+ assert(!Object.hasOwn(candidatePage.views,'record_test'));assert(Object.hasOwn(candidatePage.editors!,'record_test'));assert(pageRoutes.some(route=>route.path==='/jobs/:id'));
+});
+test('business pages own their sections; outputs are concise meanings and forms are pages',()=>{
+ const files=pagePublications(candidatePage),talent=files['recruitment/talent/detail']as any,application=files['recruitment/applications/detail']as any;
+ assert.deepEqual(Object.keys(talent.sections),['resume','notes']);assert(!files['recruitment/talent/detail/test']);
+ assert(!Object.keys(talent.sections.resume.returns).some(key=>key.startsWith('application.')));assert(!talent.sections.resume.description.includes('change_stage'));
+ assert.deepEqual(Object.keys(application.sections),['resume','resume_evaluation','test','interview','offer']);
+ assert(application.params.applicationId);assert(application.params.section.values.some((choice:any)=>choice.value==='test'));
+ const returns=application.sections.test.returns;assert.equal(typeof returns['items[].score'],'string');assert(!('items[].applicationId'in returns));assert(!('items[].kind'in returns));
+ const form=files['recruitment/applications/detail/forms/record_test']as any;assert(form.params.score);assert.equal(form.parent.asset_path,'recruitment/applications/detail');
+ const list=pagePublications(talentListPage)[talentListPage.asset_path]as any;assert.equal(typeof list.returns['items[].education[].school'],'string');assert.match(list.params.location.choices,/Invoke this page/);
+ for(const page of pages)if(!page.browser_only)for(const doc of Object.values(pagePublications(page))){const json=JSON.stringify(doc);for(const key of ['display_name','views','maxLength','pattern','additionalProperties','stageHistory'])assert(!json.includes('"'+key+'"'));}
+ assert.equal(describeAgentPage(`/applications/${app}/talent/${id}`,'?tab=test').asset_path,'recruitment/applications/detail');
+ assert.equal(describeAgentPage(`/talent/${id}`,'?tab=notes').asset_path,'recruitment/talent/detail');
+});
+test('actions reuse actual controlled drafts and expose feedback separately',()=>{
+ const form=candidatePage.editors!.record_test.form,values={...defaults(form),id,applicationId:app,score:81};
+ const result=observe(candidatePage,'record_test',{values,pending:false,error:'',options:{}});assert.equal((result.state as any).values.score,81);assert.equal('pending'in result.state,false);assert.deepEqual(result.feedback,{busy:false,error:''});
+ assert(pageUrl(candidatePage,'record_test',{id,applicationId:app}).includes('editor=test'));
+});
+test('explicit asset, action owner, real route and originating tab are checked independently',async()=>{
+ const bridge=createPageBridge(()=>{});
+ const request:PageRequest={asset_path:'recruitment/applications/detail/forms/record_test',view:'test',method:'apply_params',params:{id,applicationId:app,action:'record_test',submit:false},target:{origin:'https://app.example',route:'/applications/:applicationId/talent/:id',handler:candidatePage.invocation.handler}};
+ let seen:any;
+ bridge.register(bindingKey(candidatePage.asset_path,'record_test',`/applications/${app}/talent/${id}`),message=>{seen=message;return{ok:true,asset_path:candidatePage.asset_path,view:'test',params:{},state:{values:{status:'passed',score:81}}};});
+ const result=await bridge.invoke(request);assert(result.ok);assert.equal(result.asset_path,request.asset_path);assert.equal(seen.editor,'record_test');assert.equal((await bridge.invoke({...request,view:'offer'})).ok,false);assert.equal((await bridge.invoke({...request,asset_path:'recruitment/talent/detail'})).ok,false);assert.equal((await bridge.invoke({...request,target:{...request.target,origin:'https://foreign.example'}})).ok,false);
+});
+test('Talent public observations and context exclude selected-Application internals',async()=>{
+ const bridge=createPageBridge(()=>{});
+ const request:PageRequest={asset_path:candidatePage.asset_path,view:'resume',method:'get_state',params:{id,applicationId:''},target:{origin:'https://app.example',route:'/talent/:id',handler:candidatePage.invocation.handler}};
+ const record={name:'Candidate',phoneE164:'+15550000000',email:null,location:'London',availability:'open',tags:[],headline:'Engineer',company:'Company',experienceYears:8,resume:{summary:'',skills:[],experience:[],education:[]}};
+ bridge.register(bindingKey(candidatePage.asset_path,'resume',`/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'applied'},state:{record,application:null,applications:[]}}));
+ const result=await bridge.invoke(request);assert(result.ok);assert.deepEqual(result.params,{id});assert(!Object.hasOwn(result.state!,'application'));
+ const current=describeAgentPage(`/talent/${id}`,'');assert(!Object.hasOwn(current.params,'stage'));assert(!Object.hasOwn(current.params,'applicationId'));
 });
 
-test("invalid links use schema defaults; zero and arbitrary allowed numeric filters survive", () => {
-  const bad = readParams(talent, new URLSearchParams("availability=wrong&page=999999&minExperience=not-a-number"));
-  assert.deepEqual(bad, defaults(talent));
-  const zero = accept(talent, bad, { minExperience: 0 });
-  assert.equal(queryFor(talent, zero).get("minExperience"), "0");
-  assert.equal(queryFor(talent, defaults(talent)).toString(), "");
-  assert.throws(() => accept(jobPage.views.list, defaults(jobPage.views.list), { status: "archived" }));
-});
-
-test("schema change changes runtime acceptance and derived semantics together", () => {
-  const changed = structuredClone(jobPage);
-  (changed.views.list.params.properties.q as { maxLength: number }).maxLength = 3;
-  assert.throws(() => accept(changed.views.list, defaults(changed.views.list), { q: "four" }));
-  const metadata = pageMetadata(changed);
-  assert.equal((metadata.views.find(item => item.view === "list")!.params.properties as Record<string, { maxLength?: number }>).q.maxLength, 3);
-  assert.equal(JSON.stringify(metadata).includes('"ui"'), false);
-  assert.equal(metadata.invocation.handler, jobPage.invocation.handler);
-  assert.equal(metadata.invocation.views.list.route, jobPage.invocation.route);
-});
-
-test("provide returns actual rows in order, strips undeclared fields and rejects broken output", () => {
-  const loaded = { total: 1, page: 1, visibleCount: 1, serverSecret: "do-not-expose", items: [
-    { id: "candidate-1", name: "Amara", experienceYears: 10, tags: ["Design lead"], recentWork: [], education: [], phoneE164: "+1-hidden" },
-  ] };
-  const state = provide(talent, loaded);
-  assert.equal(JSON.stringify(state).includes("serverSecret"), false);
-  assert.equal(JSON.stringify(state).includes("phoneE164"), false);
-  assert.equal((state as typeof loaded).items[0].name, "Amara");
-  assert.throws(() => provide(talent, { ...loaded, total: "wrong" }));
-  assert.throws(() => provide(talent, { total: 1, page: 1, visibleCount: 1 }));
-});
-
-test("page identity, view and target are checked independently", async () => {
-  Object.defineProperty(globalThis, "window", { configurable: true, value: { location: { origin: "https://app.example", pathname: "/talent", search: "" }, setTimeout, clearTimeout } });
-  const opened: string[] = [];
-  const bridge = createPageBridge((route) => opened.push(route));
-  const request: PageRequest = { asset_path: "recruitment/talent", view: "list", method: "get_state", params: {}, target: { origin: "https://app.example", route: "/talent", handler: "talent" } };
-  let runs = 0;
-  bridge.register(bindingKey("recruitment/talent", "list", "/talent"), () => { runs++; return { ok: true, asset_path: "recruitment/talent", view: "list", params: {}, state: { total: 3 } }; });
-  for (const invalid of [{ ...request, asset_path: "recruitment/jobs" }, { ...request, view: "missing" }, { ...request, target: { ...request.target, origin: "https://foreign.example" } }])
-    assert.equal((await bridge.invoke(invalid)).ok, false);
-  assert.equal(runs, 0);
-  assert.equal((await bridge.invoke(request)).ok, true);
-  const navigate = bridge.invoke({ ...request, asset_path: "recruitment/jobs", target: { ...request.target, route: "/jobs", handler: "job" } });
-  assert.deepEqual(opened, ["/jobs"]);
-  bridge.register(bindingKey("recruitment/jobs", "list", "/jobs"), () => ({ ok: true, asset_path: "recruitment/jobs", view: "list", params: {}, state: { total: 2 } }));
-  assert.equal((await navigate).ok, true);
-});
-
-const candidate="11111111-1111-4111-8111-111111111111";
-const application="22222222-2222-4222-8222-222222222222";
-test("all business screens and nested editors resolve from explicit schema views",()=>{
-  const cases=[
-    ["/talent/new","",talentPage,"new"],[`/talent/${candidate}/edit`,"",talentPage,"edit"],
-    [`/jobs/${candidate}`,"",jobPage,"detail"],["/jobs/new","",jobPage,"new"],
-    ["/applications","",applicationPage,"list"],[`/talent/${candidate}/applications/${application}`,"?tab=interview",applicationPage,"interview"],
-    [`/applications/${application}/talent/${candidate}`,"?tab=interview&editor=interview",applicationPage,"record_interview"],
-    [`/applications/${application}/talent/${candidate}`,"?tab=interview&editor=minutes",applicationPage,"interview_minutes"],
-    [`/talent/${candidate}`,"?tab=notes",talentPage,"notes"],
-    [`/leads/${candidate}`,"?panel=convert",leadPage,"convert"],[`/leads/${candidate}`,"?panel=notes",leadPage,"notes"],
-    ["/tasks","?mode=review&task="+application,taskPage,"review"],
-  ] as const;
-  for(const [route,search,page,view] of cases){
-    const active=describePage(route,search);
-    assert.equal(active.asset_path,page.asset_path,route+search);
-    assert.equal(active.view,view,route+search);
-  }
-  for(const route of ["/talent/new","/jobs/:id/edit","/leads/:id/edit","/tasks","/applications/:applicationId/talent/:id"])
-    assert(pageRoutes.some(item=>item.path===route),"Missing composed route "+route);
-  for(const page of pages)assert(Object.keys(page.views).length>=2);
-});
-
-test("form drafts stay out of URLs, nested validation is atomic and save is explicit",()=>{
-  const view=talentPage.views.new;
-  const draft=accept(view,defaults(view),{name:"New candidate",phoneE164:"13800000000",tags:["Referred","Design lead"],resume:{summary:"",skills:[],experience:[{company:"Example",role:"Engineer",start:"2020-01",end:null,description:""}],education:[]}});
-  assert.equal(queryFor(view,draft).size,0);
-  assert.doesNotThrow(()=>assertSubmission(view,draft));
-  assert.throws(()=>assertSubmission(view,defaults(view)));
-  assert.throws(()=>accept(view,draft,{name:"Bad",resume:{summary:"",skills:[],experience:[{company:"Example",role:"Engineer",start:"2020-01",end:null,description:"",invented:true}],education:[]}}));
-  assert.equal(draft.name,"New candidate");
-  const metadata=pageMetadata(talentPage).views.find(item=>item.view==="new")!;
-  assert.deepEqual((metadata.params.properties as Record<string,{enum?:string[]}>).action.enum,["save"]);
-  assert.equal(Object.hasOwn(view.params.properties,"action"),false);
-});
-
-test("same-path editors are distinguished by record locators rather than draft values",()=>{
-  const view=leadPage.views.notes;
-  const first=bindingRoute(view,"/leads/"+candidate,"?panel=notes&noteId="+application);
-  const second=bindingRoute(view,"/leads/"+candidate,"?panel=notes&noteId="+candidate);
-  assert.notEqual(first,second);
-  assert.equal(bindingRoute(view,"/leads/"+candidate,"?panel=notes"),"/leads/"+candidate);
-  assert.equal(fillRoute("/applications/:applicationId/talent/:id",{id:candidate,applicationId:application}),`/applications/${application}/talent/${candidate}`);
-  assert.throws(()=>fillRoute("/leads/:id",{}));
+test('optional hidden list filters are not published as required record locators',()=>{
+ const applicationList=pages.find(page=>page.asset_path==='recruitment/applications/list')!;
+ const list=pagePublications(applicationList)[applicationList.asset_path]as any;
+ assert.equal(list.requires,undefined);assert(list.params.talentId);assert(list.params.jobId);
+ const application=pagePublications(candidatePage)['recruitment/applications/detail']as any;
+ assert.deepEqual(application.requires,['id','applicationId']);
+ const form=pagePublications(candidatePage)['recruitment/applications/detail/forms/record_test']as any;
+ assert(form.requires.includes('id'));assert(form.requires.includes('applicationId'));
 });

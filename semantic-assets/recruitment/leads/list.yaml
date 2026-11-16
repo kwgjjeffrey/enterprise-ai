@@ -1,0 +1,39 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Lead list.
+params:
+  q:
+    type: string
+    description: Search leads.
+  status:
+    type: string
+    description: Lead conversion status.
+    nullable: true
+    values:
+      - value: open
+        description: Open
+      - value: converted
+        description: Converted
+returns:
+  items[].id: Lead to open.
+  items[].name: Name.
+  items[].headline: Role.
+  items[].company: Company.
+  items[].location: Location.
+  items[].email: Email.
+  items[].phoneE164: Phone (optional).
+  items[].source: Source.
+  items[].ownerId: Account responsible for this Lead.
+  items[].resumePreview: Structured resume preview shown in the cell.
+  items[].status: Lead conversion status.
+  total: Matching rows.
+  visibleCount: Displayed rows.
+invocation:
+  kind: page
+  target: recruitment
+  route: /leads
+  handler: recruitment/leads/list
+  default_section: main
+  surface: main
+  navigation: {}

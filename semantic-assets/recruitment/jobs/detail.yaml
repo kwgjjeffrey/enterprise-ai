@@ -1,0 +1,41 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Job details.
+params:
+  id:
+    type: string
+    description: Job identifier.
+requires:
+  - id
+returns:
+  record.title: Job title.
+  record.department: Department.
+  record.location: Location.
+  record.employmentType: Employment type.
+  record.status: Status.
+  record.description: Description.
+  record.requirements: Requirements.
+  record.ownerId: Account responsible for this job; grants access to the job and its applications.
+  record.collaboratorIds[]: Registered user identifier.
+  record.hiringManagerId: Hiring manager account; grants access to the job and its applications.
+  record.resumeEvaluatorIds[]: Registered user identifier.
+  record.interviewerIds[]: Registered user identifier.
+  applications[].id: Application identifier used to open its recruiting process.
+  applications[].talentId: Candidate whose application this is.
+  applications[].jobId: Job this candidate is being considered for.
+  applications[].talentName: Candidate name.
+  applications[].jobTitle: Job title.
+  applications[].stage: Current recruiting stage.
+forms:
+  - asset_path: recruitment/jobs/detail/forms/add_candidate
+    description: Add an existing Talent to this open Job. Search to select the same candidate offered by
+      the page.
+invocation:
+  kind: page
+  target: recruitment
+  route: /jobs/:id
+  handler: recruitment/jobs/detail
+  default_section: main
+  surface: main
+  navigation: {}

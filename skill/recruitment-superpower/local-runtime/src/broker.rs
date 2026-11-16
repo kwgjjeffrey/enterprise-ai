@@ -1,10 +1,15 @@
 //! One execution path for every Skill CLI. Credentials never enter the Agent prompt or reply.
+use crate::network::{self, RemoteFailure};
 use crate::store::{Credential, Store};
 use anyhow::{Context as _, Result, ensure};
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use tokio::sync::{Mutex, mpsc, oneshot};
 pub fn now() -> u64 {
     std::time::SystemTime::now()
@@ -29,6 +34,26 @@ pub struct PageCommand {
 pub struct Context {
     pub tab: Option<String>,
     pub user: Option<String>,
+    pub thread: Option<String>,
+    pub(crate) audit_id: Option<i64>,
+}
+
+struct OperationGuard<'a> {
+    store: &'a Store,
+    id: i64,
+    started: Instant,
+    finished: bool,
+}
+impl Drop for OperationGuard<'_> {
+    fn drop(&mut self) {
+        if !self.finished {
+            let _ = self.store.finish_operation(
+                self.id,
+                "interrupted",
+                self.started.elapsed().as_millis() as u64,
+            );
+        }
+    }
 }
 pub struct Broker {
     pub origin: String,
@@ -59,10 +84,7 @@ impl Broker {
             port,
             store,
             local_token: token,
-            client: reqwest::Client::builder()
-                .timeout(Duration::from_secs(25))
-                .redirect(reqwest::redirect::Policy::none())
-                .build()?,
+            client: crate::network::client()?,
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
             shutdown: tokio::sync::broadcast::channel(1).0,
@@ -86,17 +108,29 @@ impl Broker {
             tabs.remove(id);
         }
     }
-    async fn token(&self, user: Option<&str>) -> Result<String> {
+    async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
         let _lock = self.auth_lock.lock().await;
         if let Some(c) = self.store.credential(&self.origin, user)? {
-            if c.expires_at > now() + 30 {
+            if !force_refresh && c.expires_at > now() + 30 {
                 return Ok(c.access_token);
             }
-            let response=self.client.post(format!("{}/api/auth/agent/token",self.origin))
-                .json(&json!({"refreshToken":c.refresh_token})).send().await
-                .context("The application authorization service is unavailable; credentials were retained")?;
-            if response.status().is_success() {
-                let value: Credential = response.json().await?;
+            let response = network::send(
+                self.client
+                    .post(format!("{}/api/auth/agent/token", self.origin))
+                    .json(&json!({"refreshToken":c.refresh_token})),
+                "authorization.refresh",
+                &self.origin,
+                false,
+            )
+            .await?;
+            let status = response.status();
+            let value: Value = response.json().await.map_err(|_| {
+                RemoteFailure::response("authorization.refresh", &self.origin, status)
+            })?;
+            if status.is_success() {
+                let value: Credential = serde_json::from_value(value).map_err(|_| {
+                    RemoteFailure::response("authorization.refresh", &self.origin, status)
+                })?;
                 ensure!(
                     value.user["id"] == c.user["id"],
                     "Refresh returned a different account"
@@ -104,10 +138,16 @@ impl Broker {
                 self.store.save(&self.origin, &value)?;
                 return Ok(value.access_token);
             }
-            ensure!(
-                [401, 403].contains(&response.status().as_u16()),
-                "The application authorization service is unavailable; credentials were retained"
-            );
+            // A proxy/hosting block page is not proof that the user's grant expired.
+            // Only the application's explicit rejection may discard the saved grant.
+            if status != reqwest::StatusCode::UNAUTHORIZED
+                || value["error"].as_str()
+                    != Some("Authorization expired or invalid. Reconnect the local agent.")
+            {
+                return Err(
+                    RemoteFailure::response("authorization.refresh", &self.origin, status).into(),
+                );
+            }
             self.store.remove(&self.origin, user)?;
         }
         let verifier = random()?;
@@ -152,13 +192,20 @@ impl Broker {
     }
     pub async fn callback(&self, state: &str, code: &str) -> Result<()> {
         let (verifier, redirect, expected) = self.store.consume(state)?;
-        let response = self
+        let request = self
             .client
             .post(format!("{}/api/auth/agent/token", self.origin))
-            .json(&json!({"code":code,"verifier":verifier,"redirectUri":redirect}))
-            .send()
-            .await?
-            .error_for_status()?;
+            .json(&json!({"code":code,"verifier":verifier,"redirectUri":redirect}));
+        let response =
+            network::send(request, "authorization.exchange", &self.origin, false).await?;
+        if !response.status().is_success() {
+            return Err(RemoteFailure::response(
+                "authorization.exchange",
+                &self.origin,
+                response.status(),
+            )
+            .into());
+        }
         let credential: Credential = response.json().await?;
         if let Some(expected) = expected {
             ensure!(
@@ -175,20 +222,42 @@ impl Broker {
         context: &Context,
     ) -> Result<Value> {
         for attempt in 0..2 {
-            let token = self.token(context.user.as_deref()).await?;
+            let token = self
+                .measured(
+                    context,
+                    "auth",
+                    self.token(context.user.as_deref(), attempt > 0),
+                )
+                .await?;
             let url = format!("{}/v1{path}", self.semantics);
             let request = if let Some(body) = body {
                 self.client.post(&url).json(body)
             } else {
                 self.client.get(&url)
             };
-            let response = request.bearer_auth(token).send().await?;
-            if response.status() == reqwest::StatusCode::UNAUTHORIZED && attempt == 0 {
-                self.store.remove(&self.origin, context.user.as_deref())?;
+            let (status, value) = self
+                .measured(context, "semantics", async {
+                    let response = network::send(
+                        request.bearer_auth(token),
+                        "semantics",
+                        &self.semantics,
+                        true,
+                    )
+                    .await?;
+                    let status = response.status();
+                    let value = response.json::<Value>().await.map_err(|_| {
+                        RemoteFailure::response("semantics", &self.semantics, status)
+                    })?;
+                    Ok((status, value))
+                })
+                .await?;
+            if status == reqwest::StatusCode::UNAUTHORIZED && attempt == 0 {
+                // Refresh the access token using the saved grant; do not erase a valid login.
                 continue;
             }
-            let status = response.status();
-            let value: Value = response.json().await?;
+            if status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+                return Err(RemoteFailure::response("semantics", &self.semantics, status).into());
+            }
             ensure!(
                 status.is_success(),
                 "{}",
@@ -200,11 +269,63 @@ impl Broker {
         }
         anyhow::bail!("Application authorization is unavailable")
     }
-    pub async fn execute(&self, action: Value, context: Context) -> Value {
-        match self.execute_inner(action, context).await {
-            Ok(v) => v,
-            Err(e) => json!({"ok":false,"error":{"message":format!("{e:#}")}}),
+    async fn measured<T>(
+        &self,
+        context: &Context,
+        stage: &str,
+        work: impl std::future::Future<Output = Result<T>>,
+    ) -> Result<T> {
+        let started = Instant::now();
+        let result = work.await;
+        if let Some(id) = context.audit_id {
+            self.store
+                .operation_stage(id, stage, started.elapsed().as_millis() as u64)?;
         }
+        result
+    }
+    pub async fn execute(&self, action: Value, mut context: Context) -> Value {
+        if action["operation"] == "runtime.ping" {
+            return json!({"ok":true,"protocolVersion":2});
+        }
+        let id = match self.store.begin_operation(
+            context.thread.as_deref(),
+            context.tab.as_deref(),
+            action["operation"].as_str().unwrap_or(""),
+            action["asset_path"].as_str(),
+            action["params"]["action"].as_str(),
+        ) {
+            Ok(id) => id,
+            Err(_) => {
+                return json!({"ok":false,"error":{"message":"The local execution journal is unavailable; no operation was started."}});
+            }
+        };
+        context.audit_id = Some(id);
+        let mut guard = OperationGuard {
+            store: &self.store,
+            id,
+            started: Instant::now(),
+            finished: false,
+        };
+        let result = match self.execute_inner(action, context).await {
+            Ok(v) => v,
+            Err(e) => {
+                let error = e
+                    .downcast_ref::<RemoteFailure>()
+                    .map(RemoteFailure::json)
+                    .unwrap_or_else(|| json!({"message":format!("{e:#}")}));
+                json!({"ok":false,"runtime":{"status":"running","port":self.port},"error":error})
+            }
+        };
+        let status = if result["ok"] == false {
+            "failed"
+        } else {
+            "completed"
+        };
+        guard.finished = self
+            .store
+            .finish_operation(id, status, guard.started.elapsed().as_millis() as u64)
+            .is_ok();
+        result
     }
     async fn execute_inner(&self, action: Value, context: Context) -> Result<Value> {
         let op = action["operation"].as_str().unwrap_or("");
@@ -227,9 +348,16 @@ impl Broker {
                 .await;
         }
         if op == "semantics.view" {
-            let query = url::form_urlencoded::Serializer::new(String::new())
-                .append_pair("asset_path", action["asset_path"].as_str().unwrap_or(""))
-                .finish();
+            let query = {
+                let mut query = url::form_urlencoded::Serializer::new(String::new());
+                query.append_pair("asset_path", action["asset_path"].as_str().unwrap_or(""));
+                for key in ["show", "type", "section"] {
+                    if let Some(value) = action[key].as_str() {
+                        query.append_pair(key, value);
+                    }
+                }
+                query.finish()
+            };
             return self
                 .semantics(&format!("/view?{query}"), None, &context)
                 .await;
@@ -266,6 +394,7 @@ impl Broker {
                 tokio::time::sleep(Duration::from_millis(200)).await;
             }
             let tx=sender.ok_or_else(||anyhow::anyhow!("The originating browser tab is disconnected. Reconnect that tab before retrying."))?;
+            let public = prepared.get("public").cloned();
             let (reply, response) = oneshot::channel();
             tx.send(PageCommand {
                 request_id: random()?,
@@ -273,9 +402,28 @@ impl Broker {
                 reply,
             })
             .map_err(|_| anyhow::anyhow!("The browser tab disconnected"))?;
-            return Ok(tokio::time::timeout(Duration::from_secs(12), response)
-                .await
-                .context("The target page did not respond; read its state before retrying")??);
+            let mut result = self
+                .measured(&context, "browser", async {
+                    Ok(tokio::time::timeout(Duration::from_secs(12), response)
+                        .await
+                        .context(
+                            "The target page did not respond; read its state before retrying",
+                        )??)
+                })
+                .await?;
+            if let Some(public) = public {
+                if let Some(object) = result.as_object_mut() {
+                    object.remove("view");
+                    object.remove("action");
+                }
+                if !public["section"].is_null() {
+                    result["section"] = public["section"].clone();
+                }
+                if public["form"].is_string() && result["phase"] == "executed" {
+                    result["action"] = json!("save");
+                }
+            }
+            return Ok(result);
         }
         ensure!(
             prepared["kind"] == "http",
@@ -288,30 +436,38 @@ impl Broker {
         );
         let method =
             reqwest::Method::from_bytes(prepared["method"].as_str().unwrap_or("GET").as_bytes())?;
-        let token = self.token(context.user.as_deref()).await?;
+        let token = self
+            .measured(&context, "auth", self.token(context.user.as_deref(), false))
+            .await?;
+        let replay_read = matches!(method, reqwest::Method::GET | reqwest::Method::HEAD);
         let mut request = self.client.request(method, url).bearer_auth(token);
         if !prepared["body"].is_null() {
             request = request.json(&prepared["body"])
         }
-        let mut response = request.send().await?;
-        let status = response.status();
-        let mut bytes = Vec::new();
-        while let Some(chunk) = response.chunk().await? {
-            ensure!(
-                bytes.len() + chunk.len() <= 1024 * 1024,
-                "API response exceeds 1 MiB; narrow the request"
-            );
-            bytes.extend_from_slice(&chunk);
-        }
-        let value = serde_json::from_slice::<Value>(&bytes)
-            .unwrap_or_else(|_| json!(String::from_utf8_lossy(&bytes)));
-        let mut result = json!({"ok":status.is_success(),"status":status.as_u16(),"data":value});
-        if op == "action.sql" {
-            result["assets"] = prepared["assets"].clone();
-        } else {
-            result["asset_path"] = action["asset_path"].clone();
-        }
-        Ok(result)
+        self.measured(&context, "application", async {
+            let mut response =
+                network::send(request, "application", &self.origin, replay_read).await?;
+            let status = response.status();
+            let mut bytes = Vec::new();
+            while let Some(chunk) = response.chunk().await? {
+                ensure!(
+                    bytes.len() + chunk.len() <= 1024 * 1024,
+                    "API response exceeds 1 MiB; narrow the request"
+                );
+                bytes.extend_from_slice(&chunk);
+            }
+            let value = serde_json::from_slice::<Value>(&bytes)
+                .unwrap_or_else(|_| json!(String::from_utf8_lossy(&bytes)));
+            let mut result =
+                json!({"ok":status.is_success(),"status":status.as_u16(),"data":value});
+            if op == "action.sql" {
+                result["assets"] = prepared["assets"].clone();
+            } else {
+                result["asset_path"] = action["asset_path"].clone();
+            }
+            Ok(result)
+        })
+        .await
     }
 }
 
@@ -331,6 +487,185 @@ fn resolution_request(action: &Value, operation: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use axum::{
+        Router,
+        http::StatusCode,
+        response::IntoResponse,
+        routing::{get, post},
+    };
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    fn test_broker(origin: &str, home: &std::path::Path) -> Broker {
+        Broker {
+            origin: origin.into(),
+            semantics: origin.into(),
+            port: 4184,
+            store: Store::open(home).unwrap(),
+            local_token: "test-local".into(),
+            client: network::client().unwrap(),
+            auth_lock: Mutex::new(()),
+            tabs: Mutex::new(HashMap::new()),
+            shutdown: tokio::sync::broadcast::channel(1).0,
+        }
+    }
+    fn temporary_home() -> std::path::PathBuf {
+        std::env::temp_dir().join(format!(
+            "recruitment-auth-test-{}-{}",
+            std::process::id(),
+            random().unwrap()
+        ))
+    }
+    #[tokio::test]
+    async fn remote_failure_or_proxy_block_retains_login_and_reports_runtime_running() {
+        for (status, body) in [
+            (StatusCode::SERVICE_UNAVAILABLE, "{\"error\":\"temporary\"}"),
+            (StatusCode::FORBIDDEN, "<html>hosting block</html>"),
+            (StatusCode::UNAUTHORIZED, "<html>proxy login</html>"),
+            (StatusCode::OK, "not the authorization response"),
+        ] {
+            let calls = Arc::new(AtomicUsize::new(0));
+            let counter = calls.clone();
+            let router = Router::new().route(
+                "/api/auth/agent/token",
+                post(move || {
+                    let counter = counter.clone();
+                    async move {
+                        counter.fetch_add(1, Ordering::SeqCst);
+                        (status, body).into_response()
+                    }
+                }),
+            );
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let origin = format!("http://{}", listener.local_addr().unwrap());
+            let task = tokio::spawn(async move {
+                axum::serve(listener, router).await.unwrap();
+            });
+            let home = temporary_home();
+            let broker = test_broker(&origin, &home);
+            let credential = Credential {
+                access_token: "old-access".into(),
+                refresh_token: "keep-refresh".into(),
+                expires_at: 0,
+                user: json!({"id":"user"}),
+            };
+            broker.store.save(&origin, &credential).unwrap();
+            let result = broker
+                .execute(
+                    json!({"operation":"semantics.view","asset_path":"recruitment"}),
+                    Context::default(),
+                )
+                .await;
+            assert_eq!(result["ok"], false);
+            assert_eq!(result["runtime"]["status"], "running");
+            assert_eq!(result["error"]["stage"], "authorization.refresh");
+            assert_eq!(
+                broker
+                    .store
+                    .credential(&origin, None)
+                    .unwrap()
+                    .unwrap()
+                    .refresh_token,
+                "keep-refresh"
+            );
+            assert_eq!(calls.load(Ordering::SeqCst), 1);
+            assert!(!result.to_string().contains("keep-refresh"));
+            task.abort();
+            drop(broker);
+            std::fs::remove_dir_all(home).unwrap();
+        }
+    }
+    #[tokio::test]
+    async fn semantics_unauthorized_refreshes_saved_grant_without_forcing_browser_login() {
+        let requests = Arc::new(AtomicUsize::new(0));
+        let counter = requests.clone();
+        let router=Router::new().route("/v1/view",get(|headers:axum::http::HeaderMap|async move{
+            if headers.get("authorization").and_then(|v|v.to_str().ok())==Some("Bearer new-access") {
+                (StatusCode::OK,axum::Json(json!({"asset_path":"recruitment","entities":[]})))
+            } else {(StatusCode::UNAUTHORIZED,axum::Json(json!({"ok":false,"error":{"message":"expired access token"}})))}
+        })).route("/api/auth/agent/token",post(move||{let counter=counter.clone();async move{
+            counter.fetch_add(1,Ordering::SeqCst);axum::Json(json!({"accessToken":"new-access","refreshToken":"new-refresh","expiresAt":now()+600,"user":{"id":"user"}}))
+        }}));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move {
+            axum::serve(listener, router).await.unwrap();
+        });
+        let home = temporary_home();
+        let broker = test_broker(&origin, &home);
+        broker
+            .store
+            .save(
+                &origin,
+                &Credential {
+                    access_token: "old-access".into(),
+                    refresh_token: "old-refresh".into(),
+                    expires_at: now() + 300,
+                    user: json!({"id":"user"}),
+                },
+            )
+            .unwrap();
+        let result = broker
+            .execute(
+                json!({"operation":"semantics.view","asset_path":"recruitment"}),
+                Context::default(),
+            )
+            .await;
+        assert_eq!(result["asset_path"], "recruitment");
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+        assert_eq!(
+            broker
+                .store
+                .credential(&origin, None)
+                .unwrap()
+                .unwrap()
+                .refresh_token,
+            "new-refresh"
+        );
+        task.abort();
+        drop(broker);
+        std::fs::remove_dir_all(home).unwrap();
+    }
+    #[test]
+    fn dropped_operation_is_recorded_as_interrupted() {
+        let home = std::env::temp_dir().join(format!(
+            "ats-cancel-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let store = Store::open(&home).unwrap();
+        let id = store
+            .begin_operation(
+                Some("thread"),
+                Some("tab"),
+                "action.page",
+                Some("recruitment/talent/list"),
+                None,
+            )
+            .unwrap();
+        {
+            let _pending = OperationGuard {
+                store: &store,
+                id,
+                started: Instant::now(),
+                finished: false,
+            };
+        }
+        let db = rusqlite::Connection::open(home.join("runtime.sqlite3")).unwrap();
+        let status: String = db
+            .query_row(
+                "SELECT status FROM operation_audit WHERE id=?1",
+                [id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(status, "interrupted");
+        drop(db);
+        drop(store);
+        std::fs::remove_dir_all(home).unwrap();
+    }
     #[test]
     fn page_selectors_do_not_consume_api_arguments() {
         let action = json!({"asset_path":"application/asset","params":{"view":"full","q":"test"}});

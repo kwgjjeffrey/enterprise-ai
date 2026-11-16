@@ -81,7 +81,7 @@ impl SkillChannel {
         // Context identifies the page at message time. It never selects the
         // target of an action; invoke_a_page always requires an explicit asset.
         let mut snapshot = json!({});
-        for key in ["asset_path", "view", "route"] {
+        for key in ["asset_path", "view", "route", "editor"] {
             snapshot[key] = context[key]
                 .as_str()
                 .filter(|value| value.len() <= 512)

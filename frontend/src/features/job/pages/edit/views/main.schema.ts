@@ -1,0 +1,3 @@
+import {formView,identifier,object} from "@/lib/pages/fields";
+import {jobFields} from "@/features/job/record.schema";
+export const surface = formView("Edit a job and its access roles and scheduling defaults. Reading this editor returns its original field values; preserve unchanged values when saving.","/jobs/:id/edit",{id:identifier("Job identifier"),...jobFields},["id","title","ownerId"],{screen:"job-editor",actions:{save:{label:"Save",description:"Save the current job draft, preserving fields that were not changed.",returns:object("Updated Job.",{id:{type:"string",description:"Updated Job identifier. Use it as id to open the job details.",semantic:{reference:"recruitment/jobs/detail"}}})}}});

@@ -1,5 +1,4 @@
 type: function
-display_name: Read jobs details
 description: Read a single jobs record by identifier.
 inputSchema:
   type: object

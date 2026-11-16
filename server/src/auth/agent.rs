@@ -6,9 +6,9 @@ use super::{
 };
 use axum::{
     Json,
-    extract::State,
+    extract::{Query, State},
     http::{HeaderMap, StatusCode},
-    response::{IntoResponse, Response},
+    response::{IntoResponse, Redirect, Response},
 };
 use jsonwebtoken::{Algorithm, DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
@@ -83,6 +83,132 @@ fn valid_callback(value: &str) -> bool {
             && u.password().is_none()
     })
 }
+
+fn valid_proof(challenge: &str, state: &str) -> bool {
+    challenge.len() == 43
+        && challenge
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c))
+        && (32..=128).contains(&state.len())
+        && state
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c))
+}
+
+fn semantics_callback(origin: &str) -> anyhow::Result<url::Url> {
+    let origin = url::Url::parse(origin)?;
+    anyhow::ensure!(
+        (origin.scheme() == "https"
+            || (origin.scheme() == "http"
+                && matches!(origin.host_str(), Some("127.0.0.1" | "localhost"))))
+            && origin.host().is_some()
+            && origin.path() == "/"
+            && origin.query().is_none()
+            && origin.fragment().is_none()
+            && origin.username().is_empty()
+            && origin.password().is_none(),
+        "Invalid Semantics origin"
+    );
+    Ok(origin.join("/ui/auth/callback")?)
+}
+
+async fn issue_code(
+    auth: &Auth,
+    user: store::User,
+    input: Authorization,
+) -> anyhow::Result<url::Url> {
+    let code = oidc::random()?;
+    sqlx::query("DELETE FROM auth_agent_codes WHERE expires_at <= now()")
+        .execute(&auth.0.pool)
+        .await?;
+    sqlx::query("INSERT INTO auth_agent_codes (code_hash,user_id,provider_id,challenge,redirect_uri) VALUES ($1,$2,$3,$4,$5)")
+        .bind(oidc::hash(&code)).bind(user.id).bind(user.provider_id).bind(input.challenge).bind(&input.redirect_uri).execute(&auth.0.pool).await?;
+    let mut redirect = url::Url::parse(&input.redirect_uri)?;
+    redirect
+        .query_pairs_mut()
+        .append_pair("code", &code)
+        .append_pair("state", &input.state);
+    Ok(redirect)
+}
+
+#[derive(Deserialize)]
+pub struct BrowserAuthorization {
+    challenge: String,
+    state: String,
+}
+
+/// First-party browser entry into the same session, approval policy and PKCE grant as agents.
+/// The callback is fixed by server configuration, never supplied by the browser.
+pub async fn browser_authorize(
+    State(auth): State<Option<Auth>>,
+    headers: HeaderMap,
+    Query(input): Query<BrowserAuthorization>,
+) -> Response {
+    let Some(auth) = auth.filter(|a| a.0.agent.is_some()) else {
+        return error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Application sign-in is not configured.",
+        );
+    };
+    if !valid_proof(&input.challenge, &input.state) {
+        return error(StatusCode::BAD_REQUEST, "Invalid sign-in request.");
+    }
+    let callback =
+        match semantics_callback(&auth.0.agent.as_ref().expect("keys").semantics_audience) {
+            Ok(url) => url,
+            Err(_) => {
+                return error(
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Metadata sign-in is not configured.",
+                );
+            }
+        };
+    let response = match current_user(&auth, &headers).await {
+        Ok(Some(user)) => match issue_code(
+            &auth,
+            user,
+            Authorization {
+                challenge: input.challenge,
+                state: input.state,
+                redirect_uri: callback.to_string(),
+            },
+        )
+        .await
+        {
+            Ok(url) => Redirect::to(url.as_str()).into_response(),
+            Err(_) => error(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "Unable to complete sign-in. Please retry.",
+            ),
+        },
+        Ok(None) => {
+            let provider = auth.0.providers.keys().min().expect("configured provider");
+            let return_to = format!(
+                "/api/auth/semantics/authorize?{}",
+                url::form_urlencoded::Serializer::new(String::new())
+                    .append_pair("challenge", &input.challenge)
+                    .append_pair("state", &input.state)
+                    .finish()
+            );
+            let query = url::form_urlencoded::Serializer::new(String::new())
+                .append_pair("returnTo", &return_to)
+                .finish();
+            Redirect::to(&format!("/api/auth/{provider}/login?{query}")).into_response()
+        }
+        Err(_) => error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Unable to check your account. Please retry.",
+        ),
+    };
+    let mut response = response;
+    response
+        .headers_mut()
+        .insert("cache-control", "no-store".parse().expect("header"));
+    response
+        .headers_mut()
+        .insert("referrer-policy", "no-referrer".parse().expect("header"));
+    response
+}
 pub async fn authorize(
     State(auth): State<Option<Auth>>,
     headers: HeaderMap,
@@ -106,29 +232,15 @@ pub async fn authorize(
             );
         }
     };
-    if input.challenge.len() != 43
-        || !input
-            .challenge
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || c == b'_' || c == b'-')
-        || input.state.len() < 32
-        || input.state.len() > 128
-        || !valid_callback(&input.redirect_uri)
-    {
+    if !valid_proof(&input.challenge, &input.state) || !valid_callback(&input.redirect_uri) {
         return error(
             StatusCode::BAD_REQUEST,
             "Invalid native authorization request.",
         );
     }
-    let result=async {
-        let code=oidc::random()?;
-        sqlx::query("DELETE FROM auth_agent_codes WHERE expires_at <= now()").execute(&auth.0.pool).await?;
-        sqlx::query("INSERT INTO auth_agent_codes (code_hash,user_id,provider_id,challenge,redirect_uri) VALUES ($1,$2,$3,$4,$5)")
-            .bind(oidc::hash(&code)).bind(user.id).bind(user.provider_id).bind(input.challenge).bind(&input.redirect_uri).execute(&auth.0.pool).await?;
-        let mut redirect=url::Url::parse(&input.redirect_uri)?;
-        redirect.query_pairs_mut().append_pair("code",&code).append_pair("state",&input.state);
-        Ok::<_,anyhow::Error>(Json(json!({"redirectUrl":redirect})).into_response())
-    }.await;
+    let result = issue_code(&auth, user, input)
+        .await
+        .map(|redirect| Json(json!({"redirectUrl":redirect})).into_response());
     result.unwrap_or_else(|e| {
         eprintln!("native authorization failed: {e}");
         error(
@@ -248,5 +360,34 @@ pub async fn me(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Respons
     match authenticate(&auth, &headers).await {
         Ok(Some(user)) => Json(json!({"active":true,"userId":user.id})).into_response(),
         _ => error(StatusCode::UNAUTHORIZED, "Authentication required."),
+    }
+}
+
+#[cfg(test)]
+mod browser_tests {
+    use super::*;
+    #[test]
+    fn browser_callback_is_fixed_to_configured_origin_and_native_callbacks_stay_loopback_only() {
+        assert_eq!(
+            semantics_callback("https://semantics.example")
+                .unwrap()
+                .as_str(),
+            "https://semantics.example/ui/auth/callback"
+        );
+        for value in [
+            "https://semantics.example/other",
+            "https://evil@semantics.example",
+            "https://semantics.example?redirect=evil",
+            "http://semantics.example",
+        ] {
+            assert!(semantics_callback(value).is_err());
+        }
+        assert!(valid_callback("http://127.0.0.1:4184/api/auth/callback"));
+        assert!(!valid_callback(
+            "https://semantics.example/ui/auth/callback"
+        ));
+        assert!(valid_proof(&"a".repeat(43), &"b".repeat(43)));
+        assert!(!valid_proof(&"a".repeat(42), &"b".repeat(43)));
+        assert!(!valid_proof(&"a".repeat(43), &"/".repeat(43)));
     }
 }

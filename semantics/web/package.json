@@ -1,0 +1,31 @@
+{
+  "name": "semantics-browser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4211 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "audit:components": "tsx scripts/audit-components.ts --record",
+    "check:components": "tsx scripts/audit-components.ts",
+    "test": "tsx --test src/*.test.ts scripts/*.test.tsx",
+    "prebuild": "npm run check:components && npm run typecheck && npm test",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@rc-component/tree": "^1.0.0",
+    "class-variance-authority": "^0.7.1",
+    "lucide-react": "^1.70.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "8.3.1"
+  }
+}

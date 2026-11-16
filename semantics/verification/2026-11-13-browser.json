@@ -1,0 +1,84 @@
+{
+  "verified_at": "2026-11-13T16:21:38.097823+08:00",
+  "environment": "production",
+  "url": "https://semantics.zhiyuanwangluo.online",
+  "release": "auth-9c258e0f76ea",
+  "application_baseline": "interview-54dff7fb",
+  "application_frontend_preserved": true,
+  "metadata_revision": "27a044bed33df39c742a7956a7886443973ce5266f8dffa394f2aecd9eaa0d15",
+  "resource_count": 41,
+  "metadata_preserved": true,
+  "auth": {
+    "identity": "existing application auth and agent PKCE grant",
+    "browser": "opaque HttpOnly session; issuer credentials remain server-side",
+    "verified": [
+      "Chrome Sign in reused the existing application session and returned to selected Talent file",
+      "Sign out cleared the browser session; Sign in returned directly to the same table file and source tab",
+      "Existing installed Agent authenticated and read all 41 resources",
+      "Signed-out entry redirects to the existing Google provider route",
+      "Manual token POST is no longer supported",
+      "Invalid unbound callback is rejected",
+      "Cross-origin sign-out is rejected",
+      "Unauthenticated browser/native metadata reads return 401 and no-store"
+    ]
+  },
+  "browser": {
+    "desktop": {
+      "width": 1728,
+      "result": "passed"
+    },
+    "narrow": {
+      "width": 390,
+      "height": 844,
+      "document_width": 390,
+      "result": "passed"
+    },
+    "interactions": [
+      "Folder click expansion",
+      "Tree Home, ArrowLeft collapse, ArrowRight expand and ArrowDown focus",
+      "Page Talent Pool views/parameters/returns/invocation",
+      "Function Create Talent schemas and nested-field expansion via Enter",
+      "Table Talent twelve columns and invocation",
+      "Preview/source tab keyboard arrows",
+      "Original YAML rendering",
+      "Reload retained file and source tab using URL",
+      "Browser Back restored file selection after missing-file navigation",
+      "No-match search, Escape clear/focus return and Clear search button",
+      "Refresh disabled during loading, then real API data reloaded",
+      "Missing file displayed real API error; Back recovered selected file",
+      "Narrow tree selection and source tabs"
+    ]
+  },
+  "checks": {
+    "rust_tests": {
+      "ats_server": 9,
+      "semantics_service": 14,
+      "status": "passed"
+    },
+    "rust_format": "passed",
+    "workspace_clippy_all_targets_deny_warnings": "passed",
+    "web_typecheck": "passed",
+    "web_build": "passed",
+    "resource_tree_tests": 2,
+    "component_source_gate": "4 unmodified Omni mothers; 6 JSX modules",
+    "ats_component_gate": "76 JSX modules; 15 mother modules",
+    "http": {
+      "shared_auth_redirect": true,
+      "unbound_callback_rejected": true,
+      "manual_token_entry_removed": true,
+      "/ui/api/view?asset_path=_requires_auth": true,
+      "/v1/source?asset_path=recruitment/talent_requires_auth": true,
+      "cross_origin_signout_rejected": true,
+      "signed_out_uses_existing_provider": true
+    },
+    "deployment_script_syntax": "passed"
+  },
+  "scope": {
+    "writes": "Read-only explorer; no business save operation applies. Login creates the normal auth grant.",
+    "not_exercised": [
+      "No live account permission or grant revocation was forced",
+      "Twelve-hour expiry and refresh after actual ten-minute token lifetime were not timed in the production browser",
+      "No separate zero-grant production account was created; empty authorized catalog is covered by a backend test"
+    ]
+  }
+}

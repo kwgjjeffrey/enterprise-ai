@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-13",
+  "origin": "https://recruitment.zhiyuanwangluo.online",
+  "applicationRelease": "career-bab1503c",
+  "verifiedActiveRelease": "bootstrap-trace-career-20261113",
+  "backendSourceSha256": "e1697a79668632f0bd2bd0dc8708007fb709664ead258502c27ceb1b2bdffc3e",
+  "backendBinarySha256": "4eeaccfabde458fdd63734122f47abcf6ff932d2fc6297dcf604ec9a612110b7",
+  "verifiedWebIndexSha256": "e3e1c0f648ec188f05ee41a939d1c7c664cd4522bea6e322151f85b75a4bf6e0",
+  "backendSourceArchive": "/opt/recruitment/build-src/career-20261113-source.tar.gz",
+  "databaseBackup": "/opt/recruitment/backups/career-bab1503c.dump",
+  "semantics": {
+    "release": "career-bab1503c",
+    "assets": 40,
+    "revision": "7a70c4a8007e37ae23d5accbbdd8645f131b9469f735795a15110c9653614ef7",
+    "newAndEditAcceptDerivedFields": false,
+    "detailExposesDerivedFields": true,
+    "liveCatalogRead": "passed",
+    "nativeFunctionExecution": "blocked: standalone local agent authorization was not completed; no native function roundtrip is claimed"
+  },
+  "checks": {
+    "componentSourcesAndInventory": "passed: 75 JSX modules, 14 mother sources",
+    "typecheck": "passed",
+    "pageContractTests": "passed: 9",
+    "componentAndTimeTests": "passed: 5",
+    "semanticsDerivationAndDrift": "passed",
+    "frontendBuild": "passed",
+    "rustFormatAndClippy": "passed",
+    "serverTests": "passed: 8",
+    "postgresCareerAssertions": "passed: server/tests/talent_career.sql",
+    "productionPreflightAndMigration16": "passed"
+  },
+  "browser": {
+    "localOrigin": "http://127.0.0.1:4592",
+    "narrowViewport": { "width": 390, "height": 844 },
+    "talentCreateSaveReload": "passed: experience-only career input yielded matching role/company and 6 completed years",
+    "talentEditSaveReload": "passed: changed current role and added overlapping dated past experience; current role remained selected and years stayed 6",
+    "monthYearPresentSelection": "passed at desktop and narrow widths",
+    "keyboardSelection": "passed locally: ArrowDown and Enter selected February",
+    "escapeFocusReturn": "passed locally and in production: End month trigger regained focus",
+    "narrowHorizontalOverflow": false,
+    "emptyRequiredValidation": "passed in production",
+    "pendingDisabledState": "observed in production",
+    "duplicatePhoneApiError": "passed in production: exact API conflict shown",
+    "clearHistory": "passed locally: saved/reloaded empty career and 0 years",
+    "leadConversion": "passed locally and in production: no manual year input; legacy role/company preserved in undated experience",
+    "canvasFocusChecks": ["/talent", "/jobs", "/applications", "/leads", "/tasks", "/settings"],
+    "canvasFocusResult": "main-content actually focused with outline-style:none on every listed route; these are focus checks, not full unrelated workflow acceptance",
+    "controlKeyboardFocus": "input focus ring retained",
+    "screenshot": "/tmp/ats-career-production-new.png"
+  },
+  "syntheticProductionRecords": {
+    "talent": "4002931a-2432-45ae-beba-20850ac3326a",
+    "lead": "59fdd1de-5adb-4398-b5bf-68074cf6d22c",
+    "convertedTalent": "3c9be290-9eac-421b-816a-a089f30d69dc"
+  },
+  "cleanup": "passed: transaction matched exact IDs and synthetic phones, deleted 1 lead and 2 talents, committed",
+  "finalHealth": "ok",
+  "anonymousTalentHttpStatus": 401,
+  "deploymentNotes": [
+    "Backend snapshot was based on the established settings-31acff64 source and overlaid only this change's Talent/Lead files and migration/tests.",
+    "Only the two page assets and three affected function assets were overlaid on the established Semantics release.",
+    "Mac archive metadata files initially blocked Semantics validation; removed those generated sidecars before successful activation.",
+    "A concurrent frontend deployment preserved the exact career backend binary; final browser verification used the resulting active release."
+  ]
+}

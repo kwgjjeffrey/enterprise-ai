@@ -88,11 +88,13 @@ pub async fn evaluators(pool: &PgPool) -> sqlx::Result<Vec<super::model::Evaluat
         .await
 }
 pub async fn assign_task(
-    pool: &PgPool,
+    conn: &mut PgConnection,
     actor: Uuid,
-    input: super::model::EvaluationAssignment,
+    application: Uuid,
+    assignee: Uuid,
 ) -> sqlx::Result<Uuid> {
-    sqlx::query_scalar("INSERT INTO evaluation_tasks(application_id,assignee_id,assigned_by) VALUES($1,$2,$3) ON CONFLICT (application_id,assignee_id) WHERE completed_at IS NULL AND withdrawn_at IS NULL DO UPDATE SET assignee_id=excluded.assignee_id RETURNING id").bind(input.application_id).bind(input.assignee_id).bind(actor).fetch_one(pool).await
+    sqlx::query_scalar("INSERT INTO evaluation_tasks(application_id,assignee_id,assigned_by) VALUES($1,$2,$3) ON CONFLICT (application_id,assignee_id) WHERE completed_at IS NULL AND withdrawn_at IS NULL DO UPDATE SET assignee_id=excluded.assignee_id RETURNING id")
+        .bind(application).bind(assignee).bind(actor).fetch_one(conn).await
 }
 pub async fn lock_task(
     conn: &mut PgConnection,
@@ -159,4 +161,19 @@ pub async fn save_minutes(
 ) -> sqlx::Result<bool> {
     Ok(sqlx::query("UPDATE activities SET details = jsonb_set(details, '{minutes}', to_jsonb($3::text)), updated_at = now() WHERE id = $1 AND application_id = $2 AND details->>'kind' = 'interview_arrangement'")
         .bind(id).bind(app_id).bind(minutes).execute(pool).await?.rows_affected() == 1)
+}
+
+pub async fn interview_tasks(
+    pool: &PgPool,
+    actor: Uuid,
+) -> sqlx::Result<Vec<super::model::InterviewTask>> {
+    sqlx::query_as("SELECT i.id,i.application_id,a.talent_id,p.name AS candidate,j.title AS job,u.display_name AS assignee,
+        f.id AS activity_id,(i.details->>'scheduledAt')::bigint AS scheduled_at,(i.details->>'endsAt')::bigint AS ends_at,
+        COALESCE(i.details->>'timeZone','') AS time_zone,COALESCE(i.details->>'mode','') AS mode
+        FROM activities i JOIN applications a ON a.id=i.application_id JOIN talents p ON p.id=a.talent_id JOIN jobs j ON j.id=a.job_id
+        JOIN auth_users u ON u.id=$1 LEFT JOIN activities f ON f.arrangement_id=i.id AND f.details->>'kind'='interview'
+        WHERE i.details->>'kind'='interview_arrangement' AND i.details->>'status' IN ('scheduled','completed')
+        AND (i.details->>'interviewerId'=u.id::text OR (i.details->>'interviewerId' IS NULL AND i.details->>'interviewer'=u.display_name
+          AND (SELECT count(*) FROM auth_users namesake WHERE namesake.display_name=u.display_name)=1))
+        ORDER BY (i.details->>'scheduledAt')::bigint,i.id").bind(actor).fetch_all(pool).await
 }

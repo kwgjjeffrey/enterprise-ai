@@ -61,7 +61,13 @@ impl Catalog {
                 document["invocation"].is_object(),
                 "Invocation declaration missing in metadata: {path}"
             );
-            if kind == "page" {
+            if kind == "page" && document["schema_version"] == 4 {
+                super::page::validate_business_page(&document)?;
+            }
+            if kind == "page" && document["schema_version"] == 3 {
+                super::page::validate_document(&document)?;
+            }
+            if kind == "page" && ![json!(3), json!(4)].contains(&document["schema_version"]) {
                 let views = document["views"]
                     .as_array()
                     .ok_or_else(|| anyhow::anyhow!("Page views must be an array"))?;
@@ -78,7 +84,11 @@ impl Catalog {
                         .as_str()
                         .ok_or_else(|| anyhow::anyhow!("View name missing"))?;
                     anyhow::ensure!(names.insert(name), "Duplicate view");
-                    jsonschema::validator_for(&v["params"])?;
+                    if document["schema_version"] == 2 {
+                        super::page::validate(v)?;
+                    } else {
+                        jsonschema::validator_for(&v["params"])?;
+                    }
                 }
             }
             if kind == "function" {
@@ -92,8 +102,37 @@ impl Catalog {
                 Asset {
                     asset_path: path,
                     document,
+                    source: String::from_utf8(bytes)?,
                 },
             );
+        }
+        // Page indexes reference independently stored tab metadata. Verify both directions before activation.
+        for (path, asset) in &assets {
+            if let Some(parent) = asset.document["page"].as_str() {
+                let owner = assets
+                    .get(parent)
+                    .ok_or_else(|| anyhow::anyhow!("Missing page {parent}"))?;
+                anyhow::ensure!(
+                    owner.document["views"]
+                        .as_array()
+                        .is_some_and(|views| views
+                            .iter()
+                            .any(|view| view["asset"] == *path
+                                && view["view"] == asset.document["view"])),
+                    "Tab not declared by its page"
+                );
+            }
+            for view in asset.document["views"].as_array().into_iter().flatten() {
+                if let Some(reference) = view["asset"].as_str() {
+                    let target = assets
+                        .get(reference)
+                        .ok_or_else(|| anyhow::anyhow!("Missing tab {reference}"))?;
+                    anyhow::ensure!(
+                        target.document["page"] == *path && target.document["view"] == view["view"],
+                        "Inconsistent tab reference"
+                    );
+                }
+            }
         }
         anyhow::ensure!(!assets.is_empty(), "No semantic assets found");
         Ok(Self {

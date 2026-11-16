@@ -21,6 +21,8 @@ impl JobStatus {
 
 #[derive(Deserialize)]
 pub struct JobQuery {
+    #[serde(skip)]
+    pub actor_id: Option<Uuid>,
     #[serde(default)]
     pub q: String,
     pub status: Option<JobStatus>,
@@ -29,6 +31,16 @@ pub struct JobQuery {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct JobInput {
+    #[serde(default)]
+    pub owner_id: Option<Uuid>,
+    #[serde(default)]
+    pub hiring_manager_id: Option<Uuid>,
+    #[serde(default)]
+    pub collaborator_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub resume_evaluator_ids: Vec<Uuid>,
+    #[serde(default)]
+    pub interviewer_ids: Vec<Uuid>,
     pub title: String,
     #[serde(default)]
     pub department: String,
@@ -46,6 +58,11 @@ pub struct JobInput {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct JobSummary {
+    pub owner_id: Option<Uuid>,
+    pub hiring_manager_id: Option<Uuid>,
+    pub collaborator_ids: Vec<Uuid>,
+    pub resume_evaluator_ids: Vec<Uuid>,
+    pub interviewer_ids: Vec<Uuid>,
     pub id: Uuid,
     pub title: String,
     pub department: String,

@@ -5,7 +5,7 @@ use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 const LEAD_FIELDS: &str =
-    "id, name, email, phone_e164, resume, headline, company, location, source, converted_talent_id,
+    "id, owner_id, name, email, phone_e164, resume, headline, company, location, source, converted_talent_id,
     (extract(epoch from converted_at)*1000)::bigint AS converted_at";
 const LEAD_NOTE_FIELDS: &str =
     "id, author, body, (extract(epoch from created_at)*1000)::bigint AS created_at,
@@ -38,8 +38,8 @@ pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Lead>> {
 
 pub async fn create(pool: &PgPool, input: LeadInput) -> sqlx::Result<Uuid> {
     sqlx::query_scalar(
-        "INSERT INTO leads (name,email,phone_e164,headline,company,location,source,resume)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+        "INSERT INTO leads (name,email,phone_e164,headline,company,location,source,resume,owner_id)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id",
     )
     .bind(input.name)
     .bind(input.email)
@@ -49,14 +49,15 @@ pub async fn create(pool: &PgPool, input: LeadInput) -> sqlx::Result<Uuid> {
     .bind(input.location)
     .bind(input.source)
     .bind(sqlx::types::Json(input.resume.unwrap_or_default()))
+    .bind(input.owner_id)
     .fetch_one(pool)
     .await
 }
 
 pub async fn update(pool: &PgPool, id: Uuid, input: LeadInput) -> sqlx::Result<Option<Uuid>> {
-    sqlx::query_scalar("UPDATE leads SET name=$2,email=$3,phone_e164=$4,headline=$5,company=$6,location=$7,source=$8,resume=COALESCE($9,resume) WHERE id=$1 RETURNING id")
+    sqlx::query_scalar("UPDATE leads SET name=$2,email=$3,phone_e164=$4,headline=$5,company=$6,location=$7,source=$8,resume=COALESCE($9,resume),owner_id=$10 WHERE id=$1 RETURNING id")
         .bind(id).bind(input.name).bind(input.email).bind(input.phone_e164).bind(input.headline)
-        .bind(input.company).bind(input.location).bind(input.source).bind(input.resume.map(sqlx::types::Json)).fetch_optional(pool).await
+        .bind(input.company).bind(input.location).bind(input.source).bind(input.resume.map(sqlx::types::Json)).bind(input.owner_id).fetch_optional(pool).await
 }
 
 pub async fn lock(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<LockedLead>> {
@@ -160,6 +161,8 @@ pub async fn update_cell(
     // Column is selected exclusively by the typed service match, never by client text.
     let expression = if column == "resume" {
         "$2"
+    } else if column == "owner_id" {
+        "($2 #>> '{}')::uuid"
     } else {
         "$2 #>> '{}'"
     };

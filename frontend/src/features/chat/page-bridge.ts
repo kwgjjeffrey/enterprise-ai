@@ -1,25 +1,30 @@
 import { createContext, useContext } from "react";
-import { pages } from "../../lib/pages/catalog";
-import { accept, defaults, assertValue, queryFor, readParams } from "../../lib/pages/contract";
+import { pages, publicPageTarget } from "../../lib/pages/catalog";
+import {publicTargets,publicParameters,publicObservationSchema} from "../../lib/pages/publication";
+import { accept, defaults, assertValue, queryFor, readParams, provide } from "../../lib/pages/contract";
 import { bindingRoute, fillRoute, matchView, viewRoute } from "../../lib/pages/routes";
 import type { PageSchema } from "../../lib/pages/schema";
+import {surface,surfaceEntries,ownerView} from "../../lib/pages/schema";
 
 export type PageRequest = {
-  asset_path: string; method: "apply_params" | "get_state"; params: Record<string, unknown>; view: string;
+  editor?:string; asset_path: string; method: "apply_params" | "get_state"; params: Record<string, unknown>; view: string;
   target: { origin: string; route: string; handler: string; navigation?: Record<string, string> };
 };
 export type PageResult =
-  | { ok: true; asset_path: string; view: string; params: object; state: object; result?: object }
+  | ({ ok:true;asset_path:string;view:string;action?:string;params:object } & (
+      {state:object;feedback?:{busy:boolean;error:string};phase?:"observed";result?:never}
+      | {phase:"executed";result:object;state?:never}
+    ))
   | { ok: false; error: { code: string; message: string } };
 type Handler = (request: PageRequest) => Promise<PageResult> | PageResult;
 export function describePage(pathname: string, search = "") {
-  const matches = (pages as readonly PageSchema[]).flatMap(page => Object.entries(page.views).flatMap(([view, definition]) => {
+  const matches = (pages as readonly PageSchema[]).flatMap(page => surfaceEntries(page).flatMap(([view, definition]) => {
     const params = matchView(page, view, pathname, search);
-    return params ? [{ asset_path: page.asset_path, view, route: pathname, params,
-      score: (definition.navigation?.panel ? 10000 : 0) + Object.keys(definition.navigation ?? {}).length * 1000 + (definition.mode === "form" ? 100 : 0) + viewRoute(page, view).split("/").filter(s => s && !s.startsWith(":")).length }] : [];
+    return params ? [{ asset_path: page.asset_path, view:ownerView(page,view), editor:page.editors?.[view]?view:undefined, route: pathname, params,
+      score: (page.editors?.[view]?20000:0) + (definition.navigation?.panel ? 10000 : 0) + Object.keys(definition.navigation ?? {}).length * 1000 + (definition.mode === "form" ? 100 : 0) + viewRoute(page, view).split("/").filter(s => s && !s.startsWith(":")).length }] : [];
   })).sort((a, b) => b.score - a.score);
   const found = matches[0];
-  return { asset_path: found?.asset_path ?? null, view: found?.view ?? null, route: pathname, params: found?.params ?? {} };
+  return { asset_path: found?.asset_path ?? null, view: found?.view ?? null, editor:found?.editor, route: pathname, params: found?.params ?? {} };
 }
 export const bindingKey = (asset: string, view: string, route: string) => asset + "#" + view + ":" + route;
 export function pageError(code: string, message: string): PageResult { return { ok: false, error: { code, message } }; }
@@ -36,25 +41,35 @@ export function createPageBridge(open: (url: string) => void) {
       return () => { if (handlers.get(key) === handler) handlers.delete(key); };
     },
     invoke(request: PageRequest) {
-      const page: PageSchema | undefined = pages.find(page => page.asset_path === request.asset_path);
-      const view = page?.views[request.view];
-      if (!page || !view || request.target?.origin !== window.location.origin ||
-          request.target.handler !== page.invocation.handler || request.target.route !== viewRoute(page, request.view))
+      const mapped=publicPageTarget(request.asset_path);
+      const page=mapped?.page;
+      if(!mapped||!mapped.target.sections.includes(request.view))return Promise.resolve(pageError("INVALID_TARGET","Unknown page or section."));
+      if(mapped.target.form&&request.params.action!==mapped.target.form)return Promise.resolve(pageError("INVALID_TARGET","The requested form does not match this page."));
+      const editor=typeof request.params.action==="string"?page?.editors?.[request.params.action]:undefined;
+      if(editor&&!mapped.target.form)return Promise.resolve(pageError("INVALID_TARGET","Open the declared form page for this operation."));
+      const name=editor?String(request.params.action):request.view;
+      const view=page&&(editor?editor.form:page.views[request.view]);
+      if(editor&&editor.view!==request.view)return Promise.resolve(pageError("INVALID_TARGET","The action belongs to a different page view."));
+      const requestedAsset=request.asset_path;
+      request={...request,asset_path:page?.asset_path??request.asset_path,editor:editor?name:undefined};
+      if (!page || page.browser_only || !view || request.target?.origin !== window.location.origin ||
+          request.target.handler !== page.invocation.handler || request.target.route !== viewRoute(page, name))
         return Promise.resolve(pageError("INVALID_TARGET", "The asset, view or invocation target is not registered in this application."));
       let pathname: string;
       let navigation: URLSearchParams;
       try {
-        const { action, ...patch } = request.params;
-        if (action !== undefined && (!view.actions || typeof action !== "string" || !Object.hasOwn(view.actions, action)))
+        const { action, submit, ...patch } = request.params;
+        if(submit!==undefined&&(!editor||typeof submit!=="boolean"))throw new Error("submit is only valid for a page action editor.");
+        if (action !== undefined && !editor && (!view.actions || typeof action !== "string" || !Object.hasOwn(view.actions, action)))
           throw new Error("Unknown page action.");
-        const source = matchView(page, request.view, window.location.pathname, window.location.search) ?? {};
+        const source = matchView(page, name, window.location.pathname, window.location.search) ?? {};
         const checked = accept(view, defaults(view), patch);
         const values = { ...defaults(view), ...(Object.keys(source).length ? readParams(view,new URLSearchParams(window.location.search)) : {}), ...source,
           ...Object.fromEntries(Object.keys(patch).map(key => [key,checked[key]])) };
         for (const [name, value] of Object.entries(source)) if (view.params.properties[name] && !Object.hasOwn(patch, name) && value) assertValue(view.params.properties[name], value);
         for (const name of view.query ?? []) if (view.mode === "form" && view.params.required.includes(name) && view.params.properties[name].ui?.widget === "hidden" && !values[name])
           throw new Error("Missing page location parameter \"" + name + "\".");
-        pathname = source && Object.keys(source).length && Object.entries(source).every(([key, value]) => !Object.hasOwn(patch,key) || patch[key] === value) ? window.location.pathname : fillRoute(viewRoute(page, request.view), values);
+        pathname = source && Object.keys(source).length && Object.entries(source).every(([key, value]) => !Object.hasOwn(patch,key) || patch[key] === value) ? window.location.pathname : fillRoute(viewRoute(page, name), values);
         navigation = queryFor(view, values);
         for (const [key, value] of Object.entries(view.navigation ?? {})) navigation.set(key, value);
       } catch (error) { return Promise.resolve(pageError("INVALID_PARAMS", (error as Error).message)); }
@@ -63,11 +78,15 @@ export function createPageBridge(open: (url: string) => void) {
       return new Promise<PageResult>(resolve => {
         let settled = false;
         const finish = (result: PageResult) => {
-          if (settled) return; settled = true; window.clearTimeout(timeout); pending = undefined; busy = false; resolve(result);
+          if (settled) return; settled = true; window.clearTimeout(timeout); pending = undefined; busy = false;
+          if(!result.ok){resolve(result);return;}
+          const params=publicParameters(page,mapped.target,name,result.params);
+          if(result.phase==="executed")resolve({...result,asset_path:requestedAsset,params});
+          else resolve({...result,asset_path:requestedAsset,params,state:provide({...view,returns:publicObservationSchema(page,mapped.target,name)},result.state)});
         };
         const timeout = window.setTimeout(() => finish(pageError("PAGE_TIMEOUT", "The page did not finish the operation in time. Read its state before retrying a write.")), 11000);
         const run = (handler: Handler) => { Promise.resolve().then(() => handler(request)).then(finish, error => finish(pageError("PAGE_ERROR", error instanceof Error ? error.message : "The page operation failed."))); };
-        const key = bindingKey(page.asset_path, request.view, bindingRoute(view,pathname,navigation.toString()));
+        const key = bindingKey(page.asset_path, name, bindingRoute(view,pathname,navigation.toString()));
         const handler = handlers.get(key);
         if (handler) run(handler);
         else {
@@ -81,3 +100,13 @@ export function createPageBridge(open: (url: string) => void) {
 }
 export const PageBridgeContext = createContext<ReturnType<typeof createPageBridge> | null>(null);
 export const usePageBridge = () => useContext(PageBridgeContext);
+
+/** Public page identity from the same visible route; no second page state is created. */
+export function describeAgentPage(pathname:string,search=""){
+ const current=describePage(pathname,search),page=pages.find(page=>page.asset_path===current.asset_path);
+ if(!page)return {...current,section:current.view,view:undefined};
+ const selected=Boolean(current.params.applicationId||new URLSearchParams(search).get("applicationId"));
+ const candidates=publicTargets(page).filter(target=>current.editor?target.form===current.editor:!target.form&&target.sections.includes(current.view??""));
+ const target=candidates.find(target=>selected?!target.excludeParams?.includes("applicationId"):target.excludeParams?.includes("applicationId"))??candidates[0];
+ return {asset_path:target?.asset??null,section:target?.form?undefined:current.view,route:current.route,params:target?publicParameters(page,target,current.editor??current.view!,current.params):current.params};
+}

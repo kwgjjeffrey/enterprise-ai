@@ -11,12 +11,16 @@ pub async fn list(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<Ap
         WHERE ($1::uuid IS NULL OR talent_id=$1) AND ($2::uuid IS NULL OR job_id=$2)
           AND ($3::text IS NULL OR stage=$3)
           AND ($4 = '' OR strpos(lower(concat_ws(' ',t.name,j.title)),lower($4)) > 0)
+        AND ($5::uuid IS NULL OR $5 IN (j.owner_id,j.hiring_manager_id) OR $5=ANY(j.collaborator_ids)
+          OR EXISTS(SELECT 1 FROM evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$5 AND task.withdrawn_at IS NULL)
+          OR EXISTS(SELECT 1 FROM activities task WHERE task.application_id=a.id AND task.kind='interview_arrangement' AND task.details->>'status'<>'cancelled' AND task.details->>'interviewerId'=$5::text))
         ORDER BY a.updated_at DESC, a.id",
         )
         .bind(query.talent_id)
         .bind(query.job_id)
         .bind(query.stage.map(|stage| stage.as_str()))
         .bind(query.q)
+        .bind(query.actor_id)
         .fetch_all(pool)
         .await
     })

@@ -1,0 +1,123 @@
+{
+  "verifiedAt": "2026-11-15",
+  "branch": "codex/page-business-semantics",
+  "implementationCommit": "cfcff562ebe3920417c35a45551b6c916d7b5b3e",
+  "rollbackCommit": "f3064c36fb4bf685445bc16391be26268e0bff61",
+  "preservedConcurrentImplementation": "720a0058fb8732d289dabeb072bc6458c13b1c5d",
+  "production": {
+    "recruitment": "https://recruitment.zhiyuanwangluo.online",
+    "semantics": "https://semantics.zhiyuanwangluo.online",
+    "release": "business-ownership-cfcff56",
+    "metadataRevision": "7a1da825fafc8c3df3b872b93bed94f6a42541fc74a647a06ff570abae076fc4",
+    "semanticsVersion": "0.1.3",
+    "unchangedServerBinaryCommit": "cdb82e497442c4a3ea67e6ce1ecec5ae254da9c1"
+  },
+  "distribution": {
+    "bundle": "0.2.11",
+    "skill": "0.2.10",
+    "runtime": "0.2.7",
+    "sourceCommit": "cdb82e497442c4a3ea67e6ce1ecec5ae254da9c1",
+    "release": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.11",
+    "installedVia": "npx skills update, then registered setup upgrade/restart",
+    "registeredEntry": "~/.agents/skills/recruitment-superpower",
+    "verifiedInstalledFiles": 34,
+    "checksumsMatched": true,
+    "isolatedSignedConsumerAcceptance": true
+  },
+  "contracts": {
+    "pageSchemaVersion": 4,
+    "publicPages": 29,
+    "allAssets": 65,
+    "displayNamesPublished": false,
+    "sectionsArePageParameters": true,
+    "writableFormsArePages": true,
+    "returnMeaningsAreFlatPathsWithoutTypes": true,
+    "choicesExplainInvokeAndReturnedOptions": true,
+    "testRecordIdRetainedForEditingLocator": true,
+    "talentObservationExcludesSelectedApplication": true,
+    "assertions": {
+      "catalog_has_only_pages": true,
+      "catalog_has_no_independent_views": true,
+      "no_display_names": true,
+      "talent_sections_resume_notes": true,
+      "application_test_identity": true,
+      "no_repeated_application_id": true,
+      "no_constant_test_kind": true,
+      "flat_page_returns": true,
+      "choice_source_is_executable": true,
+      "write_form_is_page": true,
+      "talent_does_not_advertise_selected_application": true,
+      "talent_has_no_stage_action_or_instructions": true,
+      "no_null_sections_or_forms": true
+    }
+  },
+  "tests": {
+    "frontendTypecheck": "passed",
+    "frontendPageContracts": 8,
+    "semanticsService": 22,
+    "runtime": 5,
+    "packaging": 19,
+    "componentSourceForbiddenControlAndSemanticBuildGates": "passed"
+  },
+  "browserAcceptance": {
+    "method": "Native Chrome: submitted business-only prompts to production ATS Chat; Agent independently selected and executed installed Skill commands. No manually composed CLI business mutations were used as acceptance.",
+    "read": {
+      "thread": "01a1dac0-2903-7541-89e6-d9e3790ae1b8",
+      "toolCalls": 7,
+      "pageCalls": 4,
+      "result": "Found candidate and Application, read empty Test and shared Notes. No writes."
+    },
+    "initialEdit": {
+      "thread": "01a1dac3-b7a6-7893-bc9c-e0ff1464ac86",
+      "toolCalls": 12,
+      "scoresRead": [
+        64,
+        81,
+        64
+      ],
+      "recoveredTransientError": "One identity verification service unavailable response; Agent retried the same read successfully without reconnecting."
+    },
+    "finalEditAndTalentBoundary": {
+      "thread": "01a1dac3-b7a6-7893-bc9c-e0ff1464ac86",
+      "toolCalls": 6,
+      "successfulPageReplies": 6,
+      "scoresRead": [
+        64,
+        82,
+        64
+      ],
+      "finalTalentParams": [
+        "id"
+      ],
+      "finalTalentState": [
+        "applications",
+        "record"
+      ],
+      "result": "Edited existing Test twice, verified each save, returned to Talent resume; no Application placeholder or stage leaked."
+    },
+    "trajectoryReview": {
+      "searchCalls": 0,
+      "releaseStoreCommandPaths": 0,
+      "oldIndependentViewAssets": 0,
+      "finalRunErrors": 0,
+      "hiddenReasoningAndPrivilegedPromptsExported": false,
+      "assessment": "Read and write paths resolved correctly. The initial edit chose Talent discovery rather than the shorter Application-first entry and read an existing draft to preserve other fields; do not claim every initial model step was minimal."
+    },
+    "persistedData": "Exact equality of Test DTO before and after both edit/restore runs; count remained one. Both Application DTOs also matched baseline. Browser reload confirmed score 64 and restored Chat history.",
+    "metadataExplorer": "Signed in, expanded Application Test section, verified concise return meanings and followed its independent record_test form link.",
+    "scope": "Verified Talent/Application read and existing Test edit/restore. No claim of exhaustive CRUD or unrelated control interaction coverage."
+  },
+  "localEvidence": {
+    "read-trajectory.json": "225d6ed5cc40ff6f111d195d05db81d75e271af18c04be15f0638d60a4449add",
+    "form-trajectory.json": "2348ca25f8b5db32e66cd7b27d2d6048e4de6bb458f6bb84bd3b4d9c343aa246",
+    "final-trajectory.json": "7600ed76d35d87c07b6f3ce753a52b1417a68cdfd136ace1df668fd08a0870f4",
+    "talent-list.yaml": "9b168ec99d341383ec31311380968ffdda18ac27d98849f47cc17fc42894fc3e",
+    "talent-detail.yaml": "2da9188ecc593ef4840053ef76aad290cc378e051696f752b4a16b64b358b88c",
+    "application-test.yaml": "ff11a28fdbe5292efb944011505e4c746dbc3c6002979e3631c7f04977bff7aa",
+    "test-form.yaml": "6a96dc279cafb67e4f677aab9e273c388f115b061d4ccdb9a0abd326e76dfb70"
+  },
+  "deliveryNotes": [
+    "A failed runtime download checksum retained the previous installation; retry verified and installed the signed artifact.",
+    "A deployment validation rejected macOS resource-fork files in a staged archive; the clean archive was revalidated before activation."
+  ]
+}

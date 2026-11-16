@@ -25,6 +25,7 @@ pub async fn get(pool: &PgPool, id: Uuid) -> Result<Lead, ApiError> {
 }
 
 pub async fn save(pool: &PgPool, id: Option<Uuid>, mut input: LeadInput) -> Result<Lead, ApiError> {
+    crate::auth::access::users(pool, &input.owner_id.into_iter().collect::<Vec<_>>()).await?;
     text(&mut input.name, "Name", 180, true)?;
     text(&mut input.email, "Email", 320, false)?;
     text(&mut input.headline, "Role", 180, false)?;
@@ -80,12 +81,8 @@ pub async fn convert(
             ApiError::Invalid("Enter a phone number to convert this lead.".to_owned())
         })?;
     let availability = input.availability.as_deref().unwrap_or("in_conversation");
-    if !(0..=60).contains(&input.experience_years)
-        || !matches!(availability, "open" | "in_conversation" | "unavailable")
-    {
-        return Err(ApiError::Invalid(
-            "Check the experience and availability values.".to_owned(),
-        ));
+    if !matches!(availability, "open" | "in_conversation" | "unavailable") {
+        return Err(ApiError::Invalid("Check availability.".to_owned()));
     }
     let talent_id = find_or_create_from_lead(
         &mut tx,
@@ -96,7 +93,6 @@ pub async fn convert(
             headline: &lead.headline,
             company: &lead.company,
             location: &lead.location,
-            experience_years: input.experience_years,
             availability,
             resume: &lead.resume,
         },
@@ -145,6 +141,10 @@ pub async fn update_cell(
 ) -> Result<Lead, ApiError> {
     use super::model::LeadCellInput;
     let (column, value) = match input {
+        LeadCellInput::OwnerId(owner) => {
+            crate::auth::access::users(pool, &owner.into_iter().collect::<Vec<_>>()).await?;
+            ("owner_id", serde_json::json!(owner))
+        }
         LeadCellInput::Resume(resume) => (
             "resume",
             serde_json::to_value(resume).expect("Resume serializes to JSON"),

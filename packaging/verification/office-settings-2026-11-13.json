@@ -1,0 +1,45 @@
+{
+  "revision": "settings-31acff64",
+  "backendSourceSha256": "31acff641a707f3bb3f7dfd09c8cb9f786ca6932e4377d1da5cdf271ae3e5cda",
+  "binarySha256": "c4c58db57eb097449e57aa296aeee97adc746a222fbd5961d5d6ff5626e88c9d",
+  "webIndexSha256": "826e8769fc7b10bf6fe697a35896d832a1209fc842d0c596daa72713ec0dc261",
+  "semanticRevision": "0f800988ed58109921689593545fcacb14876667e3aa24dd39d444b2b401fc72",
+  "semanticAssets": 40,
+  "date": "2026-11-13",
+  "route": "https://recruitment.zhiyuanwangluo.online/settings",
+  "components": "Existing SchemaForm recursive collections; Omni text/TagsInput and navigation Tabs; no new generic controls",
+  "checks": {
+    "componentAuditModules": 75,
+    "motherSourceFiles": 14,
+    "typecheck": "passed",
+    "frontendBuild": "passed",
+    "pageContractTests": 9,
+    "componentTimeTests": 5,
+    "serverTests": 8,
+    "clippy": "passed",
+    "linuxReleaseBuild": "passed",
+    "productionPreflight": "passed",
+    "semanticAssetsValidation": 40
+  },
+  "local": [
+    "Browser add building/address/floor/room; save and refresh",
+    "API restart retained configuration",
+    "Interview building selection fills address; floor and room options follow selection",
+    "Real API rejects blank names, duplicate buildings, stale expected snapshot",
+    "API test and browser fixture restored"
+  ],
+  "production": [
+    "Signed-in Settings navigation and hierarchy editing",
+    "Saved hierarchy and browser reload persisted exact values",
+    "PostgreSQL confirmed hierarchy",
+    "Interview draft selected configured building, floor and room; address auto-filled",
+    "No interview was submitted on the existing application",
+    "Temporary office configuration restored to original empty list with exact-snapshot predicate"
+  ],
+  "backup": "/opt/recruitment/backups/settings-31acff64.dump",
+  "screenshot": "/tmp/ats-office-settings-production.png",
+  "limits": [
+    "Narrow viewport was not separately exercised for this new settings page",
+    "Concurrent-edit rejection exercised with local real API, not two production browsers"
+  ]
+}

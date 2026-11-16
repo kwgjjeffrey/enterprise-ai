@@ -1,0 +1,52 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create or edit a communication note on an unconverted Lead. Converted notes are immutable.
+parent:
+  asset_path: recruitment/leads/detail
+  section: main
+params:
+  id:
+    type: string
+    description: Lead identifier.
+  noteId:
+    type: string
+    description: Existing note identifier; empty creates a new note.
+  body:
+    type: string
+    description: Note.
+  author:
+    type: string
+    description: Author (optional).
+requires:
+  - id
+returns:
+  values.body: Note.
+  values.author: Author (optional).
+  notes[].id: Note identifier.
+  notes[].author: Author.
+  notes[].body: Note.
+  notes[].createdAt: Creation timestamp in milliseconds.
+  notes[].updatedAt: Update timestamp in milliseconds.
+  notes[].sourceLeadId: Lead from which this note was copied.
+  notes[].sourceCreatedAt: Original Lead note time, as a Unix timestamp in milliseconds.
+  writable: Whether notes remain editable.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - body
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /leads/:id
+  handler: recruitment/leads/detail
+  default_section: main
+  surface: main
+  navigation:
+    panel: notes
+  editor: write_note

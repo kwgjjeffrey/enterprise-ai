@@ -52,3 +52,34 @@ pub fn text(value: &mut String, label: &str, max: usize, required: bool) -> Resu
     }
     Ok(())
 }
+
+/// One representation for an absent optional value across forms and API callers.
+/// An empty HTML field must not turn a persisted SQL NULL into an empty string.
+pub fn optional_text(value: &mut Option<String>, label: &str, max: usize) -> Result<(), ApiError> {
+    if let Some(text_value) = value {
+        text(text_value, label, max, false)?;
+        if text_value.is_empty() {
+            *value = None;
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn optional_values_round_trip_absence_and_preserve_real_content() {
+        for input in [None, Some(""), Some("  \t\n"), Some("\u{2003}")] {
+            let mut value = input.map(str::to_owned);
+            optional_text(&mut value, "Email", 320).unwrap();
+            assert_eq!(value, None);
+        }
+        let mut value = Some(" candidate@example.test ".to_owned());
+        optional_text(&mut value, "Email", 320).unwrap();
+        assert_eq!(value.as_deref(), Some("candidate@example.test"));
+        let mut too_long = Some("x".repeat(321));
+        assert!(optional_text(&mut too_long, "Email", 320).is_err());
+    }
+}

@@ -1,5 +1,4 @@
 type: table
-display_name: Applications
 description: A candidate recruiting process for a specific job
 columns:
 - name: id

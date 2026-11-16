@@ -7,7 +7,7 @@ const daemonUrl = import.meta.env.VITE_ATS_DAEMON_URL || "ws://127.0.0.1:4184/ap
 const daemonAddress = new URL(daemonUrl, window.location.href);
 const daemonPort = daemonAddress.port || (daemonAddress.protocol === "wss:" ? "443" : "80");
 const originArgument = "'" + window.location.origin.replaceAll("'", "'\\''") + "'";
-const startup = `curl -fsS https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/install.sh | sh -s -- start --origin ${originArgument} --port ${daemonPort} --no-open`;
+const startup = `curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/kwgjjeffrey/recruitment-superpower/releases/latest/download/install.sh | sh -s -- start --origin ${originArgument} --port ${daemonPort} --no-open`;
 
 function StartDaemon() {
   const [copyStatus, setCopyStatus] = useState("");

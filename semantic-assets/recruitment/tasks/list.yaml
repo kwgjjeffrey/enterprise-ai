@@ -1,0 +1,46 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: My tasks.
+params:
+  status:
+    type: string
+    description: Task status.
+    values:
+      - value: pending
+        description: Pending
+      - value: completed
+        description: Completed
+  type:
+    type: string
+    description: Task type.
+    values:
+      - value: all
+        description: All tasks
+      - value: resume_evaluation
+        description: Resume evaluation
+      - value: interview
+        description: Interview
+returns:
+  items[].id: Task identifier.
+  items[].applicationId: Application identifier.
+  items[].talentId: Talent identifier.
+  items[].candidate: Candidate.
+  items[].job: Job.
+  items[].assignee: Assignee.
+  items[].kind: Task kind.
+  items[].scheduledAt: Interview start as a Unix timestamp in milliseconds, or null for resume evaluations.
+  items[].activityId: Saved evaluation, or null while pending.
+  total: Visible tasks.
+forms:
+  - asset_path: recruitment/tasks/list/forms/review
+    description: Read the task candidate's resume and complete the assigned evaluation. The server
+      verifies task ownership.
+invocation:
+  kind: page
+  target: recruitment
+  route: /tasks
+  handler: recruitment/tasks/list
+  default_section: main
+  surface: main
+  navigation: {}

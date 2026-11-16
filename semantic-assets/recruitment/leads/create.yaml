@@ -1,0 +1,127 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Create lead.
+params:
+  name:
+    type: string
+    description: Name.
+  headline:
+    type: string
+    description: Role.
+  company:
+    type: string
+    description: Company.
+  location:
+    type: string
+    description: Location.
+  email:
+    type: string
+    description: Email.
+  phoneE164:
+    type: string
+    description: Phone (optional).
+  source:
+    type: string
+    description: Source.
+  ownerId:
+    type: string
+    description: Account responsible for this Lead.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  resume:
+    type: object
+    description: Structured resume.
+    fields:
+      summary:
+        type: string
+        description: Summary.
+      skills:
+        type: array
+        description: Resume skills.
+        items:
+          type: string
+          description: Skill.
+      experience:
+        type: array
+        description: Work history, most recent first.
+        items:
+          type: object
+          description: Work experience.
+          fields:
+            role:
+              type: string
+              description: Role.
+            company:
+              type: string
+              description: Company.
+            start:
+              type: string
+              description: Start month.
+              format: YYYY-MM; null means Present.
+            end:
+              type: string
+              description: End date, or null for the current role.
+              nullable: true
+              format: YYYY-MM; null means Present.
+            description:
+              type: string
+              description: Description.
+      education:
+        type: array
+        description: Education history.
+        items:
+          type: object
+          description: Education entry.
+          fields:
+            school:
+              type: string
+              description: School.
+            degree:
+              type: string
+              description: Degree.
+            field:
+              type: string
+              description: Field.
+            graduationYear:
+              type: integer
+              description: Graduation year.
+returns:
+  values.name: Name.
+  values.headline: Role.
+  values.company: Company.
+  values.location: Location.
+  values.email: Email.
+  values.phoneE164: Phone (optional).
+  values.source: Source.
+  values.ownerId: Account responsible for this Lead.
+  values.resume.summary: Summary.
+  values.resume.skills[]: Skill.
+  values.resume.experience[].role: Role.
+  values.resume.experience[].company: Company.
+  values.resume.experience[].start: Start month.
+  values.resume.experience[].end: End date, or null for the current role.
+  values.resume.experience[].description: Description.
+  values.resume.education[].school: School.
+  values.resume.education[].degree: Degree.
+  values.resume.education[].field: Field.
+  values.resume.education[].graduationYear: Graduation year.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - name
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /leads/new
+  handler: recruitment/leads/create
+  default_section: main
+  surface: main
+  navigation: {}

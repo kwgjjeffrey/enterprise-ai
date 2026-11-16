@@ -14,6 +14,7 @@ pub fn routes(auth: Option<Auth>) -> Router {
         .route("/agent/authorize", post(super::agent::authorize))
         .route("/agent/token", post(super::agent::token))
         .route("/agent/me", get(super::agent::me))
+        .route("/semantics/authorize", get(super::agent::browser_authorize))
         .route("/session", get(session))
         .route("/logout", post(logout))
         .route("/{provider}/login", get(login))
@@ -243,6 +244,32 @@ pub async fn require_session(
         && !same_origin(&auth, request.headers())
     {
         return StatusCode::FORBIDDEN.into_response();
+    }
+    let uri = request
+        .extensions()
+        .get::<axum::extract::OriginalUri>()
+        .map(|u| &u.0)
+        .unwrap_or(request.uri());
+    let segments: Vec<_> = uri.path().trim_matches('/').split('/').collect();
+    if let ["api", domain, raw_id, ..] = segments.as_slice() {
+        let permission=match *domain {
+            "jobs" | "applications" | "interviews" => match uuid::Uuid::parse_str(raw_id) {
+                Ok(id)=>match *domain {
+                    "jobs"=>super::access::job(&auth.0.pool,user.id,id).await,
+                    "applications"=>super::access::application(&auth.0.pool,user.id,id).await,
+                    _=>match sqlx::query_scalar::<_,uuid::Uuid>("SELECT a.application_id FROM interview_rooms r JOIN activities a ON a.id=r.activity_id WHERE r.id=$1").bind(id).fetch_optional(&auth.0.pool).await {
+                        Ok(Some(app))=>super::access::application(&auth.0.pool,user.id,app).await,
+                        Ok(None)=>Err(crate::http::ApiError::NotFound("Interview not found.")),
+                        Err(e)=>Err(e.into()),
+                    },
+                },
+                Err(_)=>Err(crate::http::ApiError::NotFound("Record not found.")),
+            },
+            _=>Ok(()),
+        };
+        if let Err(error) = permission {
+            return error.into_response();
+        }
     }
     request.extensions_mut().insert(user.id);
     let mut response = next.run(request).await;

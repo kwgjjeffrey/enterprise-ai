@@ -1,0 +1,47 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Add an existing Talent to this open Job. Search to select the same candidate offered by the page.
+parent:
+  asset_path: recruitment/jobs/detail
+  section: main
+params:
+  id:
+    type: string
+    description: Job identifier.
+    reference: recruitment/jobs/detail
+  q:
+    type: string
+    description: Find a candidate.
+  talentId:
+    type: string
+    description: Talent identifier.
+    reference: recruitment/talent/detail
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.candidates. Each choice has value and label; assign value to this parameter.
+requires:
+  - id
+returns:
+  values.q: Find a candidate.
+  values.talentId: Talent identifier.
+  options.candidates[].value: Value to assign.
+  options.candidates[].label: Label shown by the page.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - id
+      - talentId
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /jobs/:id
+  handler: recruitment/jobs/detail
+  default_section: main
+  surface: main
+  navigation:
+    panel: add_candidate
+  editor: add_candidate

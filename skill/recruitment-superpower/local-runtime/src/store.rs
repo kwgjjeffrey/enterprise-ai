@@ -11,6 +11,7 @@ pub struct Credential {
     pub expires_at: u64,
     pub user: serde_json::Value,
 }
+
 pub struct Store {
     connection: Mutex<Connection>,
 }
@@ -24,9 +25,59 @@ impl Store {
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
         connection.busy_timeout(std::time::Duration::from_secs(5))?;
         connection.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS credentials(origin TEXT NOT NULL,user_id TEXT NOT NULL,value TEXT NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(origin,user_id)); CREATE TABLE IF NOT EXISTS authorization(state TEXT PRIMARY KEY,verifier TEXT NOT NULL,redirect_uri TEXT NOT NULL,expected_user TEXT,created_at INTEGER NOT NULL);")?;
+        // Execution metadata only: never credentials, arguments, SQL, replies or chat history.
+        connection.execute_batch(
+            "CREATE TABLE IF NOT EXISTS operation_audit(
+            id INTEGER PRIMARY KEY, thread_id TEXT, tab_id TEXT, operation TEXT NOT NULL,
+            asset_path TEXT, action_name TEXT, started_at INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'running', duration_ms INTEGER,
+            auth_ms INTEGER NOT NULL DEFAULT 0, semantics_ms INTEGER NOT NULL DEFAULT 0,
+            browser_ms INTEGER NOT NULL DEFAULT 0, application_ms INTEGER NOT NULL DEFAULT 0);
+            CREATE INDEX IF NOT EXISTS operation_audit_thread ON operation_audit(thread_id,id);
+            CREATE INDEX IF NOT EXISTS operation_audit_age ON operation_audit(started_at);",
+        )?;
         Ok(Self {
             connection: Mutex::new(connection),
         })
+    }
+    pub fn begin_operation(
+        &self,
+        thread: Option<&str>,
+        tab: Option<&str>,
+        operation: &str,
+        asset: Option<&str>,
+        action: Option<&str>,
+    ) -> Result<i64> {
+        let db = self.connection.lock().expect("sqlite");
+        db.execute(
+            "DELETE FROM operation_audit WHERE started_at<?1",
+            [crate::broker::now().saturating_sub(7 * 86400)],
+        )?;
+        db.execute("INSERT INTO operation_audit(thread_id,tab_id,operation,asset_path,action_name,started_at) VALUES(?1,?2,?3,?4,?5,?6)", params![thread,tab,operation,asset,action,crate::broker::now()])?;
+        Ok(db.last_insert_rowid())
+    }
+    pub fn operation_stage(&self, id: i64, stage: &str, millis: u64) -> Result<()> {
+        let sql = match stage {
+            "auth" => "UPDATE operation_audit SET auth_ms=auth_ms+?1 WHERE id=?2",
+            "semantics" => "UPDATE operation_audit SET semantics_ms=semantics_ms+?1 WHERE id=?2",
+            "browser" => "UPDATE operation_audit SET browser_ms=browser_ms+?1 WHERE id=?2",
+            "application" => {
+                "UPDATE operation_audit SET application_ms=application_ms+?1 WHERE id=?2"
+            }
+            _ => anyhow::bail!("Unknown operation stage"),
+        };
+        self.connection
+            .lock()
+            .expect("sqlite")
+            .execute(sql, params![millis, id])?;
+        Ok(())
+    }
+    pub fn finish_operation(&self, id: i64, status: &str, millis: u64) -> Result<()> {
+        self.connection.lock().expect("sqlite").execute(
+            "UPDATE operation_audit SET status=?1,duration_ms=?2 WHERE id=?3 AND status='running'",
+            params![status, millis, id],
+        )?;
+        Ok(())
     }
     pub fn setting(&self, key: &str) -> Result<Option<String>> {
         Ok(self
@@ -85,5 +136,83 @@ impl Store {
         tx.execute("DELETE FROM authorization WHERE state=?1", [state])?;
         tx.commit()?;
         Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn journal_counts_each_operation_without_payload_or_credentials() {
+        let home = std::env::temp_dir().join(format!(
+            "ats-audit-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let store = Store::open(&home).unwrap();
+        let a = store
+            .begin_operation(
+                Some("thread-a"),
+                Some("tab-a"),
+                "semantics.view",
+                Some("recruitment/talent/list"),
+                None,
+            )
+            .unwrap();
+        let b = store
+            .begin_operation(
+                Some("thread-a"),
+                Some("tab-a"),
+                "action.page",
+                Some("recruitment/talent/create"),
+                Some("save"),
+            )
+            .unwrap();
+        assert_ne!(a, b);
+        store.operation_stage(b, "browser", 17).unwrap();
+        store.finish_operation(a, "completed", 3).unwrap();
+        store.finish_operation(b, "failed", 20).unwrap();
+        let db = store.connection.lock().unwrap();
+        let count: i64 = db
+            .query_row(
+                "SELECT count(*) FROM operation_audit WHERE thread_id='thread-a'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 2);
+        let got: (String, i64, i64) = db
+            .query_row(
+                "SELECT status,duration_ms,browser_ms FROM operation_audit WHERE id=?1",
+                [b],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(got, ("failed".to_owned(), 20, 17));
+        let columns: Vec<String> = db
+            .prepare("PRAGMA table_info(operation_audit)")
+            .unwrap()
+            .query_map([], |row| row.get(1))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap();
+        for forbidden in [
+            "params",
+            "body",
+            "sql",
+            "access_token",
+            "refresh_token",
+            "message",
+            "result",
+        ] {
+            assert!(!columns.iter().any(|name| name == forbidden));
+        }
+        drop(db);
+        drop(store);
+        std::fs::remove_dir_all(home).unwrap();
     }
 }

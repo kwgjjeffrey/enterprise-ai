@@ -1,13 +1,28 @@
 # Semantics
 
-Find authorized recruiting capabilities and understand their inputs and results. Discovery always uses the local runtime and the independent Semantics service; it does not read a bundled metadata snapshot.
+Use the root Skill's Talent/Application page map for ordinary recruiting work. Inspect the authorized live contract through the local runtime; search is fallback discovery.
+
+## View pages and their sections
 
 ```sh
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'candidate' --kind page
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment
-"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment/talent#list
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment --type page
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/view_semantics_asset.py" recruitment/applications/detail --section test
 ```
 
-Search returns asset paths, matching child references, names and descriptions. `--kind` optionally selects page, view, function, table or column. `--mode keyword|hybrid|vector` selects retrieval mode; the response reports the effective mode when vectors are unavailable. View reads an asset, a directory, or a `#view/column` reference. Parent and child definitions include real schemas and business descriptions.
+A directory returns `entities`: page addresses and descriptions, with their sections and form links. A section is a parameter of its owning page, not a separately addressed asset. Talent detail has Resume and Notes. Application detail has Resume and its recruiting activities. `--section` narrows the metadata returned for inspection; when operating the page, put `section` inside invoke's `--params`.
 
-Choose an action using the asset type. When the target is already identified, invoke it directly with its explicit path. Runtime startup and application authorization are automatic for both commands; [Setup](../setup/SKILL.md) owns manual recovery.
+Page input descriptions explain how to supply values. `returns` maps actual result paths to their business meanings, without output types or JSON Schema wrappers. The actual invoke reply remains the source of truth. `items[].education[].school`, for example, means each displayed candidate's schools. IDs are navigation/edit locators only where needed.
+
+When a parameter has dynamic choices, its `choices` instruction tells you to invoke that page without saving and read the specified `state.options` collection. Each entry has a displayed label and an assignable value. Use the same page/record identity when retrieving choices and filling them; a bare browser-state path is not a data-source API.
+
+Follow `forms[].asset_path` to inspect and open a writable form. Fill it without `action` to inspect a draft; add `action: save` to persist. Inline operations such as changing the current stage remain named page actions.
+
+`--show full` reads the whole authoritative metadata file, including invocation bindings, for diagnostics. Output defaults to YAML; `--format json` is optional for programs. Python `view(asset_path, show='summary', type_=None, section=None)` returns a dictionary. No catalog snapshot is bundled in the Skill.
+
+## Search an unfamiliar capability
+
+```sh
+"${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/semantics/search_semantics_assets.py" 'interview scheduling' --type page --mode keyword
+```
+
+Search returns addresses, types, descriptions and scores. Inspect the matching page/API/table before acting. Setup and authorization are automatic; [Setup](../setup/SKILL.md) covers recovery.

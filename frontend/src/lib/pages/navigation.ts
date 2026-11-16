@@ -2,8 +2,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { defaults, queryFor } from "./contract";
 import { fillRoute, viewRoute } from "./routes";
 import type { PageSchema } from "./schema";
+import {surface} from "./schema";
 export function pageUrl(page:PageSchema,name:string,params:Record<string,unknown>={}){
-  const view=page.views[name], values={...defaults(view),...params};
+  const view=surface(page,name), values={...defaults(view),...params};
   const query=queryFor(view,values);
   for(const [key,value] of Object.entries(view.navigation??{}))query.set(key,value);
   return fillRoute(viewRoute(page,name),values)+(query.size?"?"+query:"");

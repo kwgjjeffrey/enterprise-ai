@@ -1,0 +1,87 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read the task candidate's resume and complete the assigned evaluation. The server
+  verifies task ownership.
+parent:
+  asset_path: recruitment/tasks/list
+  section: main
+params:
+  task:
+    type: string
+    description: Pending evaluation task identifier.
+  status:
+    type: string
+    description: Task status.
+    values:
+      - value: pending
+        description: Pending
+      - value: completed
+        description: Completed
+  outcome:
+    type: string
+    description: Decision.
+    values:
+      - value: yes
+        description: Yes
+      - value: no
+        description: No
+  reasons:
+    type: array
+    description: Evaluation reasons; choose presets or add custom reasons.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.reasons.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Reason.
+  notes:
+    type: string
+    description: Notes.
+requires:
+  - task
+returns:
+  values.status: Task status.
+  values.outcome: Decision.
+  values.reasons[]: Reason.
+  values.notes: Notes.
+  options.reasons[].value: Value to assign.
+  options.reasons[].label: Label shown by the page.
+  task.id: Task identifier.
+  task.applicationId: Application identifier.
+  task.talentId: Talent identifier.
+  task.candidate: Candidate.
+  task.job: Job.
+  task.assignee: Assignee.
+  task.kind: Task kind.
+  task.scheduledAt: Interview start as a Unix timestamp in milliseconds, or null for resume evaluations.
+  task.activityId: Saved evaluation, or null while pending.
+  record.resume.summary: Summary.
+  record.resume.skills[]: Skill.
+  record.resume.experience[].role: Role.
+  record.resume.experience[].company: Company.
+  record.resume.experience[].start: Start month.
+  record.resume.experience[].end: End date, or null for the current role.
+  record.resume.experience[].description: Description.
+  record.resume.education[].school: School.
+  record.resume.education[].degree: Degree.
+  record.resume.education[].field: Field.
+  record.resume.education[].graduationYear: Graduation year.
+actions:
+  save:
+    description: Validate the current draft and persist it using the normal page submission. Returns the
+      saved record identifier.
+    requires:
+      - task
+      - outcome
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /tasks
+  handler: recruitment/tasks/list
+  default_section: main
+  surface: main
+  navigation:
+    mode: review
+  editor: review

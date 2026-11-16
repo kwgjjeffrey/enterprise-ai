@@ -1,5 +1,4 @@
 type: function
-display_name: Find applications
 description: List applications by candidate, job or stage. Each application is one talent in one job.
 effect: read
 inputSchema:

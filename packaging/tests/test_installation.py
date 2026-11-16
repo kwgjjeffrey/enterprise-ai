@@ -94,6 +94,48 @@ class InstallationTests(unittest.TestCase):
         self.assertEqual((self.home / "current").resolve(), first)
         self.assertEqual(data.read_text(), "keep")
 
+    def npx_entry(self, version, source="kwgjjeffrey/recruitment-superpower"):
+        self.target.mkdir(parents=True, exist_ok=True)
+        (self.target / 'skill-project.json').write_text(json.dumps({'name':self.client.NAME,'version':version}))
+        (self.target.parents[1] / '.skill-lock.json').write_text(json.dumps({'skills':{self.client.NAME:{'sourceType':'github','source':source,'skillPath':'skills/recruitment-superpower/SKILL.md'}}}))
+
+    def test_runtime_install_preserves_npx_owned_skill_directory(self):
+        self.npx_entry('0.1.0')
+        marker=self.target/'npx-installed-file';marker.write_text('preserve npx ownership')
+        self.install(self.v1)
+        self.assertFalse(self.target.is_symlink())
+        self.assertEqual(marker.read_text(),'preserve npx ownership')
+        self.assertTrue((self.home/'current/skill/local-runtime/bin/ats-daemon').is_file())
+        self.assertEqual(json.loads((self.home/'settings.json').read_text())['skillManager'],'npx-skills')
+        first=(self.home/'current').resolve()
+        with self.assertRaisesRegex(ValueError,'npx skills update'):
+            self.install(self.v2)
+        self.assertEqual((self.home/'current').resolve(),first)
+        self.npx_entry('0.1.1')
+        self.install(self.v2)
+        self.assertFalse(self.target.is_symlink())
+        self.assertEqual(marker.read_text(),'preserve npx ownership')
+
+    def test_npx_lock_from_another_source_does_not_adopt_unknown_directory(self):
+        self.npx_entry('0.1.0',source='another-owner/unrelated-skill')
+        marker=self.target/'user-file';marker.write_text('keep')
+        with self.assertRaisesRegex(ValueError,'Another Skill installation'):
+            self.install(self.v1)
+        self.assertEqual(marker.read_text(),'keep')
+
+    def test_start_aligns_runtime_after_npx_updated_the_skill(self):
+        self.npx_entry('0.1.0')
+        self.install(self.v1)
+        self.npx_entry('0.1.1')
+        metadata={'name':self.client.NAME,'version':'0.1.1','componentVersions':{'skill':'0.1.1','runtime':'0.1.0'}}
+        (self.target/'skill-project.json').write_text(json.dumps(metadata))
+        args=['setup','start','--home',str(self.home),'--target',str(self.target),'--manifest-url',self.v2,'--no-open']
+        with patch.object(sys,'argv',args),patch.object(self.client,'start') as start:
+            self.client.main()
+        self.assertEqual(self.client.installed_receipt(self.home)['componentVersions'],metadata['componentVersions'])
+        self.assertEqual(json.loads((self.target/'skill-project.json').read_text()),metadata)
+        start.assert_called_once()
+
     def test_same_runtime_content_can_be_reused_from_a_new_release_url(self):
         self.install(self.v1)
         envelope=json.loads(self.downloads[self.v2])

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import { useLocation, useParams } from "react-router-dom";
-import { Plus } from "lucide-react";
-import { InterviewForm, InterviewMinutes } from "./InterviewForm";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Plus, Video } from "lucide-react";
+import { InterviewForm } from "./InterviewForm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,7 +13,7 @@ import { useViewNavigation } from "@/lib/pages/navigation";
 import { ViewFailure } from "@/lib/pages/view-failure";
 import type { PageSchema } from "@/lib/pages/schema";
 import { describePage } from "../chat/page-bridge";
-import { applicationPage } from "../application/schema";
+import {candidatePage} from "../talent/schema";
 import { PageError } from "../talent/shared";
 import { AssignmentForm } from "./Tasks";
 import { activityForms } from "./schema";
@@ -21,9 +21,10 @@ import { activityKinds, type ActivityTab, arrangementStatuses, offerStatuses, op
   type Activity, type Arrangement, type PendingEvaluation } from "./api";
 type ActivityKind=Activity["kind"];
 type Editor={kind:ActivityKind;existing?:Activity;arrangement?:Arrangement};
+const activityAction=(kind:string)=>(({resume_evaluation:"record_evaluation",interview_arrangement:"schedule_interview",interview:"record_feedback"}as Record<string,string>)[kind]??"record_"+kind);
 const addLabels:Record<ActivityKind,string>={resume_evaluation:"Add evaluation",test:"Add test result",interview_arrangement:"Schedule interview",interview:"Record feedback",offer:"Add offer"};
 export function Activities({applicationId,tab,currentUserId}:{applicationId:string;tab:ActivityTab;currentUserId?:string}){
-  const path="/api/applications/"+applicationId+"/activities",location=useLocation(),route=useParams(),go=useViewNavigation();
+  const path="/api/applications/"+applicationId+"/activities",location=useLocation(),route=useParams(),go=useViewNavigation(),navigate=useNavigate();
   const activities=useApi<Activity[]>(path);
   const pendingEvaluations=useApi<PendingEvaluation[]>(tab==="resume_evaluation"?"/api/applications/"+applicationId+"/pending-evaluations":null);
   const revision=useRef(0),fresh=useRef({activities:activities.setData,pending:pendingEvaluations.setData});
@@ -54,14 +55,22 @@ export function Activities({applicationId,tab,currentUserId}:{applicationId:stri
   const feedbackByArrangement=new Map(items.filter(item=>item.kind==="interview").map(item=>[item.arrangementId,item]));
   const action=useAction();
   const context={id:route.id,applicationId};
-  function close(){go(applicationPage,tab,context);}
-  function edit(value:Editor){go(applicationPage,"record_"+value.kind,{...context,activityId:value.existing?.id??"",arrangementId:value.arrangement?.id??""});}
+  function close(){go(candidatePage,tab,context);}
+  function edit(value:Editor){go(candidatePage,activityAction(value.kind),{...context,activityId:value.existing?.id??"",arrangementId:value.arrangement?.id??""});}
   async function cancelInterview(item:Arrangement){
     await send<Activity>(path+"/"+item.id,"PUT",{...item,status:"cancelled"});activities.retry();return {id:item.id};
   }
-  const observer=usePageForm({page:applicationPage,view:tab,enabled:active.view===tab,ready:!activities.loading&&!pendingEvaluations.loading,error:activities.error||pendingEvaluations.error,
+  async function joinVideo(item:Arrangement){
+    const room=await send<{id:string;url:string}>(path+"/"+item.id+"/video","POST",{});
+    navigate(room.url);return room;
+  }
+  const observer=usePageForm({page:candidatePage,view:tab,enabled:active.view===tab&&!active.editor,ready:!activities.loading&&!pendingEvaluations.loading,error:activities.error||pendingEvaluations.error,
     loaded:{items:tab==="interview"?items.filter(item=>item.kind==="interview"||item.kind==="interview_arrangement"):visible,pending},
-    actions:{cancel_interview:async values=>{
+    actions:{join_video:async values=>{
+      const selected=items.find(item=>item.id===values.activityId&&item.kind==="interview_arrangement") as Arrangement|undefined;
+      if(!selected||selected.status!=="scheduled"||selected.mode!=="remote")throw new Error("Select a scheduled remote interview from this Application.");
+      return joinVideo(selected);
+    },cancel_interview:async values=>{
       const selected=items.find(item=>item.id===values.activityId&&item.kind==="interview_arrangement") as Arrangement|undefined;
       if(!selected||selected.status!=="scheduled")throw new Error("Select a scheduled interview from this Application.");
       return cancelInterview(selected);
@@ -69,12 +78,12 @@ export function Activities({applicationId,tab,currentUserId}:{applicationId:stri
   });
   const loaded=()=>{revision.current++;activities.retry();pendingEvaluations.retry();close();};
   const recordError=activityId&&!existing?"Activity not found on this Application.":arrangementId&&!arrangement?"Interview arrangement not found.":undefined;
-  return <div className={minutes?"interview-layout interview-layout-open":"interview-layout"}><Card><CardContent className="activity-content">
-    {editorKind==="minutes"&&!activities.loading&&!minutes&&<ViewFailure page={applicationPage} view="interview_minutes" error={activities.error??"Interview arrangement not found on this Application."}/>}
+  return <div className="interview-layout"><Card><CardContent className="activity-content">
+    {editorKind==="minutes"&&!activities.loading&&!minutes&&<ViewFailure page={candidatePage} view="save_minutes" error={activities.error??"Interview arrangement not found on this Application."}/>}
     {!editor&&editorKind!=="assignment"&&editorKind!=="withdraw"&&<div className="workflow-actions">
       <Button size="sm" variant="outline" onClick={()=>edit({kind:tab==="interview"?"interview_arrangement":tab})}><Plus aria-hidden="true"/>{addLabels[tab==="interview"?"interview_arrangement":tab]}</Button>
       {tab==="interview"&&<Button size="sm" variant="outline" onClick={()=>edit({kind:"interview"})}>Record feedback</Button>}
-      {tab==="resume_evaluation"&&<Button size="sm" variant="outline" onClick={()=>go(applicationPage,"assignment",context)}>Send for evaluation</Button>}
+      {tab==="resume_evaluation"&&<Button size="sm" variant="outline" onClick={()=>go(candidatePage,"assign_evaluator",context)}>Send for evaluation</Button>}
     </div>}
     {editor&&!activities.loading&&<ActivityForm key={editor.kind+":"+activityId+":"+arrangementId} {...editor} path={path} error={recordError} onCancel={close} onSaved={loaded}/>}
     {editorKind==="assignment"&&!pendingEvaluations.loading&&<AssignmentForm applicationId={applicationId} existing={assignment}
@@ -85,25 +94,26 @@ export function Activities({applicationId,tab,currentUserId}:{applicationId:stri
     {pending.map(task=><article key={task.id} className="activity-item"><div className="workflow-section-heading">
       <div className="activity-meta"><Badge variant="secondary">Awaiting feedback</Badge><span>{task.assignee}</span></div>
       {task.assignedById===currentUserId&&<div className="workflow-actions">
-        <Button size="sm" variant="ghost" onClick={()=>go(applicationPage,"assignment",{...context,taskId:task.id})}>Change evaluator</Button>
-        <Button size="sm" variant="ghost" onClick={()=>go(applicationPage,"withdraw",{...context,taskId:task.id})}>Withdraw</Button>
+        <Button size="sm" variant="ghost" onClick={()=>go(candidatePage,"assign_evaluator",{...context,taskId:task.id})}>Change evaluator</Button>
+        <Button size="sm" variant="ghost" onClick={()=>go(candidatePage,"withdraw_evaluation",{...context,taskId:task.id})}>Withdraw</Button>
       </div>}
     </div><p className="workflow-muted">Assigned by {task.assignedBy}</p><time className="workflow-muted">{formatDate(task.createdAt)}</time></article>)}
     {activities.loading?<p role="status">Loading…</p>:activities.error?<PageError message={activities.error} retry={activities.retry}/>:
       visible.length?<ol className="activity-list">{visible.map(item=>{
         const feedback=item.kind==="interview_arrangement"?feedbackByArrangement.get(item.id):undefined;
         return <li key={item.id}><ActivityItem activity={item} actions={<>
-          {item.kind==="interview_arrangement"&&<Button size="sm" variant="outline" onClick={()=>go(applicationPage,"interview_minutes",{...context,activityId:item.id})}>Interview minutes</Button>}
+          {item.kind==="interview_arrangement"&&<Button size="sm" variant="outline" onClick={()=>go(candidatePage,"save_minutes",{...context,activityId:item.id})}>Interview minutes</Button>}
+          {item.kind==="interview_arrangement"&&item.status==="scheduled"&&item.mode==="remote"&&<Button size="sm" disabled={action.pending} onClick={()=>void action.run(async()=>{await joinVideo(item);})}><Video data-icon="inline-start" aria-hidden="true"/>Join video interview</Button>}
           {item.kind==="interview_arrangement"&&item.status==="scheduled"&&<><Button size="sm" variant="outline" onClick={()=>edit({kind:"interview",arrangement:item})}>Record feedback</Button>
             <Button size="sm" variant="ghost" disabled={action.pending} onClick={()=>void action.run(async()=>{await cancelInterview(item);})}>Cancel interview</Button></>}
           {(item.kind!=="interview_arrangement"||item.status!=="completed")&&(item.kind!=="resume_evaluation"||item.reviewerId===currentUserId&&Boolean(currentUserId))&&
             <Button size="sm" variant="ghost" aria-label={"Edit "+item.title} onClick={()=>edit({kind:item.kind,existing:item})}>{item.kind==="interview_arrangement"&&item.status==="cancelled"?"Reschedule":"Edit"}</Button>}
         </>}/>{feedback&&<div className="interview-feedback"><ActivityItem activity={feedback} actions={<Button size="sm" variant="ghost" onClick={()=>edit({kind:"interview",existing:feedback})}>Edit feedback</Button>}/></div>}</li>;
       })}</ol>:!pending.length&&!pendingEvaluations.loading&&<p className="workflow-muted">No records yet.</p>}
-  </CardContent></Card>{minutes&&<InterviewMinutes key={minutes.id} path={path} arrangement={minutes} onClose={close} onSaved={()=>activities.retry()}/>}</div>;
+  </CardContent></Card></div>;
 }
 function WithdrawRequest({task,allowed,onClose,onSaved}:{task?:PendingEvaluation;allowed:boolean;onClose:()=>void;onSaved:()=>void}){
-  const form=usePageForm({page:applicationPage,view:"withdraw",error:!task?"Evaluation request not found.":!allowed?"Only the original assigner can withdraw this request.":undefined,
+  const form=usePageForm({page:candidatePage,view:"withdraw_evaluation",error:!task?"Evaluation request not found.":!allowed?"Only the original assigner can withdraw this request.":undefined,
     actions:{save:async()=>{
       await send("/api/evaluation-tasks/"+task!.id+"/withdraw","POST",{expectedAssigneeId:task!.assigneeId});onSaved();return{id:task!.id};
     }}});
@@ -206,7 +216,7 @@ function activitySummary(activity: Activity) {
   }
 }
 
-function LegacyActivityForm({kind,path,existing,arrangement,onCancel,onSaved,page=applicationPage,view="record_"+kind,ready=true,error,loaded}:Editor&{
+function LegacyActivityForm({kind,path,existing,arrangement,onCancel,onSaved,page=candidatePage,view=activityAction(kind),ready=true,error,loaded}:Editor&{
   path:string;onCancel:()=>void;onSaved:(activity:Activity)=>void;page?:PageSchema;view?:string;ready?:boolean;error?:string;loaded?:object;
 }){
   const presets=useApi<string[]>(kind==="resume_evaluation"?"/api/evaluation-reasons":null);

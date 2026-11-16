@@ -1,0 +1,106 @@
+{
+  "verifiedAt": "2026-11-13T13:25:44.002899+08:00",
+  "productionUrl": "https://recruitment.zhiyuanwangluo.online",
+  "sourceRevision": "b7046f7f86ba759198124e94630b64b4fea5bdb5",
+  "change": "Enabled the existing managed TURN provider by production environment configuration; no application binary change.",
+  "provider": "Cloudflare Realtime TURN",
+  "appName": "ats-video-production",
+  "directOnlyOverrideRemoved": true,
+  "longLivedKeyLocation": "Private asset store and production environment only; never browser or release artifacts.",
+  "temporaryCredentialTtlSeconds": 14400,
+  "serverCredentialIssuance": {
+    "httpStatus": 201,
+    "seconds": 2.286
+  },
+  "productionSession": {
+    "relayAvailable": true,
+    "iceServerCount": 2,
+    "limitedNetworkPreviewWarningVisible": false
+  },
+  "forcedRelayBrowserTest": {
+    "result": "passed",
+    "relay": true,
+    "checks": [
+      "preflight",
+      "anonymous candidate admission",
+      "desktop and mobile layout",
+      "two-way video and audio packets",
+      "mute",
+      "camera toggle",
+      "one participant per role",
+      "signaling reconnect",
+      "leave and audio-only rejoin",
+      "invalid invitation rejection"
+    ],
+    "stats": [
+      {
+        "kind": "audio",
+        "packets": 22
+      },
+      {
+        "kind": "video",
+        "packets": 18,
+        "frames": 8
+      }
+    ],
+    "transport": {
+      "local": "relay",
+      "remote": "relay",
+      "protocol": "udp",
+      "relayProtocol": "udp",
+      "bytesSent": 16650,
+      "bytesReceived": 14921
+    },
+    "browserErrors": [],
+    "consoleErrors": [],
+    "syntheticMediaDevices": true
+  },
+  "tls443OnlyTest": {
+    "result": "passed",
+    "relay": true,
+    "tls": true,
+    "checks": [
+      "preflight",
+      "anonymous candidate admission",
+      "desktop and mobile layout",
+      "two-way video and audio packets",
+      "mute",
+      "camera toggle",
+      "one participant per role",
+      "signaling reconnect",
+      "leave and audio-only rejoin",
+      "invalid invitation rejection"
+    ],
+    "stats": [
+      {
+        "kind": "audio",
+        "packets": 2
+      },
+      {
+        "kind": "video",
+        "packets": 5,
+        "frames": 1
+      }
+    ],
+    "transport": {
+      "local": "relay",
+      "remote": "relay",
+      "protocol": "udp",
+      "relayProtocol": "tls",
+      "bytesSent": 23534,
+      "bytesReceived": 4656
+    },
+    "browserErrors": [],
+    "consoleErrors": [],
+    "syntheticMediaDevices": true,
+    "allNonTls443TurnUrlsExcluded": true
+  },
+  "testDataCleanup": "passed",
+  "cleanupRemainingCounts": {
+    "applications": 0,
+    "talents": 0,
+    "jobs": 0,
+    "rooms": 0,
+    "sessions": 0
+  }
+}

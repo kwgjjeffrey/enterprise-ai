@@ -1,19 +1,23 @@
 import { useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { DataGrid, renderTextEditor, type Column, type SortColumn } from 'react-data-grid';
+import { DataGrid, type Column, type SortColumn } from 'react-data-grid';
 import 'react-data-grid/lib/styles.css';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { SemanticControl } from '@/components/semantic-control';
 import { Button } from '@/components/ui/button';
 import { FormError } from '@/components/workflow';
-import { send, useAction } from '@/lib/api';
+import { send, useAction, useApi } from '@/lib/api';
 import { ResumeEditor, type StructuredResume } from '../talent/ResumeEditor';
 import type { Lead, LeadSummary } from './api';
 import { leadFields } from './schema';
+import { leadResumePreview } from './display';
 import { assertValue } from '@/lib/pages/contract';
 
 const fields = Object.entries(leadFields).filter(([key]) => key !== 'resume').map(([key, field]) => [key as keyof LeadSummary, field.ui?.label ?? key] as const);
 export function LeadGrid({ rows, refresh }: { rows: LeadSummary[]; refresh: (lead: Lead) => void }) {
   const { hash } = useLocation();
+  const people=useApi<{id:string;displayName:string;email:string}[]>("/api/evaluators");
+  const choices=(people.data??[]).map(p=>({value:p.id,label:p.displayName+" · "+p.email}));
   const [sort, setSort] = useState<readonly SortColumn[]>([]);
   const [editing, setEditing] = useState<{ id: string; name: string; resume: StructuredResume }>();
   const [message, setMessage] = useState('');
@@ -27,15 +31,16 @@ export function LeadGrid({ rows, refresh }: { rows: LeadSummary[]; refresh: (lea
     queue.current = queue.current.then(async () => {
       // Each write updates only its cell, preserving edits from other people and agents.
       const [field, value] = Object.entries(changes)[0];
-      assertValue(leadFields[field as keyof typeof leadFields], value ?? '');
-      const saved = await send<Lead>('/api/leads/' + id, 'PATCH', { field, value: value ?? '' });
+      const canonical=field==='ownerId'?value??null:value??'';
+      assertValue(leadFields[field as keyof typeof leadFields], canonical);
+      const saved = await send<Lead>('/api/leads/' + id, 'PATCH', { field, value:canonical });
       setMessage('Saved'); refreshRef.current(saved);
     }).catch(error => { setMessage(''); void action.run(async () => { throw error; }); });
   }
   const columns: Column<LeadSummary>[] = [
     { key: 'profile', name: '', width: 64, frozen: true, renderCell: ({ row }) => <Link to={'/leads/' + row.id + hash} aria-label={'Open ' + row.name}>Open</Link> },
-    ...fields.map(([key, name]) => ({ key, name, width: key === 'email' ? 230 : 180, frozen: key === 'name', renderEditCell: renderTextEditor, sortable: true })),
-    { key: 'resume', name: 'Structured resume', width: 250, renderCell: ({ row }) => <span>{row.resume.summary || `${row.resume.experience.length} roles · ${row.resume.skills.filter(Boolean).length} skills`}</span> },
+    ...fields.map(([key, name]) => ({ key, name, width: key === 'email' ? 230 : 180, frozen: key === 'name', renderCell: key==='ownerId'?({row}: {row:LeadSummary})=><span>{people.data?.find(p=>p.id===row.ownerId)?.displayName??"—"}</span>:undefined, renderEditCell: ({row,onRowChange}:Parameters<NonNullable<Column<LeadSummary>["renderEditCell"]>>[0])=><SemanticControl autoFocus field={leadFields[key as keyof typeof leadFields]} value={row[key]} choices={key==="ownerId"?choices:undefined} disabled={key==="ownerId"&&people.loading} change={value=>onRowChange({...row,[key]:value},key==="ownerId")}/>, sortable: true })),
+    { key: 'resume', name: 'Structured resume', width: 250, renderCell: ({ row }) => <span>{leadResumePreview(row.resume)}</span> },
     { key: 'status', name: 'Status', width: 120, renderCell: ({ row }) => row.convertedTalentId ? 'Converted' : 'Open' }
   ];
   const sorted = sort.length ? [...rows].sort((a, b) => {

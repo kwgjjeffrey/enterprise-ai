@@ -7,7 +7,7 @@ use super::{
 };
 use crate::http::ApiError;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path, Query, State},
     http::StatusCode,
     routing::{get, post, put},
@@ -44,8 +44,10 @@ async fn detail(State(pool): State<PgPool>, Path(id): Path<Uuid>) -> Result<Json
 
 async fn create(
     State(pool): State<PgPool>,
-    Json(input): Json<LeadInput>,
+    actor: Option<Extension<Uuid>>,
+    Json(mut input): Json<LeadInput>,
 ) -> Result<(StatusCode, Json<Lead>), ApiError> {
+    input.owner_id = input.owner_id.or(actor.map(|a| a.0));
     Ok((
         StatusCode::CREATED,
         Json(service::save(&pool, None, input).await?),

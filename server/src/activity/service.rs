@@ -28,6 +28,7 @@ pub async fn create(
     match &input.details {
         ActivityDetails::Interview {
             interviewer,
+            interviewer_id,
             occurred_at,
             ..
         } => {
@@ -39,6 +40,7 @@ pub async fn create(
                     ))?;
                 let ActivityDetails::InterviewArrangement {
                     interviewer: assigned,
+                    interviewer_id: assigned_id,
                     scheduled_at,
                     location,
                     status: ArrangementStatus::Scheduled,
@@ -59,11 +61,13 @@ pub async fn create(
                     &mut tx,
                     id,
                     ActivityInput {
+                        save_to_job: false,
                         title: scheduled.title,
                         notes: scheduled.notes,
                         arrangement_id: None,
                         details: ActivityDetails::InterviewArrangement {
                             interviewer: assigned,
+                            interviewer_id: assigned_id,
                             scheduled_at,
                             location,
                             status: ArrangementStatus::Completed,
@@ -84,11 +88,13 @@ pub async fn create(
                     &mut tx,
                     app_id,
                     ActivityInput {
+                        save_to_job: false,
                         title: input.title.clone(),
                         notes: String::new(),
                         arrangement_id: None,
                         details: ActivityDetails::InterviewArrangement {
                             interviewer: interviewer.clone(),
+                            interviewer_id: *interviewer_id,
                             scheduled_at: *occurred_at,
                             location: String::new(),
                             status: ArrangementStatus::Completed,
@@ -122,6 +128,20 @@ pub async fn create(
         }
         _ => {}
     }
+    if input.save_to_job {
+        if let ActivityDetails::InterviewArrangement {
+            interviewer_id: Some(id),
+            ..
+        } = &input.details
+        {
+            sqlx::query("UPDATE jobs SET interviewer_ids=CASE WHEN $2=ANY(interviewer_ids) THEN interviewer_ids ELSE array_append(interviewer_ids,$2) END,updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)")
+                .bind(app_id).bind(id).execute(&mut *tx).await?;
+        } else {
+            return Err(ApiError::Invalid(
+                "Save to job is available when scheduling an interview.".into(),
+            ));
+        }
+    }
     let activity = dao::insert(&mut tx, app_id, input).await?;
     tx.commit().await?;
     Ok(activity)
@@ -133,6 +153,11 @@ pub async fn update(
     id: Uuid,
     mut input: ActivityInput,
 ) -> Result<Activity, ApiError> {
+    if input.save_to_job {
+        return Err(ApiError::Invalid(
+            "Save to job is available only when creating an interview.".into(),
+        ));
+    }
     validate(&mut input)?;
     let mut tx = pool.begin().await?;
     let previous = dao::lock(&mut tx, app_id, id)
@@ -272,22 +297,33 @@ fn validate_timestamp(timestamp: i64) -> Result<(), ApiError> {
     Ok(())
 }
 
-pub async fn assign_task(
+pub async fn assign_tasks(
     pool: &PgPool,
     actor: Uuid,
-    input: super::model::EvaluationAssignment,
-) -> Result<Uuid, ApiError> {
-    if !dao::application_exists(pool, input.application_id).await? {
+    mut input: super::model::EvaluationBatch,
+) -> Result<Vec<Uuid>, ApiError> {
+    crate::auth::access::application(pool, actor, input.application_id).await?;
+    input.assignee_ids.extend(input.assignee_id);
+    input.assignee_ids.sort();
+    input.assignee_ids.dedup();
+    if input.assignee_ids.is_empty() {
+        return Err(ApiError::Invalid("Select at least one evaluator.".into()));
+    }
+    crate::auth::access::users(pool, &input.assignee_ids).await?;
+    let mut tx = pool.begin().await?;
+    if !dao::lock_application(&mut tx, input.application_id).await? {
         return Err(APP_MISSING);
     }
-    if !dao::evaluators(pool)
-        .await?
-        .iter()
-        .any(|u| u.id == input.assignee_id)
-    {
-        return Err(ApiError::Invalid("Evaluator not found.".into()));
+    let mut ids = Vec::new();
+    for assignee in &input.assignee_ids {
+        ids.push(dao::assign_task(&mut tx, actor, input.application_id, *assignee).await?);
     }
-    Ok(dao::assign_task(pool, actor, input).await?)
+    if input.save_to_job {
+        sqlx::query("UPDATE jobs SET resume_evaluator_ids=resume_evaluator_ids || ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE NOT x=ANY(resume_evaluator_ids)),updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)")
+            .bind(input.application_id).bind(&input.assignee_ids).execute(&mut *tx).await?;
+    }
+    tx.commit().await?;
+    Ok(ids)
 }
 pub async fn complete_task(
     pool: &PgPool,
@@ -347,6 +383,7 @@ pub async fn manage_evaluation(
     id: Uuid,
     expected_assignee: Uuid,
     new_assignee: Option<Uuid>,
+    save_to_job: bool,
 ) -> Result<(), ApiError> {
     let mut tx = pool.begin().await?;
     let task = dao::lock_managed_evaluation(&mut tx, id)
@@ -385,6 +422,10 @@ pub async fn manage_evaluation(
         }
     } else {
         dao::withdraw_evaluation(&mut tx, id).await?;
+    }
+    if save_to_job && let Some(assignee) = new_assignee {
+        sqlx::query("UPDATE jobs SET resume_evaluator_ids=CASE WHEN $2=ANY(resume_evaluator_ids) THEN resume_evaluator_ids ELSE array_append(resume_evaluator_ids,$2) END,updated_at=now() WHERE id=(SELECT a.job_id FROM applications a JOIN evaluation_tasks t ON t.application_id=a.id WHERE t.id=$1)")
+            .bind(id).bind(assignee).execute(&mut *tx).await?;
     }
     tx.commit().await?;
     Ok(())
@@ -479,30 +520,64 @@ pub fn offices() -> anyhow::Result<Vec<Office>> {
     } else {
         include_bytes!("../../config/offices.json").to_vec()
     };
-    let offices: Vec<Office> = serde_json::from_slice(&bytes)?;
+    let mut offices: Vec<Office> = serde_json::from_slice(&bytes)?;
+    validate_offices(&mut offices).map_err(|error| anyhow::anyhow!("{error:?}"))?;
+    Ok(offices)
+}
+pub fn validate_offices(offices: &mut [Office]) -> Result<(), crate::http::ApiError> {
+    use crate::http::ApiError;
+    let invalid = || {
+        ApiError::Invalid(
+            "Use unique building, floor and meeting room names; building address is required."
+                .into(),
+        )
+    };
+    if offices.len() > 100 {
+        return Err(invalid());
+    }
     let mut names = std::collections::HashSet::new();
-    for office in &offices {
-        anyhow::ensure!(
-            !office.name.trim().is_empty()
-                && !office.address.trim().is_empty()
-                && names.insert(&office.name),
-            "Invalid or duplicate office"
-        );
+    for office in offices {
+        office.name = office.name.trim().to_owned();
+        office.address = office.address.trim().to_owned();
+        if office.name.is_empty()
+            || office.name.len() > 180
+            || office.address.is_empty()
+            || office.address.len() > 500
+            || !names.insert(office.name.clone())
+            || office.floors.len() > 100
+        {
+            return Err(invalid());
+        }
         let mut floors = std::collections::HashSet::new();
-        for floor in &office.floors {
-            anyhow::ensure!(
-                !floor.name.trim().is_empty() && floors.insert(&floor.name),
-                "Invalid or duplicate floor"
-            );
+        for floor in &mut office.floors {
+            floor.name = floor.name.trim().to_owned();
+            if floor.name.is_empty()
+                || floor.name.len() > 180
+                || !floors.insert(floor.name.clone())
+                || floor.rooms.len() > 200
+            {
+                return Err(invalid());
+            }
             let mut rooms = std::collections::HashSet::new();
-            anyhow::ensure!(
-                floor
-                    .rooms
-                    .iter()
-                    .all(|room| !room.trim().is_empty() && rooms.insert(room)),
-                "Invalid or duplicate room"
-            );
+            for room in &mut floor.rooms {
+                *room = room.trim().to_owned();
+                if room.is_empty() || room.len() > 180 || !rooms.insert(room.clone()) {
+                    return Err(invalid());
+                }
+            }
         }
     }
-    Ok(offices)
+    Ok(())
+}
+pub async fn initialize_offices(pool: &sqlx::PgPool) -> anyhow::Result<()> {
+    // Existing installations keep their configured file as the initial value only.
+    let exists: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM workspace_settings WHERE key='offices')")
+            .fetch_one(pool)
+            .await?;
+    if !exists {
+        sqlx::query("INSERT INTO workspace_settings(key,value) VALUES ('offices',$1) ON CONFLICT DO NOTHING")
+            .bind(serde_json::to_value(offices()?)?).execute(pool).await?;
+    }
+    Ok(())
 }
