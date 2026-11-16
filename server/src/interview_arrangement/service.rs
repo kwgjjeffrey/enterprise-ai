@@ -63,10 +63,15 @@ pub async fn create(
         ));
     }
     let mut tx = pool.begin().await?;
-    crate::application::dao::require_locked(&mut tx, app).await?;
+    crate::application::require_locked(&mut tx, app).await?;
     let record = dao::insert(&mut tx, app, &input).await?;
     if input.save_to_job {
-        sqlx::query("UPDATE jobs SET interviewer_ids=CASE WHEN $2=ANY(interviewer_ids) THEN interviewer_ids ELSE array_append(interviewer_ids,$2) END,updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)").bind(app).bind(input.interviewer_id).execute(&mut *tx).await?;
+        crate::job::dao::add_interviewer_default(
+            &mut tx,
+            app,
+            input.interviewer_id.expect("identified"),
+        )
+        .await?;
     }
     tx.commit().await?;
     Ok(record)

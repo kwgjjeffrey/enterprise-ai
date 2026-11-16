@@ -15,8 +15,8 @@ pub async fn job(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<(), ApiError> {
 pub async fn application(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<(), ApiError> {
     let allowed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=$1 AND (
         $2 IN (j.owner_id,j.hiring_manager_id) OR $2=ANY(j.collaborator_ids)
-        OR EXISTS(SELECT 1 FROM evaluation_tasks t WHERE t.application_id=a.id AND t.assignee_id=$2 AND t.withdrawn_at IS NULL)
-        OR EXISTS(SELECT 1 FROM activities t WHERE t.application_id=a.id AND t.details->>'kind'='interview_arrangement' AND t.details->>'status'<>'cancelled' AND t.details->>'interviewerId'=$2::text)))")
+        OR EXISTS(SELECT 1 FROM resume_evaluation_tasks t WHERE t.application_id=a.id AND t.assignee_id=$2 AND t.withdrawn_at IS NULL)
+        OR EXISTS(SELECT 1 FROM interview_arrangements t WHERE t.application_id=a.id AND t.status<>'cancelled' AND t.interviewer_id=$2)))")
         .bind(id).bind(actor).fetch_one(pool).await?;
     if allowed {
         Ok(())
@@ -38,4 +38,29 @@ pub async fn users(pool: &PgPool, ids: &[Uuid]) -> Result<(), ApiError> {
         return Err(ApiError::Invalid("Select registered user accounts.".into()));
     }
     Ok(())
+}
+
+/// Resolve an explicitly registered account; never guess between namesakes.
+pub async fn person(
+    pool: &PgPool,
+    id: Option<Uuid>,
+    name: &str,
+) -> Result<(Uuid, String), ApiError> {
+    let matches: Vec<(Uuid, String)> = if let Some(id) = id {
+        sqlx::query_as("SELECT id,display_name FROM auth_users WHERE id=$1")
+            .bind(id)
+            .fetch_all(pool)
+            .await?
+    } else {
+        sqlx::query_as("SELECT id,display_name FROM auth_users WHERE display_name=$1 LIMIT 2")
+            .bind(name)
+            .fetch_all(pool)
+            .await?
+    };
+    if matches.len() != 1 {
+        return Err(ApiError::Invalid(
+            "Select a registered interviewer account.".into(),
+        ));
+    }
+    Ok(matches.into_iter().next().expect("one account"))
 }

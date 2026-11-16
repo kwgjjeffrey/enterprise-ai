@@ -69,3 +69,23 @@ pub async fn change_stage(
     tx.commit().await?;
     get(pool, id).await
 }
+
+pub async fn require_exists(
+    pool: &sqlx::PgPool,
+    id: uuid::Uuid,
+) -> Result<(), crate::http::ApiError> {
+    if !super::dao::exists(pool, id).await? {
+        return Err(crate::http::ApiError::NotFound("Application not found."));
+    }
+    Ok(())
+}
+
+pub async fn require_locked(
+    conn: &mut sqlx::PgConnection,
+    id: Uuid,
+) -> Result<(), crate::http::ApiError> {
+    if !super::dao::lock(conn, id).await? {
+        return Err(crate::http::ApiError::NotFound("Application not found."));
+    }
+    Ok(())
+}

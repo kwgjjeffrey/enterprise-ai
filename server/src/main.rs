@@ -5,10 +5,16 @@ use tower_http::services::{ServeDir, ServeFile};
 
 mod activity;
 mod application;
+mod assessment;
 mod auth;
 mod http;
+mod interview_arrangement;
+mod interview_feedback;
 mod job;
 mod lead;
+mod offer;
+mod office;
+mod resume_evaluation;
 mod sql;
 mod talent;
 mod telemetry;
@@ -27,21 +33,30 @@ async fn main() -> anyhow::Result<()> {
         talent::dao::seed(&pool).await?;
         job::dao::seed(&pool).await?;
         application::dao::seed(&pool).await?;
-        activity::dao::seed(&pool).await?;
         lead::dao::seed(&pool).await?;
         return Ok(());
     }
 
-    activity::initialize_offices(&pool).await?;
+    office::service::initialize_offices(&pool).await?;
     let auth = auth::Auth::load(pool.clone())?;
     let video = video::Video::load(pool.clone())?;
     let resources = Router::new()
         .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(video::api::protected(video.clone()))
-        .merge(activity::tasks::routes(pool.clone())?)
+        .merge(resume_evaluation::tasks::routes(pool.clone())?)
+        .merge(interview_arrangement::api::task_routes(pool.clone()))
+        .merge(job::api::application_routes(pool.clone()))
+        .merge(office::api::routes(pool.clone()))
         .nest(
             "/applications",
-            application::api::routes(pool.clone()).merge(activity::api::routes(pool.clone())),
+            application::api::routes(pool.clone())
+                .merge(activity::api::routes(pool.clone()))
+                .merge(resume_evaluation::api::routes(pool.clone()))
+                .merge(assessment::api::routes(pool.clone()))
+                .merge(interview_arrangement::api::routes(pool.clone()))
+                .merge(interview_arrangement::api::minutes_routes(pool.clone()))
+                .merge(interview_feedback::api::routes(pool.clone()))
+                .merge(offer::api::routes(pool.clone())),
         )
         .nest("/sql", sql::routes(pool.clone()))
         .nest("/jobs", job::api::routes(pool.clone()))

@@ -106,3 +106,10 @@ pub async fn withdraw_evaluation(conn: &mut PgConnection, id: Uuid) -> sqlx::Res
 }
 
 pub use crate::application::dao::{exists as application_exists, lock as lock_application};
+
+pub async fn reviewer_name(pool: &PgPool, actor: Uuid) -> sqlx::Result<String> {
+    sqlx::query_scalar("SELECT display_name FROM auth_users WHERE id=$1")
+        .bind(actor)
+        .fetch_one(pool)
+        .await
+}

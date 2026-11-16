@@ -53,3 +53,35 @@ pub async fn seed(pool: &PgPool) -> sqlx::Result<()> {
         .await?;
     Ok(())
 }
+
+pub async fn application_people(
+    pool: &PgPool,
+    id: Uuid,
+) -> sqlx::Result<Option<serde_json::Value>> {
+    sqlx::query_scalar("SELECT jsonb_build_object('jobId',j.id,'resumeEvaluatorIds',j.resume_evaluator_ids,'interviewerIds',j.interviewer_ids) FROM jobs j JOIN applications a ON a.job_id=j.id WHERE a.id=$1").bind(id).fetch_optional(pool).await
+}
+
+pub async fn add_interviewer_default(
+    conn: &mut sqlx::PgConnection,
+    app: Uuid,
+    interviewer: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query("UPDATE jobs SET interviewer_ids=CASE WHEN $2=ANY(interviewer_ids) THEN interviewer_ids ELSE array_append(interviewer_ids,$2) END,updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)").bind(app).bind(interviewer).execute(conn).await?;
+    Ok(())
+}
+pub async fn add_evaluator_defaults(
+    conn: &mut sqlx::PgConnection,
+    app: Uuid,
+    evaluators: &[Uuid],
+) -> sqlx::Result<()> {
+    sqlx::query("UPDATE jobs SET resume_evaluator_ids=resume_evaluator_ids || ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE NOT x=ANY(resume_evaluator_ids)),updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)").bind(app).bind(evaluators).execute(conn).await?;
+    Ok(())
+}
+pub async fn add_task_evaluator_default(
+    conn: &mut sqlx::PgConnection,
+    task: Uuid,
+    evaluator: Uuid,
+) -> sqlx::Result<()> {
+    sqlx::query("UPDATE jobs SET resume_evaluator_ids=CASE WHEN $2=ANY(resume_evaluator_ids) THEN resume_evaluator_ids ELSE array_append(resume_evaluator_ids,$2) END,updated_at=now() WHERE id=(SELECT a.job_id FROM applications a JOIN resume_evaluation_tasks t ON t.application_id=a.id WHERE t.id=$1)").bind(task).bind(evaluator).execute(conn).await?;
+    Ok(())
+}

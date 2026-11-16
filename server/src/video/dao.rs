@@ -5,16 +5,16 @@ use uuid::Uuid;
 pub async fn create(
     pool: &PgPool,
     application: Uuid,
-    activity: Uuid,
+    arrangement: Uuid,
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar(
-        "INSERT INTO interview_rooms(activity_id)
-         SELECT id FROM activities WHERE id=$1 AND application_id=$2
-         AND details->>'kind'='interview_arrangement' AND details->>'mode'='remote'
-         AND details->>'status'='scheduled'
-         ON CONFLICT(activity_id) DO UPDATE SET activity_id=excluded.activity_id RETURNING id",
+        "INSERT INTO interview_rooms(arrangement_id)
+         SELECT id FROM interview_arrangements WHERE id=$1 AND application_id=$2
+         AND mode='remote'
+         AND status='scheduled'
+         ON CONFLICT(arrangement_id) DO UPDATE SET arrangement_id=excluded.arrangement_id RETURNING id",
     )
-    .bind(activity)
+    .bind(arrangement)
     .bind(application)
     .fetch_optional(pool)
     .await
@@ -22,12 +22,11 @@ pub async fn create(
 
 pub async fn active(pool: &PgPool, room: Uuid) -> sqlx::Result<Option<Room>> {
     sqlx::query_as(
-        "SELECT r.id,a.title,a.details->>'interviewer' AS interviewer,
-         (a.details->>'scheduledAt')::bigint AS scheduled_at,
-         (a.details->>'endsAt')::bigint AS ends_at
-         FROM interview_rooms r JOIN activities a ON a.id=r.activity_id
-         WHERE r.id=$1 AND a.details->>'kind'='interview_arrangement'
-         AND a.details->>'mode'='remote' AND a.details->>'status'='scheduled'",
+        "SELECT r.id,a.title,a.interviewer,
+         (extract(epoch FROM a.scheduled_at)*1000)::bigint AS scheduled_at,
+         (extract(epoch FROM a.ends_at)*1000)::bigint AS ends_at
+         FROM interview_rooms r JOIN interview_arrangements a ON a.id=r.arrangement_id
+         WHERE r.id=$1 AND a.mode='remote' AND a.status='scheduled'",
     )
     .bind(room)
     .fetch_optional(pool)

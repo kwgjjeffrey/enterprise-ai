@@ -12,8 +12,8 @@ pub async fn list(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Vec<Ap
           AND ($3::text IS NULL OR stage=$3)
           AND ($4 = '' OR strpos(lower(concat_ws(' ',t.name,j.title)),lower($4)) > 0)
         AND ($5::uuid IS NULL OR $5 IN (j.owner_id,j.hiring_manager_id) OR $5=ANY(j.collaborator_ids)
-          OR EXISTS(SELECT 1 FROM evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$5 AND task.withdrawn_at IS NULL)
-          OR EXISTS(SELECT 1 FROM activities task WHERE task.application_id=a.id AND task.kind='interview_arrangement' AND task.details->>'status'<>'cancelled' AND task.details->>'interviewerId'=$5::text))
+          OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$5 AND task.withdrawn_at IS NULL)
+          OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$5))
         ORDER BY a.updated_at DESC, a.id",
         )
         .bind(query.talent_id)
@@ -103,4 +103,20 @@ pub async fn seed(pool: &PgPool) -> sqlx::Result<()> {
         .execute(pool)
         .await?;
     Ok(())
+}
+
+pub async fn exists(pool: &PgPool, id: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM applications WHERE id=$1)")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+}
+pub async fn lock(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<bool> {
+    Ok(
+        sqlx::query_scalar::<_, Uuid>("SELECT id FROM applications WHERE id=$1 FOR KEY SHARE")
+            .bind(id)
+            .fetch_optional(conn)
+            .await?
+            .is_some(),
+    )
 }

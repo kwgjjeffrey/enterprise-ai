@@ -27,7 +27,7 @@ pub async fn create(
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
     let mut tx = pool.begin().await?;
-    crate::application::dao::require_locked(&mut tx, app).await?;
+    crate::application::require_locked(&mut tx, app).await?;
     let record = dao::insert(&mut tx, app, &input).await?;
     tx.commit().await?;
     Ok(record)

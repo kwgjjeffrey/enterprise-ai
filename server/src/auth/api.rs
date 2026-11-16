@@ -257,7 +257,7 @@ pub async fn require_session(
                 Ok(id)=>match *domain {
                     "jobs"=>super::access::job(&auth.0.pool,user.id,id).await,
                     "applications"=>super::access::application(&auth.0.pool,user.id,id).await,
-                    _=>match sqlx::query_scalar::<_,uuid::Uuid>("SELECT a.application_id FROM interview_rooms r JOIN activities a ON a.id=r.activity_id WHERE r.id=$1").bind(id).fetch_optional(&auth.0.pool).await {
+                    _=>match sqlx::query_scalar::<_,uuid::Uuid>("SELECT a.application_id FROM interview_rooms r JOIN interview_arrangements a ON a.id=r.arrangement_id WHERE r.id=$1").bind(id).fetch_optional(&auth.0.pool).await {
                         Ok(Some(app))=>super::access::application(&auth.0.pool,user.id,app).await,
                         Ok(None)=>Err(crate::http::ApiError::NotFound("Interview not found.")),
                         Err(e)=>Err(e.into()),

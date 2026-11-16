@@ -38,7 +38,7 @@ pub async fn create(
     validate(&mut input)?;
     identify(pool, &mut input).await?;
     let mut tx = pool.begin().await?;
-    crate::application::dao::require_locked(&mut tx, app).await?;
+    crate::application::require_locked(&mut tx, app).await?;
     let arrangement = if let Some(id) = input.arrangement_id {
         let scheduled = interview_arrangement::dao::lock(&mut tx, app, id)
             .await?

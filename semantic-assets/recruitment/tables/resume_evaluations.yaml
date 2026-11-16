@@ -1,0 +1,40 @@
+type: table
+description: "Resume evaluation decisions, authenticated reviewers and reasons"
+columns:
+- name: id
+  type: uuid
+  description: "Record identifier"
+- name: application_id
+  type: uuid
+  description: "Related application"
+- name: title
+  type: text
+  description: "Record title"
+- name: notes
+  type: text
+  description: "Record notes"
+- name: reviewer_id
+  type: uuid
+  description: "Authenticated evaluator account"
+- name: reviewer
+  type: text
+  description: "Evaluator name when recorded"
+- name: outcome
+  type: text
+  description: "Decision: yes or no"
+- name: reasons
+  type: text[]
+  description: "Evaluation reasons"
+- name: created_at
+  type: timestamp with time zone
+  description: "Created at"
+- name: updated_at
+  type: timestamp with time zone
+  description: "Last updated at"
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: public
+  table: resume_evaluations

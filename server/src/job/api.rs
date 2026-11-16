@@ -58,3 +58,19 @@ async fn update(
     }
     Ok(Json(service::save(&pool, Some(id), input).await?))
 }
+
+pub fn application_routes(pool: PgPool) -> Router {
+    Router::new()
+        .route("/applications/{id}/job-people", get(application_people))
+        .with_state(pool)
+}
+async fn application_people(
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    Ok(Json(
+        super::dao::application_people(&pool, id)
+            .await?
+            .ok_or(ApiError::NotFound("Application not found."))?,
+    ))
+}

@@ -1,8 +1,4 @@
+//! Compatibility transport for the existing frontend; no activity storage.
 pub mod api;
-pub mod dao;
-mod model;
+pub mod model;
 mod service;
-
-pub mod tasks;
-
-pub use service::initialize_offices;

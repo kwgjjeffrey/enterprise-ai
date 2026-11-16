@@ -1,4 +1,5 @@
-# Activity domain
+# Activity compatibility adapter
 
-- All activities belong to one application. Keep per-kind fields typed and preserve the interview arrangement relationship.
-- Creation of interview feedback and completion or creation of its arrangement must share a transaction. Keep the arrangement lock and database uniqueness constraint in place.
+- Activity is a conceptual UI projection, never a physical table or domain owner.
+- Preserve existing frontend routes and flat response fields while dispatching to the owning domain services.
+- Keep persistence, validation, task state and interview transactions in resume_evaluation, assessment, interview_arrangement, interview_feedback and offer.

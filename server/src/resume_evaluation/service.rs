@@ -27,10 +27,7 @@ pub async fn list(pool: &PgPool, app: Uuid) -> Result<Vec<Record>, ApiError> {
 }
 pub async fn reviewer(pool: &PgPool, actor: Option<Uuid>) -> Result<(Uuid, String), ApiError> {
     let actor = actor.ok_or(ApiError::Invalid("Sign in to record an evaluation.".into()))?;
-    let name = sqlx::query_scalar("SELECT display_name FROM auth_users WHERE id=$1")
-        .bind(actor)
-        .fetch_one(pool)
-        .await?;
+    let name = dao::reviewer_name(pool, actor).await?;
     Ok((actor, name))
 }
 pub async fn create(
@@ -42,7 +39,7 @@ pub async fn create(
     validate(&mut input)?;
     let (actor, name) = reviewer(pool, actor).await?;
     let mut tx = pool.begin().await?;
-    crate::application::dao::require_locked(&mut tx, app).await?;
+    crate::application::require_locked(&mut tx, app).await?;
     let record = dao::insert(&mut tx, app, &input, actor, &name).await?;
     tx.commit().await?;
     Ok(record)
@@ -93,8 +90,7 @@ pub async fn assign_tasks(
         ids.push(dao::assign_task(&mut tx, actor, input.application_id, *assignee).await?);
     }
     if input.save_to_job {
-        sqlx::query("UPDATE jobs SET resume_evaluator_ids=resume_evaluator_ids || ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE NOT x=ANY(resume_evaluator_ids)),updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)")
-            .bind(input.application_id).bind(&input.assignee_ids).execute(&mut *tx).await?;
+        crate::job::dao::add_evaluator_defaults(&mut tx, input.application_id, &ids).await?;
     }
     tx.commit().await?;
     Ok(ids)
@@ -195,8 +191,7 @@ pub async fn manage_evaluation(
         dao::withdraw_evaluation(&mut tx, id).await?;
     }
     if save_to_job && let Some(assignee) = new_assignee {
-        sqlx::query("UPDATE jobs SET resume_evaluator_ids=CASE WHEN $2=ANY(resume_evaluator_ids) THEN resume_evaluator_ids ELSE array_append(resume_evaluator_ids,$2) END,updated_at=now() WHERE id=(SELECT a.job_id FROM applications a JOIN resume_evaluation_tasks t ON t.application_id=a.id WHERE t.id=$1)")
-            .bind(id).bind(assignee).execute(&mut *tx).await?;
+        crate::job::dao::add_task_evaluator_default(&mut tx, id, assignee).await?;
     }
     tx.commit().await?;
     Ok(())

@@ -40,7 +40,11 @@ const TABLES: &[&str] = &[
     "talents",
     "jobs",
     "applications",
-    "activities",
+    "resume_evaluations",
+    "assessments",
+    "interview_arrangements",
+    "interview_feedback",
+    "offers",
     "leads",
     "talent_notes",
     "lead_notes",
@@ -175,7 +179,17 @@ impl VisitorMut for VisibleRelations {
             return ControlFlow::Continue(());
         }
         let name = n.0.last().map(|i| i.value.as_str()).unwrap_or("");
-        if ["jobs", "applications", "activities"].contains(&name) {
+        if [
+            "jobs",
+            "applications",
+            "resume_evaluations",
+            "assessments",
+            "interview_arrangements",
+            "interview_feedback",
+            "offers",
+        ]
+        .contains(&name)
+        {
             n.0 = vec![
                 sqlparser::ast::Ident::new("ats_visible"),
                 n.0.last().unwrap().clone(),
@@ -187,7 +201,16 @@ impl VisitorMut for VisibleRelations {
         if let Expr::CompoundIdentifier(ids) = e
             && ids.len() == 3
             && ids[0].value == "public"
-            && ["jobs", "applications", "activities"].contains(&ids[1].value.as_str())
+            && [
+                "jobs",
+                "applications",
+                "resume_evaluations",
+                "assessments",
+                "interview_arrangements",
+                "interview_feedback",
+                "offers",
+            ]
+            .contains(&ids[1].value.as_str())
         {
             ids[0].value = "ats_visible".into();
         }
@@ -245,7 +268,7 @@ mod tests {
             "WITH jobs AS (SELECT * FROM public.jobs) SELECT * FROM jobs",
             "WITH jobs AS (SELECT * FROM jobs) SELECT * FROM jobs",
             "SELECT public.jobs.id FROM public.jobs",
-            "SELECT * FROM activities WHERE application_id IN (SELECT id FROM applications)",
+            "SELECT * FROM offers WHERE application_id IN (SELECT id FROM applications)",
         ] {
             let sql = visible_sql(input).unwrap();
             assert!(sql.contains("ats_visible."), "{sql}");
@@ -260,6 +283,7 @@ mod tests {
             "DELETE FROM talents",
             "SELECT pg_read_file('/etc/passwd')",
             "SELECT * FROM auth_users",
+            "SELECT * FROM activities",
             "WITH auth_users AS (SELECT * FROM auth_users) SELECT * FROM auth_users",
             "WITH x AS (SELECT * FROM hidden), hidden AS (SELECT 1) SELECT * FROM x",
             "SELECT * FROM pg_catalog.pg_authid",
