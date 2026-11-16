@@ -27,3 +27,7 @@ This is a request/file manifest, not another user-authored `artifact.json` forma
 The developer publishes the platform adapter and the versioned runner once. `ATS_PAGE_RUNNER_DIR` selects the runner build, `ATS_PAGE_FILES` selects persistent user storage, and `ATS_INTERNAL_API_ORIGIN` can route authenticated API dispatch over loopback. User pages are subsequently uploaded by their own authenticated daemon and never copied into a developer release. The builder source/template and contract SDK are shipped with the Skill. A separate `recruitment-builder` Skill entry routes to the same installed toolchain.
 
 Local disposable verification uses `regression_test/mf.config.yaml` and ports 4650/4651/4652/4654. The prototype remains in ignored `.trial/mf`; production code imports none of it.
+
+## First published user page
+
+Production Talent Explorer: `https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer`. The ATS host is the same URL with `/mf/` instead of `/pages/`. It was scaffolded and built under `.trial/mf/user-talent-explorer` using the installed consumer Skill, then uploaded and activated through that user’s daemon credential. Platform deployment and user-page publication are separate operations. The production acceptance receipt is `packaging/verification/mf-pages-2026-11-16.json`.
