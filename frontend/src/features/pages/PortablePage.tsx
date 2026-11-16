@@ -9,7 +9,7 @@ export function PortablePage(){
   setReady(false);const pending=new Map<string,(result:PageResult)=>void>();let unregister:(()=>void)|undefined;
   const listener=(event:MessageEvent)=>{
    if(event.origin!==location.origin||event.source!==frame.current?.contentWindow)return;
-   if(event.data?.type==='page.params'&&event.data.asset_path===asset&&typeof event.data.query==='string')navigate({pathname,search:event.data.query},{replace:true});
+   if(event.data?.type==='page.params'&&event.data.asset_path===asset&&typeof event.data.query==='string')navigate({pathname,search:event.data.query,hash:window.location.hash},{replace:true});
    if(event.data?.type==='page.ready'&&event.data.asset_path===asset){setReady(true);unregister?.();unregister=bridge?.register(bindingKey(asset,'main',pathname),request=>new Promise(resolve=>{const id=crypto.randomUUID();pending.set(id,resolve);frame.current?.contentWindow?.postMessage({type:'page.invoke',requestId:id,request},location.origin)}))}
    if(event.data?.type==='page.result'){pending.get(event.data.requestId)?.(event.data.result);pending.delete(event.data.requestId)}
   };

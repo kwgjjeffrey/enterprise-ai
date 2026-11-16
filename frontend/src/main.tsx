@@ -67,8 +67,9 @@ function Workspace({ session }: { session?: SessionControls }) {
   const assistantPanel = useRef<HTMLElement>(null);
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const moveAssistantFocus = useRef(false);
-  const section = sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
-  const isDetail = location.pathname.startsWith(section.path + "/");
+  const portablePage=location.pathname.startsWith('/mf/users/');
+  const section = portablePage?{path:'/mf',label:'User page',detail:'Page',icon:Database}:sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
+  const isDetail = !portablePage&&location.pathname.startsWith(section.path + "/");
   let detailLabel = section.detail;
   if (location.pathname.includes("/applications/")) detailLabel = "Application";
   else if (location.pathname.endsWith("/new")) detailLabel = "New " + section.detail.toLowerCase();

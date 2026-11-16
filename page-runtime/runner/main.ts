@@ -10,6 +10,7 @@ async function json(path:string,init?:RequestInit){const response=await fetch(pa
 async function start(){
  const config=await json('/api/pages/open?asset_path='+encodeURIComponent(asset));
  const page=config.page,view=page.views.main;
+ document.title=page.display_name??'User page';
  let params=readParams(view,new URLSearchParams(location.search)),state:object|undefined,failure='',pending=true,revision=0,busy=false;
  const subscribers=new Set<(params:any)=>void>();
  function update(patch:any){const next=accept(view,params,patch);params=next;state=undefined;failure='';pending=true;revision++;history.replaceState(null,'',location.pathname+(queryFor(view,params).size?'?'+queryFor(view,params):'')+location.hash);subscribers.forEach(fn=>fn(params));if(window.parent!==window)window.parent.postMessage({type:'page.params',asset_path:asset,query:queryFor(view,params).toString()},location.origin);return params}
