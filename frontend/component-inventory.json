@@ -291,6 +291,7 @@
       "Composer",
       "ComposerAction",
       "ComposerExtra",
+      "ComposerInput",
       "ComposerPrimitive.Cancel",
       "ComposerPrimitive.Dictate",
       "ComposerPrimitive.Input",
@@ -448,6 +449,26 @@
     "imports": [
       "@/components/ui/button",
       "@/components/ui/tooltip"
+    ]
+  },
+  "src/components/assistant-ui/structured-prompt.tsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "Button",
+      "EditorContent",
+      "File",
+      "Folder",
+      "Input",
+      "NodeViewWrapper",
+      "PromptEditorState.Provider",
+      "X",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/input",
+      "@assistant-ui/react"
     ]
   },
   "src/components/create-menu.tsx": {
@@ -1322,6 +1343,7 @@
       "AssistantRuntimeProvider",
       "Button",
       "HistoryIcon",
+      "LocalPathContext.Provider",
       "SquarePenIcon",
       "Thread",
       "ThreadList",
@@ -1337,9 +1359,15 @@
     "imports": [
       "@/components/assistant-ui/elements/thread-list.aui",
       "@/components/assistant-ui/elements/thread.aui",
+      "@/components/assistant-ui/structured-prompt",
       "@/components/ui/button",
       "@assistant-ui/react"
     ]
+  },
+  "src/features/chat/draft-context.tsx": {
+    "source": "business composition",
+    "controls": [],
+    "imports": []
   },
   "src/features/job/Jobs.tsx": {
     "source": "business composition",
@@ -1558,60 +1586,27 @@
       "@/components/ui/table"
     ]
   },
-  "src/features/semantics/ImportTable.tsx": {
-    "source": "business composition",
-    "controls": [
-      "AgentImportInstructions",
-      "ArrowLeft",
-      "Button",
-      "Card",
-      "Copy",
-      "Input",
-      "Label",
-      "Link",
-      "SemanticControl",
-      "Table",
-      "TableBody",
-      "TableCell",
-      "TableHead",
-      "TableHeader",
-      "TableRow",
-      "Textarea",
-      "Upload",
-      "code",
-      "div",
-      "em",
-      "h1",
-      "h2",
-      "h3",
-      "p"
-    ],
-    "imports": [
-      "./import-schema",
-      "@/components/semantic-control",
-      "@/components/ui/button",
-      "@/components/ui/card",
-      "@/components/ui/input",
-      "@/components/ui/label",
-      "@/components/ui/table",
-      "@/components/ui/textarea"
-    ]
-  },
   "src/features/semantics/Semantics.tsx": {
     "source": "business composition",
     "controls": [
       "Badge",
+      "BookOpen",
       "Button",
       "Card",
       "ChevronRight",
       "Contract",
       "DataGrid",
       "Database",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
       "FileCode2",
+      "FileText",
       "Folder",
       "FolderOpen",
-      "Link",
       "PageFilters",
+      "Plus",
       "PreviewGrid",
       "RefreshCw",
       "Search",
@@ -1623,10 +1618,8 @@
       "TableRow",
       "Tabs",
       "Tree",
-      "Upload",
       "code",
       "div",
-      "h1",
       "h2",
       "header",
       "li",
@@ -1635,6 +1628,7 @@
       "section",
       "small",
       "span",
+      "strong",
       "ul"
     ],
     "imports": [
@@ -1644,6 +1638,7 @@
       "@/components/ui/badge",
       "@/components/ui/button",
       "@/components/ui/card",
+      "@/components/ui/dropdown-menu",
       "@/components/ui/table"
     ]
   },
@@ -1876,6 +1871,7 @@
       "AuthGate",
       "BrowserRouter",
       "Button",
+      "ChatDraftContext.Provider",
       "ChevronRight",
       "CreateMenu",
       "CustomPages",
@@ -1884,7 +1880,6 @@
       "EditTalent",
       "FileText",
       "Icon",
-      "ImportTable",
       "JobDetail",
       "JobList",
       "LeadDetail",

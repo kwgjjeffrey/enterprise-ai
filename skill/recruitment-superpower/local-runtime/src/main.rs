@@ -15,6 +15,7 @@ mod broker;
 mod channel;
 mod codex;
 mod items;
+mod local_paths;
 mod network;
 mod pages;
 mod runtime;
@@ -22,6 +23,9 @@ mod store;
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--pick-local-path") {
+        return local_paths::helper(std::env::args().nth(2).as_deref());
+    }
     if std::env::args().nth(1).as_deref() == Some("--version") {
         println!("recruitment-daemon {}", env!("CARGO_PKG_VERSION"));
         return Ok(());

@@ -570,28 +570,38 @@
 .semantic-contract td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; font-size: 12px; }
 .semantic-contract td:first-child { width: 26%; }
 .semantic-contract small { display: block; color: var(--color-muted-foreground); font-size: 10px; margin-top: 4px; line-height: 1.6; }
-.semantic-personal-card { margin: 20px 0; padding: 20px; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; }
-.semantic-personal-card h2 { font-size: 17px; font-weight: 600; }
-.semantic-personal-card p, .semantic-personal-location { margin-top: 7px; font-size: 12px; color: var(--color-muted-foreground); overflow-wrap: anywhere; }
-.semantic-personal-card code, .semantic-personal-location code { color: var(--color-primary); }
-.semantic-personal-actions { display: flex; flex-shrink: 0; align-items: center; flex-wrap: wrap; gap: 10px; }
-.semantic-import-link { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border-radius: 6px; background: var(--color-primary); color: var(--color-primary-foreground); padding: 9px 12px; font-size: 12px; font-weight: 600; text-decoration: none; }
-.semantic-import-page { max-width: 1450px; }
-.semantic-back { display: inline-flex; gap: 7px; align-items: center; font-size: 12px; margin-bottom: 20px; color: var(--color-primary); }
-.semantic-import-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: 22px; align-items: start; margin-top: 22px; }
-.semantic-import-card { padding: 22px; gap: 15px; min-width: 0; }
-.semantic-import-card h2 { font-weight: 600; font-size: 18px; }
-.semantic-import-card h3 { font-weight: 600; font-size: 13px; }
-.semantic-import-card p { font-size: 12px; line-height: 1.7; color: var(--color-muted-foreground); }
-.semantic-import-card label { display: block; margin-bottom: 7px; }
-.semantic-import-card textarea { resize: vertical; max-width: 100%; }
-.semantic-import-card .semantic-import-hint { font-size: 11px; margin-top: 6px; }
-.semantic-import-table { min-width: 0; overflow: auto; border: 1px solid var(--color-border); border-radius: 6px; max-height: 330px; }
-.semantic-import-table table { min-width: 500px; }
-.semantic-import-table th { background: var(--color-muted); }
-.semantic-import-table td { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
-.semantic-import-table fieldset { min-width: 125px; }
-.semantic-import-card .semantic-import-error { color: var(--color-destructive); }
-.semantic-import-success { display: grid; gap: 10px; }
-.semantic-import-success code { font-size: 11px; overflow-wrap: anywhere; }
-@media (max-width: 900px) { .semantic-personal-card { align-items: start; flex-direction: column; } .semantic-import-layout { grid-template-columns: minmax(0, 1fr); } }
+
+
+/* Asset navigation owns its own tools; detail previews have a separate column. */
+.semantics-content { padding: 24px; height: 100%; min-height: 0; }
+.semantic-catalog { height: 100%; gap: 0; }
+.semantic-layout { height: 100%; min-height: 500px; grid-template-columns: minmax(260px, 330px) minmax(0, 1fr); }
+.semantic-list { padding: 0 10px 10px; max-height: none; }
+.semantic-tree-toolbar { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--color-background); }
+.semantic-tree-heading { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 10px; font-size: 13px; }
+.semantic-tree-toolbar .directory-toolbar { display: flex; flex-wrap: wrap; gap: 9px; padding: 0 4px; }
+.semantic-tree-toolbar .talent-search { width: 100%; min-width: 0; }
+.semantic-tree-toolbar .filter-row { width: 100%; flex-wrap: wrap; justify-content: flex-start; }
+.semantic-tree-toolbar .filter-control { min-width: 0; }
+.semantic-update-data { margin-left: auto; flex-shrink: 0; }
+.semantic-title { flex-wrap: wrap; }
+.semantic-detail { overflow: auto; }
+.semantic-pending { padding: 12px; font-size: 11px; color: var(--color-muted-foreground); }
+.structured-prompt-input { min-width: 0; }
+.structured-prompt-editor { min-height: 48px; max-height: 360px; overflow-y: auto; padding: 6px 8px; font-size: 13px; line-height: 2; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.structured-prompt-editor p { margin: 0 0 5px; }
+.structured-prompt-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--color-muted-foreground); float: left; height: 0; pointer-events: none; }
+.prompt-field { display: inline-flex; align-items: center; vertical-align: middle; gap: 0; max-width: 100%; margin: 2px 2px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-muted); line-height: 1.5; }
+.prompt-field input { height: 27px; max-width: 100%; border: 0; border-radius: 5px; background: transparent; padding: 2px 6px; font-size: 12px; min-width: 70px; box-shadow: none; }
+.prompt-field[data-filled=true] { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border)); }
+.prompt-field .prompt-path { height: auto; min-height: 27px; min-width: 0; border: 0; background: transparent; padding: 3px 6px; font-size: 12px; box-shadow: none; }
+.prompt-path span { overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+.prompt-field .prompt-remove { width: 20px; height: 23px; flex-shrink: 0; }
+.prompt-path-error { display: block; font-size: 11px; color: var(--color-destructive); }
+@media (max-width: 900px) {
+ .semantics-content { padding: 12px; height: auto; }
+ .semantic-layout { grid-template-columns: minmax(0, 1fr); }
+ .semantic-list { max-height: 340px; }
+ .semantic-detail { overflow: visible; }
+ .prompt-path span { max-width: 220px; }
+}

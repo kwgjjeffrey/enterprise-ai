@@ -30,9 +30,9 @@ import "./styles.css";
 import {PortablePage} from './features/pages/PortablePage';
 import {CustomPages} from './features/pages/CustomPages';
 import {useCustomPages} from './features/pages/custom-pages';
+import { ChatDraftContext, type PromptDraft } from './features/chat/draft-context';
 
 const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
-const ImportTable = lazy(() => import("./features/semantics/ImportTable").then(({ ImportTable }) => ({ default: ImportTable })));
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
@@ -62,6 +62,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   }));
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
+  const [promptDraft, setPromptDraft] = useState<PromptDraft | null>(null);
   const [navCollapsed, setNavCollapsed] = useState(() => window.matchMedia("(max-width: 900px)").matches);
   useEffect(() => {
     const narrow = window.matchMedia("(max-width: 900px)");
@@ -130,7 +131,6 @@ function Workspace({ session }: { session?: SessionControls }) {
   const screens: Record<ScreenId,ReactNode> = {
     "custom-pages":<CustomPages directory={customPages}/>,
     "semantics":<Semantics userId={session?.user.id}/>,
-    "table-import":<ImportTable userId={session?.user.id}/>,
     "settings":<Settings/>,
     "video-interview":<VideoEntry/>,
     "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,
@@ -138,7 +138,7 @@ function Workspace({ session }: { session?: SessionControls }) {
     "job-list":<JobList/>,"job-detail":<JobDetail/>,"job-editor":<EditJob/>,
     "lead-list":<LeadList/>,"lead-profile":<LeadDetail/>,"lead-editor":<EditLead/>,
   };
-  return <PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
+  return <ChatDraftContext.Provider value={{pending:promptDraft,insert:document=>{setPromptDraft({id:crypto.randomUUID(),document});openAssistant();},consumed:id=>setPromptDraft(current=>current?.id===id?null:current)}}><PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
     <a href="#main-content" className="skip-link" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main-content")?.focus();
@@ -184,6 +184,7 @@ function Workspace({ session }: { session?: SessionControls }) {
           <Route path="/mf/*" element={<PortablePage/>}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={screens[route.screen]}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
+          <Route path="/semantics/import" element={<Navigate to={{pathname:'/semantics',hash:location.hash}} replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>
         </Routes>
       </main>
@@ -193,7 +194,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         <AssistantPanel userId={session?.user.id} closeAction={closeAssistant} />
       </Suspense>}
     </aside>
-  </div></PageBridgeContext.Provider>;
+  </div></PageBridgeContext.Provider></ChatDraftContext.Provider>;
 }
 
 initializePerformance();

@@ -6,6 +6,10 @@ import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
+import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
+import { LocalPathContext } from "./draft-context";
+
+const threadComponents = { ComposerInput: StructuredPromptInput };
 
 function toThreadMessage({ id, role, content }) {
   return { id, role, content };
@@ -33,6 +37,18 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const tabId = useRef(crypto.randomUUID());
   const activeTurn = useRef(false);
   const selectedRef = useRef(selected);
+  const [pathPickerAvailable,setPathPickerAvailable]=useState(false);
+  const pathRequests=useRef(new Map());
+
+  function pickLocalPath(kind) {
+    const socket=socketRef.current;
+    if (!pathPickerAvailable || socket?.readyState!==WebSocket.OPEN) return Promise.reject(new Error("Update and connect Recruitment Superpower to choose a local path."));
+    const requestId=crypto.randomUUID();
+    return new Promise((resolve,reject)=>{
+      pathRequests.current.set(requestId,{resolve,reject});
+      socket.send(JSON.stringify({type:'local.pickPath',requestId,kind}));
+    });
+  }
 
   function setThread(id) {
     selectedRef.current = id;
@@ -62,6 +78,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
       socket.onmessage = ({ data }) => {
         const event = JSON.parse(data);
+        if(event.type==='local.path'){
+          const pending=pathRequests.current.get(event.requestId);
+          pathRequests.current.delete(event.requestId);
+          if(event.error)pending?.reject(new Error(event.error));else pending?.resolve(event.path??null);
+          return;
+        }
         if (event.type === "page.invoke") {
           Promise.resolve().then(() => pageBridge?.invoke(event.request))
             .catch(() => pageError("PAGE_ERROR", "The page could not handle the request."))
@@ -75,6 +97,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "ready") {
+          setPathPickerAvailable(event.localPaths===true);
           setConnection(event.authenticated ? "ready" : "login");
           if (event.pageBridge && pageBridge) socket.send(JSON.stringify({ type: "page.ready" }));
           if (event.authenticated) socket.send(JSON.stringify({ type: "list" }));
@@ -143,6 +166,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       };
 
       socket.onclose = () => {
+        setPathPickerAvailable(false);
+        for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
+        pathRequests.current.clear();
         if (disposed) return;
         if (activeTurn.current) setFeedback("Connection lost. The response was interrupted.");
         activeTurn.current = false;
@@ -229,6 +255,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const ready = connection === "ready";
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
       <header className="chat-heading">
         <div className="chat-heading-label">
           <h2 id="chat-title">{historyOpen ? "History" : "Chat"}</h2>
@@ -270,7 +297,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           </div>
         ) : (
           <div className="chat-thread">
-            <Thread key={selected} autoFocus={false} />
+            <Thread key={selected} autoFocus={false} components={threadComponents} />
           </div>
         )
       ) : (
@@ -301,6 +328,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       {(feedback || run === "stopping") && (
         <p className="chat-feedback" role="status">{run === "stopping" ? "Stopping…" : feedback}</p>
       )}
+      </LocalPathContext.Provider>
     </AssistantRuntimeProvider>
   );
 }

@@ -18,12 +18,14 @@ params:
         description: Pages
       - value: function
         description: APIs
+      - value: wiki
+        description: Wikis
   asset:
     type: string
     description: Asset path.
   scope:
     type: string
-    description: Browse all accessible assets or only your personal tables.
+    description: Browse all accessible assets or only your personal assets.
     values:
       - value: all
         description: all
