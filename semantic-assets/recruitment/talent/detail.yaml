@@ -49,6 +49,9 @@ sections:
       applications[].id: Application identifier used to open its recruiting process.
       applications[].jobId: Job this candidate is being considered for.
       applications[].jobTitle: Job title.
+      applications[].stage: Current recruiting stage.
+      applications[].status: Application status.
+      applications[].archiveReasons[]: Preset and custom archive reasons stored together
     forms:
       - asset_path: recruitment/talent/detail/forms/add_to_job
         description: Add the Talent to an open Job, excluding existing applications.

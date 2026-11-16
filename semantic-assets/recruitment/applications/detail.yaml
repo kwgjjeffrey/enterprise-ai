@@ -16,8 +16,8 @@ params:
     description: Which section of this page to display and read.
     values:
       - value: resume
-        description: Candidate resume, contacts and selected Application. Change stage only with action
-          change_stage.
+        description: Candidate resume and selected Application. Active stages run from Screening through
+          Hired. Archive with preset or custom reasons; restore to resume the retained stage.
       - value: resume_evaluation
         description: Read actual resume evaluation records for the selected Application.
       - value: test
@@ -31,15 +31,13 @@ requires:
   - applicationId
 sections:
   resume:
-    description: Candidate resume, contacts and selected Application. Change stage only with action
-      change_stage.
+    description: Candidate resume and selected Application. Active stages run from Screening through
+      Hired. Archive with preset or custom reasons; restore to resume the retained stage.
     params:
       stage:
         type: string
-        description: Application stage.
+        description: Current recruiting stage.
         values:
-          - value: applied
-            description: Applied
           - value: screening
             description: Screening
           - value: assessment
@@ -50,10 +48,23 @@ sections:
             description: Offer
           - value: hired
             description: Hired
-          - value: rejected
-            description: Rejected
-          - value: withdrawn
-            description: Withdrawn
+      archiveReasons:
+        type: array
+        description: Preset and custom archive reasons share one list.
+        suggestions:
+          - value: Not a fit
+            description: Not a fit
+          - value: Candidate withdrew
+            description: Candidate withdrew
+          - value: Position closed
+            description: Position closed
+          - value: Offer declined
+            description: Offer declined
+          - value: No response
+            description: No response
+        items:
+          type: string
+          description: Archive reason.
     returns:
       record.name: Name.
       record.phoneE164: Phone.
@@ -80,16 +91,37 @@ sections:
       application.talentName: Candidate name.
       application.jobId: Job this candidate is being considered for.
       application.jobTitle: Job title.
+      application.status: Application status.
+      application.archiveReasons[]: Preset and custom archive reasons stored together
+      application.updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
       application.stage: Current recruiting stage.
       applications[].id: Application identifier used to open its recruiting process.
       applications[].jobId: Job this candidate is being considered for.
       applications[].jobTitle: Job title.
+      applications[].stage: Current recruiting stage.
+      applications[].status: Application status.
+      applications[].archiveReasons[]: Preset and custom archive reasons stored together
     actions:
       change_stage:
-        description: Persist the selected stage using the same concurrency-checked handler as the stage control.
+        description: Change the active application's stage with optimistic concurrency.
         requires:
           - applicationId
           - stage
+        returns:
+          id: Persisted record identifier.
+      archive:
+        description: Archive the selected application with at least one preset or custom reason. Retains the
+          current stage.
+        requires:
+          - applicationId
+          - archiveReasons
+        returns:
+          id: Persisted record identifier.
+      restore:
+        description: Restore the archived application to Active at its retained stage. Current archive
+          reasons clear; archive history is retained.
+        requires:
+          - applicationId
         returns:
           id: Persisted record identifier.
   resume_evaluation:

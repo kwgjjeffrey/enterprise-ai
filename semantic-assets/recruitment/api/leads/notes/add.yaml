@@ -1,5 +1,5 @@
 type: function
-description: Append communication notes. Converted lead notes are locked; add further notes to the linked
+description: Append communication notes. The server attributes new notes to the authenticated account. Converted lead notes are locked; add further notes to the linked
   talent.
 effect: write
 inputSchema:
@@ -8,9 +8,6 @@ inputSchema:
     id:
       type: string
       format: uuid
-    author:
-      type: string
-      maxLength: 120
     body:
       type: string
       minLength: 1

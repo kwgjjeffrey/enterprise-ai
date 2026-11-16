@@ -90,7 +90,8 @@ pub async fn assign_tasks(
         ids.push(dao::assign_task(&mut tx, actor, input.application_id, *assignee).await?);
     }
     if input.save_to_job {
-        crate::job::dao::add_evaluator_defaults(&mut tx, input.application_id, &ids).await?;
+        crate::job::dao::add_evaluator_defaults(&mut tx, input.application_id, &input.assignee_ids)
+            .await?;
     }
     tx.commit().await?;
     Ok(ids)

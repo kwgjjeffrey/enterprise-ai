@@ -463,3 +463,56 @@
 [data-semantic-component="tabs"] [role="tabpanel"] { display: none; }
 .talent-search > [data-component-source="omni-builder"] { flex: 1; }
 .filter-control > [data-component-source="omni-builder"] { min-width: 7rem; }
+
+/* Candidate decision workspace: job navigation and the current hiring pipeline. */
+.application-workspace { width:100%;max-width:none;margin:0;padding:12px 16px 24px;display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;align-items:start; }
+.application-jobs { gap:0;padding:8px;position:sticky;top:20px; }
+.application-jobs-heading { display:flex;align-items:center;gap:8px;padding:12px 10px;color:#536458; }
+.application-jobs-heading h2 { margin:0;font-size:12px;font-weight:650; }
+.application-jobs nav { display:flex;flex-direction:column;gap:3px; }
+.application-job { display:flex;justify-content:space-between;text-align:left;width:100%;height:auto;min-height:34px;padding:8px;gap:8px;white-space:nowrap; }
+.application-job[aria-current="true"] { background:#eaf1e6;color:#294d36; }
+.application-job-name { display:block;min-width:0;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis; }
+.application-job-tooltip { max-width:min(360px,calc(100vw - 24px));overflow-wrap:anywhere; }
+.application-job-count { font-size:11px;font-variant-numeric:tabular-nums;background:#f0f3ec;padding:2px 6px;border-radius:5px; }
+.application-main { min-width:0; }
+.application-directory { overflow:hidden; }
+.pipeline-links { display:flex;overflow-x:auto;border:1px solid #e4eade;border-radius:9px;background:#fafcf8; }
+.pipeline-stat { display:flex;flex:1;min-width:90px;flex-direction:column;gap:6px;text-decoration:none;padding:17px 13px;color:#67745f;font-size:11px;line-height:1.2; }
+.pipeline-stat strong { color:#334b32;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.04em; }
+.pipeline-links .pipeline-stat + .pipeline-stat { border-left:0; }
+.pipeline-links a:hover { background:#edf4e8; }
+.pipeline-links a:focus-visible { outline:2px solid var(--ring);outline-offset:-3px; }
+.application-pipeline > div > [role="tablist"] { background:#fafcf8; }
+.application-pipeline [role="tab"] { flex:1;padding:0;text-align:left; }
+.application-pipeline [role="tab"][aria-selected="true"] { background:#edf4e8; }
+.application-pipeline [role="tabpanel"] { padding:0; }
+/* Status scopes frame the active hiring stages as three distinct groups. */
+.application-pipeline [role="tablist"] > [role="tab"]:first-child,
+.pipeline-links > .pipeline-stat:first-child { border-right:2px solid #c5d0bf;margin-right:8px; }
+.application-pipeline [role="tablist"] > [role="tab"]:last-child,
+.pipeline-links > .pipeline-stat:last-child { border-left:2px solid #c5d0bf;margin-left:8px; }
+.application-pipeline [role="tablist"] > [role="tab"]:is(:first-child,:last-child):not([aria-selected="true"]),
+.pipeline-links > .pipeline-stat:is(:first-child,:last-child) { background:#f0f3ec; }
+
+.application-state-controls { display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0; }
+.application-state-controls .profile-stage-control { max-width:none; }
+.application-archive-reasons { color:#7b675b;font-size:11px;max-width:100%;overflow-wrap:anywhere; }
+.application-state-controls > .application-archive-reasons { flex-basis:100%;text-align:right;margin:0; }
+@container talent (max-width:950px) {
+  .application-workspace { grid-template-columns:175px minmax(0,1fr);gap:12px; }
+  .application-workspace .candidate-table,.application-workspace .candidate-table tbody { display:block; }
+  .application-workspace .candidate-table thead { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+  .application-workspace .candidate-table tbody tr { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px; }
+  .application-workspace .candidate-table td { padding:0; }
+  .application-workspace .candidate-table td:first-child { grid-column:1/-1; }
+  .application-workspace .candidate-cell-label { display:block; }
+}
+@container talent (max-width:650px) {
+  .application-workspace { grid-template-columns:minmax(0,1fr); }
+  .application-jobs { position:static; }
+  .application-jobs nav { flex-direction:row;overflow-x:auto; }
+  .application-job { width:180px;min-width:180px; }
+  .application-jobs-heading { padding:4px 10px 8px; }
+  .pipeline-stat { min-width:90px;padding:14px 12px; }
+}

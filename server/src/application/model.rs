@@ -5,27 +5,21 @@ use uuid::Uuid;
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Stage {
-    Applied,
     Screening,
     Assessment,
     Interview,
     Offer,
     Hired,
-    Rejected,
-    Withdrawn,
 }
 
 impl Stage {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Applied => "applied",
             Self::Screening => "screening",
             Self::Assessment => "assessment",
             Self::Interview => "interview",
             Self::Offer => "offer",
             Self::Hired => "hired",
-            Self::Rejected => "rejected",
-            Self::Withdrawn => "withdrawn",
         }
     }
 }
@@ -38,6 +32,7 @@ pub struct ApplicationQuery {
     pub talent_id: Option<Uuid>,
     pub job_id: Option<Uuid>,
     pub stage: Option<Stage>,
+    pub status: Option<ApplicationStatus>,
     #[serde(default)]
     pub q: String,
 }
@@ -70,6 +65,8 @@ pub struct ApplicationSummary {
     pub job_id: Uuid,
     pub job_title: String,
     pub stage: String,
+    pub status: String,
+    pub archive_reasons: Vec<String>,
     pub updated_at: i64,
 }
 
@@ -89,4 +86,58 @@ pub struct Application {
     #[serde(flatten)]
     pub summary: ApplicationSummary,
     pub stage_history: Json<Vec<StageChange>>,
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ApplicationStatus {
+    Active,
+    Archived,
+}
+impl ApplicationStatus {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Active => "active",
+            Self::Archived => "archived",
+        }
+    }
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatusInput {
+    pub status: ApplicationStatus,
+    pub expected_status: ApplicationStatus,
+    pub expected_updated_at: i64,
+    pub archive_reasons: Vec<String>,
+}
+#[derive(sqlx::FromRow)]
+pub struct ApplicationListRow {
+    #[sqlx(flatten)]
+    pub summary: ApplicationSummary,
+    pub candidate: Json<crate::talent::model::TalentListRow>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ApplicationListItem {
+    #[serde(flatten)]
+    pub summary: ApplicationSummary,
+    pub candidate: crate::talent::model::TalentSummary,
+}
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct JobPipeline {
+    pub job_id: Uuid,
+    pub job_title: String,
+    pub department: String,
+    pub job_status: String,
+    pub active: i64,
+    pub archived: i64,
+    pub stages: Json<serde_json::Value>,
+}
+#[derive(sqlx::FromRow)]
+pub struct LockedApplication {
+    pub stage: String,
+    pub status: String,
+    pub archive_reasons: Vec<String>,
+    pub updated_at: i64,
 }

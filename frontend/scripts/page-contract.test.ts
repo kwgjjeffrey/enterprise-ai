@@ -68,7 +68,7 @@ test('Talent public observations and context exclude selected-Application intern
  const bridge=createPageBridge(()=>{});
  const request:PageRequest={asset_path:candidatePage.asset_path,view:'resume',method:'get_state',params:{id,applicationId:''},target:{origin:'https://app.example',route:'/talent/:id',handler:candidatePage.invocation.handler}};
  const record={name:'Candidate',phoneE164:'+15550000000',email:null,location:'London',availability:'open',tags:[],headline:'Engineer',company:'Company',experienceYears:8,resume:{summary:'',skills:[],experience:[],education:[]}};
- bridge.register(bindingKey(candidatePage.asset_path,'resume',`/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'applied'},state:{record,application:null,applications:[]}}));
+ bridge.register(bindingKey(candidatePage.asset_path,'resume',`/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'screening'},state:{record,application:null,applications:[]}}));
  const result=await bridge.invoke(request);assert(result.ok);assert.deepEqual(result.params,{id});assert(!Object.hasOwn(result.state!,'application'));
  const current=describeAgentPage(`/talent/${id}`,'');assert(!Object.hasOwn(current.params,'stage'));assert(!Object.hasOwn(current.params,'applicationId'));
 });

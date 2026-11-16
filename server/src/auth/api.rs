@@ -263,6 +263,7 @@ pub async fn require_session(
     let segments: Vec<_> = uri.path().trim_matches('/').split('/').collect();
     if let ["api", domain, raw_id, ..] = segments.as_slice() {
         let permission=match *domain {
+            "applications" if *raw_id == "pipeline" && segments.len() == 3 => Ok(()),
             "jobs" | "applications" | "interviews" => match uuid::Uuid::parse_str(raw_id) {
                 Ok(id)=>match *domain {
                     "jobs"=>super::access::job(&auth.0.pool,user.id,id).await,

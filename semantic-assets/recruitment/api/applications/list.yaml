@@ -1,5 +1,7 @@
 type: function
-description: List applications by candidate, job or stage. Each application is one talent in one job.
+description: List candidate decision information for applications, optionally scoped by job, talent,
+  active/archived status and stage. Omitting status includes both statuses. Active stages run from
+  Screening through Hired.
 effect: read
 inputSchema:
   type: object
@@ -7,21 +9,23 @@ inputSchema:
     q:
       type: string
       maxLength: 120
-    talentId: &id001
+    talentId: &a1
       type: string
       format: uuid
-    jobId: *id001
+    jobId: *a1
     stage:
       type: string
       enum:
-      - applied
-      - screening
-      - assessment
-      - interview
-      - offer
-      - hired
-      - rejected
-      - withdrawn
+        - screening
+        - assessment
+        - interview
+        - offer
+        - hired
+    status:
+      type: string
+      enum:
+        - active
+        - archived
   required: []
   additionalProperties: false
 outputSchema:
@@ -35,7 +39,8 @@ invocation:
   path: /api/applications
   path_params: []
   query:
-  - q
-  - talentId
-  - jobId
-  - stage
+    - q
+    - talentId
+    - jobId
+    - stage
+    - status

@@ -1,8 +1,8 @@
 use super::{
     dao,
     model::{
-        Application, ApplicationInput, ApplicationQuery, ApplicationSummary, CreatedApplication,
-        StageInput,
+        Application, ApplicationInput, ApplicationListItem, ApplicationQuery, CreatedApplication,
+        JobPipeline, StageInput, StatusInput,
     },
 };
 use crate::http::{ApiError, text};
@@ -14,7 +14,7 @@ const MISSING: ApiError = ApiError::NotFound("Application not found.");
 pub async fn list(
     pool: &PgPool,
     mut query: ApplicationQuery,
-) -> Result<Vec<ApplicationSummary>, ApiError> {
+) -> Result<Vec<ApplicationListItem>, ApiError> {
     text(&mut query.q, "Search", 120, false)?;
     Ok(dao::list(pool, query).await?)
 }
@@ -44,7 +44,7 @@ pub async fn create(
         .ok_or(ApiError::Conflict(
             "This candidate already has an application for this job.",
         ))?;
-    dao::record_stage(&mut tx, id, None, "applied").await?;
+    dao::record_stage(&mut tx, id, None, "screening").await?;
     tx.commit().await?;
     Ok(CreatedApplication { id })
 }
@@ -57,14 +57,19 @@ pub async fn change_stage(
     let mut tx = pool.begin().await?;
     let current = dao::lock_stage(&mut tx, id).await?.ok_or(MISSING)?;
     let next = input.stage.as_str();
-    if current != next {
-        if current != input.expected_stage.as_str() {
+    if current.stage != next {
+        if current.status != "active" {
+            return Err(ApiError::Conflict(
+                "Restore this application before changing its stage.",
+            ));
+        }
+        if current.stage != input.expected_stage.as_str() {
             return Err(ApiError::Conflict(
                 "The application stage changed. Reload the application and try again.",
             ));
         }
         dao::update_stage(&mut tx, id, next).await?;
-        dao::record_stage(&mut tx, id, Some(&current), next).await?;
+        dao::record_stage(&mut tx, id, Some(&current.stage), next).await?;
     }
     tx.commit().await?;
     get(pool, id).await
@@ -88,4 +93,53 @@ pub async fn require_locked(
         return Err(crate::http::ApiError::NotFound("Application not found."));
     }
     Ok(())
+}
+
+pub async fn pipeline(
+    pool: &PgPool,
+    query: ApplicationQuery,
+) -> Result<Vec<JobPipeline>, ApiError> {
+    Ok(dao::pipeline(pool, query).await?)
+}
+pub async fn change_status(
+    pool: &PgPool,
+    id: Uuid,
+    mut input: StatusInput,
+) -> Result<Application, ApiError> {
+    if input.archive_reasons.len() > 20 {
+        return Err(ApiError::Invalid(
+            "Choose at most 20 archive reasons.".into(),
+        ));
+    }
+    let mut reasons = Vec::new();
+    for mut reason in input.archive_reasons.drain(..) {
+        text(&mut reason, "Archive reason", 120, true)?;
+        if !reasons
+            .iter()
+            .any(|value: &String| value.eq_ignore_ascii_case(&reason))
+        {
+            reasons.push(reason);
+        }
+    }
+    let next = input.status.as_str();
+    if (next == "archived" && reasons.is_empty()) || (next == "active" && !reasons.is_empty()) {
+        return Err(ApiError::Invalid(
+            "Archived applications need a reason; active applications have no archive reasons."
+                .into(),
+        ));
+    }
+    let mut tx = pool.begin().await?;
+    let current = dao::lock_stage(&mut tx, id).await?.ok_or(MISSING)?;
+    if current.status != next || current.archive_reasons != reasons {
+        if current.status != input.expected_status.as_str()
+            || current.updated_at != input.expected_updated_at
+        {
+            return Err(ApiError::Conflict(
+                "The application changed. Reload and try again.",
+            ));
+        }
+        dao::update_status(&mut tx, id, &current, next, &reasons).await?;
+    }
+    tx.commit().await?;
+    get(pool, id).await
 }

@@ -1,7 +1,7 @@
 use super::{
     model::{
-        Application, ApplicationInput, ApplicationQuery, ApplicationSummary, CreatedApplication,
-        StageInput,
+        Application, ApplicationInput, ApplicationListItem, ApplicationQuery, CreatedApplication,
+        JobPipeline, StageInput, StatusInput,
     },
     service,
 };
@@ -18,7 +18,9 @@ use uuid::Uuid;
 pub fn routes(pool: PgPool) -> Router {
     Router::new()
         .route("/", get(list).post(create))
+        .route("/pipeline", get(pipeline))
         .route("/{id}", get(detail))
+        .route("/{id}/status", patch(status))
         .route("/{id}/stage", patch(stage))
         .with_state(pool)
 }
@@ -27,7 +29,7 @@ async fn list(
     State(pool): State<PgPool>,
     actor: Option<Extension<Uuid>>,
     Query(mut query): Query<ApplicationQuery>,
-) -> Result<Json<Vec<ApplicationSummary>>, ApiError> {
+) -> Result<Json<Vec<ApplicationListItem>>, ApiError> {
     query.actor_id = actor.map(|a| a.0);
     Ok(Json(service::list(&pool, query).await?))
 }
@@ -59,4 +61,20 @@ async fn stage(
     Json(input): Json<StageInput>,
 ) -> Result<Json<Application>, ApiError> {
     Ok(Json(service::change_stage(&pool, id, input).await?))
+}
+
+async fn pipeline(
+    State(pool): State<PgPool>,
+    actor: Option<Extension<Uuid>>,
+    Query(mut query): Query<ApplicationQuery>,
+) -> Result<Json<Vec<JobPipeline>>, ApiError> {
+    query.actor_id = actor.map(|a| a.0);
+    Ok(Json(service::pipeline(&pool, query).await?))
+}
+async fn status(
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<StatusInput>,
+) -> Result<Json<Application>, ApiError> {
+    Ok(Json(service::change_status(&pool, id, input).await?))
 }

@@ -1,5 +1,6 @@
 type: function
-description: Read an application and its stage history.
+description: Read an application, its independent active/archived status, retained Screening–Hired
+  stage, archiveReasons, updatedAt concurrency token and stage history.
 effect: read
 inputSchema:
   type: object
@@ -8,7 +9,7 @@ inputSchema:
       type: string
       format: uuid
   required:
-  - id
+    - id
   additionalProperties: false
 outputSchema:
   type: object
@@ -18,5 +19,5 @@ invocation:
   method: GET
   path: /api/applications/{id}
   path_params:
-  - id
+    - id
   query: []

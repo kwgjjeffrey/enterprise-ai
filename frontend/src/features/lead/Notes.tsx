@@ -36,13 +36,13 @@ export function LeadNotes({ lead, refresh }: { lead: Lead; refresh: () => void }
   const editing=query.get("panel")==="notes";
   const note=lead.notes.find(item=>item.id===query.get("noteId"));
   const writable=!lead.convertedTalentId;
-  const form=usePageForm({page:leadDetailPage,view:"write_note",initial:note?{...note,noteId:note.id}:{},enabled:editing,
+  const form=usePageForm({page:leadDetailPage,view:"write_note",initial:note?{body:note.body,noteId:note.id}:{},enabled:editing,
     error:!writable?"Converted Lead notes are locked. Add new notes on Talent.":query.get("noteId")&&!note?"Note not found on this Lead.":undefined,
     loaded:{notes:lead.notes,writable},actions:{save:async values=>{
       if(!writable)throw new Error("Converted Lead notes are locked. Add new notes on Talent.");
       const noteId=String(values.noteId??"");
       if(noteId&&!lead.notes.some(item=>item.id===noteId))throw new Error("Note not found on this Lead.");
-      const saved=await send<LeadNote>("/api/leads/"+lead.id+"/notes"+(noteId?"/"+noteId:""),noteId?"PUT":"POST",{body:values.body,author:values.author});
+      const saved=await send<LeadNote>("/api/leads/"+lead.id+"/notes"+(noteId?"/"+noteId:""),noteId?"PUT":"POST",{body:values.body});
       refresh();go(leadDetailPage,"main",{id:lead.id});return {id:saved.id};
     }}});
   return <Card><CardHeader><div className="workflow-section-heading"><CardTitle><h2>Notes</h2></CardTitle>

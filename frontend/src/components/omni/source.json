@@ -5,17 +5,17 @@
     {
       "path": "api.ts",
       "sourceSha256": "4087be8f54731e2c6b182d70c61c3e22896085ed83de571dc1c9dabcffae6610",
-      "consumerSha256": "4087be8f54731e2c6b182d70c61c3e22896085ed83de571dc1c9dabcffae6610"
+      "consumerSha256": "1cd34582d46a9f770b56dbab2cf7e898bb56babcc36886e20a830cafc0d41cbf"
     },
     {
       "path": "auto.tsx",
       "sourceSha256": "5c137a05f877f30c7962901e8b4e0bffb96452e1760c2b1052d6196a84a27ee7",
-      "consumerSha256": "a49f79778ab566fe2cfe5c32e86ff986855cd2341fe4eaa6c586da3fcf581672"
+      "consumerSha256": "50f450c25f60743e07df78777d62c070350c02bfc1bb6e6b1bc050693208edc9"
     },
     {
       "path": "field-controls.tsx",
       "sourceSha256": "f803f222d171f3d74daa7dd652f1441c941122dc45cc445e4fef89c56c02ad7c",
-      "consumerSha256": "e64259ee50aed5731b1197b5a0cfa051c8652ec4669d813359db5e04cbefefc4"
+      "consumerSha256": "8a73fd28e7531f757744009e8456868750a800b9f2b572d84353b67145eb87a4"
     },
     {
       "path": "file_field.tsx",
@@ -84,13 +84,21 @@
     "field-controls.tsx: English labels and shared tag-length limit.",
     "ui/daterange.tsx: remove unscoped day-picker stylesheet that overrides the host Calendar theme.",
     "schema.ts and navigation.tsx: unchanged mother source.",
-    "ui/drawer.tsx: English close label; nonmodal/push layout supplied by consumer, Radix manages focus/Escape."
+    "ui/drawer.tsx: English close label; nonmodal/push layout supplied by consumer, Radix manages focus/Escape.",
+    "api.ts: ATS registered-people source delegates to people-source.ts using the existing authenticated /api/evaluators endpoint; other function routes unchanged.",
+    "auto.tsx: PersonSelect search/remove/loading/empty labels and shared selector errors localized to English; original mother selection, search, keyboard and reference behavior retained.",
+    "field-controls.tsx: optional inline TagsInput presentation reuses mother chips, draft, Enter/IME and deduplication; chips/input share the host control border and Add is omitted. Legacy tags presentation is retained."
   ],
   "adapters": [
     {
       "path": "ui/temporal.tsx",
       "description": "Host temporal renderer using installed Calendar, Select and Popover; no native temporal input or calendar grid implementation.",
       "consumerSha256": "02ce30c066b90bb9cbaff4ab11c75199204aa927159ba4d7b8b05aa4fb6a78cb"
+    },
+    {
+      "path": "people-source.ts",
+      "description": "ATS registered-user directory lookup/search adapter for the actual Omni PersonSelect. Canonical form values remain account IDs; no independent selection state.",
+      "consumerSha256": "39305c1340746c8ad609facbc22918eb74722d6d2626d62e59bc40bab834b376"
     }
   ]
 }

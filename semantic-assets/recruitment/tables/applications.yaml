@@ -1,28 +1,35 @@
 type: table
-description: A candidate recruiting process for a specific job
+description: One candidate recruiting process for a job. status independently tracks
+  active/archived; stage retains Screening through Hired even while archived.
 columns:
-- name: id
-  type: uuid
-  description: Application identifier
-- name: talent_id
-  type: uuid
-  description: Candidate identifier
-- name: job_id
-  type: uuid
-  description: Job identifier
-- name: stage
-  type: text
-  description: Current recruiting stage
-- name: created_at
-  type: timestamp with time zone
-  description: Created at
-- name: updated_at
-  type: timestamp with time zone
-  description: Updated at
+  - name: id
+    type: uuid
+    description: Application identifier
+  - name: talent_id
+    type: uuid
+    description: Candidate identifier
+  - name: job_id
+    type: uuid
+    description: Job identifier
+  - name: stage
+    type: text
+    description: "Current or retained stage: screening, assessment, interview, offer, hired"
+  - name: created_at
+    type: timestamp with time zone
+    description: Created at
+  - name: updated_at
+    type: timestamp with time zone
+    description: Updated at
+  - name: status
+    type: text
+    description: active or archived. Hired is an active stage until explicitly archived.
+  - name: archive_reasons
+    type: text[]
+    description: Preset and user-defined archive reasons stored together; empty while active.
 keywords:
-- 应聘
-- 流程
-- 进度
+  - 应聘
+  - 流程
+  - 进度
 invocation:
   kind: sql
   target: recruitment

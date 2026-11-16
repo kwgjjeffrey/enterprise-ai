@@ -757,7 +757,8 @@
       "Tabs",
       "TagsInput",
       "div",
-      "fieldset"
+      "fieldset",
+      "span"
     ],
     "imports": [
       "./omni/auto",
@@ -1170,7 +1171,9 @@
       "AddToJob",
       "ApplicationStage",
       "ApplicationTable",
+      "BriefcaseBusiness",
       "Button",
+      "CandidateCells",
       "Card",
       "CardContent",
       "CardHeader",
@@ -1183,7 +1186,9 @@
       "Link",
       "PageError",
       "PageFilters",
+      "PipelineLinks",
       "Plus",
+      "SchemaFields",
       "SchemaForm",
       "Select",
       "SelectContent",
@@ -1195,20 +1200,29 @@
       "Status",
       "Table",
       "TableBody",
-      "TableCell",
       "TableHead",
       "TableHeader",
       "TableRow",
+      "Tabs",
+      "Tooltip",
+      "TooltipContent",
+      "TooltipProvider",
+      "TooltipTrigger",
       "div",
+      "form",
       "h2",
+      "nav",
       "p",
-      "span"
+      "span",
+      "strong"
     ],
     "imports": [
       "../job/schema",
       "../job/schema",
       "../talent/schema",
+      "./record.schema",
       "./schema",
+      "@/components/omni/navigation",
       "@/components/omni/ui/select",
       "@/components/page-filters",
       "@/components/schema-fields",
@@ -1217,6 +1231,7 @@
       "@/components/ui/card",
       "@/components/ui/dialog",
       "@/components/ui/table",
+      "@/components/ui/tooltip",
       "@/components/workflow"
     ]
   },
@@ -1506,6 +1521,25 @@
       "@/components/ui/button"
     ]
   },
+  "src/features/talent/CandidateCells.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Badge",
+      "CandidateAvatar",
+      "Link",
+      "TableCell",
+      "div",
+      "li",
+      "p",
+      "span",
+      "strong",
+      "ul"
+    ],
+    "imports": [
+      "@/components/ui/badge",
+      "@/components/ui/table"
+    ]
+  },
   "src/features/talent/EditTalent.tsx": {
     "source": "business composition",
     "controls": [
@@ -1584,13 +1618,11 @@
   "src/features/talent/TalentList.tsx": {
     "source": "business composition",
     "controls": [
-      "Badge",
       "Button",
-      "CandidateAvatar",
+      "CandidateCells",
       "Card",
       "ChevronLeft",
       "ChevronRight",
-      "Link",
       "PageError",
       "PageFilters",
       "Search",
@@ -1602,16 +1634,13 @@
       "TableHeader",
       "TableRow",
       "div",
-      "li",
       "p",
       "span",
-      "strong",
-      "ul"
+      "strong"
     ],
     "imports": [
       "./schema",
       "@/components/page-filters",
-      "@/components/ui/badge",
       "@/components/ui/button",
       "@/components/ui/card",
       "@/components/ui/skeleton",

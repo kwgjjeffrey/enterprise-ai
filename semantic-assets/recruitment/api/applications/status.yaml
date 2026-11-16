@@ -1,0 +1,50 @@
+type: function
+description: Archive an application with preset or custom archiveReasons in one list, or restore it
+  to Active at its retained stage. Read status and updatedAt first for concurrency. Archived needs
+  at least one nonempty reason; restoring sends an empty list. Reasons are trimmed and deduplicated.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    status:
+      type: string
+      enum:
+        - active
+        - archived
+    expectedStatus:
+      type: string
+      enum:
+        - active
+        - archived
+    expectedUpdatedAt:
+      type: integer
+      description: Exact updatedAt epoch milliseconds from the current Application read.
+    archiveReasons:
+      type: array
+      maxItems: 20
+      items:
+        type: string
+        minLength: 1
+        maxLength: 120
+      description: "Suggested reasons: Not a fit, Candidate withdrew, Position closed, Offer declined, No
+        response. Custom text is accepted in the same array."
+  required:
+    - id
+    - status
+    - expectedStatus
+    - expectedUpdatedAt
+    - archiveReasons
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: PATCH
+  path: /api/applications/{id}/status
+  path_params:
+    - id
+  query: []
