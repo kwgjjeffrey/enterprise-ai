@@ -9,7 +9,7 @@ import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "re
 import { PortalRootProvider } from "./components/omni/portal";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, FileText, FolderOpen, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
@@ -27,6 +27,10 @@ import { AgentConnect } from "./features/auth/AgentConnect";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
+import {PortablePage} from './features/pages/PortablePage';
+import {CustomPages} from './features/pages/CustomPages';
+import {useCustomPages} from './features/pages/custom-pages';
+import { ChatDraftContext, type PromptDraft } from './features/chat/draft-context';
 
 const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
@@ -38,12 +42,14 @@ const sections = [
   { path: jobListPage.invocation.route, label: jobListPage.display_name, detail: "Job", icon: BriefcaseBusiness },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
+  { path: "/custom-pages", label: "Custom pages", detail: "Page", icon: FolderOpen },
   { path: "/semantics", label: "Semantics", detail: "Asset", icon: Database },
   { path: "/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
 ];
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+  const customPages = useCustomPages(session?.user.id);
 
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
   const navigate = useNavigate();
@@ -56,6 +62,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   }));
   const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
+  const [promptDraft, setPromptDraft] = useState<PromptDraft | null>(null);
   const [navCollapsed, setNavCollapsed] = useState(() => window.matchMedia("(max-width: 900px)").matches);
   useEffect(() => {
     const narrow = window.matchMedia("(max-width: 900px)");
@@ -66,12 +73,13 @@ function Workspace({ session }: { session?: SessionControls }) {
   const assistantPanel = useRef<HTMLElement>(null);
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const moveAssistantFocus = useRef(false);
-  const section = sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
-  const isDetail = location.pathname.startsWith(section.path + "/");
-  let detailLabel = section.detail;
-  if (location.pathname.includes("/applications/")) detailLabel = "Application";
-  else if (location.pathname.endsWith("/new")) detailLabel = "New " + section.detail.toLowerCase();
-  else if (location.pathname.endsWith("/edit")) detailLabel = "Edit " + section.detail.toLowerCase();
+  const portablePage=location.pathname.startsWith('/mf/users/');
+  const section = portablePage?sections.find(section=>section.path==='/custom-pages')!:sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
+  const isDetail = portablePage||location.pathname.startsWith(section.path + "/");
+  let detailLabel = portablePage?customPages.pages.find(page=>page.route===location.pathname)?.name??'User page':section.detail;
+  if (!portablePage && location.pathname.includes("/applications/")) detailLabel = "Application";
+  else if (!portablePage && location.pathname.endsWith("/new")) detailLabel = "New " + section.detail.toLowerCase();
+  else if (!portablePage && location.pathname.endsWith("/edit")) detailLabel = "Edit " + section.detail.toLowerCase();
   const scrollPositions = useRef(new Map<string, number>());
   useLayoutEffect(() => {
     const main = document.getElementById("main-content");
@@ -121,6 +129,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   const navAction = navCollapsed ? "Expand navigation" : "Collapse navigation";
 
   const screens: Record<ScreenId,ReactNode> = {
+    "custom-pages":<CustomPages directory={customPages}/>,
     "semantics":<Semantics userId={session?.user.id}/>,
     "settings":<Settings/>,
     "video-interview":<VideoEntry/>,
@@ -129,7 +138,7 @@ function Workspace({ session }: { session?: SessionControls }) {
     "job-list":<JobList/>,"job-detail":<JobDetail/>,"job-editor":<EditJob/>,
     "lead-list":<LeadList/>,"lead-profile":<LeadDetail/>,"lead-editor":<EditLead/>,
   };
-  return <PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
+  return <ChatDraftContext.Provider value={{pending:promptDraft,insert:document=>{setPromptDraft({id:crypto.randomUUID(),document});openAssistant();},consumed:id=>setPromptDraft(current=>current?.id===id?null:current)}}><PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
     <a href="#main-content" className="skip-link" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main-content")?.focus();
@@ -146,10 +155,12 @@ function Workspace({ session }: { session?: SessionControls }) {
         </Button>
       </div>
       <nav id="workspace-directory" aria-label="Main navigation">
-        {sections.map(({ path, label, icon: Icon }) => <Link key={path} to={{ pathname: path, hash: location.hash }}
+        {sections.map(({ path, label, icon: Icon }) => <div key={path}><Link to={{ pathname: path, hash: location.hash }}
           aria-current={section.path === path ? (isDetail ? "location" : "page") : undefined} className="workspace-nav-link" aria-label={label}>
           <Icon size={17} aria-hidden="true" /><span>{label}</span>
-        </Link>)}
+        </Link>{path==='/custom-pages'&&customPages.pages.length>0&&<div className="custom-pages-nav" role="group" aria-label="Custom pages">
+          {customPages.pages.map(page=><Link key={page.assetPath} to={{pathname:page.route,hash:location.hash}} className="workspace-nav-link" aria-current={location.pathname===page.route?'page':undefined} aria-label={page.name}><FileText size={15} aria-hidden="true"/><span>{page.name}</span></Link>)}
+        </div>}</div>)}
       </nav>
       {session && <AccountMenu session={session} collapsed={navCollapsed} />}
     </aside>
@@ -170,8 +181,10 @@ function Workspace({ session }: { session?: SessionControls }) {
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
+          <Route path="/mf/*" element={<PortablePage/>}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={screens[route.screen]}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
+          <Route path="/semantics/import" element={<Navigate to={{pathname:'/semantics',hash:location.hash}} replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>
         </Routes>
       </main>
@@ -181,7 +194,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         <AssistantPanel userId={session?.user.id} closeAction={closeAssistant} />
       </Suspense>}
     </aside>
-  </div></PageBridgeContext.Provider>;
+  </div></PageBridgeContext.Provider></ChatDraftContext.Provider>;
 }
 
 initializePerformance();

@@ -85,7 +85,26 @@ def artifact(path, base_url):
     return {"url": base_url + "/" + path.name, "size": path.stat().st_size, "sha256": digest(path)}
 
 
-def build(output, targets):
+def reuse_runtime(config, output, targets, manifest_url):
+    """Preserve unchanged native bytes and provenance during a Skill-only release."""
+    client = lifecycle()
+    previous, _ = client.verified_manifest(manifest_url)
+    runtime = previous["components"]["runtime"]
+    if runtime["version"] != config["components"]["runtime"]:
+        raise ValueError("Only the configured unchanged runtime version can be reused.")
+    artifacts = {}
+    for target in targets:
+        original = runtime["artifacts"][target]
+        content = client.download(original["url"])
+        if len(content) != original["size"] or hashlib.sha256(content).hexdigest() != original["sha256"]:
+            raise ValueError("Reused runtime size or checksum is invalid.")
+        path = output / f"recruitment-superpower-runtime-{runtime['version']}-{target}.tgz"
+        path.write_bytes(content)
+        artifacts[target] = artifact(path, config["provider"]["baseUrl"] + "/versions/" + config["version"])
+    return {"version": runtime["version"], "sourceCommit": runtime["sourceCommit"], "artifacts": artifacts}
+
+
+def build(output, targets, runtime_manifest=None):
     config, metadata = validate_source()
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)
@@ -103,10 +122,13 @@ def build(output, targets):
                     raise ValueError("Skill source cannot contain artifact symlinks.")
                 files[item.relative_to(SKILL).as_posix()] = item
     skill_archive = output / f"recruitment-superpower-skill-{config['components']['skill']}.tgz"
+    # The builder SDK and ATS consume one canonical contract engine.
+    for source in (ROOT / "page-runtime/contracts").glob("*.ts"):
+        files["builder/sdk/" + source.name] = source
     archive(skill_archive, files)
     base_url = config["provider"]["baseUrl"] + "/versions/" + config["version"]
     runtimes = {}
-    for target in targets:
+    for target in ([] if runtime_manifest else targets):
         rust_target = config["targets"][target]
         run("cargo", "build", "--locked", "--release", "-p", "ats-daemon", "--target", rust_target, cwd=ROOT)
         binary = ROOT / "target" / rust_target / "release/ats-daemon"
@@ -116,12 +138,13 @@ def build(output, targets):
         runtime_archive = output / f"recruitment-superpower-runtime-{config['components']['runtime']}-{target}.tgz"
         archive(runtime_archive, {"ats-daemon": binary})
         runtimes[target] = artifact(runtime_archive, base_url)
+    runtime = reuse_runtime(config, output, targets, runtime_manifest) if runtime_manifest else {"version": config["components"]["runtime"], "sourceCommit": commit, "artifacts": runtimes}
     manifest = {
         "schemaVersion": 1, "package": config["package"], "version": config["version"],
         "sourceCommit": commit,
         "components": {
             "skill": {"version": config["components"]["skill"], "sourceCommit": commit, "artifact": artifact(skill_archive, base_url)},
-            "runtime": {"version": config["components"]["runtime"], "sourceCommit": commit, "artifacts": runtimes},
+            "runtime": runtime,
         },
     }
     key = os.environ.get("RECRUITMENT_SIGNING_KEY")
@@ -290,6 +313,7 @@ def main():
     parser.add_argument("command", choices=("validate", "build", "publish", "accept", "promote", "status"))
     parser.add_argument("--out", type=Path, default=ROOT / "dist/recruitment-superpower" / read(ROOT / "release.json")["version"])
     parser.add_argument("--target", action="append", choices=("darwin-arm64", "darwin-x86_64"))
+    parser.add_argument("--reuse-runtime-manifest", help="Verified immutable manifest for an unchanged native component")
     args = parser.parse_args()
     if args.command == "validate":
         validate_source()
@@ -299,7 +323,7 @@ def main():
     with args.out.with_suffix(".lock").open("a+") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.command == "build":
-            build(args.out, args.target or ["darwin-arm64"])
+            build(args.out, args.target or ["darwin-arm64"], args.reuse_runtime_manifest)
         elif args.command == "status":
             print(json.dumps(read(args.out / "state.json"), indent=2))
         else:

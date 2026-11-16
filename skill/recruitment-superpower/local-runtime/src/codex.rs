@@ -27,6 +27,11 @@ const CLIENT: &str = "ats_workspace";
     rename_all_fields = "camelCase"
 )]
 enum Action {
+    #[serde(rename = "local.pickPath")]
+    PickPath {
+        request_id: String,
+        kind: crate::local_paths::PathKind,
+    },
     Send {
         thread_id: Option<String>,
         text: String,
@@ -74,6 +79,7 @@ pub async fn run(
     };
     let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
+    let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
     let python = std::env::var("RECRUITMENT_PYTHON").context(
         "Start the installed runtime through setup.sh so its Python interpreter is configured",
     )?;
@@ -137,6 +143,11 @@ pub async fn run(
             message = socket.recv() => match message {
                 Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
                     Ok(Action::PageReady) => pages.ready = true,
+                    Ok(Action::PickPath { request_id, kind }) => {
+                        if !session.ready || request_id.len()>64 || picker.is_some() {
+                            emit(socket,json!({"type":"local.path","requestId":request_id,"error":"A path picker is already open or the connection is not ready."})).await?;
+                        } else { picker=Some(tokio::spawn(async move {(request_id,crate::local_paths::pick(kind).await)})); }
+                    },
                     Ok(Action::PageResult { request_id, result }) => { if let Some(reply)=browser_replies.remove(&request_id) { let _=reply.send(result); } },
                     Ok(Action::Stop) => {
                         if let Some(job)=job.take(){job.abort();}
@@ -166,6 +177,14 @@ pub async fn run(
                 session.codex_event(socket, &mut input, event).await?;
                 if !session.busy { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
             }
+            result = async { picker.as_mut().expect("picker").await }, if picker.is_some() => {
+                picker=None;
+                match result {
+                    Ok((id,Ok(value))) => emit(socket,json!({"type":"local.path","requestId":id,"path":value["path"]})).await?,
+                    Ok((id,Err(error))) => emit(socket,json!({"type":"local.path","requestId":id,"error":error.to_string()})).await?,
+                    Err(_) => emit(socket,json!({"type":"notice","message":"Local path selection was interrupted."})).await?,
+                }
+            }
             Some(command) = browser_commands.recv() => {
                 browser_replies.retain(|_, reply| !reply.is_closed());
                 browser_replies.insert(command.request_id.clone(), command.reply);
@@ -189,6 +208,9 @@ pub async fn run(
     }}.await;
     if let Some(job) = job {
         job.abort();
+    }
+    if let Some(picker) = picker {
+        picker.abort();
     }
     broker.unregister(&tab_id, &lease).await;
     outcome
@@ -440,7 +462,7 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","authenticated":self.ready,"model":MODEL,"pageBridge":true}),
+                    json!({"type":"ready","authenticated":self.ready,"model":MODEL,"pageBridge":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }

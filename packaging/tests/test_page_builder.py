@@ -1,0 +1,90 @@
+"""Release boundaries: stale source/output, compiled modules, repeat upload and verification."""
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+ROOT=Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(ROOT/'skill/recruitment-superpower/builder'))
+import build_page as cli
+import page_project as project
+
+class PageBuildTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name);(self.root/'dist').mkdir();(self.root/'src').mkdir()
+        (self.root/'src/page.tsx').write_text('export const page = true')
+        self.manifest={'name':'page_test','metaData':{'remoteEntry':{'path':'','name':'remoteEntry.js','type':'module'},'publicPath':'auto'},'exposes':[{'name':'Page','assets':{'js':{'sync':['remoteEntry.js']}}}]}
+        self.page={'default_view':'main','views':{'main':{}},'runtime':{'protocol':'recruitment-page','version':1,'remote':'page_test'}}
+        project.write(self.root/'dist/mf-manifest.json',self.manifest);project.write(self.root/'dist/page.json',self.page)
+        (self.root/'dist/remoteEntry.js').write_text('export const mount = () => () => {};')
+        self.files,_,remote=project.validate_dist(self.root)
+        project.write(self.root/project.STATE/'build.json',{'sourceSha256':project.source_digest(self.root),'files':self.files,'remote':remote})
+
+    def test_changed_source_is_rejected_before_any_authenticated_call(self):
+        (self.root/'src/page.tsx').write_text('changed')
+        with patch.object(cli,'call') as call,self.assertRaisesRegex(ValueError,'Source changed'):
+            cli.publish(self.root,'test')
+        call.assert_not_called()
+
+    def test_changed_compiled_output_is_rejected(self):
+        (self.root/'dist/remoteEntry.js').write_text('changed')
+        with self.assertRaisesRegex(ValueError,'Compiled output changed'):project.inspect_build(self.root)
+
+    def test_source_and_development_entries_are_not_releasable(self):
+        for filename in ['page.tsx','page.jsx','page.ts']:
+            with self.subTest(filename=filename):
+                p=self.root/'dist'/filename;p.write_text('source')
+                with self.assertRaisesRegex(ValueError,'compiled JavaScript'):project.validate_dist(self.root)
+                p.unlink()
+        self.manifest['metaData']['remoteEntry']['name']='missing.js';project.write(self.root/'dist/mf-manifest.json',self.manifest)
+        with self.assertRaisesRegex(ValueError,'entry is missing'):project.validate_dist(self.root)
+
+    def test_protocol_and_remote_identity_must_agree(self):
+        self.page['runtime']['remote']='other';project.write(self.root/'dist/page.json',self.page)
+        with self.assertRaisesRegex(ValueError,'protocol and MF identity'):project.validate_dist(self.root)
+
+    def test_receipts_and_dependencies_do_not_invalidate_source(self):
+        project.write(self.root/project.STATE/'verification.json',{'status':'static_verified'})
+        (self.root/'node_modules').mkdir();(self.root/'node_modules/cache').write_text('generated')
+        project.inspect_build(self.root)
+
+    def test_repeated_published_version_is_activated_without_file_writes(self):
+        calls=[]
+        def call(name,params):
+            calls.append(name)
+            return {'id':'build','ready':True} if name=='begin' else {'buildId':'build'}
+        with patch.object(cli,'call',side_effect=call),contextlib.redirect_stdout(io.StringIO()):cli.publish(self.root,'test')
+        self.assertEqual(calls,['begin','activate'])
+
+    def test_verification_rejects_an_inactive_build(self):
+        project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':'users/u/pages/test'})
+        with patch.object(cli,'call',return_value={'builds':[{'id':'build','active':False}]}),self.assertRaisesRegex(ValueError,'not the active build'):cli.verify(self.root)
+
+    def test_static_transport_and_browser_identity_are_verified_without_persisting_rows(self):
+        asset='users/u/pages/test'
+        project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':asset,'url':'https://example.test/pages/'+asset})
+        active={'id':'build','active':True,'assetPath':asset,'namespace':'users/u','files':self.files}
+        calls=[]
+        def fetch(argv,**kwargs):
+            calls.append(argv)
+            return SimpleNamespace(returncode=0,stdout=(self.root/'dist'/argv[-1].rsplit('/',1)[1]).read_bytes(),stderr=b'')
+        observed={'ok':True,'buildId':'build','state':{'private_row':'not-in-receipt'}}
+        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run',side_effect=fetch),patch.object(cli,'request',return_value=observed) as request,contextlib.redirect_stdout(io.StringIO()):
+            cli.verify(self.root,instance='instance')
+        self.assertEqual(request.call_args.args[0]['instance_id'],'instance')
+        self.assertEqual(len(calls),len(self.files))
+        self.assertTrue(all('-k' not in c and c[c.index('--proto')+1]=='=https' for c in calls))
+        receipt=project.read(self.root/project.STATE/'verification.json')
+        self.assertEqual(receipt['status'],'verified');self.assertNotIn('not-in-receipt',json.dumps(receipt))
+        observed['buildId']='old-build'
+        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run',side_effect=fetch),patch.object(cli,'request',return_value=observed),self.assertRaisesRegex(ValueError,'another build loaded'):
+            cli.verify(self.root,instance='instance')
+
+if __name__=='__main__':unittest.main()

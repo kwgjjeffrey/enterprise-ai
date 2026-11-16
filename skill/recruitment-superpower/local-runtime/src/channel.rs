@@ -138,6 +138,7 @@ impl SkillChannel {
             action["operation"].as_str(),
             Some(
                 "runtime.ping"
+                    | "pages.list"
                     | "semantics.search"
                     | "semantics.view"
                     | "action.page"

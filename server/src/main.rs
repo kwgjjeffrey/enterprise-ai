@@ -15,6 +15,7 @@ mod job;
 mod lead;
 mod offer;
 mod office;
+mod pages;
 mod resume_evaluation;
 mod sql;
 mod talent;
@@ -44,6 +45,7 @@ async fn main() -> anyhow::Result<()> {
     let video = video::Video::load(pool.clone())?;
     let assets = assets::Assets::new(pool.clone(), auth.clone())?;
     let resources = Router::new()
+        .nest("/pages", pages::routes(assets.clone()))
         .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(video::api::protected(video.clone()))
         .merge(resume_evaluation::tasks::routes(pool.clone())?)
@@ -68,7 +70,7 @@ async fn main() -> anyhow::Result<()> {
         .nest("/leads", lead::api::routes(pool.clone()))
         .nest(
             "/talent",
-            talent::api::routes(pool.clone()).merge(lead::api::talent_note_routes(pool)),
+            talent::api::routes(pool.clone()).merge(lead::api::talent_note_routes(pool.clone())),
         )
         .route_layer(axum::middleware::from_fn_with_state(
             auth.clone(),
@@ -86,6 +88,21 @@ async fn main() -> anyhow::Result<()> {
         app = app.fallback_service(
             ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html"))),
         );
+    }
+    if let Some(path) = std::env::var_os("ATS_PAGE_RUNNER_DIR") {
+        let path = PathBuf::from(path);
+        app = app
+            .nest_service("/page-runner", ServeDir::new(&path))
+            .route_service("/pages/{*asset}", ServeFile::new(path.join("index.html")))
+            .nest(
+                "/page-files",
+                Router::new()
+                    .fallback_service(ServeDir::new(pages::service_root()))
+                    .layer(axum::middleware::from_fn_with_state(
+                        pool,
+                        pages::ready_files,
+                    )),
+            );
     }
     app = app
         .layer(tower_http::compression::CompressionLayer::new())

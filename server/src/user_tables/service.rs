@@ -2,13 +2,22 @@ use crate::{assets::Assets, auth::AssetAccess, http::ApiError};
 use axum::http::HeaderMap;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use sqlx::PgPool;
 use uuid::Uuid;
+type ExistingTable = (
+    Uuid,
+    Option<String>,
+    bool,
+    Option<Uuid>,
+    Option<String>,
+    i64,
+);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Column {
-    name: String,
+    pub(super) name: String,
     #[serde(rename = "type")]
     kind: String,
     #[serde(default)]
@@ -22,12 +31,14 @@ fn yes() -> bool {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Create {
-    name: String,
+    pub(super) name: String,
     #[serde(default)]
-    description: String,
-    columns: Vec<Column>,
+    pub(super) description: String,
+    pub(super) columns: Vec<Column>,
     #[serde(default)]
-    rows: Vec<Value>,
+    pub(super) rows: Vec<Value>,
+    #[serde(skip)]
+    pub(super) import: Option<super::imports::ImportStart>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,7 +68,7 @@ fn column_type(kind: &str) -> Option<&'static str> {
         _ => None,
     }
 }
-fn rows_valid(rows: &[Value], names: &[String]) -> Result<(), ApiError> {
+pub(super) fn rows_valid(rows: &[Value], names: &[String]) -> Result<(), ApiError> {
     if rows.len() > 10_000 {
         return Err(ApiError::Invalid(
             "Import at most 10,000 rows per request.".into(),
@@ -75,8 +86,15 @@ fn rows_valid(rows: &[Value], names: &[String]) -> Result<(), ApiError> {
     }
     Ok(())
 }
-fn physical(id: Uuid) -> String {
-    format!("user_data.\"t_{}\"", id.simple())
+pub(super) fn namespace(actor: Uuid) -> String {
+    format!("u_{}", actor.simple())
+}
+pub(super) fn physical(schema: &str, name: &str) -> String {
+    format!(
+        "\"{}\".\"{}\"",
+        schema.replace('"', "\"\""),
+        name.replace('"', "\"\"")
+    )
 }
 
 pub async fn create(
@@ -117,35 +135,78 @@ pub async fn create(
     }
     rows_valid(&input.rows, &names)?;
     let mut tx = state.pool.begin().await?;
+    if let Some(start) = &input.import {
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))")
+            .bind(format!("import:{actor}:{}", start.key))
+            .execute(&mut *tx)
+            .await?;
+        let existing: Option<String> =
+            sqlx::query_scalar("SELECT name FROM user_tables WHERE owner_id=$1 AND import_key=$2")
+                .bind(actor)
+                .bind(start.key)
+                .fetch_optional(&mut *tx)
+                .await?;
+        if existing.as_ref().is_some_and(|name| name != &input.name) {
+            return Err(ApiError::Conflict(
+                "This import key belongs to another table name.",
+            ));
+        }
+    }
     // Serialize only this user's table name, including retries after partial registration.
     sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))")
         .bind(&path)
         .execute(&mut *tx)
         .await?;
-    let prior: Option<(Uuid, Option<String>)> =
-        sqlx::query_as("SELECT id,pending_source FROM user_tables WHERE owner_id=$1 AND name=$2")
+    let prior: Option<ExistingTable> =
+        sqlx::query_as("SELECT id,pending_source,importing,import_key,import_fingerprint,imported_rows FROM user_tables WHERE owner_id=$1 AND name=$2")
             .bind(actor)
             .bind(&input.name)
             .fetch_optional(&mut *tx)
             .await?;
-    let id = if let Some((id, _)) = &prior {
+    let id = if let Some((id, ..)) = &prior {
         *id
     } else {
         sqlx::query_scalar("SELECT gen_random_uuid()")
             .fetch_one(&mut *tx)
             .await?
     };
-    let document = json!({"type":"table","display_name":input.name,"description":input.description,
+    let mut document = json!({"type":"table","display_name":input.name,"description":input.description,
         "columns":input.columns.iter().map(|c| json!({"name":c.name,"type":column_type(&c.kind),"description":c.description,"nullable":c.nullable})).collect::<Vec<_>>(),
-        "invocation":{"kind":"sql","target":"recruitment","source":"recruitment","endpoint":"/api/sql/query","schema":"user_data","table":format!("t_{}",id.simple())}});
+        "invocation":{"kind":"sql","target":"recruitment","source":"recruitment","endpoint":"/api/sql/query","schema":namespace(actor),"table":input.name}});
+    if let Some(start) = &input.import {
+        document["provenance"] = json!({"kind":"file_import","name":start.source_name,"sha256":start.source_sha256,"row_count":start.expected_rows,"table_id":id});
+    }
     let source = document.to_string();
+    let import_fingerprint = input.import.as_ref().map(|start| {
+        format!(
+            "{:x}",
+            Sha256::digest(
+                format!(
+                    "{source}|{}|{}|{}",
+                    start.expected_rows, start.source_sha256, start.source_name
+                )
+                .as_bytes()
+            )
+        )
+    });
     if source.len() > 256 * 1024 {
         return Err(ApiError::Invalid(
             "The table definition is too large. Shorten its column descriptions.".into(),
         ));
     }
-    if let Some((_, pending)) = prior {
-        if pending.as_deref() != Some(&source) {
+    if let Some((_, pending, importing, key, fingerprint, imported)) = prior {
+        if let Some(start) = &input.import {
+            if key != Some(start.key) || fingerprint != import_fingerprint {
+                return Err(ApiError::Conflict(
+                    "A different import or table already uses this name.",
+                ));
+            }
+            tx.commit().await?;
+            return Ok(
+                json!({"id":id,"assetPath":path,"status":if importing {"importing"} else if pending.is_some(){"pending_registration"}else{"ready"},"importedRows":imported,"expectedRows":start.expected_rows}),
+            );
+        }
+        if importing || pending.as_deref() != Some(&source) {
             return Err(ApiError::Conflict(
                 "A table with this name already exists. Choose another name.",
             ));
@@ -165,7 +226,20 @@ pub async fn create(
             })
             .collect::<Vec<_>>()
             .join(",");
-        let table = physical(id);
+        let schema = namespace(actor);
+        let table = physical(&schema, &input.name);
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))")
+            .bind(format!("schema:{actor}"))
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(&format!("CREATE SCHEMA IF NOT EXISTS \"{schema}\""))
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query(&format!(
+            "GRANT USAGE ON SCHEMA \"{schema}\" TO ats_sql_reader"
+        ))
+        .execute(&mut *tx)
+        .await?;
         sqlx::query(&format!("CREATE TABLE {table} ({definitions})"))
             .execute(&mut *tx)
             .await?;
@@ -187,10 +261,30 @@ pub async fn create(
             sqlx::query(&format!("INSERT INTO {table} SELECT * FROM jsonb_populate_recordset(NULL::{table},$1::jsonb)"))
                 .bind(json!(input.rows)).execute(&mut *tx).await.map_err(import_error)?;
         }
-        sqlx::query("INSERT INTO user_tables(id,owner_id,name,asset_path,pending_source) VALUES($1,$2,$3,$4,$5)")
-            .bind(id).bind(actor).bind(&input.name).bind(&path).bind(&source).execute(&mut *tx).await?;
+        sqlx::query("INSERT INTO user_tables(id,owner_id,name,asset_path,pending_source,physical_schema,physical_table,importing,import_key,import_fingerprint,source_name,source_sha256,expected_rows,imported_rows) VALUES($1,$2,$3,$4,$5,$6,$3,$7,$8,$9,$10,$11,$12,$13)")
+            .bind(id).bind(actor).bind(&input.name).bind(&path).bind(&source).bind(schema).bind(input.import.is_some())
+            .bind(input.import.as_ref().map(|s|s.key)).bind(import_fingerprint).bind(input.import.as_ref().map(|s|&s.source_name))
+            .bind(input.import.as_ref().map(|s|&s.source_sha256)).bind(input.import.as_ref().map(|s|s.expected_rows)).bind(input.rows.len() as i64).execute(&mut *tx).await?;
     }
     tx.commit().await?;
+    if let Some(start) = &input.import {
+        return Ok(
+            json!({"id":id,"assetPath":path,"status":"importing","importedRows":0,"expectedRows":start.expected_rows}),
+        );
+    }
+    register(state, actor, id, headers).await
+}
+pub(super) async fn register(
+    state: &Assets,
+    actor: Uuid,
+    id: Uuid,
+    headers: &HeaderMap,
+) -> Result<Value, ApiError> {
+    let (path,source):(String,Option<String>)=sqlx::query_as("SELECT asset_path,pending_source FROM user_tables WHERE id=$1 AND owner_id=$2 AND NOT importing")
+        .bind(id).bind(actor).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound("Table is not ready for registration."))?;
+    let Some(source) = source else {
+        return Ok(json!({"id":id,"assetPath":path,"status":"ready"}));
+    };
     if state
         .call(
             headers,
@@ -211,7 +305,7 @@ pub async fn create(
         .await?;
     Ok(json!({"id":id,"assetPath":path,"status":"ready"}))
 }
-fn import_error(error: sqlx::Error) -> ApiError {
+pub(super) fn import_error(error: sqlx::Error) -> ApiError {
     if error
         .as_database_error()
         .and_then(|e| e.code())
@@ -231,8 +325,8 @@ pub async fn append(
     access: &AssetAccess,
     input: Append,
 ) -> Result<Value, ApiError> {
-    let path: String = sqlx::query_scalar(
-        "SELECT asset_path FROM user_tables WHERE id=$1 AND owner_id=$2 AND pending_source IS NULL",
+    let (path,schema,table): (String,String,String) = sqlx::query_as(
+        "SELECT asset_path,physical_schema,physical_table FROM user_tables WHERE id=$1 AND owner_id=$2 AND pending_source IS NULL AND NOT importing",
     )
     .bind(id)
     .bind(actor)
@@ -246,15 +340,15 @@ pub async fn append(
             "This credential cannot write this table.",
         ));
     }
-    let names:Vec<String> = sqlx::query_scalar("SELECT column_name FROM information_schema.columns WHERE table_schema='user_data' AND table_name=$1 ORDER BY ordinal_position")
-        .bind(format!("t_{}",id.simple())).fetch_all(pool).await?;
+    let names:Vec<String> = sqlx::query_scalar("SELECT column_name FROM information_schema.columns WHERE table_schema=$1 AND table_name=$2 ORDER BY ordinal_position")
+        .bind(&schema).bind(&table).fetch_all(pool).await?;
     rows_valid(&input.rows, &names)?;
     let mut tx = pool.begin().await?;
     sqlx::query("SELECT set_config('ats.actor',$1,true)")
         .bind(actor.to_string())
         .execute(&mut *tx)
         .await?;
-    let table = physical(id);
+    let table = physical(&schema, &table);
     let result = sqlx::query(&format!(
         "INSERT INTO {table} SELECT * FROM jsonb_populate_recordset(NULL::{table},$1::jsonb)"
     ))

@@ -1,0 +1,20 @@
+{
+  "type": "function",
+  "description": "List your own MF page build versions.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "GET",
+    "path": "/api/pages/builds"
+  }
+}

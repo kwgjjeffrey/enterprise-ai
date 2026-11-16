@@ -103,7 +103,8 @@ finally:
         for item in reversed(created):
             path=item['assetPath'];identifier=item['id']
             sem_sql('DELETE FROM invocation_bindings WHERE asset_path='+f.literal(path)+'; DELETE FROM assets WHERE asset_path='+f.literal(path)+'; DELETE FROM asset_definitions WHERE asset_path='+f.literal(path)+';')
-            f.sql('DROP TABLE IF EXISTS user_data."t_'+identifier.replace('-','')+'"; DELETE FROM user_tables WHERE id='+f.literal(identifier)+';')
+            location=f.sql("SELECT physical_schema||'.'||physical_table FROM user_tables WHERE id="+f.literal(identifier))
+            f.sql('DROP TABLE IF EXISTS '+location+'; DELETE FROM user_tables WHERE id='+f.literal(identifier)+';')
             f.check('Recovery fixture removed',sem_sql('SELECT count(*) FROM asset_definitions WHERE asset_path='+f.literal(path)),'0')
     except Exception as error:failure=(failure+'; ' if failure else '')+str(error)
 print(json.dumps({'checks':f.CHECKS,**({'error':failure} if failure else {})}))

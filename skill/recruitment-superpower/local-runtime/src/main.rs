@@ -15,12 +15,17 @@ mod broker;
 mod channel;
 mod codex;
 mod items;
+mod local_paths;
 mod network;
+mod pages;
 mod runtime;
 mod store;
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--pick-local-path") {
+        return local_paths::helper(std::env::args().nth(2).as_deref());
+    }
     if std::env::args().nth(1).as_deref() == Some("--version") {
         println!("recruitment-daemon {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
@@ -77,6 +82,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/status", get(status))
         .route("/api/runtime", get(runtime_info))
         .route("/api/chat", get(chat))
+        .route("/api/pages", get(pages_socket))
         .route("/api/execute", post(execute))
         .route("/api/auth/callback", get(callback))
         .with_state(AppState {
@@ -94,6 +100,32 @@ async fn main() -> anyhow::Result<()> {
         })
         .await?;
     Ok(())
+}
+async fn pages_socket(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    upgrade: WebSocketUpgrade,
+    Query(query): Query<std::collections::HashMap<String, String>>,
+) -> axum::response::Response {
+    if !accepts_origin(&headers, &state.origin) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    let Some(asset) = query
+        .get("asset_path")
+        .filter(|v| v.starts_with("users/") && v.len() < 240)
+        .cloned()
+    else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let id = query
+        .get("tabId")
+        .cloned()
+        .unwrap_or_else(|| broker::random().expect("random"));
+    let user = query.get("userId").cloned();
+    upgrade
+        .max_message_size(2 * 1024 * 1024)
+        .on_upgrade(move |socket| pages::run(socket, state.broker, id, asset, user))
+        .into_response()
 }
 
 #[derive(Clone)]

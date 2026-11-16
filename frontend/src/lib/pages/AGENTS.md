@@ -1,5 +1,7 @@
 # Schema-driven pages
 
+- Pure schema, publication and accept/provide implementations live in `page-runtime/contracts/` and are re-exported here. ATS, the standalone runner and packaged Builder SDK consume that same source.
+
 - Feature `schema.ts` files are the authoring source for page identity, invocation, params, returns and UI hints. Keep declarations pure data and free of React/platform dependencies.
 - `accept()` validates atomic parameter changes from controls and Agent requests. `provide()` projects only declared fields from the actual loaded data and validates the result. Do not add a separate Agent-only state or API path.
 - Nested JSON object patches retain omitted fields; arrays replace the complete array. Invalid nested fields reject the entire patch without mutating the previous draft. Never require a summary-only edit to reconstruct unrelated resume sections.

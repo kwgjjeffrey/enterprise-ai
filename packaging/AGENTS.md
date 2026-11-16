@@ -1,5 +1,7 @@
 # Artifact release
 
+- Add the canonical `page-runtime/contracts/*.ts` as the Builder SDK during packaging. The independently discoverable recruitment-builder Skill entry is mirrored from the signed source commit; never from an uncommitted working copy.
+
 - Use release.json and release.py to package, publish, accept and promote the two components.
 - Build from clean Git HEAD. Record its full commit in signed manifests. Include only the Skill whitelist only; do not bundle the service catalog. Ship runtime binaries separately.
 - Keep signing keys outside the repository. RECRUITMENT_SIGNING_KEY points to a publisher-owned RSA private key.

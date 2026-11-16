@@ -64,6 +64,7 @@ pub struct Broker {
     client: reqwest::Client,
     auth_lock: Mutex<()>,
     tabs: Mutex<HashMap<String, (String, mpsc::UnboundedSender<PageCommand>)>>,
+    portable: Mutex<HashMap<String, (String, Option<String>)>>,
     pub shutdown: tokio::sync::broadcast::Sender<()>,
 }
 impl Broker {
@@ -87,6 +88,7 @@ impl Broker {
             client: crate::network::client()?,
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
+            portable: Mutex::new(HashMap::new()),
             shutdown: tokio::sync::broadcast::channel(1).0,
         }))
     }
@@ -106,7 +108,47 @@ impl Broker {
         let mut tabs = self.tabs.lock().await;
         if tabs.get(id).is_some_and(|(current, _)| current == lease) {
             tabs.remove(id);
+            self.portable.lock().await.remove(id);
         }
+    }
+    pub async fn portable_register(
+        &self,
+        id: String,
+        asset: String,
+        user: Option<String>,
+    ) -> Result<(String, String, mpsc::UnboundedReceiver<PageCommand>)> {
+        let context = Context {
+            user: user.clone(),
+            ..Default::default()
+        };
+        self.portable_resolution(&json!({"asset_path":asset,"params":{}}), &context)
+            .await?;
+        let result = self.register(id.clone()).await?;
+        self.portable.lock().await.insert(id, (asset, user));
+        Ok(result)
+    }
+    async fn portable_resolution(&self, action: &Value, context: &Context) -> Result<Value> {
+        let token = self.token(context.user.as_deref(), false).await?;
+        let response = network::send(
+            self.client
+                .post(format!("{}/api/pages/resolve", self.origin))
+                .bearer_auth(token)
+                .json(&json!({"asset_path":action["asset_path"],"params":action["params"]})),
+            "page.resolve",
+            &self.origin,
+            true,
+        )
+        .await?;
+        let status = response.status();
+        let result: Value = response.json().await?;
+        ensure!(
+            status.is_success(),
+            "{}",
+            result["message"]
+                .as_str()
+                .unwrap_or("The published page is unavailable")
+        );
+        Ok(result)
     }
     async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
         let _lock = self.auth_lock.lock().await;
@@ -327,10 +369,41 @@ impl Broker {
             .is_ok();
         result
     }
-    async fn execute_inner(&self, action: Value, context: Context) -> Result<Value> {
+    async fn execute_inner(&self, action: Value, mut context: Context) -> Result<Value> {
         let op = action["operation"].as_str().unwrap_or("");
         if op == "runtime.ping" {
             return Ok(json!({"ok":true,"protocolVersion":2}));
+        }
+        if op == "pages.list" {
+            let pages = self.portable.lock().await;
+            return Ok(
+                json!({"ok":true,"instances":pages.iter().map(|(id,(asset,user))|json!({"instance_id":id,"asset_path":asset,"user_id":user})).collect::<Vec<_>>()}),
+            );
+        }
+        if op == "action.page"
+            && let Some(id) = action["instance_id"].as_str()
+        {
+            ensure!(
+                context.tab.as_deref().is_none_or(|tab| tab == id),
+                "An ATS conversation cannot switch its originating browser tab"
+            );
+            let (asset, user) =
+                self.portable.lock().await.get(id).cloned().ok_or_else(|| {
+                    anyhow::anyhow!("The requested page instance is disconnected")
+                })?;
+            ensure!(
+                Some(asset.as_str()) == action["asset_path"].as_str(),
+                "The instance belongs to a different page asset"
+            );
+            ensure!(
+                context
+                    .user
+                    .as_ref()
+                    .is_none_or(|current| Some(current) == user.as_ref()),
+                "The page belongs to a different account"
+            );
+            context.tab = Some(id.into());
+            context.user = user;
         }
         if op == "semantics.search" {
             let query = {
@@ -362,7 +435,13 @@ impl Broker {
                 .semantics(&format!("/view?{query}"), None, &context)
                 .await;
         }
-        let prepared = if op == "action.sql" {
+        let prepared = if op == "action.page"
+            && action["asset_path"]
+                .as_str()
+                .is_some_and(|path| path.starts_with("users/"))
+        {
+            self.portable_resolution(&action, &context).await?
+        } else if op == "action.sql" {
             self.semantics(
                 "/invocations/sql",
                 Some(&json!({"sql":action["sql"]})),
@@ -384,7 +463,7 @@ impl Broker {
                 prepared["target"]["origin"].as_str() == Some(self.origin.as_str()),
                 "The target page belongs to a different application"
             );
-            let id=context.tab.as_deref().ok_or_else(||anyhow::anyhow!("Page actions need the tab connection of an ATS chat. Open the application and run this action in its assistant."))?;
+            let id=context.tab.as_deref().ok_or_else(||anyhow::anyhow!("Page actions need their originating ATS tab or an explicit standalone runner --instance."))?;
             let mut sender = None;
             for _ in 0..50 {
                 sender = self.tabs.lock().await.get(id).map(|(_, tx)| tx.clone());
@@ -505,6 +584,7 @@ mod tests {
             client: network::client().unwrap(),
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
+            portable: Mutex::new(HashMap::new()),
             shutdown: tokio::sync::broadcast::channel(1).0,
         }
     }

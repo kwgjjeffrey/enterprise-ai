@@ -1,0 +1,84 @@
+{
+  "date": "2026-11-16",
+  "local": {
+    "runId": "20261116T144527Z-2397f932",
+    "roundId": "20261116T155038Z-31424418",
+    "guiAssertions": 19,
+    "protocolAssertions": 12,
+    "rustPassed": 44,
+    "rustIgnored": 1,
+    "pythonPassed": 34,
+    "pageContractTests": 11,
+    "checks": [
+      "format",
+      "clippy",
+      "typecheck",
+      "frontend build and component gates",
+      "standalone runner build",
+      "independent starter scaffold/build",
+      "user-daemon publication",
+      "standalone explicit instance invocation",
+      "ATS chat connection invocation",
+      "upload ownership/integrity/idempotency/rollback"
+    ]
+  },
+  "production": {
+    "status": "passed",
+    "acceptance": "Native browser and installed consumer Skill against real production API; automated CDP attachment was unavailable and is not recorded as a pass.",
+    "platform": {
+      "frontendSource": "b5736e9ea8c141d9d229169b0cc3275da1100f9d",
+      "runnerSource": "b5736e9ea8c141d9d229169b0cc3275da1100f9d",
+      "serverSource": "fb526951c848252917bcb18e067416e3235d492c",
+      "recruitmentRelease": "mf-b5736e9",
+      "semanticsRelease": "mf-fb52695"
+    },
+    "consumer": {
+      "bundle": "0.2.24",
+      "skill": "0.2.23",
+      "runtime": "0.2.15",
+      "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.24",
+      "independentBuilderInstalled": true
+    },
+    "userPublication": {
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer",
+      "buildId": "96bab66e-0716-47b1-98ca-138a6c1c67ce",
+      "version": "1d811fd804a63fa3e56d3f8a",
+      "fileCount": 14,
+      "method": "Installed recruitment-superpower builder -> action.function -> authenticated daemon -> user-scoped HTTP upload/activation. No user page files were deployed via SSH.",
+      "serviceRestartDuringPublication": false,
+      "publicationServicePid": 1778221
+    },
+    "browser": {
+      "standaloneRealTalentApi": true,
+      "standaloneInstalledSkillInvocation": true,
+      "standaloneManualFilterCount": 1,
+      "standaloneAgentFilterCount": 1,
+      "atsNaturalLanguageInvocation": true,
+      "atsNaturalLanguageResultCount": 1,
+      "atsRouteRemainedCustomPage": true,
+      "conversationHashPreserved": true,
+      "threadId": "01a1e515-b2e5-7ee2-a6a0-b1337361bf3a",
+      "businessMutations": 0,
+      "reloadRestoresPageAndChatHistory": true,
+      "independentSharedUrlInNewTab": true
+    },
+    "findings": [
+      {
+        "problem": "An ambiguous page name led the Agent to the built-in Talent list.",
+        "resolution": "Added explicit custom-page identity guidance in source. The subsequent real task naming the current user-built page used its published contract and action.page successfully.",
+        "source": "b5736e9ea8c141d9d229169b0cc3275da1100f9d",
+        "guidanceReleaseStatus": "Source committed; not included in the installed 0.2.23 Skill. Actual production natural-language verification explicitly named the current user-built page."
+      },
+      {
+        "problem": "Embedded parameter navigation dropped the chat hash and used the Talent Pool title.",
+        "resolution": "Preserve the conversation hash; give custom pages a separate workspace identity; derive standalone title from the published contract. Deployed and verified."
+      }
+    ],
+    "automation": {
+      "runId": "20261116T152929Z-41ef951c",
+      "status": "blocked-before-workflow",
+      "reason": "Chrome remote-debugging permission prompt prevented CDP attachment. Prompt cancelled; verification continued through native browser controls."
+    }
+  },
+  "completedOn": "2026-11-17"
+}

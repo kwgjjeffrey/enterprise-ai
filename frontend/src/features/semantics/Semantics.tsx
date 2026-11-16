@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw } from "lucide-react";
+import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw, Plus, FileText, BookOpen } from "lucide-react";
 import Tree from "@rc-component/tree";
 import "@rc-component/tree/assets/index.css";
 import { DataGrid, type Column } from "react-data-grid";
@@ -15,6 +15,9 @@ import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
 import { semanticsPage } from "./schema";
 import { parsePreview, displayCell as cell, type Preview } from "./preview";
 import { Contract } from "./Contract";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useChatDraft } from "@/features/chat/draft-context";
+import { createAssetPrompt, updateTablePrompt } from "./prompts";
 import { ancestors, resourceTree, type ResourceNode } from "./tree";
 
 type Asset = { asset_path: string; type: string; display_name?: string; description?: string; columns?: { name: string; type: string; description?: string }[]; [key: string]: unknown };
@@ -34,7 +37,11 @@ function PreviewGrid({ data }: { data: Preview }) {
 
 export function Semantics({ userId }: { userId?: string }) {
   const controls = usePageParams(semanticsPage, "main");
+  const chat = useChatDraft();
   const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/catalog");
+  const personal = useApi<{ tables: { id: string; name: string; assetPath: string; status: string }[] }>("/api/user-tables");
+  const namespace=useApi<{ownerId:string;physicalSchema:string;assetDirectory:string}>("/api/user-tables/namespace");
+  const personalDirectory = namespace.data?.assetDirectory ?? "";
   const [preview, setPreview] = useState<{ path: string; data?: Preview; error?: string }>();
   const [reload, setReload] = useState(0);
   const [expanded, setExpanded] = useState<string[]>(["dir:recruitment", "dir:recruitment/tables", "dir:users"]);
@@ -42,15 +49,17 @@ export function Semantics({ userId }: { userId?: string }) {
   const selectedPath = String(controls.params.asset ?? "");
   const selected = assets.find(asset => asset.asset_path === selectedPath);
   const query = String(controls.params.q ?? "").toLocaleLowerCase();
-  const visible = assets.filter(asset => (!controls.params.type || asset.type === controls.params.type)
+  const visible = assets.filter(asset => (controls.params.scope !== "mine" || asset.asset_path.startsWith(`users/${userId}/`)) && (!controls.params.type || asset.type === controls.params.type)
     && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)));
-  const tree = resourceTree(visible);
+  const tree = resourceTree(visible, userId && !query ? [`users/${userId}`] : []);
+  tree.sort((a,b)=>Number(b.key === "dir:users")-Number(a.key === "dir:users"));
   const directoryKeys = (nodes: ResourceNode[]): string[] => nodes.flatMap(node => node.children ? [node.key, ...directoryKeys(node.children)] : []);
   const actualDirectories = new Set(directoryKeys(tree));
   const expandedDirectories = expanded.filter(key => actualDirectories.has(key));
   useEffect(() => {
     setExpanded(keys => [...new Set([...keys, ...ancestors(selectedPath)])]);
   }, [selectedPath]);
+  useEffect(() => { if (personalDirectory) setExpanded(keys => [...new Set([...keys, ...ancestors(personalDirectory + "/_")])]); }, [personalDirectory]);
   useEffect(() => {
     if (query || controls.params.type) setExpanded(keys => [...new Set([...keys, ...visible.flatMap(asset => ancestors(asset.asset_path))])]);
   }, [query, controls.params.type, catalog.data?.revision]);
@@ -73,11 +82,11 @@ export function Semantics({ userId }: { userId?: string }) {
   }, [wantsData, selected?.asset_path, reload]);
   const previewStatus = !wantsData ? "idle" : loaded?.error ? "error" : loaded?.data ? "ready" : "loading";
   const items = visible.map(asset => ({ asset_path: asset.asset_path, type: asset.type, description: asset.description ?? "", title: asset.display_name ?? asset.asset_path.split("/").at(-1) ?? asset.asset_path }));
-  usePageObservation(semanticsPage, "main", controls, catalog.data && previewStatus !== "loading" ? {
-    items, expandedFolders: expandedDirectories.map(key => key.slice(4)), selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
+  usePageObservation(semanticsPage, "main", controls, catalog.data && personal.data && namespace.data && previewStatus !== "loading" ? {
+    items, personalDirectory, personalTables: personal.data.tables.map(({id,name,assetPath,status})=>({id,name,assetPath,status})), expandedFolders: expandedDirectories.map(key => key.slice(4)), selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
     previewColumns: wantsData ? loaded?.data?.columns ?? [] : [], previewRows: wantsData ? loaded?.data?.rows.map(row => row.map(cell)) ?? [] : [],
     previewStatus, previewError: wantsData ? loaded?.error ?? "" : "",
-  } : undefined, catalog.error || (wantsData ? loaded?.error : undefined));
+  } : undefined, catalog.error || personal.error || namespace.error || (wantsData ? loaded?.error : undefined));
   const schema = selected?.type === "table" ? <Table aria-label="Table schema"><TableHeader><TableRow><TableHead>Column</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
     <TableBody>{selected.columns?.map(column => <TableRow key={column.name}><TableCell><code>{column.name}</code></TableCell><TableCell><code>{column.type}</code></TableCell><TableCell>{column.description || "—"}</TableCell></TableRow>)}</TableBody></Table>
     : selected ? <Contract document={selected} /> : null;
@@ -87,13 +96,22 @@ export function Semantics({ userId }: { userId?: string }) {
     {loaded?.error && <div className="semantic-message" role="alert"><p>{loaded.error}</p><Button variant="outline" onClick={() => setReload(n => n + 1)}>Retry preview</Button></div>}
     {loaded?.data && <PreviewGrid data={loaded.data} />}
   </div>;
-  return <div className="talent-content semantics-content"><div className="workflow-heading"><div><h1>Semantics</h1><p>Explore the data and capabilities available to your account.</p></div>
-    <Button variant="outline" disabled={catalog.loading} onClick={catalog.retry}><RefreshCw size={15} />Refresh assets</Button></div>
-    <Card className="semantic-catalog"><PageFilters controls={controls} clearFilters />
-      {catalog.error ? <div role="alert" className="semantic-message"><p>{catalog.error}</p><Button variant="outline" onClick={catalog.retry}>Retry</Button></div>
+  return <div className="semantics-content"><Card className="semantic-catalog"><div className="semantic-layout">
+    <section className="semantic-list" aria-label="Accessible assets">
+      <div className="semantic-tree-toolbar"><div className="semantic-tree-heading"><strong>Assets</strong>
+        <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" aria-label="Add semantic asset" />}><Plus size={14}/>Add</DropdownMenuTrigger>
+          <DropdownMenuContent align="end" aria-label="Asset type to create">
+            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("page"))}><FileText size={14}/>Page</DropdownMenuItem>
+            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("table"))}><Database size={14}/>Table</DropdownMenuItem>
+            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("wiki"))}><BookOpen size={14}/>Wiki</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu></div>
+        <PageFilters controls={controls} clearFilters />
+      </div>
+      {catalog.error || personal.error || namespace.error ? <div role="alert" className="semantic-message"><p>{catalog.error || personal.error || namespace.error}</p><Button variant="outline" onClick={()=>{catalog.retry();personal.retry();namespace.retry();}}>Retry</Button></div>
         : catalog.loading ? <p role="status" className="semantic-message">Loading assets…</p>
-        : <div className="semantic-layout"><section className="semantic-list" aria-label="Accessible assets"><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
-          {visible.length > 0 && <Tree<ResourceNode> aria-label="Semantic asset directories" treeData={tree} expandedKeys={expandedDirectories}
+        : <><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
+          {tree.length > 0 && <Tree<ResourceNode> aria-label="Semantic asset directories" treeData={tree} expandedKeys={expandedDirectories}
             selectedKeys={selectedPath ? [selectedPath] : []} autoExpandParent={false} showIcon virtual={false} expandAction="click"
             onExpand={keys => setExpanded(keys.map(String))}
             onSelect={(_, info) => { if (info.node.isLeaf) controls.change({ asset: String(info.node.key), tab: "schema" }); }}
@@ -103,13 +121,14 @@ export function Semantics({ userId }: { userId?: string }) {
               <span>{node.title}</span>{node.asset && <small>{node.asset.asset_path.startsWith(`users/${userId}/`) ? "Mine" : node.asset.type === "function" ? "API" : node.asset.type}</small>}
             </span>}
           />}
-          {!visible.length && <div className="semantic-message"><Search size={20} /><p>No matching assets.</p><Button variant="outline" onClick={controls.reset}>Clear filters</Button></div>}</section>
-          <section className="semantic-detail" aria-label="Selected asset">{selected ? <><header><div className="semantic-title"><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge></div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
+          {!visible.length && <div className="semantic-message"><Search size={20} /><p>No matching assets.</p><Button variant="outline" onClick={controls.reset}>Clear filters</Button></div>}</>}
+          {personal.data?.tables.some(table=>table.status!=="ready") && <ul className="semantic-pending">{personal.data.tables.filter(table=>table.status!=="ready").map(table=><li key={table.id}>{table.name} · {table.status==="importing"?"Importing":"Waiting for registration"}</li>)}</ul>}
+        </section>
+          <section className="semantic-detail" aria-label="Selected asset">{selected ? <><header><div className="semantic-title"><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge>{selected.type === "table" && <Button size="sm" variant="outline" className="semantic-update-data" onClick={()=>chat.insert(updateTablePrompt(selected.asset_path))}>Update data</Button>}</div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
             <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
               { value: "schema", label: selected.type === "table" ? "Schema" : "Contract", content: schema },
               { value: "data", label: "Data", content: wantsData ? data : null, disabled: selected.type !== "table" },
               { value: "definition", label: "Definition", content: <pre className="semantic-definition">{JSON.stringify(selected, null, 2)}</pre> },
             ]} /></> : <div className="semantic-message"><Database size={28} /><h2>{selectedPath ? "Asset unavailable" : "Select an asset"}</h2><p>{selectedPath ? "This asset does not exist or is not available to your account." : "Inspect a contract or preview a table’s data."}</p></div>}</section>
-        </div>}
-    </Card></div>;
+        </div></Card></div>;
 }

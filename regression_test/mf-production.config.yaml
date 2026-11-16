@@ -1,0 +1,9 @@
+schemaVersion: 1
+caseDirectories: [cases]
+regressionDirectory: .runs
+baseUrl: https://recruitment.zhiyuanwangluo.online/
+readySelector: body
+prerequisites:
+  production-browser: true
+browser:
+  mode: attach

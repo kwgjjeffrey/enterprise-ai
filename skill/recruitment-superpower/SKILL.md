@@ -13,6 +13,8 @@ Before choosing a write workflow, combine the business state the user has alread
 
 ### Choose the recruiting workflow
 
+For a user-built page (`users/.../pages/...`), use that page's own contract. When the user refers to the current custom page or names a page absent from the map below (for example, Talent Explorer), read `"$ATS_PAGE_BRIDGE/context.json"` to identify it, inspect that asset, and invoke it. Do not substitute a built-in recruiting page just because it displays similar data. Builder is needed to create or publish pages, not to operate an already published page.
+
 Use this page map for ordinary recruiting tasks. Do not start by searching for familiar recruiting pages.
 
 | User's task | Entry asset | Continue to |
@@ -61,6 +63,8 @@ Independent metadata requests may run in parallel. Page invocations on the same 
 Use a short, evidence-complete path. Read page context only to resolve missing page/record identity; merely mentioning “current” does not require a context-file read. Search when the asset is unknown, then read only the definitions needed for the task and reuse them within this conversation. An edit page already exposes its original values; a separate detail visit before editing usually adds no information. After saving an edit, reopening that same editor is also an authoritative readback of its persisted fields. Reuse its known contract for that check; discover another detail asset when the task needs additional information the editor does not expose. Combine known fields and the action in one request. Open a draft first only when the user requests review, original edit values or currently loaded choices. Dynamic choices must come from the same form and record. To append an activity, follow the form contract’s create value for its activity ID rather than reusing an existing record ID. Use actual returned state as evidence, and perform the extra leave/reopen checks the user explicitly requested. Do not replace required identity checks, field preservation or post-write verification with a shorter-looking command.
 
 ## Prerequisite check
+
+For importing a local file into a private data table, building a portable API-driven page, or creating an analytics report, use [Builder](builder/SKILL.md). Its [Table](builder/table/SKILL.md), [Page](builder/page/SKILL.md) and [Wiki](builder/wiki/SKILL.md) modules give the corresponding commands. Table imports and compiled page publication use authenticated APIs; Wiki indexing is not defined yet. Ordinary recruiting workflows above do not require Builder.
 
 Every CLI ensures the local runtime is available and requests application authorization when necessary. The daemon manages application credentials, token refresh and authorized Semantics/API requests. Inside ATS it supplies the Skill entry, Python interpreter and per-conversation channel. Use [Setup](setup/SKILL.md) for installation, update, restart or recovery when automatic startup is blocked.
 

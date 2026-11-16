@@ -41,6 +41,21 @@ export function createPageBridge(open: (url: string) => void) {
       return () => { if (handlers.get(key) === handler) handlers.delete(key); };
     },
     invoke(request: PageRequest) {
+      if(request.target?.handler==='mf-page'){
+        const pathname='/mf/'+request.asset_path;
+        if(!request.asset_path.startsWith('users/')||request.view!=='main'||request.target.origin!==window.location.origin||request.target.route!==pathname)return Promise.resolve(pageError('INVALID_TARGET','Invalid portable page target.'));
+        if(busy)return Promise.resolve(pageError('PAGE_BUSY','This tab is already processing a page action.'));
+        busy=true;
+        return new Promise<PageResult>(resolve=>{
+          const key=bindingKey(request.asset_path,'main',pathname);
+          let settled=false;
+          const finish=(result:PageResult)=>{if(settled)return;settled=true;window.clearTimeout(timeout);pending=undefined;busy=false;resolve(result)};
+          const timeout=window.setTimeout(()=>finish(pageError('PAGE_TIMEOUT','The portable page did not finish loading.')),11000);
+          const run=(handler:Handler)=>{Promise.resolve().then(()=>handler(request)).then(finish,error=>finish(pageError('PAGE_ERROR',String(error))))};
+          const handler=handlers.get(key);
+          if(handler)run(handler);else{pending={key,pathname,run,cancel:()=>finish(pageError('PAGE_CHANGED','Navigation interrupted the page action.'))};try{open(pathname)}catch(error){finish(pageError('PAGE_ERROR',String(error)))}}
+        });
+      }
       const mapped=publicPageTarget(request.asset_path);
       const page=mapped?.page;
       if(!mapped||!mapped.target.sections.includes(request.view))return Promise.resolve(pageError("INVALID_TARGET","Unknown page or section."));
@@ -103,6 +118,7 @@ export const usePageBridge = () => useContext(PageBridgeContext);
 
 /** Public page identity from the same visible route; no second page state is created. */
 export function describeAgentPage(pathname:string,search=""){
+ if(pathname.startsWith('/mf/users/'))return {asset_path:decodeURIComponent(pathname.slice(4)),section:'main',route:pathname,params:Object.fromEntries(new URLSearchParams(search))};
  const current=describePage(pathname,search),page=pages.find(page=>page.asset_path===current.asset_path);
  if(!page)return {...current,section:current.view,view:undefined};
  const selected=Boolean(current.params.applicationId||new URLSearchParams(search).get("applicationId"));

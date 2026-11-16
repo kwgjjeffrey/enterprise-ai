@@ -14,6 +14,15 @@ pub struct Assets {
     origin: url::Url,
 }
 impl Assets {
+    pub fn application_origin(&self) -> String {
+        self.auth
+            .as_ref()
+            .map(|auth| auth.0.origin.clone())
+            .unwrap_or_else(|| {
+                std::env::var("ATS_PUBLIC_ORIGIN")
+                    .unwrap_or_else(|_| "http://127.0.0.1:4620".into())
+            })
+    }
     pub fn new(pool: PgPool, auth: Option<Auth>) -> anyhow::Result<Self> {
         let origin = std::env::var("ATS_SEMANTICS_API_ORIGIN")
             .or_else(|_| std::env::var("ATS_SEMANTICS_ORIGIN"))
@@ -40,7 +49,11 @@ impl Assets {
         let token = auth::semantics_token(
             auth,
             headers,
-            body.and_then(|value| value["asset_path"].as_str()),
+            if path == "/v1/assets" {
+                body.and_then(|value| value["asset_path"].as_str())
+            } else {
+                None
+            },
         )
         .await
         .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
@@ -72,11 +85,80 @@ impl Assets {
     pub async fn catalog(&self, headers: &HeaderMap) -> Result<Value, ApiError> {
         self.call(headers, "/v1/catalog", None).await
     }
+    pub async fn invoke(&self, headers: &HeaderMap, input: &Value) -> Result<Value, ApiError> {
+        let prepared = self
+            .call(
+                headers,
+                "/v1/invocations/resolve",
+                Some(
+                    &serde_json::json!({"asset_path":input["asset_path"],"params":input["params"]}),
+                ),
+            )
+            .await?;
+        let target = url::Url::parse(prepared["url"].as_str().unwrap_or(""))
+            .map_err(|_| ApiError::Invalid("Invalid API target.".into()))?;
+        if prepared["kind"] != "http"
+            || target.origin()
+                != url::Url::parse(&self.application_origin())
+                    .map_err(|_| ApiError::Unavailable("Invalid application origin."))?
+                    .origin()
+        {
+            return Err(ApiError::Forbidden(
+                "This page can call registered application APIs.",
+            ));
+        }
+        let method =
+            reqwest::Method::from_bytes(prepared["method"].as_str().unwrap_or("GET").as_bytes())
+                .map_err(|_| ApiError::Invalid("Invalid API method.".into()))?;
+        let base =
+            std::env::var("ATS_INTERNAL_API_ORIGIN").unwrap_or_else(|_| self.application_origin());
+        let mut destination = url::Url::parse(&base)
+            .map_err(|_| ApiError::Unavailable("Invalid internal API origin."))?;
+        destination.set_path(target.path());
+        destination.set_query(target.query());
+        let mut request = self.http.request(method, destination);
+        for name in ["cookie", "authorization", "origin"] {
+            if let Some(value) = headers.get(name) {
+                request = request.header(name, value)
+            }
+        }
+        if !prepared["body"].is_null() {
+            request = request.json(&prepared["body"])
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|_| ApiError::Unavailable("The page API could not be reached."))?;
+        let status = response.status();
+        let data: Value = response
+            .json()
+            .await
+            .map_err(|_| ApiError::Unavailable("Invalid page API response."))?;
+        if !status.is_success() {
+            return Err(ApiError::Invalid(
+                data["message"]
+                    .as_str()
+                    .unwrap_or("The API call failed.")
+                    .into(),
+            ));
+        }
+        Ok(serde_json::json!({"data":data}))
+    }
     pub async fn sql_catalog(
         &self,
         headers: &HeaderMap,
     ) -> Result<semantic_query::Catalog, ApiError> {
         let response = self.call(headers, "/v1/catalog?type=table", None).await?;
+        let paths: Vec<String> = response["assets"]
+            .as_array()
+            .ok_or(ApiError::Unavailable("Invalid table catalog."))?
+            .iter()
+            .filter_map(|v| v["asset_path"].as_str())
+            .filter(|p| p.starts_with("users/"))
+            .map(str::to_owned)
+            .collect();
+        let personal:std::collections::HashMap<String,(String,String)>=sqlx::query_as::<_,(String,String,String)>("SELECT asset_path,physical_schema,physical_table FROM user_tables WHERE asset_path=ANY($1) AND NOT importing AND pending_source IS NULL")
+            .bind(paths).fetch_all(&self.pool).await?.into_iter().map(|(path,schema,table)|(path,(schema,table))).collect();
         let mut catalog = semantic_query::Catalog::new();
         for document in response["assets"]
             .as_array()
@@ -95,11 +177,20 @@ impl Assets {
                     .map(str::to_owned)
                     .ok_or(ApiError::Unavailable("Invalid table definition."))
             };
+            let path = text(&document["asset_path"])?;
+            let (schema, table) = if path.starts_with("users/") {
+                let Some(binding) = personal.get(&path) else {
+                    continue;
+                };
+                binding.clone()
+            } else {
+                (text(&binding["schema"])?, text(&binding["table"])?)
+            };
             catalog.insert(
-                text(&document["asset_path"])?,
+                path,
                 semantic_query::Table {
-                    schema: text(&binding["schema"])?,
-                    table: text(&binding["table"])?,
+                    schema,
+                    table,
                     columns: document["columns"]
                         .as_array()
                         .ok_or(ApiError::Unavailable("Invalid table schema."))?

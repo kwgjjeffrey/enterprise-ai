@@ -1,0 +1,68 @@
+{
+  "type": "function",
+  "description": "Write a sequential import batch atomically with its receipt. Repeating the same index and content returns the prior result; different content is rejected. Rows remain unavailable to run_sql until completion.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "description": "Import table identifier.",
+        "format": "uuid"
+      },
+      "index": {
+        "type": "integer",
+        "description": "Zero-based sequential batch index.",
+        "minimum": 0
+      },
+      "rows": {
+        "type": "array",
+        "maxItems": 10000,
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "Rows keyed by declared column name. Values must match SQL column types. Use strings for exact large integers and decimals when the calling language cannot represent them."
+      }
+    },
+    "required": [
+      "id",
+      "index",
+      "rows"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object",
+    "properties": {
+      "insertedRows": {
+        "type": "integer",
+        "description": "Rows in this acknowledged batch, including a replay."
+      },
+      "importedRows": {
+        "type": "integer",
+        "description": "Total source rows stored so far."
+      },
+      "replayed": {
+        "type": "boolean",
+        "description": "Whether an existing batch receipt was returned."
+      }
+    },
+    "required": [
+      "insertedRows",
+      "importedRows",
+      "replayed"
+    ],
+    "additionalProperties": false
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/user-tables/imports/{id}/batches",
+    "path_params": [
+      "id"
+    ],
+    "query": []
+  }
+}

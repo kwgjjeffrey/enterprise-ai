@@ -78,6 +78,12 @@ Final configuration on 2026-11-15, following the user’s explicit instruction t
 
 Final browser acceptance after disabling the connector: Chrome, using normal public DNS with no proxy or resolver override, successfully loaded the authenticated Applications list, opened a detail and returned via the Applications breadcrumb through the real API. All observed site connections were to `120.26.91.121`, strict TLS validation was retained and no page errors occurred. The temporary diagnostic session was revoked. Command-line curl TLS behavior remains different and is recorded separately; the browser workflow passed.
 
+## Portable user MF pages
+
+Build the independent runner with `npm ci --prefix page-runtime` and `npm --prefix page-runtime run build`. Install `page-runtime/runner/dist` as `page-runner/` inside the immutable platform release. Configure `ATS_PAGE_RUNNER_DIR=/opt/recruitment/current/page-runner`, `ATS_PAGE_FILES=/opt/recruitment/user-pages`, and `ATS_INTERNAL_API_ORIGIN=http://127.0.0.1:4182`. Create the persistent files directory owned by the service account. Preserve it during deployment and rollback.
+
+Install `recruitment-pages.conf` as `/etc/systemd/system/recruitment.service.d/pages.conf` and reload systemd so the hardened service can write only its persistent page directory. The platform release contains the generic runner/adapter and the four registered publication APIs. It contains no user MF page build. Publish those afterwards through the installed user daemon and Builder; never upload a user's page using SSH. `/pages/<asset>` opens the independent runner, `/mf/<asset>` embeds it in ATS, and `/page-files/<build-id>/...` serves immutable user bytes. See `docs/mf-pages.md` for the protocol and scoped verification.
+
 ## Controlled semantic SQL
 
 Before activating the SQL executor, provision its non-login database role as an administrator: `runuser -u postgres -- psql recruitment -v application_role=recruitment < configure-sql-reader.sql`. The checked-in script grants only the published source relations and protected views, with no grants on the physical recruiting workflow tables. The service assumes `ats_sql_reader` inside each read-only transaction; missing provisioning fails closed. Migration 0024 removes anonymous job visibility from the SQL view and enables its security barrier.

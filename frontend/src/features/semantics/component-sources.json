@@ -12,8 +12,12 @@
       "path": "tree.ts",
       "source": "semantics/web/src/catalog.ts",
       "sourceSha256": "5a175fc5a1b5454b49cdce5c1af7ada354a7ec8c3aa10633914bf1e9ba89028c",
-      "consumerSha256": "e129d4b293896e290e0fd6099ff49a207b29674e368eb9718d5062d884ead9ea",
-      "adaptation": "Provenance comment and derived ARIA level/position metadata for the library\u2019s flattened DOM; folder/file identities and sorting are preserved."
+      "consumerSha256": "ddefbd321a7ce57ce2e746466eb5167ebb3a361a560ca2083452028066966b38",
+      "adaptation": "Provenance comment, ARIA depth/position, and explicit empty personal directories. Folder/file identities and sorting are preserved."
     }
-  ]
+  ],
+  "creationMenu": {
+    "component": "installed shadcn DropdownMenu backed by Base UI Menu",
+    "reason": "Omni navigation supplies Tabs and Accordion, not a command menu. The established menu owns keyboard, dismissal and focus restoration. Search/type filters still use the existing Omni-backed PageFilters."
+  }
 }

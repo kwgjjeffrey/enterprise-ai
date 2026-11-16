@@ -30,14 +30,42 @@
             },
             "status": {
               "type": "string",
-              "description": "ready or pending_registration."
+              "description": "ready or pending_registration.",
+              "enum": [
+                "importing",
+                "pending_registration",
+                "ready"
+              ]
+            },
+            "physicalSchema": {
+              "type": "string",
+              "description": "Dedicated PostgreSQL schema of the authenticated owner."
+            },
+            "physicalTable": {
+              "type": "string",
+              "description": "Physical table name chosen by the user."
+            },
+            "importedRows": {
+              "type": "integer",
+              "description": "Rows stored by the initial creation/import."
+            },
+            "expectedRows": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "description": "Expected source count for an import session, otherwise null."
             }
           },
           "required": [
             "id",
             "name",
             "assetPath",
-            "status"
+            "status",
+            "physicalSchema",
+            "physicalTable",
+            "importedRows",
+            "expectedRows"
           ],
           "additionalProperties": false
         }

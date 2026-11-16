@@ -338,3 +338,56 @@ Applications table at desktop and 390 × 844: Ctrl+End exercised both axes
 covered passing row text. Header and first-row edges matched after reload;
 separators remained visible. No console errors; viewport restored.
 Receipt: `packaging/verification/preview-header-2026-11-16.json`.
+
+## Portable MF Talent page — 2026-11-16
+
+The starter reuses the ATS shadcn/Base UI Input and Button adapters with source and copy hashes in builder/templates/talent/component-sources.json. Omni semantic fields were inspected; the existing ATS adapters preserve the shared page contract without a second field implementation. The portable wrapper adds no business picker. Agent Dev Suite Run 20261116T144527Z-2397f932, round 20261116T151224Z-181ccc9e exercised real Talent API filtering, visible/Agent state equality, clear/empty/error/disabled states, keyboard input and Escape, reload, desktop/narrow views, standalone daemon selection and the actual ATS chat/App Server connection. No date/time/select/dialog controls changed. No business save operation exists on this read-only page. Production acceptance is recorded separately in packaging/verification/mf-pages-2026-11-16.json.
+
+Production MF acceptance completed on 2026-11-17: user-owned build `96bab66e-0716-47b1-98ca-138a6c1c67ce`, published through the installed Skill and authenticated daemon. Native browser verification confirmed real Talent API results, standalone CLI changes on the visible control, the ATS natural-language invocation, retained conversation hash, reload with chat history and an independent shared URL in a new tab. Local repair round `20261116T155038Z-31424418` passed 19 GUI and 12 protocol assertions. Production automation could not attach through CDP; its failed attachment is retained and is not a passing browser test.
+
+## Custom pages directory — 2026-11-17
+
+Added an owner-scoped navigation folder, stable page entries, and a directory with Refresh. Inspected Omni common-components: Tabs/Accordion do not supply an application routing directory, so this composition reuses existing React Router Link navigation and the installed shadcn/Base UI Button. No generic input, picker, tree widget or parallel Agent state was introduced. Inventory gates were refreshed. Run `20261116T161017Z-83b5b71b` passed 13 assertions against the real isolated API: separate owner/unrelated catalogs, version de-duplication, keyboard entry, selection/breadcrumb, preserved hash, refresh/reload, injected empty/error recovery and 390px layout. Production `custom-pages-c612cc9` was verified through the signed-in browser: directory -> talent-explorer -> real Talent API data, with the owning folder and page highlighted. No business writes or new shared control implementation.
+
+## Formal Builder and runner — 2026-11-17
+
+Kept the existing ATS shadcn/Base UI Input/Button copies and provenance; no generic control implementation changed. The starter now uses the shared typed SDK and page title from the compiled schema. Real-API Run `20261116T171705Z-17d2966d` passed 22 GUI, 10 namespace/compilation and 12 upload assertions, including keyboard/Escape, clear/disabled/empty/error, narrow width, reload, actual standalone/ATS daemon connections and Builder readback of the loaded build. Production: the installed consumer built and published the user project outside `.trial`; Builder verified all 14 compiled files and the live independent page. Native browser verified the visible control/result, and an actual ATS Chat turn applied Amara and observed one match with the thread preserved. No business records were changed. Receipt: `packaging/verification/mf-formal-2026-11-17.json`.
+
+
+## Personal table imports and namespaces — 2026-11-17
+
+Selection: inspected Omni FileField/UploadCell. They persist attachments through
+an upload Function; this workflow reads local tabular bytes for review before
+writing typed rows. Reused installed shadcn Input for file selection, Table for
+source/mapping previews, and existing SemanticControl → Omni AutoInput for table
+name, description, worksheet, column names and SQL types. Existing controls own
+keyboard/overlay behavior. The import page uses the normal usePageForm
+accept/provide/actions, including cancellation; source and library declarations
+are in features/semantics/component-sources.json.
+
+Local browser checks: empty My tables directory, explicit physical/semantic
+locations, prompt copy, real CSV and XLSX file selection through the system
+picker, worksheet selection, column rename/type changes, keyboard selection and
+Escape/focus return, invalid-width rejection/disabled submit, actual API saves,
+exact numeric/identifier/NULL readback and reload. Final CSV import used the new
+begin/batch/complete protocol and its canonical definition showed the dedicated
+user schema and file provenance. At 390px, page scroll width equaled the viewport.
+Browser extension file injection was unavailable; the native chooser was used
+without changing extension permissions.
+
+Production acceptance: `user-data-71385b9` / signed Superpower bundle `0.2.29`.
+The signed-in browser displayed the dedicated physical schema and the personal
+directory even with zero tables. Copied the Agent prompt, selected the Metrics
+worksheet from a real XLSX using the system chooser and keyboard, edited the
+table name/description, opened the SQL-type menu and checked Escape/focus return,
+then saved through the import APIs. Data preview and reload retained both rows,
+the leading-zero code and exact decimal. Definition showed the personal schema,
+user-chosen table name and file provenance. At 390px both import and preview
+pages had document width 390px. Empty submission was disabled; console errors
+were absent; viewport was restored. Cancellation and invalid-file states were
+verified locally, not claimed as production browser interactions. The published,
+separately installed consumer scaffold imported and retried 10,001 rows through
+the actual daemon, with SQL confirming no duplicates. Both production fixtures
+and their semantic definitions were removed after verification; the user's
+schema and existing custom page were preserved. Receipt:
+`packaging/verification/user-table-imports-2026-11-17.json`.

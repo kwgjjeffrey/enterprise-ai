@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-17",
+  "status": "passed",
+  "design": "docs/mf-pages.md",
+  "guide": "skill/recruitment-superpower/builder/pages.md",
+  "sources": {
+    "platform": "f51107306274abd7e816df16b99abadb94ec3d34",
+    "consumer": "df337be758317ace4b5fcbf0dc55a32bfc37ea00",
+    "retainedFrontend": "c612cc91173b63790db7014346bd32bd6a36e16a",
+    "unchangedNative": "fb526951c848252917bcb18e067416e3235d492c"
+  },
+  "local": {
+    "runId": "20261116T171705Z-17d2966d",
+    "guiAssertions": 22,
+    "namespaceAndCompilationAssertions": 10,
+    "publicationAssertions": 12,
+    "rustPassed": 19,
+    "rustIgnored": 1,
+    "pythonSuitePassed": 39,
+    "focusedBuilderRepairTestsPassed": 8,
+    "skillEntryTestsPassed": 3,
+    "checks": [
+      "clean snapshot clippy",
+      "runner TypeScript",
+      "ATS TypeScript",
+      "ATS build and component gates",
+      "runner build",
+      "standalone project TypeScript and MF compilation",
+      "real user-daemon publication",
+      "real static byte readback",
+      "Builder verify with matching visible browser build",
+      "distinct authenticated owners publish same name/version",
+      "owned fixture/projection cleanup"
+    ]
+  },
+  "release": {
+    "bundle": "0.2.28",
+    "skill": "0.2.27",
+    "runtime": "0.2.15",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.28",
+    "distributionCommit": "4d40ba30b7e9bf0550a88d659beb635c1fc508ce",
+    "signedChannelPromoted": true,
+    "isolatedConsumerAcceptance": "passed",
+    "unchangedNativeBytesReused": true,
+    "installedConsumerAcceptance": "passed"
+  },
+  "production": {
+    "platformRelease": "mf-formal-f511073",
+    "servicePid": 1783462,
+    "serviceActiveSince": "2026-11-17 01:18:45 CST",
+    "buildCreatedAt": "2026-11-17 01:23:57 CST",
+    "restartDuringUserPublication": false,
+    "userProject": "/Users/yuzhiyuan/my_code/recruitment-pages/talent-explorer",
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer",
+    "buildId": "187449cc-92f1-4bf5-aa41-43ed745c6ca5",
+    "version": "357353b04110a771a12634cf",
+    "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+    "remote": "page_1abb16fc09bc42ec8b75099294bd6ee6_500829e973e7f04c",
+    "compiledFiles": 14,
+    "staticBytesVerified": true,
+    "repeatedCompilationAndPublicationReuseSameBuild": true,
+    "publicationTransport": "Installed Superpower Builder -> authenticated user daemon -> begin/upload/activate Functions; no SSH for user artifacts.",
+    "independentBrowser": {
+      "realApi": true,
+      "builderStatus": "verified",
+      "matchingBuildId": true,
+      "visibleMatchCount": 1
+    },
+    "atsChat": {
+      "liveCodexAppServer": true,
+      "naturalLanguagePageInvocation": true,
+      "visibleSearch": "Amara",
+      "visibleAndObservedMatchCount": 1,
+      "thread": "01a1e569-6ea9-7aa2-ac73-4db429e6bd25",
+      "chatHashPreserved": true
+    },
+    "businessMutations": 0
+  },
+  "repairedFindings": [
+    {
+      "finding": "System Python HTTPS resets on production static reads",
+      "resolution": "Use the existing supported curl transport with normal TLS verification and size/hash checks; released in 0.2.28 and production verification passed."
+    },
+    {
+      "finding": "A standalone instance was disconnected after runtime upgrade",
+      "resolution": "Verification returned failure. Reloaded the selected page and reran against its newly connected explicit instance; verified the actual build."
+    }
+  ],
+  "limits": [
+    "ABI v1 exposes main parameters and observations; Agent form actions are not implemented.",
+    "Generic byte/state verification complements manual page-specific business acceptance."
+  ]
+}

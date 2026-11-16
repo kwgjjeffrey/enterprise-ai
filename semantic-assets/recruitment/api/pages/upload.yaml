@@ -1,0 +1,42 @@
+{
+  "type": "function",
+  "description": "Upload a base64 file chunk of at most 48 KiB. Repeated identical chunks are safe.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "content": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "path",
+      "offset",
+      "content"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/pages/builds/{id}/files",
+    "path_params": [
+      "id"
+    ]
+  }
+}

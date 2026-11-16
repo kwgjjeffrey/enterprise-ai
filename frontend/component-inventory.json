@@ -291,6 +291,7 @@
       "Composer",
       "ComposerAction",
       "ComposerExtra",
+      "ComposerInput",
       "ComposerPrimitive.Cancel",
       "ComposerPrimitive.Dictate",
       "ComposerPrimitive.Input",
@@ -448,6 +449,26 @@
     "imports": [
       "@/components/ui/button",
       "@/components/ui/tooltip"
+    ]
+  },
+  "src/components/assistant-ui/structured-prompt.tsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "Button",
+      "EditorContent",
+      "File",
+      "Folder",
+      "Input",
+      "NodeViewWrapper",
+      "PromptEditorState.Provider",
+      "X",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/input",
+      "@assistant-ui/react"
     ]
   },
   "src/components/create-menu.tsx": {
@@ -1322,6 +1343,7 @@
       "AssistantRuntimeProvider",
       "Button",
       "HistoryIcon",
+      "LocalPathContext.Provider",
       "SquarePenIcon",
       "Thread",
       "ThreadList",
@@ -1337,9 +1359,15 @@
     "imports": [
       "@/components/assistant-ui/elements/thread-list.aui",
       "@/components/assistant-ui/elements/thread.aui",
+      "@/components/assistant-ui/structured-prompt",
       "@/components/ui/button",
       "@assistant-ui/react"
     ]
+  },
+  "src/features/chat/draft-context.tsx": {
+    "source": "business composition",
+    "controls": [],
+    "imports": []
   },
   "src/features/job/Jobs.tsx": {
     "source": "business composition",
@@ -1503,6 +1531,41 @@
       "@/components/workflow"
     ]
   },
+  "src/features/pages/CustomPages.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "FileText",
+      "FolderOpen",
+      "Link",
+      "div",
+      "h1",
+      "h2",
+      "header",
+      "li",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong",
+      "ul"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/pages/PortablePage.tsx": {
+    "source": "business composition",
+    "controls": [
+      "a",
+      "div",
+      "iframe",
+      "section",
+      "span"
+    ],
+    "imports": []
+  },
   "src/features/semantics/Contract.tsx": {
     "source": "business composition",
     "controls": [
@@ -1527,16 +1590,23 @@
     "source": "business composition",
     "controls": [
       "Badge",
+      "BookOpen",
       "Button",
       "Card",
       "ChevronRight",
       "Contract",
       "DataGrid",
       "Database",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
       "FileCode2",
+      "FileText",
       "Folder",
       "FolderOpen",
       "PageFilters",
+      "Plus",
       "PreviewGrid",
       "RefreshCw",
       "Search",
@@ -1550,14 +1620,16 @@
       "Tree",
       "code",
       "div",
-      "h1",
       "h2",
       "header",
+      "li",
       "p",
       "pre",
       "section",
       "small",
-      "span"
+      "span",
+      "strong",
+      "ul"
     ],
     "imports": [
       "./schema",
@@ -1566,6 +1638,7 @@
       "@/components/ui/badge",
       "@/components/ui/button",
       "@/components/ui/card",
+      "@/components/ui/dropdown-menu",
       "@/components/ui/table"
     ]
   },
@@ -1798,11 +1871,14 @@
       "AuthGate",
       "BrowserRouter",
       "Button",
+      "ChatDraftContext.Provider",
       "ChevronRight",
       "CreateMenu",
+      "CustomPages",
       "EditJob",
       "EditLead",
       "EditTalent",
+      "FileText",
       "Icon",
       "JobDetail",
       "JobList",
@@ -1816,6 +1892,7 @@
       "PanelLeftOpen",
       "PanelRight",
       "PanelRightClose",
+      "PortablePage",
       "PortalRootProvider",
       "Route",
       "Routes",
