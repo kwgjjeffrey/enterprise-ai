@@ -5,7 +5,7 @@ export const META={
   "surface": "integration",
   "priority": "critical",
   "origin": "bug",
-  "status": "trial",
+  "status": "active",
   "effects": "isolated-write",
   "locks": [],
   "cost": "normal",
@@ -16,7 +16,7 @@ export const META={
     "semantics/src/invocation",
     "server/migrations/0024_sql_query_boundary.sql"
   ],
-  "statusReason": "Added the result-column/output-wrapper collision assertion after installed-client acceptance caught it; revalidate the changed script."
+  "statusReason": "Reviewed Run 20261116T102135Z-dea43fe6 round 5: 48 real API assertions, output-wrapper label collisions, permissions and fixture cleanup verified; installed production CLI/DataFrame acceptance also passed."
 };
 export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'}};
 export async function run(ctx){
