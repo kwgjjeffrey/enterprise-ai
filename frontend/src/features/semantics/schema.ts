@@ -24,6 +24,7 @@ export const semanticsPage: PageSchema = {
         title: { type: "string", description: "Asset display name." },
       }) },
       selectedAssetPath: { type: "string", description: "Currently selected asset, or an empty string." },
+      expandedFolders: { type: "array", description: "Currently expanded folders in the actual asset directory tree.", items: { type: "string", description: "Folder path." } },
       definition: { type: "string", description: "Complete selected definition as JSON, or an empty string." },
       previewColumns: { type: "array", description: "Actual SQL result column names and types, including empty results.", items: object("SQL result column.", {
         name: { type: "string", description: "Column name." }, type: { type: "string", description: "SQL type." },

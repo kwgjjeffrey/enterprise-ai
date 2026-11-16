@@ -275,3 +275,21 @@ SQL behavior, runtime registration, issuer/subject ownership, cross-account
 read/write denial, source joins, forced row security, restart persistence,
 pending-registration recovery and native credential/session boundaries.
 Production acceptance is recorded separately after deployment.
+
+
+## 2026-11-16 — Preserve semantic asset directories
+
+Replaced the flat ATS asset list with the same established `@rc-component/tree`
+1.5.3 used by the independent Semantics browser. Omni common-components and the
+actual navigation mother source have no suitable selectable resource tree.
+`features/semantics/component-sources.json` records library and copied path-tree
+utility provenance. The library owns keyboard/disclosure behavior; derived ARIA
+levels describe the hierarchy in its flattened DOM. The actual expanded folders
+are included in the existing page observation.
+
+Local real-API browser checks exercised folder click collapse/expand, keyboard
+Right/Left expansion, distinct `jobs/detail/` and `jobs/detail.yaml`, page contract
+selection, filtered personal paths retaining all parent folders, table Data with
+exact numeric/NULL values, and reload revealing the selected personal leaf.
+No form or date/time control changed. Narrow-screen and production checks follow
+the immutable release.

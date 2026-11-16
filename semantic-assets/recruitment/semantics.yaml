@@ -37,6 +37,7 @@ returns:
   items[].description: Asset meaning.
   items[].title: Asset display name.
   selectedAssetPath: Currently selected asset, or an empty string.
+  expandedFolders[]: Folder path.
   definition: Complete selected definition as JSON, or an empty string.
   previewColumns[].name: Column name.
   previewColumns[].type: SQL type.

@@ -1529,10 +1529,13 @@
       "Badge",
       "Button",
       "Card",
+      "ChevronRight",
       "Contract",
       "DataGrid",
       "Database",
       "FileCode2",
+      "Folder",
+      "FolderOpen",
       "PageFilters",
       "PreviewGrid",
       "RefreshCw",
@@ -1544,6 +1547,7 @@
       "TableHeader",
       "TableRow",
       "Tabs",
+      "Tree",
       "code",
       "div",
       "h1",
@@ -1553,8 +1557,7 @@
       "pre",
       "section",
       "small",
-      "span",
-      "strong"
+      "span"
     ],
     "imports": [
       "./schema",

@@ -1,0 +1,19 @@
+{
+  "libraries": [
+    {
+      "package": "@rc-component/tree",
+      "version": "1.5.3",
+      "source": "https://github.com/react-component/tree",
+      "reason": "Omni common-components and actual navigation mother source have no selectable resource tree. Reuse the same established tree library as the independent Semantics browser; the library owns keyboard and disclosure behavior."
+    }
+  ],
+  "copiedUtilities": [
+    {
+      "path": "tree.ts",
+      "source": "semantics/web/src/catalog.ts",
+      "sourceSha256": "5a175fc5a1b5454b49cdce5c1af7ada354a7ec8c3aa10633914bf1e9ba89028c",
+      "consumerSha256": "e129d4b293896e290e0fd6099ff49a207b29674e368eb9718d5062d884ead9ea",
+      "adaptation": "Provenance comment and derived ARIA level/position metadata for the library\u2019s flattened DOM; folder/file identities and sorting are preserved."
+    }
+  ]
+}

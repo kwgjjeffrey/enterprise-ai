@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { Database, FileCode2, Search, RefreshCw } from "lucide-react";
+import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw } from "lucide-react";
+import Tree from "@rc-component/tree";
+import "@rc-component/tree/assets/index.css";
 import { DataGrid, type Column } from "react-data-grid";
 import "react-data-grid/lib/styles.css";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,7 @@ import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
 import { semanticsPage } from "./schema";
 import { parsePreview, displayCell as cell, type Preview } from "./preview";
 import { Contract } from "./Contract";
+import { ancestors, resourceTree, type ResourceNode } from "./tree";
 
 type Asset = { asset_path: string; type: string; display_name?: string; description?: string; columns?: { name: string; type: string; description?: string }[]; [key: string]: unknown };
 
@@ -34,16 +37,23 @@ export function Semantics({ userId }: { userId?: string }) {
   const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/catalog");
   const [preview, setPreview] = useState<{ path: string; data?: Preview; error?: string }>();
   const [reload, setReload] = useState(0);
+  const [expanded, setExpanded] = useState<string[]>(["dir:recruitment", "dir:recruitment/tables", "dir:users"]);
   const assets = catalog.data?.assets ?? [];
   const selectedPath = String(controls.params.asset ?? "");
   const selected = assets.find(asset => asset.asset_path === selectedPath);
   const query = String(controls.params.q ?? "").toLocaleLowerCase();
   const visible = assets.filter(asset => (!controls.params.type || asset.type === controls.params.type)
-    && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)))
-    .sort((a,b) => {
-      const rank = (asset: Asset) => asset.asset_path.startsWith(`users/${userId}/`) ? -1 : asset.type === "table" ? 0 : asset.type === "page" ? 1 : 2;
-      return rank(a) - rank(b) || a.asset_path.localeCompare(b.asset_path);
-    });
+    && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)));
+  const tree = resourceTree(visible);
+  const directoryKeys = (nodes: ResourceNode[]): string[] => nodes.flatMap(node => node.children ? [node.key, ...directoryKeys(node.children)] : []);
+  const actualDirectories = new Set(directoryKeys(tree));
+  const expandedDirectories = expanded.filter(key => actualDirectories.has(key));
+  useEffect(() => {
+    setExpanded(keys => [...new Set([...keys, ...ancestors(selectedPath)])]);
+  }, [selectedPath]);
+  useEffect(() => {
+    if (query || controls.params.type) setExpanded(keys => [...new Set([...keys, ...visible.flatMap(asset => ancestors(asset.asset_path))])]);
+  }, [query, controls.params.type, catalog.data?.revision]);
   const tab = String(controls.params.tab ?? "schema");
   useEffect(() => {
     if (selected && selected.type !== "table" && tab === "data") controls.change({ tab: "schema" });
@@ -64,7 +74,7 @@ export function Semantics({ userId }: { userId?: string }) {
   const previewStatus = !wantsData ? "idle" : loaded?.error ? "error" : loaded?.data ? "ready" : "loading";
   const items = visible.map(asset => ({ asset_path: asset.asset_path, type: asset.type, description: asset.description ?? "", title: asset.display_name ?? asset.asset_path.split("/").at(-1) ?? asset.asset_path }));
   usePageObservation(semanticsPage, "main", controls, catalog.data && previewStatus !== "loading" ? {
-    items, selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
+    items, expandedFolders: expandedDirectories.map(key => key.slice(4)), selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
     previewColumns: wantsData ? loaded?.data?.columns ?? [] : [], previewRows: wantsData ? loaded?.data?.rows.map(row => row.map(cell)) ?? [] : [],
     previewStatus, previewError: wantsData ? loaded?.error ?? "" : "",
   } : undefined, catalog.error || (wantsData ? loaded?.error : undefined));
@@ -83,10 +93,16 @@ export function Semantics({ userId }: { userId?: string }) {
       {catalog.error ? <div role="alert" className="semantic-message"><p>{catalog.error}</p><Button variant="outline" onClick={catalog.retry}>Retry</Button></div>
         : catalog.loading ? <p role="status" className="semantic-message">Loading assets…</p>
         : <div className="semantic-layout"><section className="semantic-list" aria-label="Accessible assets"><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
-          {visible.map(asset => <Button key={asset.asset_path} variant="ghost" className="semantic-asset" aria-pressed={selectedPath === asset.asset_path}
-            onClick={() => controls.change({ asset: asset.asset_path, tab: "schema" })}>
-            {asset.type === "table" ? <Database size={17} /> : <FileCode2 size={17} />}<span><strong>{asset.display_name ?? asset.asset_path.split("/").at(-1)}</strong><small>{asset.asset_path}</small><span>{asset.description}</span></span>
-            <Badge variant="outline">{asset.asset_path.startsWith(`users/${userId}/`) ? "Mine" : asset.type === "function" ? "API" : asset.type}</Badge></Button>)}
+          {visible.length > 0 && <Tree<ResourceNode> aria-label="Semantic asset directories" treeData={tree} expandedKeys={expandedDirectories}
+            selectedKeys={selectedPath ? [selectedPath] : []} autoExpandParent={false} showIcon virtual={false} expandAction="click"
+            onExpand={keys => setExpanded(keys.map(String))}
+            onSelect={(_, info) => { if (info.node.isLeaf) controls.change({ asset: String(info.node.key), tab: "schema" }); }}
+            switcherIcon={node => !node.isLeaf && <ChevronRight size={13} className={node.expanded ? "semantic-chevron expanded" : "semantic-chevron"} />}
+            icon={node => node.isLeaf ? <FileCode2 size={15} /> : node.expanded ? <FolderOpen size={15} /> : <Folder size={15} />}
+            titleRender={node => <span className="semantic-tree-label" title={node.asset ? `${node.asset.asset_path}\n${node.asset.description ?? ""}` : String(node.key).slice(4)}>
+              <span>{node.title}</span>{node.asset && <small>{node.asset.asset_path.startsWith(`users/${userId}/`) ? "Mine" : node.asset.type === "function" ? "API" : node.asset.type}</small>}
+            </span>}
+          />}
           {!visible.length && <div className="semantic-message"><Search size={20} /><p>No matching assets.</p><Button variant="outline" onClick={controls.reset}>Clear filters</Button></div>}</section>
           <section className="semantic-detail" aria-label="Selected asset">{selected ? <><header><div className="semantic-title"><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge></div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
             <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[

@@ -54,8 +54,10 @@ deletion and user-authored page hosting are separate follow-up capabilities.
 ## Discovery and preview
 
 ATS provides `/semantics`, backed by `/api/semantics/catalog`, an authenticated
-server-side proxy to Semantics. It shows available tables, pages and APIs with
-their complete definitions. Its URL-backed filters, selection and panel use the
+server-side proxy to Semantics. It preserves the asset path hierarchy as a folder tree, including `recruitment/`
+and the authenticated user’s `users/<UUID>/` branch, and shows available tables,
+pages and APIs with their complete definitions. Search retains matching ancestors
+in the tree. Folder and same-stem file identities remain distinct. Its URL-backed filters, selection and panel use the
 same page schema and accept/provide state for people and Agents.
 
 The table Data panel sends `SELECT * FROM "<asset path>" LIMIT 200` directly to
