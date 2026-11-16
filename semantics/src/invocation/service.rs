@@ -1,16 +1,8 @@
 //! Invocation resolves assets into explicit request descriptions; the caller owns execution.
-use crate::{auth::Principal, http::Error, metadata::Catalog};
+use crate::{auth::Principal, http::Error};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use sqlparser::{
-    ast::{Ident, ObjectName, Query, VisitMut, VisitorMut},
-    dialect::PostgreSqlDialect,
-    parser::Parser,
-};
-use std::{
-    collections::{BTreeMap, HashSet},
-    ops::ControlFlow,
-};
+use std::collections::BTreeMap;
 #[derive(Deserialize)]
 pub struct Resolve {
     pub asset_path: String,
@@ -181,114 +173,75 @@ fn validate(schema: &Value, params: &Value) -> Result<(), Error> {
 pub struct SqlRequest {
     pub sql: String,
 }
-struct Rewrite<'a> {
-    catalog: &'a Catalog,
-    p: &'a Principal,
-    bindings: &'a BTreeMap<String, Value>,
-    endpoint: Option<String>,
-    source: Option<String>,
-    scopes: Vec<HashSet<String>>,
-    assets: Vec<String>,
-}
-impl VisitorMut for Rewrite<'_> {
-    type Break = String;
-    fn pre_visit_query(&mut self, q: &mut Query) -> ControlFlow<String> {
-        let mut scope = self.scopes.last().cloned().unwrap_or_default();
-        if let Some(w) = &q.with {
-            for c in &w.cte_tables {
-                scope.insert(c.alias.name.value.clone());
-            }
-        }
-        self.scopes.push(scope);
-        ControlFlow::Continue(())
-    }
-    fn post_visit_query(&mut self, _: &mut Query) -> ControlFlow<String> {
-        self.scopes.pop();
-        ControlFlow::Continue(())
-    }
-    fn pre_visit_relation(&mut self, name: &mut ObjectName) -> ControlFlow<String> {
-        if name.0.len() != 1 {
-            return ControlFlow::Break(
-                "Use quoted table asset paths, not physical database names.".into(),
-            );
-        }
-        let path = &name.0[0].value;
-        if self.scopes.last().is_some_and(|s| s.contains(path)) {
-            return ControlFlow::Continue(());
-        }
-        let Some(_) = self
-            .catalog
-            .assets
-            .get(path)
-            .filter(|a| a.document["type"] == "table" && self.p.can_invoke(path))
-        else {
-            return ControlFlow::Break(format!("Table asset not found or not accessible: {path}"));
-        };
-        let Some(b) = self.bindings.get(path) else {
-            return ControlFlow::Break(
-                "The invocation projection is unavailable for this table.".into(),
-            );
-        };
-        let source = b["source"].as_str().unwrap_or("").to_owned();
-        if self.source.as_ref().is_some_and(|s| s != &source) {
-            return ControlFlow::Break("A query must use a single data source.".into());
-        }
-        let Some(base) = b["origin"].as_str() else {
-            return ControlFlow::Break("SQL invocation origin missing".into());
-        };
-        let endpoint = match url::Url::parse(base)
-            .and_then(|u| u.join(b["endpoint"].as_str().unwrap_or("")))
-        {
-            Ok(u) => u.to_string(),
-            Err(_) => return ControlFlow::Break("Invalid SQL endpoint".into()),
-        };
-        if self.endpoint.as_ref().is_some_and(|e| e != &endpoint) {
-            return ControlFlow::Break("SQL endpoint mismatch".into());
-        }
-        self.endpoint = Some(endpoint);
-        self.source = Some(source);
-        self.assets.push(path.clone());
-        let (Some(schema), Some(table)) = (b["schema"].as_str(), b["table"].as_str()) else {
-            return ControlFlow::Break("SQL physical binding missing".into());
-        };
-        name.0 = vec![
-            Ident::with_quote('"', schema),
-            Ident::with_quote('"', table),
-        ];
-        ControlFlow::Continue(())
-    }
-}
 pub fn resolve_sql(
     s: &crate::AppState,
     p: &Principal,
     r: SqlRequest,
     bindings: &BTreeMap<String, Value>,
 ) -> Result<Value, Error> {
-    if r.sql.len() > 16000 {
-        return Err(Error::invalid("SQL is too large."));
-    }
-    let mut statements = Parser::parse_sql(&PostgreSqlDialect {}, &r.sql)
-        .map_err(|e| Error::invalid(e.to_string()))?;
-    if statements.len() != 1 || !matches!(statements[0], sqlparser::ast::Statement::Query(_)) {
-        return Err(Error::invalid("Supply one SELECT query."));
-    }
-    let mut rewrite = Rewrite {
-        catalog: &s.catalog,
-        p,
-        bindings,
-        endpoint: None,
-        source: None,
-        scopes: Vec::new(),
-        assets: Vec::new(),
+    let tables: semantic_query::Catalog = bindings
+        .iter()
+        .filter_map(|(path, binding)| {
+            let asset = s.catalog.assets.get(path)?;
+            if !p.can_invoke(path) || asset.document["type"] != "table" {
+                return None;
+            }
+            Some((
+                path.clone(),
+                semantic_query::Table {
+                    schema: binding["schema"].as_str()?.into(),
+                    table: binding["table"].as_str()?.into(),
+                    columns: asset.document["columns"]
+                        .as_array()?
+                        .iter()
+                        .filter_map(|c| c["name"].as_str().map(str::to_owned))
+                        .collect(),
+                },
+            ))
+        })
+        .collect();
+    let compiled = semantic_query::compile(&r.sql, &tables).map_err(Error::invalid)?;
+    // A scalar SELECT can use the sole authorized SQL destination. Multiple
+    // destinations remain ambiguous without an asset reference.
+    let candidates: Vec<_> = if compiled.assets.is_empty() {
+        tables.keys().cloned().collect()
+    } else {
+        compiled.assets.clone()
     };
-    if let ControlFlow::Break(e) = statements.visit(&mut rewrite) {
-        return Err(Error::invalid(e));
+    let mut routes = std::collections::BTreeSet::new();
+    for path in candidates {
+        let binding = &bindings[&path];
+        let base = url::Url::parse(
+            binding["origin"]
+                .as_str()
+                .ok_or_else(|| Error::invalid("SQL origin missing"))?,
+        )
+        .map_err(|_| Error::invalid("Invalid SQL origin"))?;
+        let endpoint = base
+            .join(
+                binding["endpoint"]
+                    .as_str()
+                    .ok_or_else(|| Error::invalid("SQL endpoint missing"))?,
+            )
+            .map_err(|_| Error::invalid("Invalid SQL endpoint"))?;
+        if endpoint.origin() != base.origin() {
+            return Err(Error::invalid("SQL endpoint cannot change origin"));
+        }
+        routes.insert((
+            binding["source"].as_str().unwrap_or("").to_owned(),
+            endpoint.to_string(),
+        ));
     }
-    let url = rewrite
-        .endpoint
-        .ok_or_else(|| Error::invalid("Reference at least one quoted table asset path."))?;
+    if routes.len() != 1 {
+        return Err(Error::invalid(
+            "The query must resolve to one authorized data source.",
+        ));
+    }
+    let (_, url) = routes.into_iter().next().unwrap();
+    // Send original semantic SQL. The authenticated executor independently binds
+    // its own authoritative catalog; callers cannot carry executable approvals.
     Ok(
-        json!({"kind":"http","method":"POST","url":url,"body":{"query":statements[0].to_string()},"assets":rewrite.assets,"revision":s.catalog.revision}),
+        json!({"kind":"http","method":"POST","url":url,"body":{"query":r.sql},"assets":compiled.assets,"revision":s.catalog.revision}),
     )
 }
 
@@ -354,7 +307,7 @@ mod tests {
         }
     }
     fn state() -> crate::AppState {
-        let catalog = Catalog::load(
+        let catalog = crate::metadata::Catalog::load(
             &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../semantic-assets"),
         )
         .unwrap();
@@ -529,7 +482,7 @@ mod tests {
         let p = principal();
         let out=resolve_sql(&s,&p,SqlRequest{sql:"WITH candidates AS (SELECT id FROM \"recruitment/tables/talent\") SELECT count(*) FROM candidates".into()}).unwrap();
         let query = out["body"]["query"].as_str().unwrap();
-        assert!(query.contains("\"public\".\"talents\""));
+        assert!(query.contains("\"recruitment/tables/talent\""));
         assert!(query.contains("FROM candidates"));
         for sql in [
             "SELECT * FROM auth_users",

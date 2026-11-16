@@ -328,6 +328,14 @@ pub async fn token(State(auth): State<Option<Auth>>, Json(input): Json<TokenRequ
     response
 }
 pub async fn authenticate(auth: &Auth, headers: &HeaderMap) -> anyhow::Result<Option<store::User>> {
+    Ok(authenticate_context(auth, headers)
+        .await?
+        .map(|(user, _)| user))
+}
+pub async fn authenticate_context(
+    auth: &Auth,
+    headers: &HeaderMap,
+) -> anyhow::Result<Option<(store::User, super::AssetAccess)>> {
     let Some(value) = headers.get("Authorization").and_then(|v| v.to_str().ok()) else {
         return Ok(None);
     };
@@ -351,7 +359,14 @@ pub async fn authenticate(auth: &Auth, headers: &HeaderMap) -> anyhow::Result<Op
     let id = Uuid::parse_str(&c.sub)?;
     let sid = Uuid::parse_str(&c.sid)?;
     let provider:String=sqlx::query_scalar("SELECT provider_id FROM auth_agent_grants WHERE id=$1 AND user_id=$2 AND NOT revoked AND expires_at>now()").bind(sid).bind(id).fetch_one(&auth.0.pool).await?;
-    Ok(Some(profile(auth, id, provider, &auth.0.pool).await?))
+    let scopes: Vec<_> = c.scope.split_whitespace().collect();
+    Ok(Some((
+        profile(auth, id, provider, &auth.0.pool).await?,
+        super::AssetAccess {
+            prefixes: c.assets,
+            can_query: scopes.contains(&"assets:read") && scopes.contains(&"assets:invoke"),
+        },
+    )))
 }
 pub async fn me(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
     let Some(auth) = auth else {

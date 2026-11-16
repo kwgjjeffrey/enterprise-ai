@@ -28,5 +28,5 @@ invocation:
   target: recruitment
   source: recruitment
   endpoint: /api/sql/query
-  schema: public
+  schema: ats_visible
   table: applications

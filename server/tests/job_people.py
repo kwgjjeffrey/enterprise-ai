@@ -54,8 +54,8 @@ for role in ['owner', 'collaborator', 'manager']:
     req(role, '/api/jobs/' + job['id'])
     req(role, '/api/applications/' + aid)
     req(role, '/api/applications/' + aid + '/activities')
-    result = req(role, '/api/sql/query', {'query': 'SELECT count(*) AS n FROM public.jobs'})
-    assert result['rows'][0]['n'] >= 1
+    result = req(role, '/api/sql/query', {'query': 'SELECT count(*) AS n FROM "recruitment/tables/jobs"'})
+    assert result['rows'][0][0] >= 1
 for role in ['evaluator', 'interviewer', 'unrelated']:
     assert not any(row['id'] == job['id'] for row in req(role, '/api/jobs'))
     for path in ['/api/jobs/' + job['id'], '/api/applications/' + aid,
@@ -66,12 +66,12 @@ for role in ['evaluator', 'interviewer', 'unrelated']:
     req(role, '/api/jobs/' + encoded, expected=404)
     req(role, '/api/applications/' + aid + '/stage', {'stage': 'screening', 'expectedStage': 'applied'}, method='PATCH', expected=404)
     req(role, '/api/evaluation-tasks', {'applicationId': aid, 'assigneeIds': [people[role]]}, expected=404)
-    for query in ['SELECT count(*) AS n FROM public.jobs', 'SELECT count(*) AS n FROM applications',
-        'WITH j AS (SELECT * FROM public.jobs) SELECT count(*) AS n FROM j',
-        'WITH jobs AS (SELECT * FROM jobs) SELECT count(*) AS n FROM jobs',
-        'WITH applications AS (SELECT * FROM applications) SELECT count(*) AS n FROM applications',
-        'SELECT count(*) AS n FROM jobs j JOIN applications a ON a.job_id=j.id']:
-        assert req(role, '/api/sql/query', {'query': query})['rows'][0]['n'] == 0
+    for query in ['SELECT count(*) AS n FROM "recruitment/tables/jobs"', 'SELECT count(*) AS n FROM "recruitment/tables/applications"',
+        'WITH j AS (SELECT * FROM "recruitment/tables/jobs") SELECT count(*) AS n FROM j',
+        'WITH jobs AS (SELECT * FROM "recruitment/tables/jobs") SELECT count(*) AS n FROM jobs',
+        'WITH applications AS (SELECT * FROM "recruitment/tables/applications") SELECT count(*) AS n FROM applications',
+        'SELECT count(*) AS n FROM "recruitment/tables/jobs" j JOIN "recruitment/tables/applications" a ON a.job_id=j.id']:
+        assert req(role, '/api/sql/query', {'query': query})['rows'][0][0] == 0
 req('unrelated', '/api/sql/query', {'query': 'WITH auth_users AS (SELECT * FROM auth_users) SELECT * FROM auth_users'}, expected=400)
 # Invalid batch leaves both assignments and defaults unchanged.
 req('owner', '/api/evaluation-tasks', {'applicationId': aid, 'assigneeIds': [people['evaluator'], str(uuid.uuid4())], 'saveToJob': True}, expected=400)
@@ -104,7 +104,7 @@ pending = req('owner', '/api/applications/' + aid + '/pending-evaluations')
 evaluation = next(task for task in pending if task['assigneeId'] == people['evaluator'])
 req('owner', '/api/evaluation-tasks/' + evaluation['id'] + '/withdraw', {'expectedAssigneeId': people['evaluator']})
 req('evaluator', '/api/applications/' + aid, expected=404)
-assert req('evaluator', '/api/sql/query', {'query': 'SELECT count(*) AS n FROM applications'})['rows'][0]['n'] == 0
+assert req('evaluator', '/api/sql/query', {'query': 'SELECT count(*) AS n FROM "recruitment/tables/applications"'})['rows'][0][0] == 0
 lead = req('owner', '/api/leads', {'name': 'Job people lead'}, expected=201)
 assert lead['ownerId'] == people['owner']
 assert req('owner', '/api/leads/' + lead['id'], {'field': 'ownerId', 'value': people['manager']}, method='PATCH')['ownerId'] == people['manager']

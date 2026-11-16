@@ -8,7 +8,7 @@ The configured JWT issuer, audience, public key, introspection URL and asset-pre
 - `GET /v1/view?asset_path=…` reads a definition, `asset#view`/`asset#column`, or a directory. An empty path lists all permitted files, including an empty result when no files are granted.
 - `GET /v1/source?asset_path=…` reads the exact activated YAML, including comments, under the same asset grants. Only a complete file identity is accepted.
 - `POST /v1/invocations/resolve` accepts `{asset_path, view?, params, operation?}` and returns an explicit page target or HTTP request description.
-- `POST /v1/invocations/sql` accepts `{sql}` with quoted table asset paths and returns a controlled query request after resolving physical relations.
+- `POST /v1/invocations/sql` accepts `{sql}` with quoted table asset paths (or a scalar SELECT when exactly one authorized SQL destination exists) and returns a controlled query request containing the original semantic SQL. The authenticated execution service independently binds its canonical catalog and applies column and row policies.
 
 The invocation module extracts declarations from metadata, resolves deployment target origins, stores a revisioned projection, and converts asset requests through that projection. It does not execute business operations. The calling daemon uses its user's JWT for both discovery and execution. Page targets declare an origin, route and handler; functions declare method, path/query/body bindings; tables declare a data source, physical relation and controlled SQL endpoint. There are no Module Federation or Edge Function assumptions.
 

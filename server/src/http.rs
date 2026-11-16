@@ -7,6 +7,8 @@ use serde_json::json;
 
 #[derive(Debug)]
 pub enum ApiError {
+    Unauthorized(&'static str),
+    Forbidden(&'static str),
     Invalid(String),
     Conflict(&'static str),
     NotFound(&'static str),
@@ -22,6 +24,8 @@ impl From<sqlx::Error> for ApiError {
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match self {
+            Self::Unauthorized(message) => (StatusCode::UNAUTHORIZED, message.to_owned()),
+            Self::Forbidden(message) => (StatusCode::FORBIDDEN, message.to_owned()),
             Self::Invalid(message) => (StatusCode::BAD_REQUEST, message),
             Self::Conflict(message) => (StatusCode::CONFLICT, message.to_owned()),
             Self::NotFound(message) => (StatusCode::NOT_FOUND, message.to_owned()),

@@ -212,13 +212,23 @@ pub async fn require_session(
     };
     let bearer = request.headers().contains_key(header::AUTHORIZATION);
     let resolved = if bearer {
-        super::agent::authenticate(&auth, request.headers())
+        super::agent::authenticate_context(&auth, request.headers())
             .await
             .map_err(|_| sqlx::Error::RowNotFound)
     } else {
-        current_user(&auth, request.headers()).await
+        current_user(&auth, request.headers()).await.map(|user| {
+            user.map(|user| {
+                (
+                    user,
+                    super::AssetAccess {
+                        prefixes: vec!["recruitment".into()],
+                        can_query: true,
+                    },
+                )
+            })
+        })
     };
-    let user = match resolved {
+    let (user, assets) = match resolved {
         Ok(Some(user)) => user,
         Ok(None) => {
             return (
@@ -272,6 +282,7 @@ pub async fn require_session(
         }
     }
     request.extensions_mut().insert(user.id);
+    request.extensions_mut().insert(assets);
     let mut response = next.run(request).await;
     response
         .headers_mut()
