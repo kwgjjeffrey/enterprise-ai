@@ -1,0 +1,86 @@
+{
+  "date": "2026-11-16",
+  "capability": "Searchable registered people and field-scoped hiring defaults",
+  "sourceCommit": "c48226a07e319fb141a1c9ccfc4498fed1359fba",
+  "changeCommits": [
+    "974fa70",
+    "6c90b28"
+  ],
+  "preservedProductionCommit": "7307bc5eed8e3748a1ee97fa62a2017ad6756a0f",
+  "release": "people-c48226a0",
+  "backendBuiltFrom": "edf91e759d1f67e661a3262462915489f1debc55",
+  "backendSourceIdenticalToRelease": true,
+  "binarySha256": "d19b31da204fa75788c34b351d83653365e560fe93aff46c7d0590256909590d",
+  "webIndexSha256": "5db1e4c1619d8eb3cbf724d0bf2adcb3cc81eb67eb2d1ddf6e972d6be5b769d0",
+  "regression": {
+    "runId": "20261116T110634Z-17b3e784",
+    "finalRound": "20261116T112948Z-09c86a87",
+    "status": "passed",
+    "assertions": 30,
+    "evidence": [
+      {
+        "name": "Searchable evaluators at narrow width",
+        "path": "regression_test/.runs/20261116T112948Z-09c86a87/evidence/20cdc7c5-a356-4dea-84e5-595c22ef7fb1.png"
+      },
+      {
+        "name": "Interviewer default scope",
+        "path": "regression_test/.runs/20261116T112948Z-09c86a87/evidence/755205cd-34d8-4719-9590-4670d4cd1bfc.png"
+      }
+    ],
+    "environment": "isolated PostgreSQL/real HTTP API; complete release frontend and matching backend"
+  },
+  "checks": {
+    "componentInventory": 77,
+    "motherSourceFiles": 15,
+    "componentTests": 8,
+    "pageTests": 9,
+    "rustTests": 8,
+    "cleanFrontendBuild": true,
+    "freshDatabaseProductionPreflight": true
+  },
+  "production": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "browser": "Signed-in Chrome; actual production API",
+    "exercised": [
+      "Open actual Omni PersonSelect",
+      "Search no match",
+      "Search real registered user by name/email",
+      "Select account and Escape returns focus",
+      "Checkbox and label inline immediately beside Evaluators",
+      "Checked Save to job sends task and displays Awaiting feedback",
+      "Reload and reopen prefills account from job; Save to job remains unchecked",
+      "Clear all and required validation",
+      "Change evaluator opens same searchable people component",
+      "Withdraw confirmation removes pending item"
+    ],
+    "databaseAssertions": [
+      "job.resume_evaluator_ids contains exactly selected account UUID",
+      "one owned task withdrawn",
+      "owned application/talent/job removed; remaining_fixture=0"
+    ],
+    "fixture": {
+      "job": "91d5ab0a-b7c9-4bfb-b446-1d308c756e4f",
+      "talent": "b3d44372-73a5-45c4-97e6-b6837c88a332",
+      "application": "1d573037-7497-40be-a5d8-8dc996127f8f",
+      "marker": "QA people picker 20261116 edf91e75"
+    },
+    "cleanup": [
+      "withdrawn_task|1",
+      "account_defaults|t",
+      "remaining_fixture|0"
+    ],
+    "screenshot": "/tmp/ats-people-production.png",
+    "screenshotSha256": "4981e9d5fdd2663b64629daefdfc5de74d24390f725cb3bde38c5fe0c0eea86e",
+    "health": "ok"
+  },
+  "dataRepair": {
+    "affectedJobs": 1,
+    "backup": "/opt/recruitment/backups/people-defaults-edf91e75.csv",
+    "scope": "Only task UUIDs belonging to the same job and resolving to an existing assignee account; unrelated IDs retained. Transactional update guarded by original array."
+  },
+  "limits": [
+    "Only one registered production account exists; actual reassignment to a distinct account, directory failure/retry, pending disabled state, narrow width and shared Job/Lead edits exercised in isolated real-API browser case.",
+    "Production keyboard ArrowDown/Enter selection is not claimed; local runner verifies keyboard selection and both environments verified Escape/focus.",
+    "No new configuration page or scheduling notes introduced."
+  ]
+}

@@ -1,5 +1,21 @@
 export const USECASE={name:'Searchable people with field-scoped job defaults',description:'Use owned recruiting records and real accounts to search/select/remove people, check keyboard/Escape, empty/error/disabled states, job prefill and Save to job scope, reassign, reload and exercise shared job/lead owner controls at desktop and narrow widths. Clean all owned writes.'};
-export const META={id:'ats.recruiting.people.gui',module:'recruiting/resume-evaluation/people',surface:'gui',priority:'critical',origin:'bug',status:'trial',effects:'isolated-write',locks:[],cost:'normal',affectedPaths:['frontend/src/components/omni','frontend/src/components/schema-fields.tsx','frontend/src/lib/pages/people.ts']};
+export const META={
+  "id": "ats.recruiting.people.gui",
+  "module": "recruiting/resume-evaluation/people",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "bug",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [],
+  "cost": "normal",
+  "affectedPaths": [
+    "frontend/src/components/omni",
+    "frontend/src/components/schema-fields.tsx",
+    "frontend/src/lib/pages/people.ts"
+  ],
+  "statusReason": "Reviewed Run 20261116T110634Z-17b3e784 final round 20261116T112948Z-09c86a87: 30 passing assertions, real API persistence, shared consumer edits, scoped fixture cleanup and browser production acceptance."
+};
 export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,origin=ctx.resources.api.origin;
