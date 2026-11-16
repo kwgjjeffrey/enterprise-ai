@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-16",
+  "local": {
+    "runId": "20261116T144527Z-2397f932",
+    "roundId": "20261116T151224Z-181ccc9e",
+    "guiAssertions": 16,
+    "protocolAssertions": 12,
+    "rustPassed": 44,
+    "rustIgnored": 1,
+    "pythonPassed": 34,
+    "pageContractTests": 11,
+    "checks": [
+      "format",
+      "clippy",
+      "typecheck",
+      "frontend build and component gates",
+      "standalone runner build",
+      "independent starter scaffold/build",
+      "user-daemon publication",
+      "standalone explicit instance invocation",
+      "ATS chat connection invocation",
+      "upload ownership/integrity/idempotency/rollback"
+    ]
+  },
+  "production": {
+    "status": "pending"
+  }
+}

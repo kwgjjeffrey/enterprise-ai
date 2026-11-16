@@ -404,7 +404,9 @@ pub async fn step<T, E>(
 /// Content-hashed Vite files are immutable; the HTML entry must discover the
 /// current release. APIs retain their authenticated no-store policy.
 pub async fn static_cache(request: Request, next: Next) -> Response {
-    let asset = request.uri().path().starts_with("/assets/");
+    let asset = request.uri().path().starts_with("/assets/")
+        || request.uri().path().starts_with("/page-files/")
+        || request.uri().path().starts_with("/page-runner/assets/");
     let mut response = next.run(request).await;
     let html = response
         .headers()

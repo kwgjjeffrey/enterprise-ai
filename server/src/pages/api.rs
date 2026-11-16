@@ -1,0 +1,125 @@
+use crate::{assets::Assets, auth::AssetAccess, http::ApiError};
+use axum::{
+    Extension, Json, Router,
+    extract::{Path, Query, State},
+    http::HeaderMap,
+    routing::{get, post},
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+pub fn routes(state: Assets) -> Router {
+    Router::new()
+        .route("/builds", post(begin).get(list))
+        .route("/builds/{id}/files", post(upload))
+        .route("/builds/{id}/activate", post(activate))
+        .route("/open", get(open))
+        .route("/resolve", post(resolve))
+        .route("/invoke", post(invoke))
+        .with_state(state)
+}
+pub async fn ready_files(
+    State(pool): State<sqlx::PgPool>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    use axum::response::IntoResponse;
+    let uri = request
+        .extensions()
+        .get::<axum::extract::OriginalUri>()
+        .map(|value| &value.0)
+        .unwrap_or(request.uri());
+    let id = uri
+        .path()
+        .strip_prefix("/page-files/")
+        .and_then(|path| path.split('/').next())
+        .and_then(|id| Uuid::parse_str(id).ok());
+    let Some(id) = id else {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    };
+    if !sqlx::query_scalar::<_, bool>("SELECT ready FROM user_page_builds WHERE id=$1")
+        .bind(id)
+        .fetch_optional(&pool)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false)
+    {
+        return axum::http::StatusCode::NOT_FOUND.into_response();
+    }
+    next.run(request).await
+}
+async fn invoke(
+    State(s): State<Assets>,
+    headers: HeaderMap,
+    Json(input): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    s.invoke(&headers, &input).await.map(Json)
+}
+async fn begin(
+    State(s): State<Assets>,
+    Extension(actor): Extension<Uuid>,
+    Extension(access): Extension<AssetAccess>,
+    Json(input): Json<super::service::Begin>,
+) -> Result<Json<Value>, ApiError> {
+    super::service::begin(&s, actor, &access, input)
+        .await
+        .map(Json)
+}
+async fn upload(
+    State(s): State<Assets>,
+    Extension(actor): Extension<Uuid>,
+    Extension(access): Extension<AssetAccess>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::service::Chunk>,
+) -> Result<Json<Value>, ApiError> {
+    super::service::upload(&s, actor, &access, id, input)
+        .await
+        .map(Json)
+}
+async fn activate(
+    State(s): State<Assets>,
+    Extension(actor): Extension<Uuid>,
+    Extension(access): Extension<AssetAccess>,
+    Path(id): Path<Uuid>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiError> {
+    super::service::activate(&s, actor, &access, &headers, id)
+        .await
+        .map(Json)
+}
+async fn list(
+    State(s): State<Assets>,
+    Extension(actor): Extension<Uuid>,
+) -> Result<Json<Value>, ApiError> {
+    let rows: Vec<(Uuid,String,String,bool,Value)> = sqlx::query_as("SELECT id,name,version,ready,files FROM user_page_builds WHERE owner_id=$1 ORDER BY created_at DESC").bind(actor).fetch_all(&s.pool).await?;
+    Ok(Json(
+        json!({"builds":rows.into_iter().map(|(id,name,version,ready,files)|json!({"id":id,"name":name,"version":version,"ready":ready,"files":files})).collect::<Vec<_>>()}),
+    ))
+}
+#[derive(Deserialize)]
+struct Asset {
+    asset_path: String,
+}
+async fn open(State(s): State<Assets>, Query(q): Query<Asset>) -> Result<Json<Value>, ApiError> {
+    super::service::open(&s, &q.asset_path).await.map(Json)
+}
+async fn resolve(
+    State(s): State<Assets>,
+    Json(input): Json<Value>,
+) -> Result<Json<Value>, ApiError> {
+    // Sharing a page shares its code/contract. API calls retain the viewer's identity.
+    let path = input["asset_path"]
+        .as_str()
+        .ok_or_else(|| ApiError::Invalid("Page asset missing.".into()))?;
+    let page = super::service::open(&s, path).await?;
+    let params = input
+        .get("params")
+        .filter(|v| v.is_object())
+        .cloned()
+        .unwrap_or_else(|| json!({}));
+    Ok(Json(
+        json!({"kind":"page","asset_path":path,"view":"main","method":if params.as_object().is_some_and(|p|p.is_empty()) {"get_state"} else {"apply_params"},"params":params,"target":{"origin":s.application_origin(),"route":format!("/mf/{path}"),"handler":"mf-page"},"buildId":page["buildId"],"public":{"section":"main"}}),
+    ))
+}

@@ -103,6 +103,9 @@ def build(output, targets):
                     raise ValueError("Skill source cannot contain artifact symlinks.")
                 files[item.relative_to(SKILL).as_posix()] = item
     skill_archive = output / f"recruitment-superpower-skill-{config['components']['skill']}.tgz"
+    # The builder SDK and ATS consume one canonical contract engine.
+    for source in (ROOT / "page-runtime/contracts").glob("*.ts"):
+        files["builder/sdk/" + source.name] = source
     archive(skill_archive, files)
     base_url = config["provider"]["baseUrl"] + "/versions/" + config["version"]
     runtimes = {}

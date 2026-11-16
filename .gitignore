@@ -10,4 +10,6 @@
 __pycache__/
 
 /.trial/
+/page-runtime/node_modules/
+/page-runtime/runner/dist/
 /.wrangler/

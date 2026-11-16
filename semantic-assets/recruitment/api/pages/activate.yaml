@@ -1,0 +1,29 @@
+{
+  "type": "function",
+  "description": "Verify all MF files and activate your page build. Reuse an earlier build ID to roll back.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/pages/builds/{id}/activate",
+    "path_params": [
+      "id"
+    ]
+  }
+}

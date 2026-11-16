@@ -1503,6 +1503,17 @@
       "@/components/workflow"
     ]
   },
+  "src/features/pages/PortablePage.tsx": {
+    "source": "business composition",
+    "controls": [
+      "a",
+      "div",
+      "iframe",
+      "section",
+      "span"
+    ],
+    "imports": []
+  },
   "src/features/semantics/Contract.tsx": {
     "source": "business composition",
     "controls": [
@@ -1816,6 +1827,7 @@
       "PanelLeftOpen",
       "PanelRight",
       "PanelRightClose",
+      "PortablePage",
       "PortalRootProvider",
       "Route",
       "Routes",

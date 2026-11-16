@@ -19,11 +19,14 @@ systemd-run --quiet --collect --unit="$unit" \
     --property=User=recruitment --property=Group=recruitment \
     --property=EnvironmentFile=/etc/recruitment/ats.env \
     /usr/bin/env DATABASE_URL="postgresql:///$database?host=/var/run/postgresql&user=recruitment" \
-    ATS_SERVER_ADDR="127.0.0.1:$port" ATS_FRONTEND_DIR="$app/web" "$app/ats-server"
+    ATS_SERVER_ADDR="127.0.0.1:$port" ATS_FRONTEND_DIR="$app/web" ATS_PAGE_RUNNER_DIR="$app/page-runner" "$app/ats-server"
 for attempt in $(seq 1 40); do
     if curl --fail --silent --max-time 2 "http://127.0.0.1:$port/api/health" >/dev/null; then
         code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 "http://127.0.0.1:$port/api/talent")
         [ "$code" = 401 ] || { echo 'Candidate authentication check failed' >&2; exit 1; }
+        if [ -f "$app/page-runner/index.html" ]; then
+            curl --fail --silent --max-time 3 "http://127.0.0.1:$port/pages/preflight" | grep -q 'Page Runner' || { echo 'Independent page runner preflight failed' >&2; exit 1; }
+        fi
         echo 'Candidate preflight passed with a fresh isolated database and production configuration'
         exit 0
     fi

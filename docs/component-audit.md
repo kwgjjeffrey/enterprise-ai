@@ -338,3 +338,7 @@ Applications table at desktop and 390 × 844: Ctrl+End exercised both axes
 covered passing row text. Header and first-row edges matched after reload;
 separators remained visible. No console errors; viewport restored.
 Receipt: `packaging/verification/preview-header-2026-11-16.json`.
+
+## Portable MF Talent page — 2026-11-16
+
+The starter reuses the ATS shadcn/Base UI Input and Button adapters with source and copy hashes in builder/templates/talent/component-sources.json. Omni semantic fields were inspected; the existing ATS adapters preserve the shared page contract without a second field implementation. The portable wrapper adds no business picker. Agent Dev Suite Run 20261116T144527Z-2397f932, round 20261116T151224Z-181ccc9e exercised real Talent API filtering, visible/Agent state equality, clear/empty/error/disabled states, keyboard input and Escape, reload, desktop/narrow views, standalone daemon selection and the actual ATS chat/App Server connection. No date/time/select/dialog controls changed. No business save operation exists on this read-only page. Production acceptance is recorded separately in packaging/verification/mf-pages-2026-11-16.json.

@@ -27,6 +27,7 @@ import { AgentConnect } from "./features/auth/AgentConnect";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
+import {PortablePage} from './features/pages/PortablePage';
 
 const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
@@ -170,6 +171,7 @@ function Workspace({ session }: { session?: SessionControls }) {
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
+          <Route path="/mf/*" element={<PortablePage/>}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={screens[route.screen]}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>

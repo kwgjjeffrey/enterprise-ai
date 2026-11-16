@@ -71,11 +71,16 @@ def publish(output, repository):
         shutil.rmtree(entry)
     entry.mkdir(parents=True)
     client.extract_package(content, entry)
+    builder_entry=repository/'skills/recruitment-builder'
+    builder_entry.mkdir(parents=True,exist_ok=True)
+    builder_source=subprocess.check_output(['git','show',manifest['sourceCommit']+':skill/recruitment-builder/SKILL.md'],cwd=release.ROOT)
+    (builder_entry/'SKILL.md').write_bytes(builder_source)
     files = {p.relative_to(entry).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
              for p in entry.rglob('*') if p.is_file()}
     provenance = {'bundleVersion': config['version'], 'sourceCommit': manifest['sourceCommit'],
                   'manifestUrl': manifest_url, 'skillArchiveSha256': artifact['sha256'],
-                  'skillVersion': manifest['components']['skill']['version'], 'files': files}
+                  'skillVersion': manifest['components']['skill']['version'], 'files': files,
+                  'builderSkillSha256':hashlib.sha256(builder_source).hexdigest()}
     (repository / 'distribution.json').write_text(json.dumps(provenance, indent=2) + '\n')
     (repository / 'README.md').write_text('''# Recruitment Superpower\n\nThis repository distributes the verified consumer Skill artifact. The authoring source and Rust runtime remain in the ATS project's `skill/recruitment-superpower/`; `distribution.json` records its source commit and exact artifact hashes. The Rust runtime is downloaded separately from the signed release channel, without replacing the npx-owned Skill entry.\n\n```sh\nnpx --yes skills add kwgjjeffrey/recruitment-superpower --global --agent codex --skill recruitment-superpower --yes\nsh "$HOME/.agents/skills/recruitment-superpower/setup.sh"\n```\n\nCheck and apply updates with `npx --yes skills update recruitment-superpower --global --yes`, then run setup. Chat history stays owned by the local agent runtime; credentials and runtime data stay outside this repository and the Skill directory.\n''')
     command('git', 'add', 'skills', 'README.md', 'distribution.json', cwd=repository)
