@@ -89,6 +89,30 @@ try:
     f.check('Unsafe declarations and conflicting names are rejected',True,True)
     request('/api/user-tables/'+other['id']+'/rows',{'rows':[{'job_id':owned.data['jobId'],'amount':'1'}]},'unrelated')
     f.check('Second account can query its own imported row',query('SELECT count(*) FROM "'+other['assetPath']+'"','unrelated')['rows'],[[1]])
+    # Corrupt only our isolated registry row to simulate a public-table binding.
+    # Every write must fail before reaching the physical system relation.
+    original_schema=asset['invocation']['schema']
+    before_system=f.sql('SELECT count(*) FROM jobs')
+    try:
+        f.sql("UPDATE user_tables SET physical_schema='public',physical_table='jobs' WHERE id="+f.literal(identifier))
+        request('/api/user-tables/'+identifier+'/rows',{'rows':[]},expected=403)
+        f.check('Generic append rejects a system physical binding',True,True)
+        request('/api/user-tables/imports/'+identifier+'/batches',{'index':0,'rows':[]},expected=403)
+        f.check('Import batches reject a system physical binding',True,True)
+        f.sql("UPDATE user_tables SET importing=true,import_key=gen_random_uuid() WHERE id="+f.literal(identifier))
+        request('/api/user-tables/imports/'+identifier+'/complete',{},expected=403)
+        f.check('Import completion rejects a system physical binding',True,True)
+        request('/api/user-tables/imports/'+identifier+'/cancel',{},expected=403)
+        f.check('Import cancellation cannot drop a system table',True,True)
+    finally:
+        f.sql('UPDATE user_tables SET physical_schema='+f.literal(original_schema)+',physical_table='+f.literal(slug)+',importing=false,import_key=NULL WHERE id='+f.literal(identifier))
+    f.check('Rejected generic writes preserve the system table',f.sql('SELECT count(*) FROM jobs'),before_system)
+    try:
+        f.sql("UPDATE user_tables SET asset_path='recruitment/tables/jobs' WHERE id="+f.literal(identifier))
+        request('/api/user-tables/'+identifier+'/rows',{'rows':[]},expected=403)
+        f.check('Generic writes reject a public semantic path',True,True)
+    finally:
+        f.sql('UPDATE user_tables SET asset_path='+f.literal(path)+' WHERE id='+f.literal(identifier))
     # Existing job visibility still applies when personal data is involved.
     f.check('Foreign job rows stay filtered in a personal JOIN',query('SELECT count(*) FROM "'+other['assetPath']+'" u JOIN "recruitment/tables/jobs" j ON j.id=u.job_id','unrelated')['rows'],[[0]])
 except Exception as failure:

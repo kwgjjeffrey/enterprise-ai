@@ -18,6 +18,10 @@
   ],
   "creationMenu": {
     "component": "installed shadcn DropdownMenu backed by Base UI Menu",
-    "reason": "Omni navigation supplies Tabs and Accordion, not a command menu. The established menu owns keyboard, dismissal and focus restoration. Search/type filters still use the existing Omni-backed PageFilters."
+    "reason": "Omni navigation supplies Tabs and Accordion, not a command menu. The established menu owns keyboard, dismissal and focus restoration. Search retains the existing Omni-backed PageFilters."
+  },
+  "typeFilter": {
+    "component": "unchanged Omni navigation Tabs mother",
+    "reason": "Controlled tabs display all asset types directly. Existing schema type parameter and accept/provide state remain authoritative; PageFilters excludes only the duplicate select renderer."
   }
 }

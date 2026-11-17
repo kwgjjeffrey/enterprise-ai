@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw, Plus, FileText, BookOpen } from "lucide-react";
+import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw, Plus, FileText, BookOpen, Braces } from "lucide-react";
 import Tree from "@rc-component/tree";
 import "@rc-component/tree/assets/index.css";
 import { DataGrid, type Column } from "react-data-grid";
@@ -21,6 +21,15 @@ import { createAssetPrompt, updateTablePrompt } from "./prompts";
 import { ancestors, resourceTree, type ResourceNode } from "./tree";
 
 type Asset = { asset_path: string; type: string; display_name?: string; description?: string; columns?: { name: string; type: string; description?: string }[]; [key: string]: unknown };
+
+const assetTypes = [
+  { value: "", label: "All" }, { value: "table", label: "Tables" },
+  { value: "page", label: "Pages" }, { value: "function", label: "APIs" }, { value: "wiki", label: "Wikis" },
+];
+function AssetIcon({ type }: { type: string }) {
+  const Icon = type === "table" ? Database : type === "page" ? FileText : type === "wiki" ? BookOpen : type === "function" ? Braces : FileCode2;
+  return <Icon size={16} aria-hidden="true" className="semantic-asset-icon" data-asset-type={type} />;
+}
 
 function PreviewGrid({ data }: { data: Preview }) {
   const columns: Column<Record<string, string>>[] = data.columns.map((column, index) => ({
@@ -46,8 +55,11 @@ export function Semantics({ userId }: { userId?: string }) {
   const [reload, setReload] = useState(0);
   const [expanded, setExpanded] = useState<string[]>(["dir:recruitment", "dir:recruitment/tables", "dir:users"]);
   const assets = catalog.data?.assets ?? [];
+  const assetTypeByPath = new Map(assets.map(asset => [asset.asset_path, asset.type]));
   const selectedPath = String(controls.params.asset ?? "");
   const selected = assets.find(asset => asset.asset_path === selectedPath);
+  const canUpdateData = selected?.type === "table" && personal.data?.tables.some(table => table.status === "ready" && table.assetPath === selectedPath);
+  const assetType = String(controls.params.type ?? "");
   const query = String(controls.params.q ?? "").toLocaleLowerCase();
   const visible = assets.filter(asset => (controls.params.scope !== "mine" || asset.asset_path.startsWith(`users/${userId}/`)) && (!controls.params.type || asset.type === controls.params.type)
     && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)));
@@ -95,18 +107,7 @@ export function Semantics({ userId }: { userId?: string }) {
     {loaded?.error && <div className="semantic-message" role="alert"><p>{loaded.error}</p><Button variant="outline" onClick={() => setReload(n => n + 1)}>Retry preview</Button></div>}
     {loaded?.data && <PreviewGrid data={loaded.data} />}
   </div>;
-  return <div className="semantics-content"><Card className="semantic-catalog"><div className="semantic-layout">
-    <section className="semantic-list" aria-label="Accessible assets">
-      <div className="semantic-tree-toolbar"><div className="semantic-tree-heading"><strong>Assets</strong>
-        <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" aria-label="Add semantic asset" />}><Plus size={14}/>Add</DropdownMenuTrigger>
-          <DropdownMenuContent align="end" aria-label="Asset type to create">
-            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("page"))}><FileText size={14}/>Page</DropdownMenuItem>
-            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("table"))}><Database size={14}/>Table</DropdownMenuItem>
-            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("wiki"))}><BookOpen size={14}/>Wiki</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu></div>
-        <PageFilters controls={controls} clearFilters />
-      </div>
+  const listing = <>
       {catalog.error || personal.error || namespace.error ? <div role="alert" className="semantic-message"><p>{catalog.error || personal.error || namespace.error}</p><Button variant="outline" onClick={()=>{catalog.retry();personal.retry();namespace.retry();}}>Retry</Button></div>
         : catalog.loading ? <p role="status" className="semantic-message">Loading assets…</p>
         : <><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
@@ -115,15 +116,30 @@ export function Semantics({ userId }: { userId?: string }) {
             onExpand={keys => setExpanded(keys.map(String))}
             onSelect={(_, info) => { if (info.node.isLeaf) controls.change({ asset: String(info.node.key), tab: "schema" }); }}
             switcherIcon={node => !node.isLeaf && <ChevronRight size={13} className={node.expanded ? "semantic-chevron expanded" : "semantic-chevron"} />}
-            icon={node => node.isLeaf ? <FileCode2 size={15} /> : node.expanded ? <FolderOpen size={15} /> : <Folder size={15} />}
+            icon={node => node.isLeaf ? <AssetIcon type={assetTypeByPath.get(String(node.eventKey)) ?? ""} /> : node.expanded ? <FolderOpen size={15} /> : <Folder size={15} />}
             titleRender={node => <span className="semantic-tree-label" title={node.asset ? `${node.asset.asset_path}\n${node.asset.description ?? ""}` : String(node.key).slice(4)}>
-              <span>{node.title}</span>{node.asset && <small>{node.asset.asset_path.startsWith(`users/${userId}/`) ? "Mine" : node.asset.type === "function" ? "API" : node.asset.type}</small>}
+              <span>{node.title}</span>{node.asset && <span className="sr-only">{node.asset.type === "function" ? "API" : node.asset.type}</span>}
             </span>}
           />}
           {!visible.length && <div className="semantic-message"><Search size={20} /><p>No matching assets.</p><Button variant="outline" onClick={controls.reset}>Clear filters</Button></div>}</>}
           {personal.data?.tables.some(table=>table.status!=="ready") && <ul className="semantic-pending">{personal.data.tables.filter(table=>table.status!=="ready").map(table=><li key={table.id}>{table.name} · {table.status==="importing"?"Importing":"Waiting for registration"}</li>)}</ul>}
+  </>;
+  return <div className="semantics-content"><Card className="semantic-catalog"><div className="semantic-layout">
+    <section className="semantic-list" aria-label="Accessible assets">
+      <div className="semantic-tree-toolbar"><div className="semantic-tree-heading"><strong>Assets</strong>
+        <DropdownMenu><DropdownMenuTrigger render={<Button size="sm" variant="outline" aria-label="Add semantic asset" />}><Plus size={14}/>Add</DropdownMenuTrigger>
+          <DropdownMenuContent align="end" aria-label="Asset type to create">
+            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("page"))}><AssetIcon type="page"/>Page</DropdownMenuItem>
+            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("table"))}><AssetIcon type="table"/>Table</DropdownMenuItem>
+            <DropdownMenuItem onClick={()=>chat.insert(createAssetPrompt("wiki"))}><AssetIcon type="wiki"/>Wiki</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu></div>
+        <PageFilters controls={controls} clearFilters exclude={["type"]} />
+      </div>
+      <div className="semantic-type-tabs"><Tabs label="Asset type" value={assetType} onChange={type => controls.change({ type: type || null })}
+        items={assetTypes.map(type => ({ value: type.value, label: <>{type.value && <AssetIcon type={type.value} />}{type.label}</>, content: type.value === assetType ? listing : null }))} /></div>
         </section>
-          <section className="semantic-detail" aria-label="Selected asset">{selected ? <><header><div className="semantic-title"><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge>{selected.type === "table" && <Button size="sm" variant="outline" className="semantic-update-data" onClick={()=>chat.insert(updateTablePrompt(selected.asset_path))}>Update data</Button>}</div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
+          <section className="semantic-detail" aria-label="Selected asset">{selected ? <><header><div className="semantic-title"><AssetIcon type={selected.type}/><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge>{canUpdateData && <Button size="sm" variant="outline" className="semantic-update-data" onClick={()=>chat.insert(updateTablePrompt(selected.asset_path))}>Update data</Button>}</div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
             <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
               { value: "schema", label: selected.type === "table" ? "Schema" : "Contract", content: schema },
               { value: "data", label: "Data", content: wantsData ? data : null, disabled: selected.type !== "table" },

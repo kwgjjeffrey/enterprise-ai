@@ -20,11 +20,11 @@ function fieldOptions(field: FieldSchema, value: unknown, sources: Record<string
 }
 
 /** Only composition is custom. Fields, labels, values and constraints come from the view schema. */
-export function PageFilters({ controls, sources = {}, choices = {}, actions, clearFilters = false }: {
-  controls: PageControls; sources?: Record<string, string[]>; choices?:FieldOptions; actions?: ReactNode; clearFilters?: boolean;
+export function PageFilters({ controls, sources = {}, choices = {}, actions, clearFilters = false, exclude = [] }: {
+  controls: PageControls; sources?: Record<string, string[]>; choices?:FieldOptions; actions?: ReactNode; clearFilters?: boolean; exclude?: string[];
 }) {
   const { view, params, query, change, reset } = controls;
-  const fields = Object.entries(view.params.properties);
+  const fields = Object.entries(view.params.properties).filter(([name]) => !exclude.includes(name));
   const search = fields.find(([, field]) => field.ui?.widget === "search");
   const searchValue = search ? String(params[search[0]] ?? "") : "";
   const [draft, setDraft] = useState(searchValue);
@@ -60,7 +60,7 @@ export function PageFilters({ controls, sources = {}, choices = {}, actions, cle
       {draft ? <Button type="button" size="icon-sm" variant="ghost" aria-label="Clear search" onClick={() => { setDraft(""); apply({ [search[0]]: "" }); }}><X aria-hidden="true" /></Button> : <kbd aria-hidden="true">/</kbd>}
     </form>}
     <div className="filter-row">
-      <ListFilter size={16} className="filter-glyph" aria-hidden="true" />
+      {fields.some(([, field]) => ["select", "department"].includes(field.ui?.widget ?? "")) && <ListFilter size={16} className="filter-glyph" aria-hidden="true" />}
       {fields.filter(([,field])=>field.ui?.widget==="department").map(([name,field])=><div key={name} className="filter-control"><SemanticControl field={field} value={params[name]} choices={choices[field.ui?.optionsFrom??name]} change={next=>apply({[name]:next})}/></div>)}
       {fields.filter(([, field]) => field.ui?.widget === "select").map(([name, field]) => {
         const options = fieldOptions(field, params[name], sources);

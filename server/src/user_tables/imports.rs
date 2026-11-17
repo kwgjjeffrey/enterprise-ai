@@ -86,6 +86,7 @@ pub(super) async fn batch(
     let mut tx = state.pool.begin().await?;
     let(path,schema,table,importing,source,expected,imported):(String,String,String,bool,Option<String>,Option<i64>,i64)=sqlx::query_as("SELECT asset_path,physical_schema,physical_table,importing,pending_source,expected_rows,imported_rows FROM user_tables WHERE id=$1 AND owner_id=$2 FOR UPDATE")
         .bind(id).bind(actor).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound("Import not found."))?;
+    service::owned_storage(actor, &path, &schema, &table)?;
     if !access.permits(&[path]) {
         return Err(ApiError::Forbidden(
             "This credential cannot write this import.",
@@ -176,8 +177,9 @@ pub(super) async fn complete(
     Path(id): Path<Uuid>,
 ) -> Result<Json<Value>, ApiError> {
     let mut tx = state.pool.begin().await?;
-    let(path,importing,expected,imported):(String,bool,Option<i64>,i64)=sqlx::query_as("SELECT asset_path,importing,expected_rows,imported_rows FROM user_tables WHERE id=$1 AND owner_id=$2 AND import_key IS NOT NULL FOR UPDATE")
+    let(path,schema,table,importing,expected,imported):(String,String,String,bool,Option<i64>,i64)=sqlx::query_as("SELECT asset_path,physical_schema,physical_table,importing,expected_rows,imported_rows FROM user_tables WHERE id=$1 AND owner_id=$2 AND import_key IS NOT NULL FOR UPDATE")
         .bind(id).bind(actor).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound("Import not found."))?;
+    service::owned_storage(actor, &path, &schema, &table)?;
     if !access.permits(&[path]) {
         return Err(ApiError::Forbidden(
             "This credential cannot complete this import.",
@@ -208,6 +210,7 @@ pub(super) async fn cancel(
     let mut tx = state.pool.begin().await?;
     let(path,schema,table):(String,String,String)=sqlx::query_as("SELECT asset_path,physical_schema,physical_table FROM user_tables WHERE id=$1 AND owner_id=$2 AND importing FOR UPDATE")
         .bind(id).bind(actor).fetch_optional(&mut *tx).await?.ok_or(ApiError::NotFound("An unfinished import was not found."))?;
+    service::owned_storage(actor, &path, &schema, &table)?;
     if !access.permits(&[path]) {
         return Err(ApiError::Forbidden(
             "This credential cannot cancel this import.",
