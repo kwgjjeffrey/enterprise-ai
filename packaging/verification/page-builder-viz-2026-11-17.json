@@ -1,0 +1,119 @@
+{
+  "date": "2026-11-17",
+  "scope": "Builder-owned standard component dependency and self-loading SQL Viz, with existing semantic page behavior retained",
+  "sourceCommit": "4cdf2e961db02305a8d132a75d0c3e4878b6b7af",
+  "release": {
+    "bundle": "0.2.34",
+    "skill": "0.2.33",
+    "runtime": "0.2.16",
+    "native": "Verified unchanged archive reused; no Runner/API deployment required",
+    "signedChannelStatus": "promoted",
+    "manifestSha256": "1f9fa71d3b1e1e658ad233ae8dded026bfe659304ca2b29568a2aaa9d21e9cd5",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.34",
+    "npxInstalledSkill": "0.2.33",
+    "installedBuilderArchiveSha256": "1b560bd3f1b90b772a5992bb9ac93aa8a3a1d2078cc9c02de23a0d6cfd2bdeca",
+    "installedArchiveMatchesSourceConsumer": true
+  },
+  "ownership": {
+    "components": "skill/recruitment-superpower/builder/page/components",
+    "tooling": "skill/recruitment-superpower/builder/page/tooling",
+    "businessSource": [
+      "src/page.tsx",
+      "src/page.schema.ts",
+      "src/page.viz.ts",
+      "src/style.css"
+    ],
+    "directDependencies": [
+      "react",
+      "react-dom",
+      "@recruitment/page"
+    ],
+    "sourceCopiedSdkUiHostTooling": false,
+    "oldTrialBackup": ".trial/recruitment-report-before-builder-package"
+  },
+  "checks": {
+    "packagingUnitTests": 49,
+    "skillEntryTests": 3,
+    "semanticQueryContractTests": 7,
+    "visualizationSqlContractTests": 5,
+    "componentProvenanceAndForbiddenControlGates": "passed",
+    "bothTemplatesCompile": "passed",
+    "packagedScaffoldOutsideCheckout": "passed",
+    "updateBusinessPreservationAndFailureMetadataRetention": "passed"
+  },
+  "isolatedBrowser": {
+    "runId": "20261117T051030Z-ffa92c15",
+    "cases": [
+      {
+        "id": "ats.pages.mf.semantics",
+        "roundId": "20261117T051102Z-74beb05c",
+        "status": "passed",
+        "assertions": 18
+      },
+      {
+        "id": "ats.pages.mf.visualization",
+        "roundId": "20261117T051520Z-6ac2d79c",
+        "status": "passed",
+        "assertions": 17
+      }
+    ],
+    "boundaries": [
+      "real PostgreSQL/API/Semantics and authenticated daemon",
+      "actual mouse and keyboard dropdown selection, Escape/focus",
+      "actual SQL results and matching Agent state",
+      "invalid atomic assignments",
+      "empty results",
+      "real SQL failure and recovery",
+      "network failure/retry and stale-result removal",
+      "390px viewport and actual reload",
+      "ATS iframe consumer",
+      "owned fixture cleanup"
+    ],
+    "historicalFailures": "Retained initial preflight errors and JSON object-key ordering defect; repaired using order-independent declaration comparison"
+  },
+  "production": {
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/recruitment-report-trial",
+    "buildId": "a8c1d8d4-0ce2-4e35-9640-88a5f5359ee7",
+    "version": "ddabe53122fb270d6163bd28",
+    "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/recruitment-report-trial",
+    "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/recruitment-report-trial",
+    "sourceSha256": "bba7eed94f66a811621590b8e62df425e0e70673e45410970b73f01176a2ffa6",
+    "builderVerification": {
+      "status": "verified",
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/recruitment-report-trial",
+      "buildId": "a8c1d8d4-0ce2-4e35-9640-88a5f5359ee7",
+      "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+      "checkedFiles": 14,
+      "browser": "observed"
+    },
+    "observed": {
+      "total": 17,
+      "active": 17,
+      "interview": 4,
+      "hired": 0,
+      "departmentEngineering": 2,
+      "departmentDesign": 2,
+      "archivedFiltered": 0,
+      "charts": 3,
+      "blocks": 8,
+      "humanAndAgentState": "Matched through the installed Skill and actual browser document",
+      "actualSqlError": "PAGE_ERROR, visible retry, zero stale canvases; resetting restored 17 rows",
+      "reload": "Design filter restored and daemon reconnected with new instance",
+      "narrowWidth": 520,
+      "narrowSelect": "Expanded options stayed in viewport; DOM Escape closed and returned focus",
+      "atsEmbedded": "Same module, 17 applications, 3 canvases, 8 blocks, no document overflow",
+      "writes": "Only page-local filters and publication changed; no recruiting records created/edited"
+    },
+    "automaticAttach": {
+      "status": "not_passed",
+      "runId": "20261117T052937Z-a378a346",
+      "roundId": "20261117T053058Z-0d715c84",
+      "reason": "CDP connection timed out before UI actions; failure retained"
+    },
+    "manualFallback": "Actual signed-in Chrome via AppleScript DOM interaction/readback and window screenshots, plus installed Builder verification and explicit native page invocations. Production physical keyboard injection and a production 390px viewport are not claimed.",
+    "screenshots": [
+      ".trial/artifacts/recruitment-report/overview.png",
+      ".trial/artifacts/recruitment-report/select-narrow.png"
+    ]
+  }
+}
