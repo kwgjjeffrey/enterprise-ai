@@ -97,6 +97,25 @@ pub(super) fn physical(schema: &str, name: &str) -> String {
     )
 }
 
+// Generic data writes may target only the authenticated owner's canonical storage.
+// Recheck registry bindings before composing SQL, even if metadata is inconsistent.
+pub(super) fn owned_storage(
+    actor: Uuid,
+    path: &str,
+    schema: &str,
+    table: &str,
+) -> Result<(), ApiError> {
+    if schema != namespace(actor)
+        || !identifier(table)
+        || path != format!("users/{actor}/tables/{table}")
+    {
+        return Err(ApiError::Forbidden(
+            "Only your personal tables support data updates.",
+        ));
+    }
+    Ok(())
+}
+
 pub async fn create(
     state: &Assets,
     actor: Uuid,
@@ -280,8 +299,9 @@ pub(super) async fn register(
     id: Uuid,
     headers: &HeaderMap,
 ) -> Result<Value, ApiError> {
-    let (path,source):(String,Option<String>)=sqlx::query_as("SELECT asset_path,pending_source FROM user_tables WHERE id=$1 AND owner_id=$2 AND NOT importing")
+    let (path,source,schema,table):(String,Option<String>,String,String)=sqlx::query_as("SELECT asset_path,pending_source,physical_schema,physical_table FROM user_tables WHERE id=$1 AND owner_id=$2 AND NOT importing")
         .bind(id).bind(actor).fetch_optional(&state.pool).await?.ok_or(ApiError::NotFound("Table is not ready for registration."))?;
+    owned_storage(actor, &path, &schema, &table)?;
     let Some(source) = source else {
         return Ok(json!({"id":id,"assetPath":path,"status":"ready"}));
     };
@@ -335,6 +355,7 @@ pub async fn append(
     .ok_or(ApiError::NotFound(
         "Table not found or registration is pending.",
     ))?;
+    owned_storage(actor, &path, &schema, &table)?;
     if !access.permits(&[path]) {
         return Err(ApiError::Forbidden(
             "This credential cannot write this table.",
@@ -363,6 +384,17 @@ pub async fn append(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn writes_require_the_canonical_personal_storage_binding() {
+        let actor = Uuid::from_u128(1);
+        let table = "metrics";
+        let path = format!("users/{actor}/tables/{table}");
+        assert!(owned_storage(actor, &path, &namespace(actor), table).is_ok());
+        assert!(owned_storage(actor, &path, "public", "jobs").is_err());
+        assert!(owned_storage(actor, "recruitment/tables/jobs", &namespace(actor), table).is_err());
+        assert!(owned_storage(actor, &path, &namespace(Uuid::from_u128(2)), table).is_err());
+        assert!(owned_storage(actor, &path, &namespace(actor), "other").is_err());
+    }
     #[test]
     fn declarations_cannot_inject_identifiers_or_sql_types() {
         for name in ["", "../table", "x\"; DROP TABLE jobs", "1name", "Upper"] {

@@ -605,3 +605,16 @@
  .semantic-detail { overflow: visible; }
  .prompt-path span { max-width: 220px; }
 }
+
+/* Shape and color identify asset types throughout navigation and details. */
+.semantic-asset-icon { flex-shrink: 0; color: var(--color-muted-foreground); }
+.semantic-asset-icon[data-asset-type="table"] { color: #2563eb; }
+.semantic-asset-icon[data-asset-type="page"] { color: #7c3aed; }
+.semantic-asset-icon[data-asset-type="function"] { color: #c05a10; }
+.semantic-asset-icon[data-asset-type="wiki"] { color: #0f837b; }
+.semantic-tree-label > .sr-only { position: absolute; }
+.semantic-type-tabs > div > [role="tablist"] { flex-wrap: wrap; }
+.semantic-type-tabs [role="tablist"] > [role="tab"] { display: inline-flex; align-items: center; gap: 4px; padding: 7px 6px; font-size: 11px; }
+.semantic-type-tabs [role="tablist"] .semantic-asset-icon { width: 13px; height: 13px; }
+.semantic-type-tabs [role="tabpanel"] { padding-top: 8px; }
+.semantic-tree-toolbar .filter-row:empty { display: none; }

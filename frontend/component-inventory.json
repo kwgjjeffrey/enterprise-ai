@@ -1589,8 +1589,8 @@
   "src/features/semantics/Semantics.tsx": {
     "source": "business composition",
     "controls": [
+      "AssetIcon",
       "Badge",
-      "BookOpen",
       "Button",
       "Card",
       "ChevronRight",
@@ -1601,10 +1601,9 @@
       "DropdownMenuContent",
       "DropdownMenuItem",
       "DropdownMenuTrigger",
-      "FileCode2",
-      "FileText",
       "Folder",
       "FolderOpen",
+      "Icon",
       "PageFilters",
       "Plus",
       "PreviewGrid",
