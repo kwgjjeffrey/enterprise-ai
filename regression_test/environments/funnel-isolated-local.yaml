@@ -1,0 +1,10 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4660
+  fixtureOrigin: http://127.0.0.1:4661
+  databaseUrl: postgresql://127.0.0.1/ats_domain_application_funnel
+  fixtureDirectory: /tmp/ats-funnel-regression
+  semanticsOrigin: http://127.0.0.1:4662
+  semanticsDatabaseUrl: postgresql://127.0.0.1/ats_domain_application_funnel_semantics
+  funnelProjectDirectory: /Users/yuzhiyuan/my_code/ATS/.trial/application-funnel
+  funnelPublicationFile: /tmp/ats-funnel-regression/publication.json
+  funnelDaemonHome: /tmp/ats-funnel-daemon

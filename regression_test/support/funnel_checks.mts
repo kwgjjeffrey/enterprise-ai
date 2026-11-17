@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
+const project=path.resolve(process.argv[2]),home=path.resolve(process.argv[3]);
+const load=(file:string)=>import(pathToFileURL(path.join(project,file)).href);
+const {report}=await load('src/page.viz.ts');
+const {page}=await load('src/page.schema.ts');
+const {compileMetricReport,decodeMetricReport}=await load('node_modules/@recruitment/page/src/viz/metric-query.ts');
+const {defaults,accept,provide}=await load('node_modules/@recruitment/page/src/contracts/contract.ts');
+const fixture=JSON.parse(fs.readFileSync(path.join(home,'funnel-fixture.json'),'utf8'));
+const bindings=JSON.parse(fs.readFileSync(path.join(home,'bindings.json'),'utf8'));
+const checks:any[]=[];
+const check=(name:string,actual:any,expected:any)=>{checks.push({name,actual,expected});assert.deepEqual(actual,expected,name);};
+async function query(patch:Record<string,unknown>={},role='owner'){
+ const params={...defaults(page.views.main),period:'all',...patch};
+ const response=await fetch(bindings.origin+'/api/sql/query',{method:'POST',headers:{'Content-Type':'application/json',Origin:bindings.origin,Cookie:'ats-session='+bindings.people[role].session},body:JSON.stringify({sql:compileMetricReport(report,params)})});
+ const body=await response.json();assert.equal(response.status,200,JSON.stringify(body));
+ check('One SQL payload stays below the row cap',[body.rowCount,body.truncated],[1,false]);
+ const state=decodeMetricReport(report,Object.fromEntries(body.columns.map((c:any,i:number)=>[c.name,body.rows[0][i]])));
+ provide(page.views.main,state);return state;
+}
+const counts=(state:any)=>Object.fromEntries(state.totals.map((m:any)=>[m.metric,m.count]));
+let error;
+try{
+ const all=await query();
+ check('All 15 activity metrics use distinct Applications',counts(all),{new_application:32,evaluation_arranged:1,evaluation_passed:1,test_arranged:2,test_completed:1,interview_1_completed:2,interview_1_passed:1,interview_2_completed:2,interview_2_passed:1,interview_3_completed:1,interview_3_passed:1,interview_4_completed:1,interview_4_passed:0,interview_5_completed:1,interview_5_passed:1});
+ check('Unknown completion stays separate',all.unknownTimeCount,1);
+ const current=counts(await query({period:'this_month'}));check('Earlier-month interview is not renumbered to round 1',current.interview_1_completed,1);check('Round 2 survives a cross-month time filter',current.interview_2_completed,2);
+ const prior=counts(await query({period:'last_month'}));check('Prior period retains only its own application creation',prior.new_application,1);check('Prior interview 1 remains visible',prior.interview_1_completed,1);check('Later interview is absent from prior activity time',prior.interview_2_completed,0);
+ const cohort=counts(await query({period:'last_month',timeMode:'cohort'}));check('Cohort retains later interview progress',cohort.interview_2_passed,1);check('Cohort excludes the other application',cohort.interview_3_completed,0);
+ const owner=await query({filter_owner:fixture.ownerId});check('Owner dimension uses the current Job owner',counts(owner).new_application,31);
+ const other=await query({filter_owner:fixture.otherOwnerId});check('Other owner has an independent cohort',counts(other).new_application,1);
+ const repeated=await query({metricKey:'evaluation_passed'});check('26 positive records remain one Application',repeated.detailTotal,1);check('Evidence count retains every qualifying result',repeated.details[0].matchingEvents,26);
+ const evidence=await query({metricKey:'evaluation_passed',evidenceEntity:fixture.primary.applicationId});check('Evidence page is bounded',[evidence.evidenceTotal,evidence.evidence.length],[26,20]);
+ check('Second evidence page retains the remainder',(await query({metricKey:'evaluation_passed',evidenceEntity:fixture.primary.applicationId,evidencePage:1})).evidence.length,6);
+ const five=await query({metricKey:'interview_5_completed',evidenceEntity:fixture.secondary.applicationId});check('5+ deduplicates entities while preserving real sequences',[five.detailTotal,five.evidence.map((r:any)=>r.sequence)],[1,['5','6']]);
+ const unknown=await query({period:'last_month',metricKey:'test_completed',unknownTime:true});check('Unknown-time inspection is explicit and spans all dates',[unknown.detailTotal,unknown.details[0].firstMatch],[1,'']);
+ const first=await query({metricKey:'new_application'}),second=await query({metricKey:'new_application',detailPage:1});check('Detail count is independent of pagination',[first.detailTotal,first.details.length,second.details.length],[32,25,7]);check('Pages have no duplicate entities',new Set([...first.details,...second.details].map((r:any)=>r.id)).size,32);
+ const zero=await query({filter_job:'not-a-real-job'});check('Empty dimensions produce explicit zero metrics',counts(zero).new_application,0);
+ check('Unrelated account sees no funnel facts',counts(await query({},'unrelated')).new_application,0);
+ check('Assignment grants only its Application',counts(await query({},'evaluator')).new_application,1);
+ const withdrawn=await fetch(bindings.origin+'/api/evaluation-tasks/'+fixture.task+'/withdraw',{method:'POST',headers:{'Content-Type':'application/json',Origin:bindings.origin,Cookie:'ats-session='+bindings.people.owner.session},body:JSON.stringify({expectedAssigneeId:bindings.people.evaluator.id})});assert.equal(withdrawn.status,200);
+ check('Withdrawal revokes event-view access',counts(await query({},'evaluator')).new_application,0);
+ check('Withdrawal preserves owner historical arranged count',counts(await query()).evaluation_arranged,1);
+ const p=defaults(page.views.main);assert.throws(()=>accept(page.views.main,p,{period:'nonsense'}));check('Invalid Agent parameters do not mutate filters',p.period,'last_90d');
+ const selected=accept(page.views.main,p,{metricKey:'new_application',detailPage:1});const changed=accept(page.views.main,selected,{period:'last_month'});check('Human and Agent filter changes share drilldown reset',[changed.metricKey,changed.detailPage],['',0]);
+ const escaped=compileMetricReport(report,{...p,filter_job:"x' OR TRUE --"});check('Filter values are escaped as literals',escaped.includes("x'' OR TRUE --"),true);
+}catch(e){error=String(e);}
+console.log(JSON.stringify({checks,...(error?{error}:{})}));if(error)process.exitCode=1;

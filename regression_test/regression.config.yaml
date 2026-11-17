@@ -12,3 +12,4 @@ environment:
   profiles:
     isolated-local: environments/isolated-local.yaml
     sql-isolated-local: environments/sql-isolated-local.yaml
+    funnel-isolated-local: environments/funnel-isolated-local.yaml

@@ -31,6 +31,7 @@ class BuilderLayoutTest(unittest.TestCase):
         self.assertEqual(root_files,{'builder/SKILL.md'})
         self.assertIn('builder/page/sdk/runtime.ts',files)
         self.assertIn('builder/page/templates/talent/package.json',files)
+        self.assertIn('builder/page/templates/funnel/src/page.viz.ts',files)
         self.assertIn('builder/table/requirements-import.txt',files)
         with tempfile.TemporaryDirectory() as directory:
             home=Path(directory);archive=home/'skill.tgz';release.archive(archive,files)
@@ -45,10 +46,15 @@ class BuilderLayoutTest(unittest.TestCase):
             with tarfile.open(project/dependency.removeprefix('file:')) as component:
                 self.assertEqual(component.extractfile('package/src/contracts/runtime.ts').read(),(ROOT/'page-runtime/contracts/runtime.ts').read_bytes())
                 self.assertIn('package/src/viz/Viz.tsx',component.getnames())
+                self.assertIn('package/src/viz/MetricReport.tsx',component.getnames())
                 self.assertIn('package/tooling/check_page_project.ts',component.getnames())
                 self.assertNotIn('package/runner/main.ts',component.getnames())
             # The generated dependency is portable and contains no checkout path.
             self.assertNotIn(str(ROOT),json.dumps(json.loads((project/'package.json').read_text())))
+            funnel=home/'funnel-project'
+            subprocess.run([sys.executable,str(skill/'builder/page/build_page.py'),'new',str(funnel),'--name','application-funnel','--template','funnel'],cwd=home,check=True,capture_output=True,text=True)
+            self.assertEqual({p.name for p in (funnel/'src').iterdir()},{'page.tsx','page.schema.ts','page.viz.ts','style.css'})
+            self.assertIn('application_funnel_events',(funnel/'src/page.viz.ts').read_text())
             source=home/'input.csv';source.write_text('identifier,amount\n00123,12345678901234567890.1\n')
             inspected=subprocess.run([sys.executable,str(skill/'builder/table/import_table.py'),'inspect',str(source)],cwd=home,check=True,capture_output=True,text=True)
             self.assertEqual(json.loads(inspected.stdout)['previewRows'][0],['00123','12345678901234567890.1'])

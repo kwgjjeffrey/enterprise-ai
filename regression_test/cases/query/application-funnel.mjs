@@ -1,0 +1,12 @@
+export const USECASE={name:'Application funnel counts and drilldown share actual SQL facts',description:'Own 32 Applications and cross-month/repeated activities. Verify 15 metrics, cohort/activity time, round numbering before dates, positive results, unknown completion, distinct counts vs evidence, pagination and current-owner/authorization/revocation. Remove all owned records.'};
+export const META={id:'ats.query.application-funnel',module:'query/application-funnel',surface:'integration',priority:'critical',origin:'requirement',status:'active',statusReason:'Reviewed Run 20261117T170733Z-185d6805 final round 20261117T172220Z-d6d9c425: actual SQL, every count, browser interactions, Agent state and owned cleanup passed.',effects:'isolated-write',locks:['write:funnel-fixture'],cost:'normal',affectedPaths:['server/migrations/0031_application_funnel.sql','server/src/assessment','skill/recruitment-superpower/builder/page/components/src/viz/metric-query.ts']};
+export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'},semantics:{state:'ready'}};
+export async function run(ctx){
+ const args=['--database-url',ctx.parameters.databaseUrl,'--api-origin',ctx.resources.api.origin,'--fixture-directory',ctx.resources.fixtures.directory];
+ const created=await ctx.command('Create owned funnel facts','python3',['regression_test/support/funnel_fixture.py','create',...args]);ctx.assert('Owned facts created',created.code,0);
+ try{
+  for(const check of JSON.parse(created.stdout).checks||[])ctx.assert(check.name,check.actual,check.expected);
+  const result=await ctx.command('Compare actual semantic SQL counts, members and evidence',ctx.parameters.funnelProjectDirectory+'/node_modules/.bin/tsx',['regression_test/support/funnel_checks.mts',ctx.parameters.funnelProjectDirectory,ctx.resources.fixtures.directory]);
+  const output=JSON.parse(result.stdout);for(const check of output.checks||[])ctx.assert(check.name,check.actual,check.expected);ctx.assert(output.error||'All SQL checks passed',result.code,0);
+ }finally{const cleanup=await ctx.command('Remove owned funnel facts','python3',['regression_test/support/funnel_fixture.py','cleanup',...args]);ctx.assert('Owned fixtures removed',cleanup.code,0);}
+}
