@@ -1,0 +1,69 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Configure shared departments and read their stable IDs and materialized ancestor paths.
+params:
+  id:
+    type: string
+    description: Stable department ID. Read departments from recruitment/settings/departments; use
+      configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+      includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.departments. Each choice has value and label; assign value to this parameter.
+  name:
+    type: string
+    description: Department name.
+  parentId:
+    type: string
+    description: Stable department ID. Read departments from recruitment/settings/departments; use
+      configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+      includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.departments. Each choice has value and label; assign value to this parameter.
+returns:
+  values.id: Stable department ID. Read departments from recruitment/settings/departments; use
+    configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+    includes every descendant via the stored fullPath IDs.
+  values.name: Department name.
+  values.parentId: Stable department ID. Read departments from recruitment/settings/departments; use
+    configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+    includes every descendant via the stored fullPath IDs.
+  options.departments[].value: Value to assign.
+  options.departments[].label: Label shown by the page.
+  configuration.revision: Optimistic concurrency revision.
+  configuration.nodes[].id: Stable department UUID.
+  configuration.nodes[].name: Display name, unique within its parent.
+  configuration.nodes[].parentId: Parent UUID or null for root.
+  configuration.nodes[].fullPath[]: Department UUID.
+actions:
+  save:
+    description: Create or update the visible department. Empty id creates a node; parentId null makes a
+      root. The current loaded revision is checked; stale editors must reload.
+    requires:
+      - name
+    returns:
+      id: Saved department UUID.
+      configuration.revision: Optimistic concurrency revision.
+      configuration.nodes[].id: Stable department UUID.
+      configuration.nodes[].name: Display name, unique within its parent.
+      configuration.nodes[].parentId: Parent UUID or null for root.
+      configuration.nodes[].fullPath[]: Department UUID.
+  remove:
+    description: Delete the selected node only if it has no children and no jobs reference it. Uses the
+      loaded revision.
+    returns:
+      configuration.revision: Optimistic concurrency revision.
+      configuration.nodes[].id: Stable department UUID.
+      configuration.nodes[].name: Display name, unique within its parent.
+      configuration.nodes[].parentId: Parent UUID or null for root.
+      configuration.nodes[].fullPath[]: Department UUID.
+invocation:
+  kind: page
+  target: recruitment
+  route: /settings/departments
+  handler: recruitment/settings/departments
+  default_section: main
+  surface: main
+  navigation: {}

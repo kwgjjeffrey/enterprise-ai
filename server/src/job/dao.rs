@@ -1,49 +1,69 @@
 use super::model::{Job, JobInput, JobQuery, JobSummary};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 pub async fn list(pool: &PgPool, query: JobQuery) -> sqlx::Result<Vec<JobSummary>> {
     crate::telemetry::step("ats.db.job.list", async {
-    sqlx::query_as(
-        "SELECT * FROM jobs
+    let mut sql = sqlx::QueryBuilder::new(
+        "SELECT jobs.*, (department_ref->>'id')::uuid AS department_id FROM jobs
          WHERE ($1 = '' OR strpos(lower(concat_ws(' ', title, department, location)), lower($1)) > 0)
            AND ($2::text IS NULL OR status = $2)
            AND ($3::uuid IS NULL OR $3 IN (owner_id,hiring_manager_id) OR $3=ANY(collaborator_ids))
-         ORDER BY created_at DESC, id",
-    ).bind(query.q).bind(query.status.map(|status| status.as_str())).bind(query.actor_id).fetch_all(pool).await
+         ");
+    // Keep containment as a concrete predicate when selected: the GIN expression
+    // remains eligible even for generic prepared plans (no optional-OR filter).
+    if query.department_id.is_some() {
+        sql.push(" AND (department_ref->'fullPath') @> $4::jsonb");
+    }
+    sql.push(" ORDER BY created_at DESC, id");
+    let mut statement=sql.build_query_as().bind(query.q).bind(query.status.map(|status| status.as_str())).bind(query.actor_id);
+    if let Some(id)=query.department_id { statement=statement.bind(serde_json::json!([id])); }
+    statement.fetch_all(pool).await
 
     }).await
 }
 
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Job>> {
-    sqlx::query_as("SELECT * FROM jobs WHERE id = $1")
-        .bind(id)
-        .fetch_optional(pool)
-        .await
+    sqlx::query_as(
+        "SELECT jobs.*, (department_ref->>'id')::uuid AS department_id FROM jobs WHERE id = $1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
 }
 
-pub async fn create(pool: &PgPool, input: JobInput) -> sqlx::Result<Job> {
-    sqlx::query_as("INSERT INTO jobs (title, department, location, employment_type, description, requirements, status,owner_id,hiring_manager_id,collaborator_ids,resume_evaluator_ids,interviewer_ids)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *")
-        .bind(input.title).bind(input.department).bind(input.location).bind(input.employment_type)
-        .bind(input.description).bind(input.requirements).bind(input.status.as_str()).bind(input.owner_id).bind(input.hiring_manager_id).bind(input.collaborator_ids).bind(input.resume_evaluator_ids).bind(input.interviewer_ids).fetch_one(pool).await
+pub async fn create(
+    conn: &mut PgConnection,
+    input: JobInput,
+    department_ref: Option<serde_json::Value>,
+) -> sqlx::Result<Job> {
+    sqlx::query_as("INSERT INTO jobs (title, department, location, employment_type, description, requirements, status,owner_id,hiring_manager_id,collaborator_ids,resume_evaluator_ids,interviewer_ids,department_ref)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING *, (department_ref->>'id')::uuid AS department_id")
+        .bind(input.title).bind(input.department.unwrap_or_default()).bind(input.location).bind(input.employment_type)
+        .bind(input.description).bind(input.requirements).bind(input.status.as_str()).bind(input.owner_id).bind(input.hiring_manager_id).bind(input.collaborator_ids).bind(input.resume_evaluator_ids).bind(input.interviewer_ids).bind(department_ref).fetch_one(conn).await
 }
 
-pub async fn update(pool: &PgPool, id: Uuid, input: JobInput) -> sqlx::Result<Option<Job>> {
+pub async fn update(
+    conn: &mut PgConnection,
+    id: Uuid,
+    input: JobInput,
+    department_ref: Option<serde_json::Value>,
+) -> sqlx::Result<Option<Job>> {
     sqlx::query_as(
         "UPDATE jobs SET title=$2, department=$3, location=$4, employment_type=$5,
-        description=$6, requirements=$7, status=$8, owner_id=$9,hiring_manager_id=$10,collaborator_ids=$11,resume_evaluator_ids=$12,interviewer_ids=$13, updated_at=now() WHERE id=$1 RETURNING *",
+        description=$6, requirements=$7, status=$8, owner_id=$9,hiring_manager_id=$10,collaborator_ids=$11,resume_evaluator_ids=$12,interviewer_ids=$13, department_ref=$14, updated_at=now() WHERE id=$1 RETURNING *, (department_ref->>'id')::uuid AS department_id",
     )
     .bind(id)
     .bind(input.title)
-    .bind(input.department)
+    .bind(input.department.unwrap_or_default())
     .bind(input.location)
     .bind(input.employment_type)
     .bind(input.description)
     .bind(input.requirements)
     .bind(input.status.as_str())
     .bind(input.owner_id).bind(input.hiring_manager_id).bind(input.collaborator_ids).bind(input.resume_evaluator_ids).bind(input.interviewer_ids)
-    .fetch_optional(pool)
+    .bind(department_ref)
+    .fetch_optional(conn)
     .await
 }
 

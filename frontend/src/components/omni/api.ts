@@ -10,6 +10,7 @@
  * 本地调试也应经本机 BFF/网关的同源路径。
  */
 import { PEOPLE_SOURCE, registeredPeople } from './people-source'
+import { DEPARTMENT_SOURCE, departments } from './department-source'
 const FN_BASE = '/api/edge-fn'
 
 function headers(json = false): HeadersInit {
@@ -44,6 +45,7 @@ export async function callFn<T = Record<string, unknown>>(
   params: Record<string, string> = {},
 ): Promise<T> {
   if (slug === PEOPLE_SOURCE) return await registeredPeople(params) as T
+  if (slug === DEPARTMENT_SOURCE) return await departments(params) as T
   const q = new URLSearchParams(params).toString()
   const res = await fetch(`${FN_BASE}/${slug}${q ? `?${q}` : ''}`, {
     headers: headers(),

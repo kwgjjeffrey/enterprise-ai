@@ -5,6 +5,7 @@ import { Button } from "./ui/button";
 import { SemanticControl } from "./semantic-control";
 import type { FieldSchema } from "../lib/pages/schema";
 import type { PageControls } from "../lib/pages/use-page";
+import type {FieldOptions} from "./schema-fields";
 
 type Option = { value: string | number; label: string };
 function fieldOptions(field: FieldSchema, value: unknown, sources: Record<string, string[]>): Option[] {
@@ -19,8 +20,8 @@ function fieldOptions(field: FieldSchema, value: unknown, sources: Record<string
 }
 
 /** Only composition is custom. Fields, labels, values and constraints come from the view schema. */
-export function PageFilters({ controls, sources = {}, actions, clearFilters = false }: {
-  controls: PageControls; sources?: Record<string, string[]>; actions?: ReactNode; clearFilters?: boolean;
+export function PageFilters({ controls, sources = {}, choices = {}, actions, clearFilters = false }: {
+  controls: PageControls; sources?: Record<string, string[]>; choices?:FieldOptions; actions?: ReactNode; clearFilters?: boolean;
 }) {
   const { view, params, query, change, reset } = controls;
   const fields = Object.entries(view.params.properties);
@@ -60,6 +61,7 @@ export function PageFilters({ controls, sources = {}, actions, clearFilters = fa
     </form>}
     <div className="filter-row">
       <ListFilter size={16} className="filter-glyph" aria-hidden="true" />
+      {fields.filter(([,field])=>field.ui?.widget==="department").map(([name,field])=><div key={name} className="filter-control"><SemanticControl field={field} value={params[name]} choices={choices[field.ui?.optionsFrom??name]} change={next=>apply({[name]:next})}/></div>)}
       {fields.filter(([, field]) => field.ui?.widget === "select").map(([name, field]) => {
         const options = fieldOptions(field, params[name], sources);
         const value = params[name];

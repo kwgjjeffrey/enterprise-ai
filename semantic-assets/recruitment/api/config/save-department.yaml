@@ -1,0 +1,87 @@
+type: function
+description: Create, rename or move one department. Paths and referencing job snapshots
+  update atomically. Rejects stale revisions, sibling name collisions, missing parents,
+  cycles and depth over 20.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type:
+      - string
+      - 'null'
+      format: uuid
+      description: Existing department UUID to edit; null creates a node.
+    name:
+      type: string
+      minLength: 1
+      maxLength: 120
+    parentId:
+      type:
+      - string
+      - 'null'
+      format: uuid
+      description: Parent department UUID, or null for a root.
+    expectedRevision:
+      type: integer
+      description: Revision from the configuration snapshot being edited. On 409 reload
+        before retry.
+  required:
+  - name
+  - expectedRevision
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    configuration:
+      type: object
+      properties:
+        revision:
+          type: integer
+          description: Configuration revision required for optimistic concurrency.
+        nodes:
+          type: array
+          description: Stored nodes with stable UUID identity, parent links and materialized
+            full paths. No read-time path recursion.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              parentId:
+                type:
+                - string
+                - 'null'
+                format: uuid
+              fullPath:
+                type: array
+                description: Ancestor UUIDs ordered root to self, including self.
+                items:
+                  type: string
+                  format: uuid
+            required:
+            - id
+            - name
+            - parentId
+            - fullPath
+            additionalProperties: false
+      required:
+      - revision
+      - nodes
+      additionalProperties: false
+  required:
+  - id
+  - configuration
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/config/departments
+  path_params: []
+  query: []

@@ -26,6 +26,15 @@ pub struct JobQuery {
     #[serde(default)]
     pub q: String,
     pub status: Option<JobStatus>,
+    #[serde(rename = "departmentId")]
+    pub department_id: Option<Uuid>,
+}
+
+// Preserve the difference between omitted (legacy client) and explicit null (clear).
+fn department_selection<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<Option<Uuid>>, D::Error> {
+    Option::<Uuid>::deserialize(d).map(Some)
 }
 
 #[derive(Deserialize)]
@@ -43,7 +52,9 @@ pub struct JobInput {
     pub interviewer_ids: Vec<Uuid>,
     pub title: String,
     #[serde(default)]
-    pub department: String,
+    pub department: Option<String>,
+    #[serde(default, deserialize_with = "department_selection")]
+    pub department_id: Option<Option<Uuid>>,
     #[serde(default)]
     pub location: String,
     #[serde(default)]
@@ -66,6 +77,8 @@ pub struct JobSummary {
     pub id: Uuid,
     pub title: String,
     pub department: String,
+    pub department_id: Option<Uuid>,
+    pub department_ref: Option<serde_json::Value>,
     pub location: String,
     pub employment_type: String,
     pub status: String,

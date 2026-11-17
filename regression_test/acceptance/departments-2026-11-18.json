@@ -1,0 +1,64 @@
+{
+  "date": "2026-11-18",
+  "environment": "isolated local real API",
+  "runs": [
+    {
+      "round": "20261117T162214Z-3b5238cf",
+      "runId": "20261117T162214Z-3b5238cf",
+      "cases": [
+        {
+          "id": "ats.recruiting.departments.integration",
+          "status": "passed",
+          "assertions": 22,
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "round": "20261117T163002Z-35c68946",
+      "runId": "20261117T162359Z-092b4a0b",
+      "cases": [
+        {
+          "id": "ats.recruiting.departments.gui",
+          "status": "passed",
+          "assertions": 35,
+          "evidence": [
+            {
+              "name": "Department tree expanded desktop",
+              "path": "regression_test/.runs/20261117T163002Z-35c68946/evidence/6c14e6ed-a0f2-4c54-a4b4-bf02a886a89f.png"
+            },
+            {
+              "name": "Department filter empty narrow",
+              "path": "regression_test/.runs/20261117T163002Z-35c68946/evidence/e48a5201-587f-4031-bd45-80fb56523977.png"
+            },
+            {
+              "name": "Job department tree narrow",
+              "path": "regression_test/.runs/20261117T163002Z-35c68946/evidence/886815bb-0ce5-4d68-bc8a-4747ef075a4a.png"
+            },
+            {
+              "name": "Parent department tree narrow",
+              "path": "regression_test/.runs/20261117T163002Z-35c68946/evidence/3b5a527b-3301-48c1-ac4c-44c5027ad101.png"
+            }
+          ]
+        },
+        {
+          "id": "ats.recruiting.people.gui",
+          "status": "passed",
+          "assertions": 30,
+          "evidence": [
+            {
+              "name": "Searchable evaluators at narrow width",
+              "path": "regression_test/.runs/20261117T163002Z-35c68946/evidence/69ca5760-c061-4c47-a82e-61ad2ac88819.png"
+            },
+            {
+              "name": "Interviewer default scope",
+              "path": "regression_test/.runs/20261117T163002Z-35c68946/evidence/77d58da4-8069-4246-8cec-ddc1f787d742.png"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "agentTransport": "Synthetic transport to real mounted accept/provide; no live daemon claim",
+  "cleanup": "Owned API fixtures deleted; representative index fixture transaction rolled back"
+}

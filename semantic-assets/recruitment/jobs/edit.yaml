@@ -10,9 +10,14 @@ params:
   title:
     type: string
     description: Job title.
-  department:
+  departmentId:
     type: string
-    description: Department.
+    description: Stable department ID. Read departments from recruitment/settings/departments; use
+      configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+      includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.departments. Each choice has value and label; assign value to this parameter.
   location:
     type: string
     description: Location.
@@ -75,7 +80,9 @@ requires:
   - id
 returns:
   values.title: Job title.
-  values.department: Department.
+  values.departmentId: Stable department ID. Read departments from recruitment/settings/departments;
+    use configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+    includes every descendant via the stored fullPath IDs.
   values.location: Location.
   values.employmentType: Employment type.
   values.status: Status.
@@ -86,6 +93,8 @@ returns:
   values.hiringManagerId: Hiring manager account; grants access to the job and its applications.
   values.resumeEvaluatorIds[]: Registered user identifier.
   values.interviewerIds[]: Registered user identifier.
+  options.departments[].value: Value to assign.
+  options.departments[].label: Label shown by the page.
   options.people[].value: Value to assign.
   options.people[].label: Label shown by the page.
 actions:

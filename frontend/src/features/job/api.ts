@@ -7,6 +7,8 @@ export type JobSummary = {
   id: string;
   title: string;
   department: string;
+  departmentId:string|null;
+  departmentRef:{id:string;name:string;fullPath:string[]}|null;
   location: string;
   employmentType: string;
   status: JobStatus;

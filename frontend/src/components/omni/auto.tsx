@@ -741,9 +741,9 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
     const base = resolveParams(src.params, searchTerm, ctx || {})
     const res = await callFn<unknown>(src.fn, { ...base, parent } as Record<string, string>)
     const opts = extractOptions(res, src)
-    if (opts === null) throw new Error(`响应里定位不到选项列表(dataPath=${src.dataPath ?? '惯例 options/rows/items'})`)
+    if (opts === null) throw new Error(`Options missing from response(dataPath=${src.dataPath ?? 'options/rows/items'})`)
     const r = res as Record<string, unknown>
-    const hint = (r?.notice as string) || (r?.error ? `选项加载失败:${r.error}` : '')
+    const hint = (r?.notice as string) || (r?.error ? `Unable to load departments: ${r.error}` : '')
     setNote(opts.length === 0 && hint ? String(hint) : null)
     return opts
   }
@@ -797,7 +797,7 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
     setLabelCache((c) => ({ ...c, [o.value]: o.label }))
     if (multiple) {
       onChange(selected.includes(o.value) ? selected.filter((x) => x !== o.value) : [...selected, o.value])
-    } else { onChange(o.value); setOpen(false) }
+    } else { onChange(o.value); setOpen(false); if (id) requestAnimationFrame(() => document.getElementById(id)?.focus()) }
   }
   const childrenOf = (o: Option): Option[] =>
     mode === 'whole' ? ((o.children as Option[] | undefined) ?? []) : (kids[o.value] ?? [])
@@ -813,7 +813,7 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
       }}
       className={cn('flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus:bg-accent', selected.includes(o.value) && 'bg-primary/[0.035] font-normal text-primary')}>
       {/* 展开热区:h-6 w-6 + hover 底色——裸箭头没人知道能点(用户实测点名) */}
-      <span title={hasKids(o) ? (expanded[o.value] ? '收起' : '展开') : undefined}
+      <span title={hasKids(o) ? (expanded[o.value] ? 'Collapse' : 'Expand') : undefined}
         className={`-my-1 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground ${hasKids(o) ? 'cursor-pointer hover:bg-muted hover:text-foreground' : ''}`}
         onClick={(e) => { e.stopPropagation(); if (hasKids(o)) toggleExpand(o) }}>
         {hasKids(o) ? <RiArrowDownSLine className={`h-4 w-4 ${expanded[o.value] ? '' : '-rotate-90'}`} /> : null}
@@ -823,15 +823,15 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
     </div>,
     ...(expanded[o.value] ? renderNodes(childrenOf(o), depth + 1) : []),
   ])
-  const display = selected.length ? <span className="truncate">{selected.map((v) => labelCache[v] ?? v).join('、')}</span> : null
+  const display = selected.length ? <span className="truncate">{selected.map((v) => seededLabels[v] ?? labelCache[v] ?? v).join(', ')}</span> : null
   // 搜索态:打平命中列表(函数已拼好路径 label);浏览态:逐层树。搜索失败只红字提示,搜索框留在原地。
   const body = searchable && q
     ? (hits === null
-        ? <div className="px-2 py-1.5 text-sm text-muted-foreground">搜索中…</div>
+        ? <div className="px-2 py-1.5 text-sm text-muted-foreground">Searching…</div>
         : searchErr
-          ? <div className={`px-2 py-1.5 ${failCls}`}>搜索失败:{searchErr}</div>
+          ? <div className={`px-2 py-1.5 ${failCls}`}>Search failed: {searchErr}</div>
           : hits.length === 0
-            ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || '无匹配结果'}</div>
+            ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || 'No matching departments'}</div>
             : <>{hits.map((o) => (
                 <div key={o.value} role="treeitem" aria-selected={selected.includes(o.value)} tabIndex={-1} onClick={() => pick(o)}
                   className={cn('cursor-pointer rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus:bg-accent', selected.includes(o.value) && 'bg-primary/[0.035] font-normal text-primary')}>
@@ -840,18 +840,18 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
                 </div>
               ))}</>)
     : (roots === null
-        ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{busy ? '加载中…' : ''}</div>
+        ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{busy ? 'Loading…' : ''}</div>
         : roots.length === 0
-          ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || '无选项'}</div>
+          ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || 'No departments configured'}</div>
           : <>{renderNodes(roots, 0)}</>)
   return (
-    <SelectShell id={id} display={display} clearable={!!selected.length && !node.required}
+    <SelectShell id={id} display={display} placeholder="Select a department" clearable={!!selected.length && !node.required}
       onClear={() => onChange(multiple ? [] : '')}
       open={open} setOpen={setOpenAnd} panelRole="tree" panelClassName="w-full min-w-[14rem] p-1"
       panel={err ? <PanelError fn={src.fn} err={err} retry={() => { setRoots(null); setErr(null); setOpenAnd(() => true) }} /> : (
         <>
           {searchable && (
-            <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} placeholder="输入搜索…"
+            <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search departments…" aria-label="Search departments"
               className="mb-1 w-full rounded-md border border-border bg-card px-2 py-1 text-sm outline-none" />
           )}
           {body}

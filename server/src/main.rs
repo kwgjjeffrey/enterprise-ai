@@ -8,6 +8,7 @@ mod application;
 mod assessment;
 mod assets;
 mod auth;
+mod department;
 mod http;
 mod interview_arrangement;
 mod interview_feedback;
@@ -52,6 +53,7 @@ async fn main() -> anyhow::Result<()> {
         .merge(interview_arrangement::api::task_routes(pool.clone()))
         .merge(job::api::application_routes(pool.clone()))
         .merge(office::api::routes(pool.clone()))
+        .merge(department::api::routes(pool.clone()))
         .nest(
             "/applications",
             application::api::routes(pool.clone())

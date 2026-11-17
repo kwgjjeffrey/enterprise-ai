@@ -1,0 +1,5 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4850
+  fixtureOrigin: http://127.0.0.1:4851
+  databaseUrl: postgresql://127.0.0.1/ats_domain_departments
+  fixtureDirectory: /tmp/ats-departments-regression

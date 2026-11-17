@@ -1,0 +1,13 @@
+schemaVersion: 1
+caseDirectories: [cases]
+regressionDirectory: .runs
+baseUrl: http://127.0.0.1:4851/login
+readySelector: '[aria-label="Candidate directory"]'
+browser:
+  mode: headless
+  executable: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+environment:
+  default: departments-local
+  adapter: support/environment.mjs
+  profiles:
+    departments-local: environments/departments-local.yaml

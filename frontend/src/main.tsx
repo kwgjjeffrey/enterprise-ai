@@ -1,6 +1,7 @@
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { Settings } from "./features/settings/Settings";
+import {Departments} from "./features/settings/Departments";
 import { initializePerformance, observePageCommit } from "./lib/performance";
 import { pageRoutes } from "./lib/pages/catalog";
 import type { ScreenId } from "./screen-ids";
@@ -132,6 +133,7 @@ function Workspace({ session }: { session?: SessionControls }) {
     "custom-pages":<CustomPages directory={customPages}/>,
     "semantics":<Semantics userId={session?.user.id}/>,
     "settings":<Settings/>,
+    "settings-departments":<Departments/>,
     "video-interview":<VideoEntry/>,
     "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,
     "talent-editor":<EditTalent/>,"application-list":<ApplicationList/>,

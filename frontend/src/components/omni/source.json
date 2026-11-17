@@ -5,12 +5,12 @@
     {
       "path": "api.ts",
       "sourceSha256": "4087be8f54731e2c6b182d70c61c3e22896085ed83de571dc1c9dabcffae6610",
-      "consumerSha256": "1cd34582d46a9f770b56dbab2cf7e898bb56babcc36886e20a830cafc0d41cbf"
+      "consumerSha256": "fe96f0941d8bde4794914c25d2f9d1401522302f8d474bc2059367a18b01f492"
     },
     {
       "path": "auto.tsx",
       "sourceSha256": "5c137a05f877f30c7962901e8b4e0bffb96452e1760c2b1052d6196a84a27ee7",
-      "consumerSha256": "50f450c25f60743e07df78777d62c070350c02bfc1bb6e6b1bc050693208edc9"
+      "consumerSha256": "179a30927100d35762e08fbdceda5a72925a110a025f161ea1f39c74607f66e2"
     },
     {
       "path": "field-controls.tsx",
@@ -87,7 +87,10 @@
     "ui/drawer.tsx: English close label; nonmodal/push layout supplied by consumer, Radix manages focus/Escape.",
     "api.ts: ATS registered-people source delegates to people-source.ts using the existing authenticated /api/evaluators endpoint; other function routes unchanged.",
     "auto.tsx: PersonSelect search/remove/loading/empty labels and shared selector errors localized to English; original mother selection, search, keyboard and reference behavior retained.",
-    "field-controls.tsx: optional inline TagsInput presentation reuses mother chips, draft, Enter/IME and deduplication; chips/input share the host control border and Add is omitted. Legacy tags presentation is retained."
+    "field-controls.tsx: optional inline TagsInput presentation reuses mother chips, draft, Enter/IME and deduplication; chips/input share the host control border and Add is omitted. Legacy tags presentation is retained.",
+    "api.ts: ats-departments source delegates to the shared authenticated department-source adapter; no new picker implementation.",
+    "auto.tsx: TreeSelect uses English labels, seeded full-path presentation labels and existing mother whole-tree/search/keyboard selection behavior. SemanticControl remounts the tree when available labels change so renamed/moved/deleted choices do not stay cached.",
+    "auto.tsx: TreeSelect restores trigger focus after a mouse/keyboard choice. Existing SelectShell remains responsible for Escape/navigation/overlay behavior."
   ],
   "adapters": [
     {
@@ -99,6 +102,11 @@
       "path": "people-source.ts",
       "description": "ATS registered-user directory lookup/search adapter for the actual Omni PersonSelect. Canonical form values remain account IDs; no independent selection state.",
       "consumerSha256": "39305c1340746c8ad609facbc22918eb74722d6d2626d62e59bc40bab834b376"
+    },
+    {
+      "path": "department-source.ts",
+      "description": "Authenticated ATS department JSONB tree into the actual Omni TreeSelect options; canonical values remain department UUIDs, labels derive from stored fullPath IDs.",
+      "consumerSha256": "261c435bffe9618dfa7e315c60a66c373f8b98827b4e1614e1822f67846a0b7d"
     }
   ]
 }

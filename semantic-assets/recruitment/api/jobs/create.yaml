@@ -10,6 +10,8 @@ inputSchema:
     department:
       type: string
       maxLength: 120
+      description: 'Legacy compatibility name: must exactly match one configured node.
+        Prefer departmentId; unknown or ambiguous names are rejected.'
     location:
       type: string
       maxLength: 120
@@ -25,42 +27,50 @@ inputSchema:
     status:
       type: string
       enum:
-        - draft
-        - open
-        - closed
+      - draft
+      - open
+      - closed
     ownerId:
-      type: &a1
-        - string
-        - "null"
+      type: &id001
+      - string
+      - 'null'
       format: uuid
       description: Job owner. Grants access to this job and its applications.
     collaboratorIds:
       type: array
       uniqueItems: true
       maxItems: 100
-      items: &a2
+      items: &id002
         type: string
         format: uuid
       description: Collaborating accounts. Grants access to this job and its applications.
     hiringManagerId:
-      type: *a1
+      type: *id001
       format: uuid
       description: Hiring manager. Grants access to this job and its applications.
     resumeEvaluatorIds:
       type: array
       uniqueItems: true
       maxItems: 100
-      items: *a2
+      items: *id002
       description: Default resume evaluator accounts. No visibility grant.
     interviewerIds:
       type: array
       uniqueItems: true
       maxItems: 100
-      items: *a2
+      items: *id002
       description: Preferred interviewer accounts. No visibility grant.
+    departmentId:
+      type:
+      - string
+      - 'null'
+      format: uuid
+      description: Selected stable department UUID from recruitment/api/config/departments.
+        Null clears assignment; server resolves the current stored fullPath. Takes
+        precedence over legacy department text.
   required:
-    - title
-    - status
+  - title
+  - status
   additionalProperties: false
 outputSchema:
   type: object

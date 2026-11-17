@@ -744,6 +744,7 @@
     ],
     "imports": [
       "../lib/pages/schema",
+      "./schema-fields",
       "./ui/button"
     ]
   },
@@ -1401,6 +1402,7 @@
     "imports": [
       "./record.schema",
       "./schema",
+      "@/components/omni/department-source",
       "@/components/page-filters",
       "@/components/schema-fields",
       "@/components/ui/button",
@@ -1642,11 +1644,30 @@
       "@/components/ui/table"
     ]
   },
+  "src/features/settings/Departments.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "SchemaForm",
+      "SettingsTabs",
+      "div",
+      "h1",
+      "h2",
+      "p"
+    ],
+    "imports": [
+      "./pages/departments/schema",
+      "@/components/omni/department-source",
+      "@/components/schema-fields",
+      "@/components/ui/button"
+    ]
+  },
   "src/features/settings/Settings.tsx": {
     "source": "business composition",
     "controls": [
       "Button",
       "SchemaForm",
+      "SettingsTabs",
       "Tabs",
       "div",
       "h1",
@@ -1875,6 +1896,7 @@
       "ChevronRight",
       "CreateMenu",
       "CustomPages",
+      "Departments",
       "EditJob",
       "EditLead",
       "EditTalent",

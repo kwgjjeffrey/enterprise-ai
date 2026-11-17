@@ -10,7 +10,9 @@ requires:
   - id
 returns:
   record.title: Job title.
-  record.department: Department.
+  record.departmentId: Stable department ID. Read departments from recruitment/settings/departments;
+    use configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+    includes every descendant via the stored fullPath IDs.
   record.location: Location.
   record.employmentType: Employment type.
   record.status: Status.
@@ -21,6 +23,10 @@ returns:
   record.hiringManagerId: Hiring manager account; grants access to the job and its applications.
   record.resumeEvaluatorIds[]: Registered user identifier.
   record.interviewerIds[]: Registered user identifier.
+  record.department: Department.
+  record.departmentRef.id: Stable department UUID.
+  record.departmentRef.name: Department name.
+  record.departmentRef.fullPath[]: Department UUID.
   pipeline.active: All active applications including Hired
   pipeline.archived: Archived applications
   pipeline.stages.screening: Screening count

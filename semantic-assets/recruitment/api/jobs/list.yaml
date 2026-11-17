@@ -1,5 +1,7 @@
 type: function
-description: Search and filter jobs through the recruiting API.
+description: Search and filter accessible jobs. Selecting departmentId includes its
+  descendants through exact JSONB ancestor UUID containment, without recursive reads
+  or name matching.
 inputSchema:
   type: object
   properties:
@@ -12,6 +14,10 @@ inputSchema:
       - draft
       - open
       - closed
+    departmentId:
+      type: string
+      format: uuid
+      description: Department UUID; matches this node and descendants via departmentRef.fullPath.
   required: []
   additionalProperties: false
 outputSchema:
@@ -27,3 +33,4 @@ invocation:
   query:
   - q
   - status
+  - departmentId

@@ -16,17 +16,19 @@ import { usePageForm } from "@/lib/pages/use-form";
 import { describePage } from "../chat/page-bridge";
 import { PageFilters } from "@/components/page-filters";
 import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
+import {departmentChoices,type Departments} from "@/components/omni/department-source";
 
 export function JobList() {
   const { hash } = useLocation();
   const controls = usePageParams(jobListPage, "main");
   const jobs = useApi<JobSummary[]>("/api/jobs?" + controls.query);
+  const departments=useApi<Departments>("/api/config/departments");
   usePageObservation(jobListPage, "main", controls, jobs.data && {
     total: jobs.data.length, visibleCount: jobs.data.length, items: jobs.data,
   }, jobs.error);
   return <div className="talent-content workflow-page">
     <Card className="directory-card workflow-directory">
-      <PageFilters controls={controls} actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
+      <PageFilters controls={controls} choices={{departments:departmentChoices(departments.data)}} clearFilters actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
       {jobs.loading ? <p className="workflow-message" role="status">Loading jobs…</p>
         : jobs.error ? <PageError message={jobs.error} retry={jobs.retry} />
         : jobs.data?.length ? <Table aria-label="Jobs" className="workflow-table">
@@ -67,11 +69,12 @@ export function EditJob() {
   const { id } = useParams();
   const job = useApi<Job>(id ? "/api/jobs/" + id : null);
   const people=useApi<{id:string;displayName:string;email:string}[]>("/api/evaluators");
+  const departments=useApi<Departments>("/api/config/departments");
   const session=useApi<{user:{id:string}|null}>("/api/auth/session");
-  const options=()=>({people:(people.data??[]).map(p=>({value:p.id,label:p.displayName+" · "+p.email}))});
+  const options=()=>({people:(people.data??[]).map(p=>({value:p.id,label:p.displayName+" · "+p.email})),departments:departmentChoices(departments.data)});
   const navigate=useNavigate();
   const {hash}=useLocation();
-  const form=usePageForm({page:id?jobEditPage:jobCreatePage,view:"main",initial:job.data?{...job.data}:{ownerId:session.data?.user?.id??null},ready:!job.loading&&!people.loading&&!session.loading,error:job.error||people.error||session.error,options,
+  const form=usePageForm({page:id?jobEditPage:jobCreatePage,view:"main",initial:job.data?{...job.data}:{ownerId:session.data?.user?.id??null},ready:!job.loading&&!people.loading&&!session.loading&&!departments.loading,error:job.error||people.error||session.error||departments.error,options,
     actions:{save:async values=>{
       const {id:_id,...draft}=values;
       const result=await send<Job>(id?"/api/jobs/"+id:"/api/jobs",id?"PUT":"POST",draft);
