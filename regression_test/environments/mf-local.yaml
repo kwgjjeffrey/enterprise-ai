@@ -5,3 +5,5 @@ parameters:
   fixtureDirectory: /tmp/ats-mf-regression
   semanticsOrigin: http://127.0.0.1:4652
   semanticsDatabaseUrl: postgresql://127.0.0.1/ats_domain_mf_semantics
+  semanticProjectDirectory: /tmp/ats-semantics-ready-page
+  semanticControlsProjectDirectory: /tmp/ats-semantics-ready-checkbox
