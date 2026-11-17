@@ -1,0 +1,324 @@
+{
+  "date": "2026-11-18",
+  "scope": "Application funnel: live activity facts, standard Builder Page, exact Application and activity drilldown",
+  "sourceCommit": "3d0048514cb7c4260fb8e3426d2a84457e282125",
+  "backend": {
+    "featureSource": "130f6b8a1a6c3007ff59bce3dde05bbba7b52a2e",
+    "serverSource": "513e495990f8069e102d24d96b566b1807f3f2b6",
+    "release": "funnel-513e495",
+    "migration": 31,
+    "activation": "passed",
+    "preserved": "Current department frontend and earlier deployed table-write guards retained"
+  },
+  "semantics": {
+    "published": true,
+    "release": "/opt/semantics/releases/metadata-130f6b8a1a6c3007ff59bce3dde05bbba7b52a2e-10e025c3b6c3",
+    "unchanged": {
+      "appRelease": "/opt/recruitment/releases/funnel-513e495",
+      "appPid": "1853364",
+      "appBinary": "92ea6bcc8b2cf66843dfad20182b4fa1c3717d6460256c12c02caefb0bab62c7",
+      "appWeb": "2bb749623b5d51aad4eaecef51b5e17a191fe929e1bcfbf9124ad74a175f4130",
+      "runner": "63d3574d97e32d743177ed7275f05154cb580d8b869b29fb0f3141b08a6104e5",
+      "semBinary": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+      "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "files": {
+      "recruitment/tables/assessments.yaml": "1aa7557f5243c212589a6b7286a6494dff6c0ab5485a6a26bedc97827b5405d1",
+      "recruitment/tables/resume_evaluation_tasks.yaml": "f420791747c5b9528de5180db83f925b424ebc05a5cfcd0ab1baf8d80765f1f1",
+      "recruitment/tables/application_funnel_events.yaml": "188157ec63c039c0feb2be3800d8c8690463f6bcea64ea221af47b21198ef392"
+    },
+    "build": [],
+    "restarted": [
+      "semantics.service"
+    ],
+    "elapsedSeconds": 10.68
+  },
+  "publication": {
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "7a461b51-036e-42be-9d54-9268217c7ae2",
+    "version": "0a00b8ad5f035dde67e433b7",
+    "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel"
+  },
+  "staticAndBrowserVerification": {
+    "status": "verified",
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "7a461b51-036e-42be-9d54-9268217c7ae2",
+    "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+    "checkedFiles": 14,
+    "browser": "observed"
+  },
+  "isolated": {
+    "runId": "20261117T170733Z-185d6805",
+    "finalRound": "20261117T172220Z-d6d9c425",
+    "roundNumber": 7,
+    "cases": [
+      {
+        "id": "ats.pages.application-funnel",
+        "status": "passed",
+        "assertions": 48
+      },
+      {
+        "id": "ats.query.application-funnel",
+        "status": "passed",
+        "assertions": 54
+      },
+      {
+        "id": "ats.recruiting.assessment.gui",
+        "status": "passed",
+        "assertions": 12
+      }
+    ],
+    "ownedFixturesRemoved": true,
+    "initialFailuresRetained": true
+  },
+  "productionBrowser": {
+    "ok": true,
+    "mode": "device",
+    "publication": {
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "buildId": "7a461b51-036e-42be-9d54-9268217c7ae2",
+      "version": "0a00b8ad5f035dde67e433b7"
+    },
+    "checks": [
+      {
+        "name": "Native Agent targets published production build",
+        "passed": true
+      },
+      {
+        "name": "Production semantic SQL authorized",
+        "passed": true
+      },
+      {
+        "name": "SQL response is complete",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: new_application",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: new_application",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Drawer Escape returns focus",
+        "passed": true
+      },
+      {
+        "name": "Manual cohort and Agent state agree",
+        "passed": true
+      },
+      {
+        "name": "Production reload preserves cohort",
+        "passed": true
+      },
+      {
+        "name": "Live job selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Live owner selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Production time grouping is observed",
+        "passed": true
+      },
+      {
+        "name": "Grouped production count opens members",
+        "passed": true
+      },
+      {
+        "name": "Application creation has exact event evidence",
+        "passed": true
+      },
+      {
+        "name": "Network failure removes stale counts",
+        "passed": true
+      },
+      {
+        "name": "Production retry recovers counts",
+        "passed": true
+      },
+      {
+        "name": "Production Select keyboard focus",
+        "passed": true
+      },
+      {
+        "name": "Production narrow width has no document overflow",
+        "passed": true
+      },
+      {
+        "name": "Production narrow modal traps focus",
+        "passed": true
+      },
+      {
+        "name": "Installed Builder verifies actual production browser build",
+        "passed": true
+      },
+      {
+        "name": "Production ATS uses the same report",
+        "passed": true
+      }
+    ],
+    "assertions": 48,
+    "rowsInspected": true,
+    "rawBusinessDataPersisted": false
+  },
+  "release": {
+    "status": "promoted",
+    "sourceCommit": "3d0048514cb7c4260fb8e3426d2a84457e282125",
+    "manifestSha256": "af3ac0daa3e32303fbd510afff28a2a57bf9325c21f2b4fa828cdbb0e72e57c6",
+    "targets": [
+      "darwin-arm64"
+    ],
+    "priorChannelSha256": "1f9fa71d3b1e1e658ad233ae8dded026bfe659304ca2b29568a2aaa9d21e9cd5",
+    "bundleVersion": "0.2.35",
+    "skill": "0.2.34",
+    "runtime": "0.2.16",
+    "runtimeBytes": "Reused verified unchanged native artifact",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.35",
+    "installedSourceFilesVerified": 103,
+    "componentArchive": "file:vendor/recruitment-page-1f562a80d28cbfa6.tgz",
+    "installedArchiveMatchesSourceConsumer": true,
+    "freshInstalledTemplateCompiledOutsideCheckout": true,
+    "existingProjectUpgradedBuiltPublishedByInstalledBuilder": true,
+    "packagingTests": 13
+  },
+  "retained": {
+    "businessDefinition": "skill/recruitment-superpower/builder/page/templates/funnel/src/page.viz.ts",
+    "component": "skill/recruitment-superpower/builder/page/components/src/viz/MetricReport.tsx",
+    "factView": "server/migrations/0031_application_funnel.sql",
+    "guide": "docs/application-funnel.md",
+    "runtimeExtension": false,
+    "materializedCache": false
+  },
+  "limits": [
+    "15 metrics count distinct Applications; optional steps do not establish monotonic conversion.",
+    "Completed interview occurrence order, not management stage names.",
+    "Current Job and owner attribution; corrections/deletions/reopening restate the live report.",
+    "Legacy Test event clocks remain unknown; no invented history.",
+    "Offer metrics and department grouping are excluded."
+  ],
+  "cleanup": {
+    "productionRecruitingWrites": "None for report acceptance",
+    "temporaryBrowserSession": "Revoked",
+    "temporaryBrowserProfile": "Removed",
+    "isolatedRecords": "Removed by finally",
+    "globalDaemon": "Production identity retained; runtime version unchanged"
+  },
+  "browserSetupFinding": "Dedicated Chrome acceptance profile required origin-scoped local-network-access permission for the native loopback Agent channel. No browser enforcement was disabled."
+}
