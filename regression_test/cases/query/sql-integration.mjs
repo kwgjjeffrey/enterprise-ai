@@ -14,7 +14,11 @@ export const META={
     "server/src/sql",
     "server/src/auth",
     "semantics/src/invocation",
-    "server/migrations/0024_sql_query_boundary.sql"
+    "server/migrations/0024_sql_query_boundary.sql",
+    "server/migrations/0029_application_history_sql.sql",
+    "semantic-assets/recruitment/tables/application_stage_changes.yaml",
+    "semantic-assets/recruitment/tables/application_status_changes.yaml",
+    "deploy/aliyun/configure-sql-reader.sql"
   ],
   "statusReason": "Reviewed Run 20261116T102135Z-dea43fe6 round 5: 48 real API assertions, output-wrapper label collisions, permissions and fixture cleanup verified; installed production CLI/DataFrame acceptance also passed."
 };

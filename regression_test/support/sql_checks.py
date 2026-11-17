@@ -24,6 +24,47 @@ def query(sql, role='owner', expected=200):
     if status!=expected:raise AssertionError(f'SQL returned {status}, expected {expected}: '+raw.decode()[:300])
     return json.loads(raw,parse_float=Decimal)
 
+def application_history(owned):
+    stage='"recruitment/tables/application_stage_changes"'
+    status='"recruitment/tables/application_status_changes"'
+    where=' WHERE application_id='+f.literal(owned.app)
+    stages='SELECT from_stage,to_stage FROM '+stage+where+' ORDER BY id'
+    statuses='SELECT from_status,to_status,archive_reasons FROM '+status+where+' ORDER BY id'
+    f.check('New Application initial stage is queryable',query(stages)['rows'],[[None,'screening']])
+    for previous,next_stage in [('screening','interview'),('interview','offer'),('offer','interview')]:
+        f.request(owned.path+'/stage',{'stage':next_stage,'expectedStage':previous},'PATCH')
+    f.request(owned.path+'/stage',{'stage':'interview','expectedStage':'interview'},'PATCH')
+    expected_stages=[[None,'screening'],['screening','interview'],['interview','offer'],['offer','interview']]
+    f.check('Stage history retains transitions, re-entry and retry deduplication',query(stages)['rows'],expected_stages)
+    f.check('Stage-entry reports distinguish applications from transitions',query(
+        'SELECT count(*),count(DISTINCT application_id) FROM '+stage+where+" AND to_stage='interview' AND changed_at>=CURRENT_TIMESTAMP-INTERVAL '1 day' AND changed_at<CURRENT_TIMESTAMP+INTERVAL '1 day'")['rows'],[[2,1]])
+    f.check('Historical interview entry survives a later current-stage change',query(
+        'SELECT count(DISTINCT h.application_id) FROM '+stage+' h JOIN "recruitment/tables/applications" a ON a.id=h.application_id WHERE a.id='+f.literal(owned.app)+" AND h.to_stage='offer' AND a.stage='interview'")['rows'],[[1]])
+    current=f.request(owned.path)
+    for next_status,reasons in [('archived',['Rejected']),('archived',['Candidate withdrew']),('active',[])]:
+        current=f.request(owned.path+'/status',{'status':next_status,'archiveReasons':reasons,
+            'expectedStatus':current['status'],'expectedUpdatedAt':current['updatedAt']},'PATCH')
+    expected_statuses=[['active','archived',['Rejected']],['archived','archived',['Candidate withdrew']],['archived','active',[]]]
+    f.check('Archive, reason edit and restore retain their distinct facts',query(statuses)['rows'],expected_statuses)
+    for role in ['owner','collaborator','unrelated']:
+        for table,expected in [(stage,4),(status,3)]:
+            f.check(role+' history visibility for '+table,query('SELECT count(*) FROM '+table+where,role)['rows'],[[0 if role=='unrelated' else expected]])
+    task=f.request('/api/evaluation-tasks',{'applicationId':owned.app,'assigneeIds':[f.bindings()['people']['evaluator']['id']]})
+    for table,expected in [(stage,4),(status,3)]:
+        f.check('Assignment grants history visibility for '+table,query('SELECT count(*) FROM '+table+where,'evaluator')['rows'],[[expected]])
+    f.request('/api/evaluation-tasks/'+task['id']+'/withdraw',{'expectedAssigneeId':f.bindings()['people']['evaluator']['id']})
+    for table in [stage,status]:
+        f.check('Assignment withdrawal revokes history visibility for '+table,query('WITH history AS (SELECT * FROM '+table+where+') SELECT count(*) FROM history','evaluator')['rows'],[[0]])
+    for table in ['application_stage_changes','application_status_changes']:
+        f.check('Reader cannot bypass visibility through physical '+table,
+            f.sql("SELECT has_table_privilege('ats_sql_reader','public."+table+"','SELECT')"),'f')
+        f.check('Reader has the protected '+table+' view grant',
+            f.sql("SELECT has_table_privilege('ats_sql_reader','ats_visible."+table+"','SELECT')"),'t')
+        f.check('Missing actor returns no '+table+' history',
+            f.sql('BEGIN; SET LOCAL ROLE ats_sql_reader; SELECT count(*) FROM ats_visible.'+table+'; ROLLBACK;'),'0')
+        for prefix in ['public.','ats_visible.','']:
+            query('SELECT * FROM '+prefix+table,expected=400)
+
 owned=None;hidden=False;failure=None
 try:
     owned=f.Fixture('semantic-sql')
@@ -69,6 +110,7 @@ try:
         truncated=query('SELECT * FROM (VALUES '+values+') AS numbers(n)')
     f.check('Result limit is explicit',[truncated['rowCount'],truncated['truncated'],truncated['limit']],[200,True,200])
     f.check('Query role is neither superuser nor BYPASSRLS',f.sql("SELECT rolsuper::text||','||rolbypassrls::text FROM pg_roles WHERE rolname='ats_sql_reader'"),'false,false')
+    application_history(owned)
     # Native domain access case covers every new domain and assignment revocation.
     f.access(owned)
 except Exception as error:

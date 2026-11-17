@@ -1,0 +1,42 @@
+type: table
+description: >-
+  Application stage-entry history, one row per recorded transition, including
+  the initial stage on creation. Use changed_at for entries during a period,
+  not applications.created_at or the current stage. Re-entry produces another
+  row: count distinct application_id for applications, or rows for transitions.
+  Entering a stage does not prove that an interview occurred or an offer was sent.
+  Join application_id to recruitment/tables/applications.id for Job and Talent.
+  Rows follow the related Application's current access permissions.
+columns:
+  - name: id
+    type: bigint
+    description: Stage change identifier; orders recorded transitions within an Application
+  - name: application_id
+    type: uuid
+    description: Related Application identifier
+  - name: from_stage
+    type: text
+    description: Previous stage; null for the initial entry
+  - name: to_stage
+    type: text
+    description: >-
+      Entered stage. Current stages are screening, assessment, interview, offer
+      and hired. Historical rows may retain legacy applied, rejected or withdrawn
+      values; they are not rewritten to the current stage vocabulary.
+  - name: changed_at
+    type: timestamp with time zone
+    description: >-
+      Server-recorded stage transition time, not a separately captured business
+      occurrence time. Use explicit time-zone boundaries for calendar periods.
+keywords:
+  - stage history
+  - stage entry
+  - 阶段变更
+  - 阶段历史
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: ats_visible
+  table: application_stage_changes

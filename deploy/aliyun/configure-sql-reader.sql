@@ -17,5 +17,6 @@ GRANT SELECT ON public.talents, public.leads TO ats_sql_reader;
 GRANT SELECT ON ats_visible.jobs, ats_visible.applications,
   ats_visible.resume_evaluations, ats_visible.assessments,
   ats_visible.interview_arrangements, ats_visible.interview_feedback,
-  ats_visible.offers TO ats_sql_reader;
+  ats_visible.offers, ats_visible.application_stage_changes,
+  ats_visible.application_status_changes TO ats_sql_reader;
 GRANT ats_sql_reader TO :"application_role";

@@ -1,0 +1,45 @@
+type: table
+description: >-
+  Application archive, restore and archive-reason change history, one row per
+  recorded change. Status is independent of recruiting stage. A reason-only edit
+  retains the same from_status and to_status; it is not another archive event.
+  Count archive transitions with from_status = 'active' and to_status = 'archived',
+  and restores with from_status = 'archived' and to_status = 'active'. Rows with
+  null from_status are migration baselines, not observed transitions; their
+  changed_at is the migration time, not the original archive time.
+  Join application_id to recruitment/tables/applications.id for Job and Talent.
+  Rows follow the related Application's current access permissions.
+columns:
+  - name: id
+    type: bigint
+    description: Status change identifier; orders recorded changes within an Application
+  - name: application_id
+    type: uuid
+    description: Related Application identifier
+  - name: from_status
+    type: text
+    description: Previous active or archived status; null for a migration baseline
+  - name: to_status
+    type: text
+    description: Recorded status, active or archived
+  - name: archive_reasons
+    type: text[]
+    description: Reasons after this change; empty when restored to active
+  - name: changed_at
+    type: timestamp with time zone
+    description: >-
+      Server-recorded change time, or migration time for a baseline. Use explicit
+      time-zone boundaries for calendar periods; unknown earlier times remain unknown.
+keywords:
+  - status history
+  - archive history
+  - 状态变更
+  - 归档历史
+  - 恢复
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: ats_visible
+  table: application_status_changes

@@ -1,6 +1,10 @@
 type: table
-description: One candidate recruiting process for a job. status independently tracks
+description: >-
+  One candidate recruiting process for a job. status independently tracks
   active/archived; stage retains Screening through Hired even while archived.
+  This table contains current state, not historical stage entries. Use
+  recruitment/tables/application_stage_changes for stage-entry history and
+  recruitment/tables/application_status_changes for archive and restore history.
 columns:
   - name: id
     type: uuid
