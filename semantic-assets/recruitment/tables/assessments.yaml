@@ -1,30 +1,45 @@
 type: table
-description: "Candidate assessment results and scores"
+description: Application Test records. Creation counts as Test Arranged; passed or failed counts as Test
+  Completed. completed_at records the current completion transition. Existing completed records with unknown
+  time remain null; never substitute created_at or updated_at.
 columns:
 - name: id
   type: uuid
-  description: "Record identifier"
+  nullable: false
+  description: Record identifier
 - name: application_id
   type: uuid
-  description: "Related application"
+  nullable: false
+  description: Related application
 - name: title
   type: text
-  description: "Record title"
+  nullable: false
+  description: Record title
 - name: notes
   type: text
-  description: "Record notes"
+  nullable: false
+  description: Record notes
 - name: status
   type: text
-  description: "Assessment status: pending, passed or failed"
+  nullable: false
+  description: 'Assessment status: pending, passed or failed'
 - name: score
   type: smallint
-  description: "Optional score out of 100"
+  nullable: true
+  description: Optional score out of 100
 - name: created_at
   type: timestamp with time zone
-  description: "Created at"
+  nullable: false
+  description: Created at
 - name: updated_at
   type: timestamp with time zone
-  description: "Last updated at"
+  nullable: false
+  description: Last updated at
+- name: completed_at
+  type: timestamp with time zone
+  nullable: true
+  description: 'Time completion was recorded: set when created complete or transitioned from pending.
+    Result corrections and note edits preserve it, pending clears it. Null on legacy records means unknown.'
 invocation:
   kind: sql
   target: recruitment

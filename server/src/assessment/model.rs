@@ -23,6 +23,7 @@ pub struct Record {
     pub notes: String,
     pub created_at: i64,
     pub updated_at: i64,
+    pub completed_at: Option<i64>,
     pub status: String,
     pub score: Option<i16>,
 }

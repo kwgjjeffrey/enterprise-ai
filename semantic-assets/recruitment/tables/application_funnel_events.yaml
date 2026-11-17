@@ -1,0 +1,88 @@
+type: table
+description: Live Application funnel facts, one row per qualifying activity and metric. All counts deduplicate
+  Application IDs within the selected period/group. Interview numbers use the full completed history before
+  report time filtering; round 5+ collapses numbers >=5. Passed means current positive feedback (evaluation
+  yes, interview yes/strong_yes), not a final application decision. No stage inference or Offer metrics.
+  Evaluation/test arrangement means request/record creation, including later withdrawn requests. Owner/job
+  dimensions are current. Unknown Test completion time stays null. Result corrections restate the report;
+  this view is not an immutable historical snapshot. Access follows the Application, including live assignment
+  revocation.
+columns:
+- name: application_id
+  type: uuid
+  nullable: true
+  description: 'Counting entity: one candidate application for one job'
+- name: talent_id
+  type: uuid
+  nullable: true
+  description: Candidate ID used to open the canonical Application detail
+- name: talent_name
+  type: text
+  nullable: true
+  description: Current candidate display name
+- name: job_id
+  type: uuid
+  nullable: true
+  description: Current associated Job ID
+- name: job_title
+  type: text
+  nullable: true
+  description: Current Job title
+- name: owner_id
+  type: uuid
+  nullable: true
+  description: Current Job owner ID, nullable if unassigned
+- name: owner_name
+  type: text
+  nullable: true
+  description: Current owner display name; no authentication secrets
+- name: application_created_at
+  type: timestamp with time zone
+  nullable: true
+  description: Application creation time for New Application and cohort filtering
+- name: current_stage
+  type: text
+  nullable: true
+  description: Current management stage, informational only; never used to infer milestones
+- name: application_status
+  type: text
+  nullable: true
+  description: Current active/archived status; archived applications remain in historical counts
+- name: metric_key
+  type: text
+  nullable: true
+  description: new_application, evaluation_arranged, evaluation_passed, test_arranged, test_completed,
+    interview_1..5_completed/passed; 5 means 5+
+- name: activity_id
+  type: uuid
+  nullable: true
+  description: Underlying qualifying business activity ID; repeats across the completed/passed metrics
+    for the same interview
+- name: event_at
+  type: timestamp with time zone
+  nullable: true
+  description: Metric event time. Interview uses actual occurred_at; evaluations use recorded result time;
+    unknown legacy Test completion is null
+- name: activity_label
+  type: text
+  nullable: true
+  description: Business record title for drilldown evidence
+- name: result
+  type: text
+  nullable: true
+  description: Current effective result or request status; corrections restate past reporting
+- name: interview_number
+  type: integer
+  nullable: true
+  description: Actual completed interview ordinal, before date filtering; null for other activities
+- name: application_url
+  type: text
+  nullable: true
+  description: Relative authenticated ATS Application detail link
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: ats_visible
+  table: application_funnel_events

@@ -1,0 +1,48 @@
+type: table
+description: Resume evaluation requests, including completed and withdrawn requests. Count distinct application_id
+  for Evaluation Arranged, using created_at. Multiple reviewers are separate requests for one Application;
+  later withdrawal does not erase the historical arrangement. Rows follow current Application permissions.
+columns:
+- name: id
+  type: uuid
+  nullable: false
+  description: Evaluation request identifier
+- name: application_id
+  type: uuid
+  nullable: false
+  description: Related Application identifier
+- name: assignee_id
+  type: uuid
+  nullable: false
+  description: Current assigned evaluator account
+- name: assigned_by
+  type: uuid
+  nullable: false
+  description: Account that created this request
+- name: evaluation_id
+  type: uuid
+  nullable: true
+  description: Completed evaluation result identifier; null until completion
+- name: created_at
+  type: timestamp with time zone
+  nullable: false
+  description: Request creation time used for Evaluation Arranged
+- name: completed_at
+  type: timestamp with time zone
+  nullable: true
+  description: Time the request was completed with its evaluation result
+- name: withdrawn_at
+  type: timestamp with time zone
+  nullable: true
+  description: Request withdrawal time; does not remove the arrangement fact
+- name: updated_at
+  type: timestamp with time zone
+  nullable: false
+  description: Last request administration time; not a replacement for created_at or completed_at
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: ats_visible
+  table: resume_evaluation_tasks
