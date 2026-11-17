@@ -1,0 +1,165 @@
+{
+  "verifiedAt": "2026-11-18T00:07:08.241479+08:00",
+  "status": "implemented_published_and_walked_through",
+  "sourceCommit": "7f8ec81ad0d261c9c3e119b61bd96c0a613aada3",
+  "incident": {
+    "previousColdRustBuild": "12m21s",
+    "gap": "No schema-to-definition scaffold or enforced metadata release classification; per-task deployment programs did not fix the workflow."
+  },
+  "guidance": [
+    "AGENTS.md",
+    "semantic-assets/AGENTS.md",
+    "deploy/AGENTS.md",
+    "docs/semantics-publishing.md"
+  ],
+  "tool": {
+    "path": "deploy/aliyun/semantics.py",
+    "commands": [
+      "generate",
+      "check",
+      "plan",
+      "publish"
+    ],
+    "generation": "Both history definitions regenerated from actual production public schemas, preserving reviewed descriptions and adding native nullability."
+  },
+  "regression": {
+    "runId": "20261117T155944Z-64d47429",
+    "roundId": "20261117T160028Z-67e4900d",
+    "round": 2,
+    "caseId": "ats.query.semantics.tooling",
+    "assertions": 25,
+    "status": "passed",
+    "retainedInitialFailure": "Local PostgreSQL URL was treated as a database name; fixed by parsing connection fields into private libpq environment variables.",
+    "scope": [
+      "native column order/types/nullability",
+      "reviewed meanings preserved",
+      "deterministic generation",
+      "unknown columns/type drift/incomplete meanings rejected",
+      "missing view/grant/security barrier rejected",
+      "owned isolated-view fixture removed"
+    ]
+  },
+  "plan": {
+    "route": "metadata-only",
+    "sourceCommit": "7f8ec81ad0d261c9c3e119b61bd96c0a613aada3",
+    "expectedCurrent": "/opt/semantics/releases/application-history-87e5750",
+    "files": {
+      "recruitment/tables/application_stage_changes.yaml": "63a9a87ae3414168c10b3c0631980f28bbe70638fda689084818eb88a8afe918",
+      "recruitment/tables/application_status_changes.yaml": "f16fe359aa6aa6aac984be6da896a0b834eafc4fd31b4619d6fa48048d200346"
+    },
+    "changed": [
+      "recruitment/tables/application_stage_changes.yaml",
+      "recruitment/tables/application_status_changes.yaml"
+    ],
+    "build": [],
+    "restart": [
+      "semantics.service"
+    ],
+    "noOp": false
+  },
+  "publication": {
+    "published": true,
+    "release": "/opt/semantics/releases/metadata-7f8ec81ad0d261c9c3e119b61bd96c0a613aada3-75312e11a3ea",
+    "unchanged": {
+      "appRelease": "/opt/recruitment/releases/application-history-87e5750",
+      "appPid": "1845218",
+      "appBinary": "aefd5d0b9a04b732ca6707f66cc379a8dec5ce0ce0cca6df6375601c9c977933",
+      "appWeb": "de56a029689fa501cebb1728ed2a03224651a56062eb7e7baa825969bce77f6b",
+      "runner": "63d3574d97e32d743177ed7275f05154cb580d8b869b29fb0f3141b08a6104e5",
+      "semBinary": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+      "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "files": {
+      "recruitment/tables/application_stage_changes.yaml": "63a9a87ae3414168c10b3c0631980f28bbe70638fda689084818eb88a8afe918",
+      "recruitment/tables/application_status_changes.yaml": "f16fe359aa6aa6aac984be6da896a0b834eafc4fd31b4619d6fa48048d200346"
+    },
+    "build": [],
+    "restarted": [
+      "semantics.service"
+    ],
+    "elapsedSeconds": 8.95
+  },
+  "stalePlan": {
+    "ok": false,
+    "error": "Sources or deployment changed after planning; create a fresh plan."
+  },
+  "replay": {
+    "before": {
+      "release": "/opt/semantics/releases/metadata-7f8ec81ad0d261c9c3e119b61bd96c0a613aada3-75312e11a3ea",
+      "pid": "1846964",
+      "releaseCount": 42
+    },
+    "after": {
+      "release": "/opt/semantics/releases/metadata-7f8ec81ad0d261c9c3e119b61bd96c0a613aada3-75312e11a3ea",
+      "pid": "1846964",
+      "releaseCount": 42
+    },
+    "noRestart": true,
+    "noNewRelease": true,
+    "receipt": {
+      "route": "metadata-only",
+      "sourceCommit": "7f8ec81ad0d261c9c3e119b61bd96c0a613aada3",
+      "expectedCurrent": "/opt/semantics/releases/metadata-7f8ec81ad0d261c9c3e119b61bd96c0a613aada3-75312e11a3ea",
+      "files": {
+        "recruitment/tables/application_stage_changes.yaml": "63a9a87ae3414168c10b3c0631980f28bbe70638fda689084818eb88a8afe918",
+        "recruitment/tables/application_status_changes.yaml": "f16fe359aa6aa6aac984be6da896a0b834eafc4fd31b4619d6fa48048d200346"
+      },
+      "changed": [],
+      "build": [],
+      "restart": [],
+      "noOp": true,
+      "published": false,
+      "reason": "Selected asset bytes are already active",
+      "elapsedSeconds": 1.85
+    }
+  },
+  "production": {
+    "nativeDiscovery": "new description read through installed Skill",
+    "nativeSql": {
+      "stageChanges": 20,
+      "statusChanges": 4
+    },
+    "browser": {
+      "ok": true,
+      "mode": "device",
+      "checks": [
+        {
+          "asset": "recruitment/tables/application_stage_changes",
+          "columns": [
+            "id",
+            "application_id",
+            "from_stage",
+            "to_stage",
+            "changed_at"
+          ],
+          "rows": 20,
+          "sqlStatus": 200,
+          "schema": true,
+          "data": true,
+          "definition": true,
+          "reload": true
+        },
+        {
+          "asset": "recruitment/tables/application_status_changes",
+          "columns": [
+            "id",
+            "application_id",
+            "from_status",
+            "to_status",
+            "archive_reasons",
+            "changed_at"
+          ],
+          "rows": 4,
+          "sqlStatus": 200,
+          "schema": true,
+          "data": true,
+          "definition": true,
+          "reload": true
+        }
+      ]
+    },
+    "existingRuntimeUserTableQuery": "passed",
+    "temporaryBrowserSession": "revoked"
+  },
+  "boundary": "This is a metadata-only route for existing protected views/grants. Missing business events or access projections remain separate work and fail preflight; policy is not inferred from schema."
+}

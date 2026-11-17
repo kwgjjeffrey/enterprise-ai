@@ -73,3 +73,21 @@ history exists or repair historical coverage.
 
 For isolated checks use `--database-url-env ATS_TEST_DATABASE_URL` without `--host`.
 Database URLs remain in the environment, not CLI arguments or receipts.
+
+## Verified walkthrough (2026-11-18, Asia/Shanghai)
+
+Both Application history definitions were regenerated from production PostgreSQL,
+retaining reviewed meanings and adding source nullability. The scoped Dev Suite
+case passed 25 assertions against a real isolated database, including deliberate
+schema/access failures and fixture cleanup. Its first URL parsing failure remains
+in Run `20261117T155944Z-64d47429`; the repair passed in round 2.
+
+The committed publisher then deployed both definitions in 8.95 seconds with no
+builds. ATS release/PID, both binaries, both browser entries and Runner were
+unchanged. Only Semantics restarted. A stale plan was rejected, and a fresh replay
+returned no-op in 1.85 seconds with unchanged Semantics PID and release count.
+Authenticated native discovery/SQL, both table browser previews/definitions/reloads,
+and a pre-existing runtime user table query passed. Temporary browser credentials
+were revoked. See
+[`semantic-tooling-2026-11-18.json`](../packaging/verification/semantic-tooling-2026-11-18.json)
+for receipts and the exact scope; these timings describe this walkthrough.
