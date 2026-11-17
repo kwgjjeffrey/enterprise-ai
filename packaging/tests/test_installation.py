@@ -20,13 +20,15 @@ SOURCE = ROOT / "skill/recruitment-superpower/setup/scripts/manage_skill_install
 
 def archive(files):
     result = io.BytesIO()
-    with tarfile.open(fileobj=result, mode="w:gz") as bundle:
-        for name, data in files.items():
-            content = data.encode()
-            info = tarfile.TarInfo("package/" + name)
-            info.size = len(content)
-            info.mode = 0o755 if name == "ats-daemon" else 0o644
-            bundle.addfile(info, io.BytesIO(content))
+    # Identical fixture components share an immutable URL and must have identical bytes.
+    with gzip.GzipFile(fileobj=result, mode="wb", mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode="w") as bundle:
+            for name, data in files.items():
+                content = data.encode()
+                info = tarfile.TarInfo("package/" + name)
+                info.size = len(content)
+                info.mode = 0o755 if name == "ats-daemon" else 0o644
+                bundle.addfile(info, io.BytesIO(content))
     return result.getvalue()
 
 
