@@ -1,0 +1,98 @@
+{
+  "verifiedAt": "2026-11-17T15:47:36.398205+00:00",
+  "status": "published_and_verified",
+  "patchSourceCommit": "87e5750d172610ca6c6782f47162e24e0c707519",
+  "server": {
+    "sourceCommit": "d01a36a173c0e653c8c81a8788dd5afaebd8733e",
+    "previousSourceCommit": "50f93e9922f00d46cba6d805288937c466c2b839",
+    "release": "application-history-87e5750",
+    "migration29": "applied",
+    "protectedViewGrants": true,
+    "physicalHistoryGrants": false
+  },
+  "semantics": {
+    "sourceCommit": "83a7e3058ad07fe3774ad5aceab7d1dd4923d379",
+    "previousSourceCommit": "38f5d2c6da28451fa65d4900c63cf0acd0f38fc1",
+    "release": "application-history-87e5750",
+    "officialTableAssets": 11,
+    "newAssets": [
+      "recruitment/tables/application_stage_changes",
+      "recruitment/tables/application_status_changes"
+    ]
+  },
+  "checks": {
+    "fmt": "passed",
+    "clippy": "passed",
+    "catalogValidation": "passed",
+    "regression": {
+      "runId": "20261117T152716Z-0c1cebce",
+      "caseId": "ats.query.sql.integration",
+      "assertions": 69,
+      "status": "passed",
+      "scope": [
+        "history transitions and re-entry",
+        "archive, reason edit and restore",
+        "owner and collaborator visibility",
+        "unrelated account denial",
+        "assignment grant and revocation",
+        "no actor and physical-source denial",
+        "SQL values and authorization boundaries"
+      ]
+    }
+  },
+  "production": {
+    "nativeSkillDiscovery": "passed",
+    "nativeSkillSql": "passed",
+    "stageChanges": 20,
+    "statusChanges": 4,
+    "applications": 17,
+    "applicationsWithStageHistory": 11,
+    "existingFrontendAndRunnerPreserved": true,
+    "browser": {
+      "ok": true,
+      "mode": "device",
+      "origin": "https://recruitment.zhiyuanwangluo.online",
+      "checks": [
+        {
+          "asset": "recruitment/tables/application_stage_changes",
+          "columns": [
+            "id",
+            "application_id",
+            "from_stage",
+            "to_stage",
+            "changed_at"
+          ],
+          "rows": 20,
+          "sqlStatus": 200,
+          "schema": true,
+          "data": true,
+          "definition": true,
+          "reload": true
+        },
+        {
+          "asset": "recruitment/tables/application_status_changes",
+          "columns": [
+            "id",
+            "application_id",
+            "from_status",
+            "to_status",
+            "archive_reasons",
+            "changed_at"
+          ],
+          "rows": 4,
+          "sqlStatus": 200,
+          "schema": true,
+          "data": true,
+          "definition": true,
+          "reload": true
+        }
+      ]
+    },
+    "temporaryBrowserSession": "revoked",
+    "isolatedProcesses": "stopped"
+  },
+  "limitations": [
+    "Six existing Applications have no stage history; no historical timestamps were invented or backfilled.",
+    "A general generator from an existing business database schema to an official semantic table asset is not yet implemented."
+  ]
+}
