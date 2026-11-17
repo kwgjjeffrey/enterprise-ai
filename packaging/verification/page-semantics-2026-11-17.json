@@ -1,0 +1,81 @@
+{
+  "scope": "Schema-driven portable page Builder, selected Omni/shadcn components and canonical Agent semantics",
+  "sourceCommit": "bc13730d7285eaa352c88b0ff8249b9eea80ae53",
+  "implementationCommit": "7d8d8f7",
+  "release": {
+    "bundle": "0.2.33",
+    "skill": "0.2.32",
+    "runtime": "0.2.16",
+    "native": "Reused verified 0.2.32 runtime archive without changing native bytes or provenance",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.33",
+    "distributionCommit": "cac3d7d49d2e9b30fe0f15480cddc854b6a8b943",
+    "consumerInstall": "passed",
+    "installedCanonicalSdkFiles": 5
+  },
+  "checks": {
+    "packagingUnitTests": {
+      "passed": 48
+    },
+    "consumerContractTests": {
+      "passed": 7,
+      "covers": [
+        "Semantic meanings and constraints",
+        "Unsupported capabilities and controls",
+        "Choice/value consistency",
+        "Atomic accepted filters",
+        "Stale result and unmount rejection",
+        "Failure/retry and response projection",
+        "Component provenance and forbidden control gates"
+      ]
+    },
+    "canonicalTypecheck": "passed",
+    "consumerTypecheckAndMfBuild": "passed"
+  },
+  "browserRegression": {
+    "runId": "20261117T014912Z-08512f4c",
+    "roundId": "20261117T021925Z-bd3e87fd",
+    "environment": "Isolated real API/PostgreSQL/Semantics/daemon, with current production frontend bytes",
+    "cases": [
+      {
+        "id": "ats.pages.mf.semantic-checkbox",
+        "status": "passed",
+        "assertions": 10
+      },
+      {
+        "id": "ats.pages.mf.semantics",
+        "status": "passed",
+        "assertions": 18
+      }
+    ],
+    "historicalFailures": "Preserved in the same Run. Repaired waits for Radix focus/selection; corrected semantic constraint projection to existing business vocabulary; replaced obsolete local frontend bytes."
+  },
+  "production": {
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer-semantics",
+    "buildId": "772a15f6-7c7a-4bf1-a5eb-a5a37cfe3838",
+    "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+    "status": "active",
+    "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer-semantics",
+    "version": "ba51e11b3c29138e93203d78",
+    "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/talent-explorer-semantics",
+    "sourceProject": "/Users/yuzhiyuan/my_code/recruitment-pages/talent-explorer-semantics",
+    "publisher": "Installed recruitment-superpower builder/page CLI through authenticated user daemon",
+    "staticFilesVerified": 14,
+    "independentManualControls": "Search and fixed choice selection loaded actual Talent data",
+    "independentAgentInvocation": "Changed q/availability/minExperience, observed an empty result, then cleared availability and observed one real match; browser controls matched",
+    "atsEmbedding": "Same compiled module, own Custom pages entry",
+    "chat": {
+      "threadId": "01a1e755-6764-7aa1-a7a1-f6be70822a6a",
+      "connection": "Local Codex connected",
+      "action": "Natural-language request changed the current custom page to q=Amara, availability=open, minExperience=0",
+      "observedMatchCount": 1,
+      "visibleControlAndResult": "passed",
+      "conversationHashPreserved": true
+    }
+  },
+  "boundaries": [
+    "Runner v1 exposes main parameters and observations; unsupported form actions/extra views fail the build.",
+    "Portable core supports string, numeric, fixed choice, boolean and nested-object fields, plus schema-driven read-only records/tables. Other widgets require an explicit mature component adapter.",
+    "Build gates do not prove business meanings or custom visualizations correct; real browser/API acceptance remains required.",
+    "Only read workflows were changed; no business write or persistence workflow was added."
+  ]
+}

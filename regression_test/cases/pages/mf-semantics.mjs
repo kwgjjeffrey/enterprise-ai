@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 export const USECASE={name:'Schema-driven MF controls and real shared observations',description:'Operate a page created by the semantic starter against the real API. Exercise Radix selection by mouse/keyboard, Escape/focus, invalid atomic Agent patches, empty results, failure/retry with stale rows removed, narrow layout and reload. Both standalone and ATS consume the same compiled build. Clean the owned Talent fixture.'};
-export const META={id:'ats.pages.mf.semantics',module:'pages/mf/semantics',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'isolated-write',locks:['read:mf-fixture'],cost:'normal',affectedPaths:['skill/recruitment-superpower/builder/page','page-runtime/contracts/portable.ts']};
+export const META={id:'ats.pages.mf.semantics',module:'pages/mf/semantics',surface:'gui',priority:'critical',origin:'requirement',status:'active',statusReason:'Reviewed Run 20261117T014912Z-08512f4c round 20261117T021925Z-bd3e87fd: actual API, controlled values, keyboard/focus, daemon observations and cleanup verified.',effects:'isolated-write',locks:['read:mf-fixture'],cost:'normal',affectedPaths:['skill/recruitment-superpower/builder/page','page-runtime/contracts/portable.ts']};
 export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,project=ctx.parameters.semanticProjectDirectory,publication=JSON.parse(fs.readFileSync(path.join(project,'.recruitment/publication.json'),'utf8'));

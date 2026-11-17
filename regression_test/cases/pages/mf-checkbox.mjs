@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 export const USECASE={name:'Portable schema checkbox uses the same API-backed accepted value',description:'Use the semantic starter fixture extended with experiencedOnly:boolean, mapped by its loader to minExperience>=1. Verify unchecked/checked mouse and keyboard states, actual API results, Agent typed assignment, invalid boolean rejection and reload. Remove the owned zero-experience Talent.'};
-export const META={id:'ats.pages.mf.semantic-checkbox',module:'pages/mf/semantics/checkbox',surface:'gui',priority:'normal',origin:'acceptance-gap',status:'trial',effects:'isolated-write',locks:['read:mf-fixture'],cost:'normal',affectedPaths:['skill/recruitment-superpower/builder/page/templates/talent/src/components/fields.tsx']};
+export const META={id:'ats.pages.mf.semantic-checkbox',module:'pages/mf/semantics/checkbox',surface:'gui',priority:'normal',origin:'acceptance-gap',status:'active',statusReason:'Reviewed Run 20261117T014912Z-08512f4c round 20261117T021925Z-bd3e87fd: actual API, controlled values, keyboard/focus, daemon observations and cleanup verified.',effects:'isolated-write',locks:['read:mf-fixture'],cost:'normal',affectedPaths:['skill/recruitment-superpower/builder/page/templates/talent/src/components/fields.tsx']};
 export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,publication=JSON.parse(fs.readFileSync(path.join(ctx.parameters.semanticControlsProjectDirectory,'.recruitment/publication.json'),'utf8'));
