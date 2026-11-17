@@ -71,8 +71,12 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
   useEffect(() => {
     if (!editor || !draft.pending) return;
     const { id, document } = draft.pending;
+    const previousFields = editor.view.dom.querySelectorAll('.prompt-field input').length;
     editor.chain().focus("end").insertContent(document.content ?? []).run();
     draft.consumed(id);
+    requestAnimationFrame(() => {
+      if (!editor.isDestroyed) editor.view.dom.querySelectorAll<HTMLInputElement>('.prompt-field input')[previousFields]?.focus();
+    });
   }, [editor, draft.pending?.id]);
   return <PromptEditorState.Provider value={{ disabled }}><div className="structured-prompt-input" onKeyDown={event => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.target instanceof HTMLElement && event.target.isContentEditable) {
