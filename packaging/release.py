@@ -255,6 +255,10 @@ def accept(output):
         run(*command)
         run(*command)
         skill = root / "skills/recruitment-superpower"
+        if tuple(map(int,config['components']['runtime'].split('.'))) >= (0,2,16):
+            picker=skill/'local-runtime/bin/Recruitment Path Picker.app'
+            assert (picker/'Contents/MacOS/ats-daemon').is_file(), 'The installed launcher cannot reach its native path picker'
+            run('codesign','--verify','--strict',str(picker),capture_output=True)
         run("python3", str(skill / "semantics/search_semantics_assets.py"), "--help")
         run(str(skill / "local-runtime/bin/ats-daemon"), "--version")
         receipt = read(root / "store/current/receipt.json")

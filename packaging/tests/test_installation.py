@@ -56,14 +56,14 @@ class InstallationTests(unittest.TestCase):
         self.downloads[url] = content
         return {"url": url, "sha256": hashlib.sha256(content).hexdigest(), "size": len(content)}
 
-    def release(self, skill_version, runtime_version):
+    def release(self, skill_version, runtime_version, runtime_files=None):
         files = {name: "" for name in (
             "SKILL.md", "setup.sh", "action/invoke_a_page.py",
             "setup/scripts/manage_skill_installation.py", "utils/runtime_client.py", "action/call_a_function.py", "action/run_sql.py")}
         files["skill-project.json"] = json.dumps({"name": self.client.NAME, "version": skill_version})
         skill = self.entry(skill_version, "skill.tgz", archive(files))
         runtime = self.entry("runtime-" + runtime_version, "runtime.tgz",
-                             archive({"ats-daemon": "#!/bin/sh\necho recruitment-daemon " + runtime_version + "\n"}))
+                             archive({"ats-daemon": "#!/bin/sh\necho recruitment-daemon " + runtime_version + "\n", **(runtime_files or {})}))
         manifest = {"schemaVersion": 1, "package": self.client.NAME, "version": skill_version,
                     "sourceCommit": "a" * 40, "components": {
                         "skill": {"version": skill_version, "artifact": skill},
@@ -78,6 +78,17 @@ class InstallationTests(unittest.TestCase):
 
     def install(self, url):
         return self.client.install(self.home, self.target, url, "https://example.test", 4184)
+
+    def test_native_picker_is_reachable_beside_launcher_and_missing_link_is_repaired(self):
+        native='Recruitment Path Picker.app/Contents/MacOS/ats-daemon'
+        manifest=self.release('0.1.2','0.1.1',{native:'native helper bytes'})
+        self.install(manifest)
+        binary=self.home/'current/skill/local-runtime/bin/ats-daemon'
+        picker=binary.parent/'Recruitment Path Picker.app'
+        self.assertEqual((picker/'Contents/MacOS/ats-daemon').read_text(),'native helper bytes')
+        picker.unlink()
+        self.install(manifest)
+        self.assertEqual((picker/'Contents/MacOS/ats-daemon').read_text(),'native helper bytes')
 
     def test_update_retains_data_and_rollback(self):
         self.install(self.v1)
