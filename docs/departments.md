@@ -2,9 +2,11 @@
 
 Department delivery is owned by the dedicated department chat. No funnel query,
 metric or `.trial` report is changed here. Migration 0030 belongs to departments;
-0031 is reserved by the main chat for Application funnel. The final immutable
-source revision and production receipts will be recorded below before handoff.
-No production build or activation has started yet.
+0031 is reserved by the main chat for Application funnel. Production ATS source is `731b135190015962969d0cd1de0a28a4615f0edd`, activated as
+`/opt/recruitment/releases/departments-731b135`. The main chat committed 0031
+as `7fa37d1` after this activation; it must layer its backend release on top of
+this department implementation, preserving migration 0030. That later backend
+is not included in this department production acceptance.
 
 ## Stored protocol
 
@@ -39,7 +41,7 @@ evaluator defaults and interviewer defaults retain their existing behavior.
 
 ```sql
 SELECT id, title, department_ref
-FROM recruitment.tables.jobs
+FROM "recruitment/tables/jobs"
 WHERE (department_ref->'fullPath') @>
       '["11111111-1111-4111-8111-111111111111"]'::jsonb;
 ```
@@ -127,3 +129,53 @@ accept/provide controller against the real API; it does not prove a live daemon
 or Codex App Server connection. Chat behavior is outside this change.
 
 Local checks: component provenance/forbidden-control gates, semantic derivation/audit, frontend typecheck/build and page tests, Rust department test, workspace clippy with warnings denied and formatting passed. API/schema generated metadata validated against the isolated query view and reader grant. See `regression_test/acceptance/departments-2026-11-18.json` and the adjacent EXPLAIN JSON.
+
+
+### Production delivery — 2026-11-18, Asia/Shanghai
+
+The established `activate-recruitment.sh` backed up the database, ran a fresh
+isolated-database preflight with production configuration and activated
+`departments-731b135`. Source: `731b135190015962969d0cd1de0a28a4615f0edd`.
+Verified Cargo home `/opt/recruitment/cargo-home` (registry linked to the prior
+cache), target `/opt/recruitment/build-target`, toolchain and prior binary hash
+before building. The offline release build compiled only ATS and internal query
+code, retaining dependency caches. The first build had an incorrect revision
+environment label and was discarded; the corrected 2m44s build is the published
+binary. No Semantics binary/browser, Runner or Skill build was performed.
+
+`semantics.py` checked the live migrated security-barrier view and reader grant,
+then published only `recruitment/tables/jobs`. It preserved ATS PID/release,
+both binaries/browser entries and Runner. The publisher supports table assets
+only; page/API YAML was therefore overlaid from committed 731b135 onto that
+current snapshot and activated with existing `activate-semantics.sh`, preserving
+all unrelated official files. The final metadata release is
+`/opt/semantics/releases/departments-pages-731b135`. Full catalog validation passed
+with 90 assets. An immediate table publisher replay returned no-op, no build and
+no restart. Regeneration from the live schema exactly matches committed jobs YAML.
+
+The normal user's Chrome control connection and debugging port were unresponsive.
+No personal profile was copied or replaced. Agent Dev Suite owned an independent
+headless Chrome with a temporary acceptance identity, one-hour session and no
+pre-existing job roles, using normal public DNS and trusted HTTPS at the actual
+production hostname. Production workflow Run `20261117T164047Z-ebc5b0b2` passed
+27 assertions: visible create/edit, parent/leaf filtering, rename/move and
+persisted path repair, reload, owner retention, optional clear, keyboard Escape
+focus, and expanded Job/configuration/list selectors at 390px. No page errors
+were observed. Owned departments/jobs and the acceptance identity were removed.
+
+Production metadata Run `20261117T164239Z-28906838`, final round
+`20261117T164445Z-a219268f`, passed 11 assertions: authenticated discovery of all
+four new page/API assets, JSONB field discovery, controlled semantic SQL using
+fullPath containment, zero visibility of unrelated jobs, Schema/Data/Definition
+preview and reload. Earlier locator failures are retained as failed rounds;
+column headers include their type, virtualized columns require scrolling, and
+hidden schema text must not be used as the Definition locator. These were test
+locator repairs. This verifies browser-session authenticated discovery/SQL, not
+a separate native CLI or live chat connection.
+
+Final inspected production state: migration 30, 6 departments, 16 historical
+jobs, 10 assigned references, 6 blanks, zero inconsistent name/path snapshots,
+zero acceptance identities and zero acceptance jobs. ATS PID 1850233 was
+unchanged throughout metadata publication and no-op replay. Receipts and hashes:
+`regression_test/acceptance/departments-production-2026-11-18.json`. The main
+funnel release may supersede these paths later; these are observed delivery facts.

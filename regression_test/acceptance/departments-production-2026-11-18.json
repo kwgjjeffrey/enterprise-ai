@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-18",
+  "sourceRevision": "731b135190015962969d0cd1de0a28a4615f0edd",
+  "production": {
+    "appRelease": "/opt/recruitment/releases/departments-731b135",
+    "semanticsRelease": "/opt/semantics/releases/departments-pages-731b135",
+    "appBinary": "c078ce68400fecc05fbf179342b298e0ef9b1af8aff6cfb715c6e34ad4fe615d",
+    "appWeb": "2bb749623b5d51aad4eaecef51b5e17a191fe929e1bcfbf9124ad74a175f4130",
+    "runner": "63d3574d97e32d743177ed7275f05154cb580d8b869b29fb0f3141b08a6104e5",
+    "semBinary": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+    "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098",
+    "database": {
+      "jobs": 16,
+      "assigned": 10,
+      "migration": 30,
+      "departments": 6,
+      "inconsistent": 0
+    }
+  },
+  "tablePublication": {
+    "published": true,
+    "release": "/opt/semantics/releases/metadata-7fa37d128352f6544889f4978eda6f4dc1ecfdc2-b1eb869b4adc",
+    "unchanged": {
+      "appRelease": "/opt/recruitment/releases/departments-731b135",
+      "appPid": "1850233",
+      "appBinary": "c078ce68400fecc05fbf179342b298e0ef9b1af8aff6cfb715c6e34ad4fe615d",
+      "appWeb": "2bb749623b5d51aad4eaecef51b5e17a191fe929e1bcfbf9124ad74a175f4130",
+      "runner": "63d3574d97e32d743177ed7275f05154cb580d8b869b29fb0f3141b08a6104e5",
+      "semBinary": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+      "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "files": {
+      "recruitment/tables/jobs.yaml": "e20965ec917bcc48965cb406d852cbc09527ed9c20cd834b703be9fc2bae0b68"
+    },
+    "build": [],
+    "restarted": [
+      "semantics.service"
+    ],
+    "elapsedSeconds": 7.385
+  },
+  "tableReplay": {
+    "route": "metadata-only",
+    "sourceCommit": "7fa37d128352f6544889f4978eda6f4dc1ecfdc2",
+    "expectedCurrent": "/opt/semantics/releases/departments-pages-731b135",
+    "files": {
+      "recruitment/tables/jobs.yaml": "e20965ec917bcc48965cb406d852cbc09527ed9c20cd834b703be9fc2bae0b68"
+    },
+    "changed": [],
+    "build": [],
+    "restart": [],
+    "noOp": true,
+    "published": false,
+    "reason": "Selected asset bytes are already active",
+    "elapsedSeconds": 1.223
+  },
+  "browserRuns": [
+    {
+      "round": "20261117T164047Z-ebc5b0b2",
+      "runId": "20261117T164047Z-ebc5b0b2",
+      "cases": [
+        {
+          "id": "ats.recruiting.departments.production",
+          "status": "passed",
+          "assertions": 27,
+          "evidence": [
+            {
+              "name": "Production departments narrow",
+              "path": "regression_test/.runs/20261117T164047Z-ebc5b0b2/evidence/b65bcd77-ae16-465b-ba67-77e5893db821.png"
+            },
+            {
+              "name": "Production job tree narrow",
+              "path": "regression_test/.runs/20261117T164047Z-ebc5b0b2/evidence/005fee90-3c04-4826-b92c-ecf64e66ef21.png"
+            },
+            {
+              "name": "Production configuration tree narrow",
+              "path": "regression_test/.runs/20261117T164047Z-ebc5b0b2/evidence/f32a0209-51e1-440a-b1a4-76e0448b0d01.png"
+            },
+            {
+              "name": "Production department hierarchy",
+              "path": "regression_test/.runs/20261117T164047Z-ebc5b0b2/evidence/f4284b18-7362-49dd-9dcc-3ba8ca04bc0e.png"
+            }
+          ],
+          "diagnostics": []
+        }
+      ]
+    },
+    {
+      "round": "20261117T164445Z-a219268f",
+      "runId": "20261117T164239Z-28906838",
+      "cases": [
+        {
+          "id": "ats.recruiting.departments.semantics.production",
+          "status": "passed",
+          "assertions": 11,
+          "evidence": [
+            {
+              "name": "Production department JSONB table preview",
+              "path": "regression_test/.runs/20261117T164445Z-a219268f/evidence/cf15891a-5562-49a4-840a-c6a4d70c68fe.png"
+            }
+          ],
+          "diagnostics": []
+        }
+      ]
+    }
+  ],
+  "cleanup": {
+    "acceptanceUsers": 0,
+    "acceptanceJobs": 0,
+    "departmentsReturnedTo": 6,
+    "historicalJobs": 16
+  },
+  "limitations": [
+    "Personal Chrome unavailable; used an independent owned headless Chrome with a short-lived isolated identity",
+    "No live daemon/chat or separate native CLI acceptance claimed"
+  ]
+}
