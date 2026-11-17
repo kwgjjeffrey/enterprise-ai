@@ -78,7 +78,7 @@ class Fixture:
         self.data={'marker':'Regression '+name+' '+uuid.uuid4().hex[:10]}
         try:
             people=bindings()['people']
-            job=request('/api/jobs',{'title':self.data['marker'],'status':'open','collaboratorIds':[people['collaborator']['id']]},expected=201)
+            job=request('/api/jobs',{'title':self.data['marker'],'status':'open','collaboratorIds':[people['collaborator']['id']],**({'department':self.data['marker']} if name=='mf-viz' else {})},expected=201)
             self.data['jobId']=job['id']
             talent=request('/api/talent',{'name':self.data['marker'],'phoneE164':'regression-'+uuid.uuid4().hex,'availability':'open','resume':{'summary':'Isolated domain migration fixture','skills':[],'experience':[],'education':[]}},expected=201)
             self.data['talentId']=talent['id']

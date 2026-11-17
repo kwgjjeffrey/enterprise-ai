@@ -37,7 +37,7 @@ Users can independently publish the same page name and version. Their bindings, 
 
 ## Development and compilation
 
-The installed [Builder page guide](../skill/recruitment-superpower/builder/page/SKILL.md) is the executable workflow. Users choose where source lives. `new` creates a self-contained project with a lockable package, stable project ID, TypeScript config, typed SDK, real API example and component provenance. Schema defines inputs and actual observed outputs; visible controls and Agent calls use the same accept/provide state.
+The installed [Builder page guide](../skill/recruitment-superpower/builder/page/SKILL.md) is the executable workflow. Users choose where source lives. `new` creates a self-contained project with a lockable package, stable project ID, TypeScript config, business source and a fixed local `@recruitment/page` dependency archive. Builder owns component sources in `builder/page/components/` and checks/builds in `builder/page/tooling/`; canonical contracts are injected into that archive from `page-runtime/contracts/`. No UI, SDK, host-adapter or build-tool source copies are maintained in the page. `--template report` adds the optional `src/page.viz.ts` SQL/channel definition while retaining the standard Page ABI. Schema defines inputs and actual observed outputs; visible controls and Agent calls use the same accept/provide state.
 
 `build` installs dependencies locally, checks component provenance and TypeScript, validates JSON Schemas, then runs Vite with the official MF plugin. It emits compiled ES modules/CSS/static assets, standard `mf-manifest.json` and generated `page.json`. The latter contains the existing execution/publication schema plus a module ABI declaration `{protocol: "recruitment-page", version: 1, remote: "..."}`. It is generated from source, not independently authored alongside another artifact manifest.
 
@@ -57,7 +57,7 @@ Files persist under `ATS_PAGE_FILES` (`/opt/recruitment/user-pages` in productio
 
 ## Runner and Agent ABI
 
-The MF expose is `./Page`, exporting `mount(element, context) → cleanup`. `PageContext` supplies page/build identity, current parameters and schema, `accept`, `subscribe`, `pending`, `provide`, `fail`, and the typed `api` callback. `provide` must represent the corresponding actual loaded API result; stale requests must not overwrite it. Unmount cleans up UI, subscriptions and effects.
+The MF expose is `./Page`, exporting `mount(element, context) → cleanup`. The Builder dependency’s `mountPage(View)` supplies that adapter, React context and portal cleanup; the Runner protocol is unchanged. `PageContext` supplies page/build identity, current parameters and schema, `accept`, `subscribe`, `pending`, `provide`, `fail`, and the typed `api` callback. `provide` must represent the corresponding actual loaded API result; stale requests must not overwrite it. Unmount cleans up UI, subscriptions and effects.
 
 `/pages/<asset>` opens the runner independently. `/mf/<asset>` embeds it in ATS; **Custom pages** lists the current user's published pages. In both modes a page request identifies the explicit asset, `main` section, method, parameters and host target. Replies wait for the real API result and return the loaded build ID, parameters and validated observation.
 
@@ -72,3 +72,9 @@ API calls resolve registered Function assets and forward the current viewer's au
 `verify PROJECT --instance ID [--params JSON]` additionally invokes the selected standalone document; `--browser` invokes the originating ATS Chat tab. It requires actual observed state and matching loaded build ID; an old open document must be reloaded. Success reports `verified`. Local verification receipts contain outcome/identity only, not business rows. This generic check complements the requested manual/business assertions; it cannot prove arbitrary page logic correct.
 
 Regression coverage includes build freshness, precompiled-output/protocol validation, immutable repeated publication, active-build checking, same-name owner namespaces, static readback, standalone and ATS invocation, real API results, empty/error states, keyboard/narrow/reload and Chat history. Production releases must be verified using the installed Skill through the real user daemon. Developer SSH deploys only the generic platform/runner.
+
+## Builder-owned visualization
+
+The standard component dependency includes the actual Omni `viz/block` declaration, SQL compiler and AutoViz rendering implementation. Its Viz entry owns the existing authenticated SQL client, response validation, cancellation, request lifecycle and actual observation. Business source declares SQL, result columns, filters and channels; `vizView()` derives the same main-view contract consumed by standard controls and the Agent. There is no page-owned host adapter, new Runner feature or visualization backend. Components compile into the immutable MF build; they are not fetched from the Runner at runtime.
+
+The dependency carries component provenance and shared checks. `update-components PROJECT` refreshes that pinned dependency/lock while preserving business source and identity; rebuild and browser verification precede publication. Existing source-copy projects remain loadable/buildable and migrate via a fresh project, preserving the original source.

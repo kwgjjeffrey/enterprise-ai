@@ -7,11 +7,11 @@ import {pathToFileURL} from 'node:url';
 const root=resolve(process.argv[2]);
 const load=(file:string)=>import(pathToFileURL(resolve(root,file)).href);
 const {page}=await load('src/page.schema.ts');
-const {compilePortablePage,object}=await load('src/sdk/portable.ts');
-const {accept,defaults}=await load('src/sdk/contract.ts');
-const {assertControls}=await load('src/components/schema.ts');
-const {connectQuery}=await load('src/components/query.ts');
-const {checkProject}=await load('tooling/check.ts');
+const {compilePortablePage,object}=await load('node_modules/@recruitment/page/src/contracts/portable.ts');
+const {accept,defaults}=await load('node_modules/@recruitment/page/src/contracts/contract.ts');
+const {assertControls}=await load('node_modules/@recruitment/page/src/schema.ts');
+const {connectQuery}=await load('node_modules/@recruitment/page/src/query.ts');
+const {checkProject}=await load('node_modules/@recruitment/page/tooling/check_page_project.ts');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
 test('generated Agent semantics preserve business meanings and exclude rendering details',()=>{
@@ -64,16 +64,16 @@ test('request races, failure/retry and unmount never publish stale data',async()
  connection.retry();await tick();requests[4].resolve({answer:'recovered'});await tick();assert.equal(states.at(-1).data.answer,'recovered');
  connection.retry();await tick();connection.dispose();requests[5].resolve({answer:'after unmount'});await tick();assert.equal(provided.length,2);assert.equal(subscribers.size,0);
 });
-test('consumer check gates raw controls and unreviewed copied-component changes',()=>{
+test('consumer check gates raw controls and unreviewed copied-component changes',async()=>{
  const fixture=resolve(root,'src/gate-fixture.tsx');
  try{
   writeFileSync(fixture,'export const bad=()=> <input type="date"/>;');
-  assert.throws(()=>checkProject(),/native temporal/);
+  await assert.rejects(()=>checkProject(root),/native temporal/);
   writeFileSync(fixture,'export const bad=()=> <select/>;');
-  assert.throws(()=>checkProject(),/raw <select>/);
+  await assert.rejects(()=>checkProject(root),/raw <select>/);
  }finally{unlinkSync(fixture);}
- const target=resolve(root,'src/components/select.tsx'),source=readFileSync(target,'utf8');
- try{writeFileSync(target,source+'\n// changed\n');assert.throws(()=>checkProject(),/provenance/);}
+ const target=resolve(root,'node_modules/@recruitment/page/src/select.tsx'),source=readFileSync(target,'utf8');
+ try{writeFileSync(target,source+'\n// changed\n');await assert.rejects(()=>checkProject(root),/provenance/);}
  finally{writeFileSync(target,source);}
- checkProject();
+ await checkProject(root);
 });
