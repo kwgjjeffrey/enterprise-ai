@@ -51,8 +51,7 @@ export function Semantics({ userId }: { userId?: string }) {
   const query = String(controls.params.q ?? "").toLocaleLowerCase();
   const visible = assets.filter(asset => (controls.params.scope !== "mine" || asset.asset_path.startsWith(`users/${userId}/`)) && (!controls.params.type || asset.type === controls.params.type)
     && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)));
-  const tree = resourceTree(visible, userId && !query ? [`users/${userId}`] : []);
-  tree.sort((a,b)=>Number(b.key === "dir:users")-Number(a.key === "dir:users"));
+  const tree = resourceTree(visible, userId && !query ? [`users/${userId}`] : [], "users");
   const directoryKeys = (nodes: ResourceNode[]): string[] => nodes.flatMap(node => node.children ? [node.key, ...directoryKeys(node.children)] : []);
   const actualDirectories = new Set(directoryKeys(tree));
   const expandedDirectories = expanded.filter(key => actualDirectories.has(key));

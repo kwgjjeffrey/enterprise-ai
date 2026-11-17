@@ -13,7 +13,7 @@ export function createAssetPrompt(kind: AssetKind): JSONContent {
     line('Create a private table named ', field('name', 'Table name, e.g. monthly_targets'), '.'),
     line('Purpose: ', field('purpose', 'Describe what this table will contain')),
     line('Use the structure of ', field('structure', 'Reference table name or semantic asset path'), ' as the starting schema.'),
-    line('Import data from ', field('source', 'Choose a local data file', 'file'), '.'),
+    line('Import data from ', field('source', 'Choose a local data file or directory', 'file'), '.'),
     line(`Read ${entry}/builder/table/SKILL.md.`),
     line(`Inspect: ${python} "${entry}/builder/table/import_table.py" inspect "<source path>"`),
     line(`Create and import: ${python} "${entry}/builder/table/import_table.py" upload "<source path>" --name <table name>`),
@@ -39,7 +39,7 @@ export function updateTablePrompt(assetPath: string): JSONContent {
   return doc(
     line(`Update data in table "${assetPath}".`),
     line('Requested change: ', field('change', 'Describe the rows to add or changes to make')),
-    line('Source data: ', field('source', 'Choose a local data file', 'file')),
+    line('Source data: ', field('source', 'Choose a local data file or directory', 'file')),
     line(`Read ${entry}/builder/table/SKILL.md, section "Update existing data".`),
     line('Inspect the current schema and source file, apply the supported operation, then verify the stored result with run_sql.')
   );

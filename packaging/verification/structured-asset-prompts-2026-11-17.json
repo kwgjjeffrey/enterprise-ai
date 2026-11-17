@@ -1,0 +1,141 @@
+{
+  "date": "2026-11-17",
+  "status": "passed",
+  "frontend": {
+    "sourceCommit": "1e1770378856d6608804079982cc0267197b0432",
+    "release": "asset-prompts-1e17703",
+    "manifest": {
+      "sourceCommit": "1e1770378856d6608804079982cc0267197b0432",
+      "files": {
+        "index.html": "d5321f68ceb1cbf1821267e317271c514add84bf62761c1afbfe3cef5f42f476",
+        "assets/input-CQiJZjKG.js": "d7efefbf9dd8db399e710dd18d3edfb949c0c41612a8566e80e98138bc48df1e",
+        "assets/index-qfxMjsN4.css": "aeb24cb7c01fa61d1a0c14592d6710554ed33262078f4e7d8887287625c0429c",
+        "assets/refresh-cw-Bw9jUakw.js": "b13ffd5a4dc4fc214591cb6b801bb2cdc50f18f1d98414cbe5b9a17bb52f2651",
+        "assets/AssistantPanel-CBgmsOtu.js": "909d56c83d9838a3f901f19ad10818346f3f5c5f2a5ae6afb340ced092bf9469",
+        "assets/Semantics-n2VFBKno.css": "7a2b562be759f77e648a70938e041476a8b00896623fc3e4fc68e9598b01a856",
+        "assets/draft-context-B0_q5a-O.js": "8b8960ba3017cadb5760fac1dbef3fd234e4412781fa3f3424a90dcd7343c179",
+        "assets/index-DBhnmL5-.js": "bcb9448b5e13ce09d4e4f9684cb79f50a0c3ff403c3c25aa149aee2b0f69e17f",
+        "assets/useValueChanged-5RqHeQTb.js": "7a5cf034b0a8e2d53f1d24733f8a93400f64413ef9f2ecabca53556744435770",
+        "assets/api-CI8tQx-0.js": "30a0df60154cb2ab84b2e3482eb3eefed072a88cdb831f520d8bbfc0bd55fb3f",
+        "assets/Semantics-Cgf9OKNg.js": "8c8c0537afebab68c0b5b3937e0168cb44898fbd9ab5c4f8b1cfae09793b7986",
+        "assets/AssistantPanel-CcdakA0V.css": "b0c192220e6adb7734f45d48e272bea678b61a6848b4490986617f891529abe5",
+        "assets/VideoInterview-C_8TW_rK.js": "f32ec7150fd8803a9b865a006a8c71ff2d432416ab05d440a7f69b2c7012ca4f"
+      }
+    }
+  },
+  "production": {
+    "url": "https://recruitment.zhiyuanwangluo.online/semantics",
+    "semanticsRelease": "asset-prompts-38f5d2c",
+    "semanticsSourceCommit": "38f5d2c6da28451fa65d4900c63cf0acd0f38fc1",
+    "serverSourceCommit": "71385b9ea129a938942f639bea71a756f9fdee77",
+    "serverSha256": "c4592affe238aab58a357231d791dbf29ad1d2e7363175334bb98a8169200242",
+    "semanticsBinarySourceCommit": "fb526951c848252917bcb18e067416e3235d492c",
+    "semanticsBinarySha256": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+    "pageRunnerSourceCommit": "f51107306274abd7e816df16b99abadb94ec3d34",
+    "unchangedServerAndSemanticsBinaries": true,
+    "databaseBackups": true,
+    "freshDatabasePreflight": true,
+    "servicesHealthy": true,
+    "browser": {
+      "surface": "Signed-in Chrome through native CUA; actual production API",
+      "removedMarkedElements": true,
+      "filtersInsideResourceTree": true,
+      "personalBeforePublic": true,
+      "addPageTableWiki": true,
+      "correctModulePaths": true,
+      "tableNameFocusedAfterInsertion": true,
+      "localFileAndDirectoryPicker": true,
+      "absolutePathCapsule": true,
+      "focusReturnedAfterSelection": true,
+      "draftRetainedAcrossHistory": true,
+      "addFromHistoryReturnsToComposer": true,
+      "selectedTableUpdatePrompt": true,
+      "tableDataPreview": true,
+      "wikiDraftOnlyNotice": true,
+      "localCodexConnected": true,
+      "productionBusinessWrites": 0,
+      "productionAgentMessagesSent": 0,
+      "finalState": "Unsent empty Table template; user table and page retained"
+    }
+  },
+  "release": {
+    "bundle": "0.2.32",
+    "skill": "0.2.31",
+    "runtime": "0.2.16",
+    "skillSourceCommit": "ec7bddd5c95403867899de1bdd2be1306e2c8a99",
+    "nativeSourceCommit": "38f5d2c6da28451fa65d4900c63cf0acd0f38fc1",
+    "nativeRuntimeBytesReusedFromBundle": "0.2.31",
+    "signedChannel": "promoted",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.32",
+    "distributionCommit": "dd7c2b5a8837c0f7ff4acb879e5e70f5eb2d3f59",
+    "isolatedDownloadedConsumerAcceptance": true,
+    "installedNativeAppLinkAndCodesignVerified": true,
+    "registeredSuperpowerAndBuilderEntriesUpdated": true,
+    "registeredInspectSmoke": "Synthetic CSV: two rows; leading-zero identifier and exact decimal retained",
+    "registeredSqlSmoke": "SELECT 1 AS ready returned standard SQL text with one row"
+  },
+  "checks": {
+    "typecheck": true,
+    "build": true,
+    "componentSourceAndForbiddenControlGates": true,
+    "componentTests": 8,
+    "pageContractTests": 11,
+    "structuredPromptTests": 3,
+    "nativeTests": {
+      "passed": 9,
+      "ignored": 1
+    },
+    "clippyWarningsDenied": true,
+    "packagingTests": 48,
+    "agentDevSuite": {
+      "runId": "20261116T235415Z-1eae65a7",
+      "passedCases": 4,
+      "excludedCases": 22,
+      "assertions": 80,
+      "cases": {
+        "ats.query.assets.integration": 33,
+        "ats.query.assets.recovery": 15,
+        "ats.query.assets.namespace-migration": 10,
+        "ats.query.assets.import": 22
+      }
+    }
+  },
+  "localBrowser": {
+    "realApi": true,
+    "emptyPersonalRoot": true,
+    "searchEmptyClear": true,
+    "typeMenuEscapeAndFocus": true,
+    "addMenuEscapeAndFocus": true,
+    "editableAndRemovablePlaceholders": true,
+    "fileSelection": true,
+    "folderCancelRetainsDraft": true,
+    "tableUpdatePrompt": true,
+    "narrowViewport": {
+      "width": 390,
+      "height": 844,
+      "documentScrollWidth": 390
+    },
+    "actualAppServerTurn": {
+      "liveToolEvents": true,
+      "history": true,
+      "agentReadSyntheticCsv": true,
+      "rows": 2,
+      "firstId": "00123",
+      "submittedActualValuesWithoutUiHints": true,
+      "assetWrites": 0
+    }
+  },
+  "historicalFailures": [
+    "Initial native rfd helper lacked AppKit launch/activation. Fixed and verified through the real system chooser.",
+    "Bundle 0.2.31 installed the daemon without linking its adjacent native app. Fixed installer linkage, repair detection and acceptance in bundle 0.2.32; production file and folder selection then passed.",
+    "Repeated immutable runtime fixture used nondeterministic gzip timestamps. Fixed fixture mtime; final packaging suite passed 48 tests.",
+    "Initial attempted bundle 0.2.30 collided with an independently published immutable version. Preserved existing artifacts and published subsequent versions.",
+    "Browser extension automation timed out during production acceptance. Native CUA fallback verified the workflow without changing browser permissions."
+  ],
+  "limits": [
+    "Wiki supports local drafting only; indexing and publication remain undefined.",
+    "Update data is a scoped Agent prompt. Ready personal tables currently support append, not schema alteration or row replacement/deletion.",
+    "Production acceptance used desktop. Narrow layout, cancellation, invalid/disabled states and a full actual Agent read-only turn were exercised locally.",
+    "Native folder Cancel was verified; native Escape cancellation is not claimed."
+  ]
+}
