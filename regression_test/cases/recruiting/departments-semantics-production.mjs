@@ -1,6 +1,6 @@
 import {authorize} from '../../support/department_production_environment.mjs';
 export const USECASE={name:'Production department metadata and controlled SQL',description:'With an owned short-lived identity verify published department page/API discovery, the jobs JSONB field, exact fullPath containment through controlled semantic SQL, account visibility and existing Schema/Data/Definition browser preview and reload.'};
-export const META={id:'ats.recruiting.departments.semantics.production',module:'recruiting/departments/production',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'read-only',locks:[],cost:'normal',affectedPaths:['semantic-assets/recruitment','server/migrations/0030_departments.sql']};
+export const META={id:'ats.recruiting.departments.semantics.production',module:'delivery/departments',suite:'production',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'read-only',locks:[],cost:'normal',affectedPaths:['semantic-assets/recruitment','server/migrations/0030_departments.sql']};
 export const REQUIREMENTS={production:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,r=ctx.resources.production;await p.setViewportSize({width:1400,height:950});await authorize(p,r);

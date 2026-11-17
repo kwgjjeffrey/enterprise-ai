@@ -1,6 +1,6 @@
 import {authorize} from '../../support/department_production_environment.mjs';
 export const USECASE={name:'Production department workflow',description:'Use a short-lived isolated identity and the public trusted HTTPS real API to create a tree and job, select parent/leaf, rename/move, filter descendants, reload, use keyboard/Escape and expanded narrow controls. Check real persisted paths and preserve existing roles. Clean only owned fixtures and revoke the identity separately.'};
-export const META={id:'ats.recruiting.departments.production',module:'recruiting/departments/production',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'external-write',locks:['write:production-department-acceptance'],cost:'normal',affectedPaths:['frontend/src/features/settings','frontend/src/features/job','server/src/department']};
+export const META={id:'ats.recruiting.departments.production',module:'delivery/departments',suite:'production',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'external-write',locks:['write:production-department-acceptance'],cost:'normal',affectedPaths:['frontend/src/features/settings','frontend/src/features/job','server/src/department']};
 export const REQUIREMENTS={production:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,r=ctx.resources.production,origin=r.origin,owned=[];let jobId;
