@@ -382,6 +382,9 @@ impl Broker {
             )
             .await;
         }
+        if op == "builder.verify-file" {
+            return crate::builder::verify_file(&self.client, &self.origin, &action).await;
+        }
         if op == "pages.list" {
             let pages = self.portable.lock().await;
             return Ok(

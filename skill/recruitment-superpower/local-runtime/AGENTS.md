@@ -7,3 +7,5 @@
 - Share the verified HTTPS client across authorization, Semantics and API execution. Keep standard roots and hostname verification; use the explicit modern Rustls provider. Never replay a write or rotating refresh after an ambiguous response loss. Remote/proxy failures must preserve credentials and identify the stage separately from local runtime health. A Semantics 401 may force an access-token refresh using the existing grant; it must not erase that grant before the authorization server rejects it.
 
 - Chat Builder dependency preparation is a typed operation restricted to artifact-workspace projects and checked npm locks. Install scripts and Git dependencies remain disabled in the native installer. Do not relax the Agent network sandbox or run arbitrary project commands in the host process.
+
+- Chat compiled-file verification is a typed checksum operation against the configured application origin and /page-files/<build UUID>/ only. Return a receipt rather than proxying response content. Both Builder operations must pass through the actual sandbox file-channel allowlist.

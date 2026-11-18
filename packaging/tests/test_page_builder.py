@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -73,6 +74,20 @@ class PageBuildTests(unittest.TestCase):
     def test_verification_rejects_an_inactive_build(self):
         project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':'users/u/pages/test'})
         with patch.object(cli,'call',return_value={'builds':[{'id':'build','active':False}]}),self.assertRaisesRegex(ValueError,'not the active build'):cli.verify(self.root)
+
+    def test_chat_verification_uses_native_readback_and_stops_on_a_mismatch(self):
+        asset='users/u/pages/test'
+        project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':asset,'url':'https://example.test/pages/'+asset})
+        active={'id':'build','active':True,'assetPath':asset,'namespace':'users/u','files':self.files}
+        with patch.dict(os.environ,{'ATS_PAGE_BRIDGE':'/private/sandbox-channel'}),patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run') as curl,patch.object(cli,'request',return_value={'ok':True,'verified':True}) as request,contextlib.redirect_stdout(io.StringIO()):
+            cli.verify(self.root)
+        curl.assert_not_called()
+        self.assertEqual(len(request.call_args_list),len(self.files))
+        self.assertTrue(all(c.args[0]['operation']=='builder.verify-file' and c.args[0]['build_id']=='build' for c in request.call_args_list))
+        (self.root/project.STATE/'verification.json').unlink()
+        with patch.dict(os.environ,{'ATS_PAGE_BRIDGE':'/private/sandbox-channel'}),patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli,'request',return_value={'ok':False,'error':'checksum mismatch'}),self.assertRaisesRegex(RuntimeError,'checksum mismatch'):
+            cli.verify(self.root)
+        self.assertFalse((self.root/project.STATE/'verification.json').exists())
 
     def test_static_transport_and_browser_identity_are_verified_without_persisting_rows(self):
         asset='users/u/pages/test'

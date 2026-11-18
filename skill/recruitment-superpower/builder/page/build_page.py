@@ -214,6 +214,11 @@ def verify(directory, instance=None, browser=False, params=None):
     curl = next((str(p) for p in (Path('/opt/homebrew/opt/curl/bin/curl'), Path('/usr/local/opt/curl/bin/curl')) if p.is_file()), 'curl')
 
     def verify_file(item):
+        if os.environ.get('ATS_PAGE_BRIDGE'):
+            verified = request({'operation': 'builder.verify-file', 'build_id': published['buildId'], **item})
+            if not verified.get('ok') or not verified.get('verified'):
+                raise RuntimeError('Static readback failed for ' + item['path'] + ': ' + str(verified.get('error', verified)))
+            return
         fetched = subprocess.run([curl, '-q', '--http1.1', '--fail', '--silent', '--show-error',
             '--proto', '=https,http' if origin.scheme == 'http' else '=https',
             '--connect-timeout', '5', '--max-time', '30', '--max-filesize', str(item['size'] + 1),

@@ -1,6 +1,7 @@
 //! Prepare locked page dependencies without granting the Agent unrestricted networking.
 use anyhow::{Context, Result, ensure};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::{
     path::{Path, PathBuf},
     sync::OnceLock,
@@ -105,6 +106,13 @@ pub async fn dependencies(directory: &str) -> Result<Value> {
     validate(&directory)?;
     let cache = crate::runtime::home().join("data/builder-npm-cache");
     std::fs::create_dir_all(&cache)?;
+    // npm rejects one file loaded as both user and global configuration.
+    let config = crate::runtime::home().join("data/builder-npm-config");
+    std::fs::create_dir_all(&config)?;
+    let user_config = config.join("user.npmrc");
+    let global_config = config.join("global.npmrc");
+    std::fs::write(&user_config, b"")?;
+    std::fs::write(&global_config, b"")?;
     let mut command = tokio::process::Command::new("npm");
     command
         .current_dir(&directory)
@@ -136,12 +144,12 @@ pub async fn dependencies(directory: &str) -> Result<Value> {
             "--no-audit",
             "--no-fund",
             "--registry=https://registry.npmjs.org",
-            "--userconfig=/dev/null",
-            "--globalconfig=/dev/null",
             "--git=/usr/bin/false",
             "--cache",
         ])
-        .arg(cache);
+        .arg(cache)
+        .arg(format!("--userconfig={}", user_config.display()))
+        .arg(format!("--globalconfig={}", global_config.display()));
     let result = tokio::time::timeout(Duration::from_secs(150), command.output())
         .await
         .context("Builder dependency installation timed out")??;
@@ -155,9 +163,94 @@ pub async fn dependencies(directory: &str) -> Result<Value> {
     );
     Ok(json!({"ok":true,"installed":true}))
 }
+fn static_path(build: &str, path: &str) -> Result<String> {
+    ensure!(
+        regex::Regex::new(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")?.is_match(build),
+        "Invalid page build identifier"
+    );
+    ensure!(
+        !path.is_empty()
+            && path.len() < 240
+            && path.split('/').all(|part| {
+                !part.is_empty()
+                    && part != "."
+                    && part != ".."
+                    && part
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+            }),
+        "Invalid compiled page file path"
+    );
+    Ok(format!("/page-files/{build}/{path}"))
+}
+
+/// Read only compiled page files from this application's fixed origin. The
+/// sandbox receives a checksum receipt, never an arbitrary network proxy.
+pub async fn verify_file(client: &reqwest::Client, origin: &str, input: &Value) -> Result<Value> {
+    let build = input["build_id"]
+        .as_str()
+        .context("Supply a page build identifier")?;
+    let path = input["path"]
+        .as_str()
+        .context("Supply a compiled file path")?;
+    let size = input["size"]
+        .as_u64()
+        .context("Supply the expected file size")?;
+    let expected = input["sha256"]
+        .as_str()
+        .context("Supply the expected file checksum")?;
+    ensure!(
+        size <= 20 * 1024 * 1024
+            && expected.len() == 64
+            && expected.bytes().all(|b| b.is_ascii_hexdigit()),
+        "Invalid compiled file manifest"
+    );
+    let url = format!(
+        "{}{}",
+        origin.trim_end_matches('/'),
+        static_path(build, path)?
+    );
+    let mut response = client.get(url).send().await?.error_for_status()?;
+    let mut received = 0u64;
+    let mut hash = Sha256::new();
+    while let Some(chunk) = response.chunk().await? {
+        received += chunk.len() as u64;
+        ensure!(
+            received <= size,
+            "Published static file is larger than its manifest"
+        );
+        hash.update(&chunk);
+    }
+    ensure!(
+        received == size && format!("{:x}", hash.finalize()).eq_ignore_ascii_case(expected),
+        "Published static file differs from its manifest"
+    );
+    Ok(json!({"ok":true,"verified":true}))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn static_readback_cannot_escape_the_compiled_build() {
+        let build = "27dc6533-6f36-4c06-942e-1ade9db9efc9";
+        for path in [
+            "../source.ts",
+            "/api/auth",
+            "a/../../b",
+            "%2e%2e/x",
+            "x?query=1",
+            "https://evil.test/x",
+            "a\\b",
+        ] {
+            assert!(static_path(build, path).is_err(), "{path}");
+        }
+        assert!(static_path(".sources", "src/page.tsx").is_err());
+        assert_eq!(
+            static_path(build, "assets/page-123.js").unwrap(),
+            format!("/page-files/{build}/assets/page-123.js")
+        );
+    }
     #[test]
     fn dependency_transport_cannot_use_credentials_or_arbitrary_hosts() {
         let root = Path::new("/tmp");

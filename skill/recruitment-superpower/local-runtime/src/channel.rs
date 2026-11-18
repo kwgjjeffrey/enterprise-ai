@@ -138,6 +138,8 @@ impl SkillChannel {
             action["operation"].as_str(),
             Some(
                 "runtime.ping"
+                    | "builder.dependencies"
+                    | "builder.verify-file"
                     | "pages.list"
                     | "semantics.search"
                     | "semantics.view"
@@ -199,4 +201,29 @@ fn cleanup(directory: &Path) {
     let _ = std::fs::remove_file(directory.join("reply"));
     let _ = std::fs::remove_file(directory.join("context.json"));
     let _ = std::fs::remove_dir(directory);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn builder_operations_cross_the_actual_sandbox_channel() -> Result<()> {
+        let mut channel = SkillChannel::new()?;
+        for operation in ["builder.dependencies", "builder.verify-file"] {
+            channel.begin_turn(&json!({})).await?;
+            let id = "12345678901234567890123456789012";
+            let action = json!({"operation":operation});
+            std::fs::write(
+                channel.directory().join("request"),
+                format!("{}\n", json!({"id":id,"action":action})),
+            )?;
+            let received = channel
+                .poll()
+                .await?
+                .expect("typed Builder operation is accepted");
+            assert_eq!(received["action"], action);
+            channel.complete(id, json!({"ok":true})).await?;
+        }
+        Ok(())
+    }
 }
