@@ -1,0 +1,92 @@
+{
+  "scope": "Application row hover reveals a pencil; explicit click opens commands",
+  "sourceCommit": "b077cacd69f1830fc6c49c5217354316da9db17e",
+  "isolated": {
+    "runId": "20261118T125813Z-35a1cc9c",
+    "case": "ats.recruiting.application.menu.gui",
+    "status": "passed",
+    "assertions": 48,
+    "evidence": [
+      {
+        "name": "Application nested stage commands",
+        "path": "regression_test/.runs/20261118T125813Z-35a1cc9c/evidence/bb796b47-d6cd-4b28-ad4b-69e1723c5338.png"
+      },
+      {
+        "name": "Narrow Application cascade",
+        "path": "regression_test/.runs/20261118T125813Z-35a1cc9c/evidence/70671993-7fb0-4152-945f-5ba1bc639d94.png"
+      }
+    ]
+  },
+  "production": {
+    "runId": "20261118T125945Z-809a33e8",
+    "case": "ats.recruiting.application.menu.production",
+    "status": "passed",
+    "assertions": 60,
+    "evidence": [
+      {
+        "name": "Production hover reveals only edit icon",
+        "path": "regression_test/.runs/20261118T125945Z-809a33e8/evidence/6c389f5f-6367-43ec-b7d1-3b08ae68c5ff.png"
+      },
+      {
+        "name": "Production Application contextual stage menu",
+        "path": "regression_test/.runs/20261118T125945Z-809a33e8/evidence/78740b3d-a13d-4996-8fb7-b178eb4ef2b1.png"
+      },
+      {
+        "name": "Production narrow Application cascade",
+        "path": "regression_test/.runs/20261118T125945Z-809a33e8/evidence/80522f19-9b09-4076-9747-819465df9099.png"
+      }
+    ]
+  },
+  "deployment": {
+    "files": {
+      "index.html": "ebdebd2083cbd85e92b5e47c87a6697767f0fc168aab6139fb6f8826f80e793c",
+      "assets/input-0dqHZiKj.js": "2312d10b5a3257851685e936ad736b7dcfd6bf493ee96f0c9187ecc50bf432c3",
+      "assets/index-Bh6ONBR7.js": "f586232b760b64fbd7892ec3e4e23810af65f75ee471d81eb3cb86308f788e86",
+      "assets/refresh-cw-D42G8OXE.js": "0cc2f8ec7724373796ec09c52fa5b21661f501edd8bfd562337ad5e414aee00f",
+      "assets/AssistantPanel-BHxL0KOJ.js": "47ee4d6d6eb0a317eecffd8ba66cda0584b881fa2de6d1282aef321731230e02",
+      "assets/draft-context-Dk1cmPuk.js": "871686dc62b5bb43cdcfde1113d65330f893a0c940de25e4295e1320f13a5380",
+      "assets/Semantics-n2VFBKno.css": "7a2b562be759f77e648a70938e041476a8b00896623fc3e4fc68e9598b01a856",
+      "assets/useValueChanged--ibU6FLJ.js": "5ce699d15e326bdf0537183ce68d0456053b95f8a15a1bcea2b3ab78092acdad",
+      "assets/Semantics-FasNZNsQ.js": "541fd6df190356c411643642d14c2a54abc254d134036573627dd652fd400670",
+      "assets/api-D9uwzNXT.js": "462c6c6cc6b9991f2446c18a65139dfb336af5477297faaf23b96c5e9b3f2c2a",
+      "assets/index-DStzlRW0.css": "9a608281057a386b4462dd46e52b6d6b09aa6cead264d90bf55abea6ff8fd971",
+      "assets/AssistantPanel-CcdakA0V.css": "b0c192220e6adb7734f45d48e272bea678b61a6848b4490986617f891529abe5",
+      "assets/VideoInterview-Br4ydR3S.js": "22970633ed8ebda33a651aee34f8ce2e3103c03730b058cb79f84fe6ebcce479"
+    },
+    "fileCount": 13,
+    "publicHttpsEntryMatches": true,
+    "httpsEntryCheckLocation": "production host",
+    "provenance": {
+      "frontendSourceCommit": "b077cacd69f1830fc6c49c5217354316da9db17e",
+      "previousRelease": "/opt/recruitment/releases/chat-input-2278331",
+      "serverSourceCommit": "7faa251c291311bd5154b0a3a1c06ba7ed0967ed",
+      "runnerSourceCommit": "f51107306274abd7e816df16b99abadb94ec3d34",
+      "serverReused": true,
+      "runnerReused": true,
+      "preservedFrontendCommit": "2278331891c813875c804e77c487698f8d80d1cf",
+      "scope": "Click-only Application pencil commands; preserves current Chat/frontend changes"
+    },
+    "preserved": {
+      "ats-server": true,
+      "page-runner/index.html": true
+    }
+  },
+  "checks": {
+    "frontend": "typecheck and production build passed; source/forbidden-control gates, eight shared component tests, three prompt tests and generated page audit passed",
+    "ui": "Row and icon hover open no popup; icon click opens commands; keyboard activation and Escape/focus return; name click selects Application; stage/channel save/reload; disabled, empty, error/retry; 390px menus",
+    "sharedAdapter": "Optional indicator node defaults to unchanged chevron. ApplicationMenu is the only submenu consumer; other Menu consumers retain existing props and behavior. No manual overlay or second business/Agent state.",
+    "chat": "Current deployed 2278331 frontend changes merged and preserved; real native ready/history and page read/fill/action passed. No chat message submitted.",
+    "preflight": "Existing activation passed fresh isolated database/auth check and wrote /opt/recruitment/backups/application-edit-b077cac.dump",
+    "metadata": "No page schema/API changes or metadata publication; server and Runner bytes reused"
+  },
+  "cleanup": {
+    "ownedFixturesRemoved": true,
+    "browserSessionRevoked": true,
+    "ownedBrowserProfileRemoved": true,
+    "isolatedServicesStopped": true
+  },
+  "limitations": [
+    "Touch visibility is supplied by CSS hover:none; a physical touch device was not exercised",
+    "Shared Menu consumers without submenus were not re-exercised; their defaults and implementations are unchanged"
+  ]
+}
