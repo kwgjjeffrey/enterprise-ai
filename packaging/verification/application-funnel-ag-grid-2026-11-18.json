@@ -1,0 +1,526 @@
+{
+  "date": "2026-11-18",
+  "scope": "Actual AG Grid infinite matrix, opaque pinned header/Sum, taller viewport, removed matrix pager and explanatory footer",
+  "sourceCommit": "ee650e3dd504c12c944692405bdd9e03c597c6d2",
+  "publication": {
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "b1f9d9f3-4de4-4aab-a083-9b17609d794d",
+    "version": "6e8cdeda73877beab0b77e85",
+    "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel"
+  },
+  "verification": {
+    "status": "verified",
+    "buildId": "b1f9d9f3-4de4-4aab-a083-9b17609d794d",
+    "checkedFiles": 14,
+    "browser": "observed"
+  },
+  "isolated": {
+    "runId": "20261118T133638Z-a997d9d0",
+    "guiRound": "20261118T135301Z-e7213806",
+    "sharedRound": "20261118T134816Z-6ca2f581",
+    "gui": [
+      {
+        "id": "ats.pages.application-funnel",
+        "status": "passed",
+        "assertions": 88
+      }
+    ],
+    "shared": [
+      {
+        "id": "ats.query.application-funnel",
+        "status": "passed",
+        "assertions": 86
+      },
+      {
+        "id": "ats.recruiting.channel-sources.gui",
+        "status": "passed",
+        "assertions": 42
+      }
+    ],
+    "groups": 28,
+    "applications": 58,
+    "fixtureCleanup": "passed",
+    "secondBlockSqlRequests": 1,
+    "returnToCachedBlockSqlRequests": 0,
+    "previousRepairRoundsRetained": true
+  },
+  "production": {
+    "ok": true,
+    "mode": "device",
+    "publication": {
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "buildId": "b1f9d9f3-4de4-4aab-a083-9b17609d794d",
+      "version": "6e8cdeda73877beab0b77e85"
+    },
+    "checks": [
+      {
+        "name": "Native Agent targets published production build",
+        "passed": true
+      },
+      {
+        "name": "Production semantic SQL authorized",
+        "passed": true
+      },
+      {
+        "name": "SQL response is complete",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: new_application",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: new_application",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Drawer Escape returns focus",
+        "passed": true
+      },
+      {
+        "name": "No separate KPI cards remain",
+        "passed": true
+      },
+      {
+        "name": "Filters are on one desktop row",
+        "passed": true
+      },
+      {
+        "name": "Global scale uses authorized production SQL",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: new_application",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Real AG Grid infinite row model is mounted",
+        "passed": true
+      },
+      {
+        "name": "No matrix Previous/Next navigation",
+        "passed": true
+      },
+      {
+        "name": "Explanatory footer is removed",
+        "passed": true
+      },
+      {
+        "name": "Taller grid occupies page height",
+        "passed": true
+      },
+      {
+        "name": "Production header and Sum remain fixed during scroll",
+        "passed": true
+      },
+      {
+        "name": "Production header is opaque",
+        "passed": true
+      },
+      {
+        "name": "Production Sum is opaque",
+        "passed": true
+      },
+      {
+        "name": "Filter separator is absent",
+        "passed": true
+      },
+      {
+        "name": "Header selects descending sort",
+        "passed": true
+      },
+      {
+        "name": "Production groups descend globally",
+        "passed": true
+      },
+      {
+        "name": "Header advertises descending",
+        "passed": true
+      },
+      {
+        "name": "Every Group label is single line",
+        "passed": true
+      },
+      {
+        "name": "Group column has the requested width",
+        "passed": true
+      },
+      {
+        "name": "Production tooltip shows the full label",
+        "passed": true
+      },
+      {
+        "name": "Tooltip keyboard Escape restores its label",
+        "passed": true
+      },
+      {
+        "name": "Production positive cells have a heat fill",
+        "passed": true
+      },
+      {
+        "name": "Sum is excluded from heat shading",
+        "passed": true
+      },
+      {
+        "name": "Keyboard cycles ascending",
+        "passed": true
+      },
+      {
+        "name": "Production groups ascend globally",
+        "passed": true
+      },
+      {
+        "name": "Third action restores unsorted order",
+        "passed": true
+      },
+      {
+        "name": "Agent and header use the same sort",
+        "passed": true
+      },
+      {
+        "name": "Desktop calendar offers two months",
+        "passed": true
+      },
+      {
+        "name": "One click does not submit an unfinished range",
+        "passed": true
+      },
+      {
+        "name": "Calendar Escape retains the committed filter",
+        "passed": true
+      },
+      {
+        "name": "Human calendar commits the same Agent interval",
+        "passed": true
+      },
+      {
+        "name": "Calendar is a custom inclusive range",
+        "passed": true
+      },
+      {
+        "name": "Custom day query uses the real API",
+        "passed": true
+      },
+      {
+        "name": "Custom calendar interval matches authoritative SQL",
+        "passed": true
+      },
+      {
+        "name": "Manual cohort and Agent state agree",
+        "passed": true
+      },
+      {
+        "name": "Production reload preserves cohort",
+        "passed": true
+      },
+      {
+        "name": "Sort survives production reload",
+        "passed": true
+      },
+      {
+        "name": "Live job selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Live owner selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Live channel_source selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Production time grouping is observed",
+        "passed": true
+      },
+      {
+        "name": "Grouped production count opens members",
+        "passed": true
+      },
+      {
+        "name": "Application creation has exact event evidence",
+        "passed": true
+      },
+      {
+        "name": "Network failure removes stale counts",
+        "passed": true
+      },
+      {
+        "name": "Production retry recovers counts",
+        "passed": true
+      },
+      {
+        "name": "Narrow calendar has one month",
+        "passed": true
+      },
+      {
+        "name": "Production Select keyboard focus",
+        "passed": true
+      },
+      {
+        "name": "Production narrow width has no document overflow",
+        "passed": true
+      },
+      {
+        "name": "Production narrow modal traps focus",
+        "passed": true
+      },
+      {
+        "name": "Installed Builder verifies actual production browser build",
+        "passed": true
+      },
+      {
+        "name": "Production ATS uses the same report",
+        "passed": true
+      }
+    ],
+    "assertions": 97,
+    "rowsInspected": true,
+    "rawBusinessDataPersisted": false
+  },
+  "installedProduction": {
+    "ok": true,
+    "mode": "device",
+    "assertions": 7,
+    "checks": [
+      {
+        "name": "Future interval has no authorized fact groups",
+        "passed": true
+      },
+      {
+        "name": "All fifteen empty Sum values are zero",
+        "passed": true
+      },
+      {
+        "name": "Empty AG Grid presents its no-rows state",
+        "passed": true
+      },
+      {
+        "name": "Zero Sum still opens an exact empty drilldown",
+        "passed": true
+      },
+      {
+        "name": "Loaded matrix count controls are enabled",
+        "passed": true
+      },
+      {
+        "name": "Refresh disables stale cached counts while SQL is pending",
+        "passed": true
+      },
+      {
+        "name": "Newly installed Builder verifies the actual browser build",
+        "passed": true
+      }
+    ]
+  },
+  "release": {
+    "status": "promoted",
+    "bundleVersion": "0.2.40",
+    "components": {
+      "runtime": "0.2.16",
+      "skill": "0.2.39"
+    },
+    "sourceCommit": "ee650e3dd504c12c944692405bdd9e03c597c6d2",
+    "manifestSha256": "12bdf8325f7de38bf43064aadcb6004599e558db1731b60ee4da6620d6ab362a",
+    "nativeReused": true,
+    "distributionCommit": "b30f5565a751b20445650cf3979c61436384e314",
+    "githubStatus": "published_and_verified",
+    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.40",
+    "supersededUnpromotedCandidate": "0.2.39"
+  },
+  "installedConsumer": {
+    "status": "verified",
+    "installedFiles": 110,
+    "builderEntryMatched": true,
+    "archiveName": "recruitment-page-5deb17d00d42a619.tgz",
+    "archiveSha256": "5deb17d00d42a619520a3e9e53c7aadda73c54885b8d7259a21b9905121bca96",
+    "freshInstalledFunnelBuild": "passed",
+    "businessFilesByteMatched": [
+      "page.tsx",
+      "page.viz.ts",
+      "style.css"
+    ],
+    "schemaMatch": "equivalent; generated title uses double rather than single quotes",
+    "outsideCheckout": true
+  },
+  "checks": {
+    "componentSourceAndForbiddenControls": "passed",
+    "typescriptAndPortableBuild": "passed",
+    "builderPackagingTests": 10
+  },
+  "cleanup": {
+    "isolatedApiSemanticsAndDaemon": "stopped",
+    "caseOwnedFacts": "removed",
+    "browserSession": "revoked",
+    "rawBusinessDataPersisted": false
+  }
+}
