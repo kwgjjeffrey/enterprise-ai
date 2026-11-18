@@ -325,7 +325,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         </div>
       </header>
       <CollapsibleContent className="chat-history-panel">
-        <section className="chat-history" aria-label="Conversations">
+        <section className="chat-history" aria-label="Conversations" onClick={(event) => {
+          // assistant-ui may skip its switch callback for the already active row.
+          if (!switchingDisabled && event.target.closest('[data-slot="aui_thread-list-item-trigger"]')) closeHistory(true);
+        }}>
           <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
