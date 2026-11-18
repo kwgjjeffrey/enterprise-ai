@@ -61,6 +61,7 @@ def cleanup(receipt=None):
     if receipt is None:
         if not file.exists():return {'removed':True}
         receipt=json.loads(file.read_text())
+    for row in receipt.get('groups',[]):f.cleanup(row)
     for row in receipt.get('extra',[]):
         if row.get('applicationId'):f.sql('DELETE FROM applications WHERE id='+f.literal(row['applicationId']))
         f.sql('DELETE FROM talents WHERE id='+f.literal(row['talentId']))
@@ -69,8 +70,16 @@ def cleanup(receipt=None):
     file.unlink(missing_ok=True)
     return {'removed':True}
 
+def groups():
+    file=f.PRIVATE/'funnel-fixture.json'
+    receipt=json.loads(file.read_text());rows=receipt.setdefault('groups',[])
+    for i in range(len(rows),26):
+        item=f.Fixture('application-funnel-sort-'+str(i))
+        rows.append(item.data);file.write_text(json.dumps(receipt))
+    return {'ready':True,'additionalGroups':len(rows),'totalGroups':28,'totalApplications':58}
+
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['create','cleanup'])
+    parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['create','groups','cleanup'])
     parser.add_argument('--database-url',default=f.DB);parser.add_argument('--api-origin',default=f.ORIGIN);parser.add_argument('--fixture-directory',default=str(f.PRIVATE));args=parser.parse_args()
     f.DB=args.database_url;f.ORIGIN=args.api_origin;f.PRIVATE=Path(args.fixture_directory);f.BINDINGS=f.PRIVATE/'bindings.json'
-    print(json.dumps(create() if args.operation=='create' else cleanup()))
+    print(json.dumps({'create':create,'groups':groups,'cleanup':cleanup}[args.operation]()))

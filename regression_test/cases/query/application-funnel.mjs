@@ -8,5 +8,8 @@ export async function run(ctx){
   for(const check of JSON.parse(created.stdout).checks||[])ctx.assert(check.name,check.actual,check.expected);
   const result=await ctx.command('Compare actual semantic SQL counts, members and evidence',ctx.parameters.funnelProjectDirectory+'/node_modules/.bin/tsx',['regression_test/support/funnel_checks.mts',ctx.parameters.funnelProjectDirectory,ctx.resources.fixtures.directory]);
   const output=JSON.parse(result.stdout);for(const check of output.checks||[])ctx.assert(check.name,check.actual,check.expected);ctx.assert(output.error||'All SQL checks passed',result.code,0);
+  const expanded=await ctx.command('Add owned groups beyond one matrix page','python3',['regression_test/support/funnel_fixture.py','groups',...args]);ctx.assert('Owned group fixture created',expanded.code,0);
+  const matrix=await ctx.command('Verify global sorting and heatmap scales across pages',ctx.parameters.funnelProjectDirectory+'/node_modules/.bin/tsx',['regression_test/support/funnel_matrix_checks.mts',ctx.parameters.funnelProjectDirectory,ctx.resources.fixtures.directory]);
+  const compared=JSON.parse(matrix.stdout);for(const check of compared.checks||[])ctx.assert(check.name,check.actual,check.expected);ctx.assert(compared.error||'All global matrix checks passed',matrix.code,0);
  }finally{const cleanup=await ctx.command('Remove owned funnel facts','python3',['regression_test/support/funnel_fixture.py','cleanup',...args]);ctx.assert('Owned fixtures removed',cleanup.code,0);}
 }
