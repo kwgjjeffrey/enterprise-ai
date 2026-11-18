@@ -34,5 +34,6 @@
     ]
   },
   "state": "Daemon/App Server history and the existing selected thread URL remain authoritative. Disclosure and scroll-intent browsing are transient UI state. Downward wheel or actual list scroll expands the history to the assistant bottom until dismissal; the existing Thread stays mounted. Search stays outside the scrolling fieldset. No chat/browser persistence or alternate Agent state.",
-  "motion": "Scroll expansion measures compact and final flex heights, then uses the browser Web Animations API to interpolate max-height for 240ms with a decelerating curve before paint. Dismissal cancels the animation immediately; reduced-motion preference bypasses it. The existing Base UI hover-entry transition is unchanged."
+  "motion": "Scroll expansion measures compact and final flex heights, then uses the browser Web Animations API to interpolate max-height for 240ms with a decelerating curve before paint. Dismissal cancels the animation immediately; reduced-motion preference bypasses it. The existing Base UI hover-entry transition is unchanged.",
+  "scrollInput": "A non-passive native wheel listener transfers the initial downward wheel displacement exactly once into the existing scrollable fieldset after expansion layout. Pixel, line and page deltas are normalized. Later scrolling stays native; horizontal/zoom gestures are untouched. Keyboard/touch scroll preserves its existing offset across expansion."
 }

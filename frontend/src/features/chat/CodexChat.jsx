@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -40,19 +40,47 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const switcherRef = useRef(null);
   const titleRef = useRef(null);
   const browsingStartHeight = useRef(0);
+  const browsingScrollTop = useRef(0);
+  const pendingWheelDelta = useRef(0);
   useLayoutEffect(() => {
+    if (!historyOpen || !historyBrowsing) {
+      pendingWheelDelta.current = 0;
+      return;
+    }
     const switcher = switcherRef.current;
-    if (!historyOpen || !historyBrowsing || !switcher || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!switcher) return;
     const from = browsingStartHeight.current;
     const to = switcher.getBoundingClientRect().height;
-    if (from <= 0 || to <= from) return;
-    // Measure both layouts, then animate before paint so full-height flex never jumps.
-    const expansion = switcher.animate(
-      [{ maxHeight: `${from}px` }, { maxHeight: `${to}px` }],
-      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-    );
-    return () => expansion.cancel();
+    let expansion;
+    if (from > 0 && to > from && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Measure both layouts, then animate before paint so full-height flex never jumps.
+      expansion = switcher.animate(
+        [{ maxHeight: `${from}px` }, { maxHeight: `${to}px` }],
+        { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      );
+    }
+    const viewport = switcher.querySelector('.chat-history fieldset');
+    // Carry the triggering wheel's displacement across the layout change exactly once.
+    if (viewport) viewport.scrollTop = browsingScrollTop.current + pendingWheelDelta.current;
+    pendingWheelDelta.current = 0;
+    return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
+  const historyWheelRef = useCallback((node) => {
+    if (!node) return;
+    const onWheel = (event) => {
+      if (historyBrowsing || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+      const viewport = node.querySelector('fieldset');
+      if (!viewport || !event.cancelable) return;
+      // React's passive wheel listener cannot prevent the browser from applying it twice.
+      event.preventDefault();
+      const unit = event.deltaMode === 1 ? (Number.parseFloat(getComputedStyle(viewport).lineHeight) || 20)
+        : event.deltaMode === 2 ? viewport.clientHeight : 1;
+      pendingWheelDelta.current += event.deltaY * unit;
+      expandHistoryForBrowsing();
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    return () => node.removeEventListener('wheel', onWheel);
+  }, [historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
@@ -245,6 +273,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   function expandHistoryForBrowsing() {
     if (historyBrowsing) return;
     browsingStartHeight.current = switcherRef.current?.getBoundingClientRect().height ?? 0;
+    browsingScrollTop.current = switcherRef.current?.querySelector('.chat-history fieldset')?.scrollTop ?? 0;
     setHistoryBrowsing(true);
   }
 
@@ -337,8 +366,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         </div>
       </header>
       <CollapsibleContent className="chat-history-panel">
-        <section className="chat-history" aria-label="Conversations"
-          onWheel={(event) => { if (event.deltaY > 0) expandHistoryForBrowsing(); }}
+        <section className="chat-history" aria-label="Conversations" ref={historyWheelRef}
           onScrollCapture={(event) => { if (event.target.scrollTop > 0) expandHistoryForBrowsing(); }}>
           <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
