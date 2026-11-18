@@ -9,3 +9,5 @@ Follow ../AGENTS.md. Consumer instructions live in SKILL.md without frontmatter;
 - Viz owns its existing SQL API client, request lifecycle and observation wiring. Page authors declare SQL/channels; do not reintroduce a page-owned host adapter or query callback.
 
 - Metric reports own their SQL, bounded aggregation/detail queries, live choices and observation inside Builder components. Keep business SQL/metrics in the page template; do not put viz into Page Runtime. Counts and drilldown must use identical authorization, filters and distinct-entity rules. Order activity sequences over complete history before applying reporting windows. Preserve unknown historical event times instead of inferring them from object updates.
+
+- Report date intervals use the actual Omni `ui/daterange.tsx` mother and its custom inclusive range protocol, not only a preset Select. Inspect the installed component source, since the common-components overview does not enumerate every widget. Preserve standard calendar/overlay behavior and one accept/provide value. Keep report filters compact on one row and put totals in the matrix Sum row unless the user asks for separate cards.
