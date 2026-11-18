@@ -9,6 +9,7 @@ export const stages = [
 export type Stage = typeof stages[number]["value"];
 export type ApplicationSummary = {
   id: string; talentId: string; talentName: string; jobId: string; jobTitle: string;
+  channelSource: import("@/components/omni/channel-source").ChannelSourceRef|null;
   stage: Stage; status: "active" | "archived"; archiveReasons: string[]; updatedAt: number;
 };
 export type Application = ApplicationSummary & {

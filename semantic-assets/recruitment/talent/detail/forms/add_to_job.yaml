@@ -6,6 +6,14 @@ parent:
   asset_path: recruitment/talent/detail
   section: resume
 params:
+  channelSourceId:
+    type: string
+    description: Stable channel source ID. Read channel sources from
+      recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name. Null
+      clears the selection. A list filter includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.channelSources. Each choice has value and label; assign value to this parameter.
   id:
     type: string
     description: Talent identifier.
@@ -19,7 +27,12 @@ params:
 requires:
   - id
 returns:
+  values.channelSourceId: Stable channel source ID. Read channel sources from
+    recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name. Null
+    clears the selection. A list filter includes every descendant via the stored fullPath IDs.
   values.jobId: Job identifier.
+  options.channelSources[].value: Value to assign.
+  options.channelSources[].label: Label shown by the page.
   options.jobs[].value: Value to assign.
   options.jobs[].label: Label shown by the page.
 actions:

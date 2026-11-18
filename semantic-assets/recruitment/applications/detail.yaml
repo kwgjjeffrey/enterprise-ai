@@ -34,6 +34,16 @@ sections:
     description: Candidate resume and selected Application. Active stages run from Screening through
       Hired. Archive with preset or custom reasons; restore to resume the retained stage.
     params:
+      channelSourceId:
+        type: string
+        description: Stable channel source ID. Read channel sources from
+          recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name.
+          Null clears the selection. A list filter includes every descendant via the stored fullPath
+          IDs.
+        nullable: true
+        choices: Invoke this page with its record identifiers, without saving; read
+          state.options.channelSources. Each choice has value and label; assign value to this
+          parameter.
       stage:
         type: string
         description: Current recruiting stage.
@@ -92,6 +102,10 @@ sections:
       application.jobId: Job this candidate is being considered for.
       application.jobTitle: Job title.
       application.status: Application status.
+      application.channelSource.id: Stable channel source UUID.
+      application.channelSource.name: Channel source name.
+      application.channelSource.label: Full channel source path.
+      application.channelSource.fullPath[]: Channel source UUID.
       application.archiveReasons[]: Preset and custom archive reasons stored together
       application.updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
       application.stage: Current recruiting stage.
@@ -102,6 +116,14 @@ sections:
       applications[].status: Application status.
       applications[].archiveReasons[]: Preset and custom archive reasons stored together
     actions:
+      change_channel_source:
+        description: Update the selected Application channel source using a configured stable ID; optimistic
+          concurrency protects other edits.
+        requires:
+          - applicationId
+          - channelSourceId
+        returns:
+          id: Persisted record identifier.
       change_stage:
         description: Change the active application's stage with optimistic concurrency.
         requires:

@@ -1,0 +1,65 @@
+type: function
+description: Read the shared JSONB channel source hierarchy and revision. Use stable IDs for selections
+  and reporting; labels can change.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    revision:
+      type: integer
+      description: Configuration revision required for optimistic concurrency.
+    nodes:
+      type: array
+      description: Stored nodes with stable UUID identity, parent links and materialized full paths. No
+        read-time path recursion.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            format: uuid
+          name:
+            type: string
+          parentId:
+            type:
+            - string
+            - 'null'
+            format: uuid
+          fullPath:
+            type: array
+            description: Ancestor UUIDs ordered root to self, including self.
+            items:
+              type: string
+              format: uuid
+          label:
+            type: string
+            description: Full current display path.
+          systemKey:
+            type:
+            - string
+            - 'null'
+            description: Protected default identity talent_pool or other_job; null for custom nodes.
+        required:
+        - id
+        - name
+        - parentId
+        - fullPath
+        - label
+        - systemKey
+        additionalProperties: false
+  required:
+  - revision
+  - nodes
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/config/channel-sources
+  path_params: []
+  query: []

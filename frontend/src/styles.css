@@ -605,3 +605,5 @@
  .semantic-detail { overflow: visible; }
  .prompt-path span { max-width: 220px; }
 }
+
+.application-source-control { min-width:0;max-width:min(16rem,100%); }

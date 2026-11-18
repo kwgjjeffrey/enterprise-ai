@@ -10,8 +10,9 @@ export function departmentChoices(config?:Departments) {
 }
 
 /** Adapts the authenticated API into Omni whole-tree options; no shadow state. */
-export async function departments(params:Record<string,string>) {
-  const config=await request<Departments>("/api/config/departments");
+export async function departments(params:Record<string,string>) {return hierarchyOptions("/api/config/departments",params);}
+export async function hierarchyOptions(url:string,params:Record<string,string>) {
+  const config=await request<Departments>(url);
   const labels=new Map(departmentChoices(config).map(n=>[n.value,n.label]));
   const term=(params.q??"").trim().toLowerCase();
   if(term)return {options:config.nodes.filter(n=>labels.get(n.id)!.toLowerCase().includes(term)).map(n=>({value:n.id,label:labels.get(n.id)!,isLeaf:true}))};

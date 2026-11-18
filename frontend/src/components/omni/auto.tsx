@@ -733,6 +733,7 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
   const [note, setNote] = useState<string | null>(null)            // 函数随空列表带回的 notice/error(空态显示它)
   const [term, setTerm] = useState('')
   const [q, setQ] = useState('')                                   // 防抖后的检索词
+  const [hitQuery, setHitQuery] = useState('')
   const [hits, setHits] = useState<Option[] | null>(null)          // 搜索命中(null=非搜索态)
   const [searchErr, setSearchErr] = useState<string | null>(null)  // 搜索失败别吞面板(要留住搜索框)
   useEffect(() => { const t = setTimeout(() => setQ(term.trim()), 300); return () => clearTimeout(t) }, [term])
@@ -743,7 +744,7 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
     const opts = extractOptions(res, src)
     if (opts === null) throw new Error(`Options missing from response(dataPath=${src.dataPath ?? 'options/rows/items'})`)
     const r = res as Record<string, unknown>
-    const hint = (r?.notice as string) || (r?.error ? `Unable to load departments: ${r.error}` : '')
+    const hint = (r?.notice as string) || (r?.error ? `Unable to load options: ${r.error}` : '')
     setNote(opts.length === 0 && hint ? String(hint) : null)
     return opts
   }
@@ -767,8 +768,8 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
     let dead = false
     setBusy(true); setSearchErr(null)
     fetchLevel('', q)
-      .then((r) => { if (!dead) setHits(r) })
-      .catch((e) => { if (!dead) { setHits([]); setSearchErr(String((e as Error).message || e)) } })
+      .then((r) => { if (!dead) { setHits(r); setHitQuery(q) } })
+      .catch((e) => { if (!dead) { setHits([]); setHitQuery(q); setSearchErr(String((e as Error).message || e)) } })
       .finally(() => { if (!dead) setBusy(false) })
     return () => { dead = true }
   }, [q])   // eslint-disable-line react-hooks/exhaustive-deps
@@ -825,13 +826,16 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
   ])
   const display = selected.length ? <span className="truncate">{selected.map((v) => seededLabels[v] ?? labelCache[v] ?? v).join(', ')}</span> : null
   // 搜索态:打平命中列表(函数已拼好路径 label);浏览态:逐层树。搜索失败只红字提示,搜索框留在原地。
-  const body = searchable && q
+  // Never keyboard-select stale roots/results while a new search is pending.
+  const body = searchable && term.trim() && (term.trim() !== q || hitQuery !== q)
+    ? <div className="px-2 py-1.5 text-sm text-muted-foreground">Searching…</div>
+    : searchable && q
     ? (hits === null
         ? <div className="px-2 py-1.5 text-sm text-muted-foreground">Searching…</div>
         : searchErr
           ? <div className={`px-2 py-1.5 ${failCls}`}>Search failed: {searchErr}</div>
           : hits.length === 0
-            ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || 'No matching departments'}</div>
+            ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || 'No matching options'}</div>
             : <>{hits.map((o) => (
                 <div key={o.value} role="treeitem" aria-selected={selected.includes(o.value)} tabIndex={-1} onClick={() => pick(o)}
                   className={cn('cursor-pointer rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent focus:bg-accent', selected.includes(o.value) && 'bg-primary/[0.035] font-normal text-primary')}>
@@ -842,16 +846,16 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
     : (roots === null
         ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{busy ? 'Loading…' : ''}</div>
         : roots.length === 0
-          ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || 'No departments configured'}</div>
+          ? <div className="px-2 py-1.5 text-sm text-muted-foreground">{note || 'No options configured'}</div>
           : <>{renderNodes(roots, 0)}</>)
   return (
-    <SelectShell id={id} display={display} placeholder="Select a department" clearable={!!selected.length && !node.required}
+    <SelectShell id={id} display={display} placeholder={`Select ${node.title || "an option"}`} clearable={!!selected.length && !node.required}
       onClear={() => onChange(multiple ? [] : '')}
       open={open} setOpen={setOpenAnd} panelRole="tree" panelClassName="w-full min-w-[14rem] p-1"
       panel={err ? <PanelError fn={src.fn} err={err} retry={() => { setRoots(null); setErr(null); setOpenAnd(() => true) }} /> : (
         <>
           {searchable && (
-            <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search departments…" aria-label="Search departments"
+            <input autoFocus value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Search…" aria-label="Search options"
               className="mb-1 w-full rounded-md border border-border bg-card px-2 py-1 text-sm outline-none" />
           )}
           {body}

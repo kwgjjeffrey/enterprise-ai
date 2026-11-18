@@ -1,17 +1,33 @@
 type: function
-description: Create one active application in Screening linking a Talent to an open Job. Existing
-  Talent/Job pairs are rejected, including archived pairs; restore an existing archived application.
+description: Create one active application in Screening linking a Talent to an open Job. Existing Talent/Job
+  pairs are rejected, including archived pairs; restore an existing archived application. Channel attribution
+  is stored on this Application. Without an override, a Talent pool entry defaults to the protected talent_pool
+  node; an explicitly selected sourceApplicationId defaults to other_job. Existing Application count does
+  not select the default.
 effect: write
 inputSchema:
   type: object
   properties:
-    talentId: &a1
+    talentId: &id001
       type: string
       format: uuid
-    jobId: *a1
+    jobId: *id001
+    channelSourceId:
+      type:
+      - string
+      - 'null'
+      format: uuid
+      description: Optional configured source UUID overriding the context default.
+    sourceApplicationId:
+      type:
+      - string
+      - 'null'
+      format: uuid
+      description: Currently selected source Application, if any; must belong to this Talent and be accessible
+        to the caller. Omit for the Talent profile/pool entry.
   required:
-    - talentId
-    - jobId
+  - talentId
+  - jobId
   additionalProperties: false
 outputSchema:
   type: object

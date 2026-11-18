@@ -12,7 +12,7 @@ pub async fn list(
     crate::telemetry::step("ats.db.application.list", async {
         sqlx::query_as::<_, ApplicationListRow>(
             "SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
-        a.stage, a.status, a.archive_reasons, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
+        a.stage, a.status, a.archive_reasons, a.channel_source, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
         jsonb_build_object('id',t.id,'name',t.name,'headline',t.headline,'company',t.company,'location',t.location,
           'experienceYears',(SELECT experience_years FROM talent_career(t.resume)),'availability',t.availability,'tags',t.tags,'resume',t.resume) AS candidate
         FROM applications a JOIN talents t ON t.id=a.talent_id JOIN jobs j ON j.id=a.job_id
@@ -39,7 +39,7 @@ pub async fn list(
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Application>> {
     crate::telemetry::step("ats.db.application.get", async {
     sqlx::query_as("SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
-        a.stage, a.status, a.archive_reasons, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
+        a.stage, a.status, a.archive_reasons, a.channel_source, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', h.id, 'fromStage', h.from_stage, 'toStage', h.to_stage,
         'changedAt', (extract(epoch from h.changed_at)*1000)::bigint) ORDER BY h.id DESC)
         FROM application_stage_changes h WHERE h.application_id=a.id), '[]'::jsonb) AS stage_history
@@ -69,13 +69,15 @@ pub async fn talent_exists(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<bo
 pub async fn create(
     conn: &mut PgConnection,
     input: ApplicationInput,
+    channel_source: serde_json::Value,
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar(
-        "INSERT INTO applications (talent_id,job_id) VALUES ($1,$2)
+        "INSERT INTO applications (talent_id,job_id,channel_source) VALUES ($1,$2,$3)
         ON CONFLICT (talent_id,job_id) DO NOTHING RETURNING id",
     )
     .bind(input.talent_id)
     .bind(input.job_id)
+    .bind(channel_source)
     .fetch_optional(conn)
     .await
 }
@@ -84,7 +86,7 @@ pub async fn lock_stage(
     conn: &mut PgConnection,
     id: Uuid,
 ) -> sqlx::Result<Option<LockedApplication>> {
-    sqlx::query_as("SELECT stage,status,archive_reasons,(extract(epoch from updated_at)*1000)::bigint AS updated_at FROM applications WHERE id=$1 FOR UPDATE")
+    sqlx::query_as("SELECT stage,status,archive_reasons,channel_source,(extract(epoch from updated_at)*1000)::bigint AS updated_at FROM applications WHERE id=$1 FOR UPDATE")
         .bind(id)
         .fetch_optional(conn)
         .await
@@ -172,5 +174,24 @@ pub async fn update_status(
     .await?;
     sqlx::query("INSERT INTO application_status_changes (application_id,from_status,to_status,archive_reasons) VALUES ($1,$2,$3,$4)")
         .bind(id).bind(&current.status).bind(status).bind(reasons).execute(conn).await?;
+    Ok(())
+}
+
+pub async fn source_talent(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Option<Uuid>> {
+    sqlx::query_scalar("SELECT talent_id FROM applications WHERE id=$1 FOR KEY SHARE")
+        .bind(id)
+        .fetch_optional(conn)
+        .await
+}
+pub async fn update_channel_source(
+    conn: &mut PgConnection,
+    id: Uuid,
+    source: serde_json::Value,
+) -> sqlx::Result<()> {
+    sqlx::query("UPDATE applications SET channel_source=$2,updated_at=now() WHERE id=$1")
+        .bind(id)
+        .bind(source)
+        .execute(conn)
+        .await?;
     Ok(())
 }

@@ -22,6 +22,7 @@ pub fn routes(pool: PgPool) -> Router {
         .route("/{id}", get(detail))
         .route("/{id}/status", patch(status))
         .route("/{id}/stage", patch(stage))
+        .route("/{id}/channel-source", patch(channel_source))
         .with_state(pool)
 }
 
@@ -48,6 +49,9 @@ async fn create(
 ) -> Result<(StatusCode, Json<CreatedApplication>), ApiError> {
     if let Some(Extension(actor)) = actor {
         crate::auth::access::job(&pool, actor, input.job_id).await?;
+        if let Some(id) = input.source_application_id {
+            crate::auth::access::application(&pool, actor, id).await?;
+        }
     }
     Ok((
         StatusCode::CREATED,
@@ -77,4 +81,14 @@ async fn status(
     Json(input): Json<StatusInput>,
 ) -> Result<Json<Application>, ApiError> {
     Ok(Json(service::change_status(&pool, id, input).await?))
+}
+
+async fn channel_source(
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<super::model::ChannelSourceInput>,
+) -> Result<Json<Application>, ApiError> {
+    Ok(Json(
+        service::change_channel_source(&pool, id, input).await?,
+    ))
 }

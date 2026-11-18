@@ -1,0 +1,32 @@
+type: function
+description: Change the selected Application channel source to a configured stable node. Stores its server-derived
+  fullPath and display label. Does not alter Talent or stage history. Requires the current updatedAt and
+  rejects a stale edit.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+    channelSourceId:
+      type: string
+      format: uuid
+    expectedUpdatedAt:
+      type: integer
+      description: Current Application updatedAt epoch milliseconds.
+  required:
+  - id
+  - channelSourceId
+  - expectedUpdatedAt
+  additionalProperties: false
+outputSchema:
+  type: object
+invocation:
+  kind: http
+  target: recruitment
+  method: PATCH
+  path: /api/applications/{id}/channel-source
+  path_params:
+  - id
+  query: []
