@@ -42,6 +42,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const browsingStartHeight = useRef(0);
   const browsingScrollTop = useRef(0);
   const pendingWheelDelta = useRef(0);
+  const historyWheelCleanup = useRef(null);
   useLayoutEffect(() => {
     if (!historyOpen || !historyBrowsing) {
       pendingWheelDelta.current = 0;
@@ -66,6 +67,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
   const historyWheelRef = useCallback((node) => {
+    historyWheelCleanup.current?.();
+    historyWheelCleanup.current = null;
     if (!node) return;
     const onWheel = (event) => {
       if (historyBrowsing || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
@@ -79,7 +82,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       expandHistoryForBrowsing();
     };
     node.addEventListener('wheel', onWheel, { passive: false });
-    return () => node.removeEventListener('wheel', onWheel);
+    historyWheelCleanup.current = () => node.removeEventListener('wheel', onWheel);
   }, [historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
