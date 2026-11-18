@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-18",
+  "status": "structure_verified_physical_trackpad_unconfirmed",
+  "release": "chat-stable-73cc03f",
+  "frontendSourceCommit": "73cc03f1fd01b05546487a91f3fca85f8ebcdc62",
+  "rollbackRelease": "application-edit-b077cac",
+  "codeCorrection": "Keep the native history viewport at its final available height and preserve all ancestor display/flex layout. Reveal only the outer overflow:clip boxes. Remove wheel forwarding, default prevention, listener replacement and manual scroll offsets.",
+  "productionStructureObservation": {
+    "surface": "Signed-in production Chrome; installed daemon/App Server restored the selected history",
+    "input": "One discrete automated wheel over a history row; this does not reproduce a physical continuous two-finger gesture",
+    "compact": {
+      "outerHeight": 395,
+      "panelHeight": 340,
+      "nativeViewportTop": 105,
+      "nativeViewportHeight": 751,
+      "nativeScrollTop": 0,
+      "searchTop": 63
+    },
+    "expanded": {
+      "outerHeight": 869,
+      "panelHeight": 814,
+      "nativeViewportTop": 105,
+      "nativeViewportHeight": 751,
+      "nativeScrollTop": 87,
+      "searchTop": 63
+    },
+    "parentDisplaysBeforeAndAfter": "flex",
+    "outerOverflowBeforeAndAfter": "clip",
+    "newAgentTurns": 0,
+    "recruitingWrites": 0,
+    "screenshot": "/Users/yuzhiyuan/.codex/visualizations/2026/11/18/01a1ee01-96ab-7f02-90d2-3e08c2f920d4/chat-stable-viewport.jpg"
+  },
+  "validation": {
+    "typecheck": true,
+    "requiredBuildGates": true,
+    "componentTests": 8,
+    "promptTests": 3,
+    "verifiedWebFiles": 13,
+    "activeHttpsIndexMatches": true,
+    "serviceActive": true,
+    "serverReused": true,
+    "runnerReused": true
+  },
+  "acceptanceLimit": "The original continuous two-finger trackpad behavior has not been confirmed physically. This receipt proves the deployed viewport/layout invariant only; the earlier first-wheel acceptance remains invalidated by the user's report."
+}
