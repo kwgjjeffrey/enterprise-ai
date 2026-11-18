@@ -142,7 +142,7 @@ pub async fn pipeline(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Ve
           AND ($3::uuid IS NULL OR $3 IN (j.owner_id,j.hiring_manager_id) OR $3=ANY(j.collaborator_ids)
           OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$3 AND task.withdrawn_at IS NULL)
           OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$3))
-        ) SELECT j.id AS job_id,j.title AS job_title, j.department,j.department,j.status AS job_status,
+        ) SELECT j.id AS job_id,j.title AS job_title,j.department,j.status AS job_status,
           count(a.id) FILTER(WHERE a.status='active') AS active,
           count(a.id) FILTER(WHERE a.status='archived') AS archived,
           jsonb_build_object(
