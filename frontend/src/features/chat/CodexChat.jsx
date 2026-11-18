@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -56,6 +57,30 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     }
     return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
+  useEffect(() => {
+    const switcher = switcherRef.current;
+    if (!switcher || connection !== 'ready') return;
+    const forwardWheel = (event) => {
+      if (!event.deltaY || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+      let viewport = switcher.querySelector('[data-slot="aui_thread-list-scroll"]');
+      // The list keeps its native wheel action. Header, search and gutters forward
+      // to that same viewport because it is not their scrolling ancestor.
+      if (viewport?.contains(event.target)) return;
+      if (!historyOpen) {
+        if (event.deltaY < 0) return;
+        flushSync(() => openHistory(true));
+        viewport = switcher.querySelector('[data-slot="aui_thread-list-scroll"]');
+      }
+      if (!viewport) return;
+      if (event.cancelable) event.preventDefault();
+      const unit = event.deltaMode === 1 ? (Number.parseFloat(getComputedStyle(viewport).lineHeight) || 20)
+        : event.deltaMode === 2 ? viewport.clientHeight : 1;
+      viewport.scrollTop += event.deltaY * unit;
+      if (event.deltaY > 0) expandHistoryForBrowsing();
+    };
+    switcher.addEventListener('wheel', forwardWheel, { passive: false });
+    return () => switcher.removeEventListener('wheel', forwardWheel);
+  }, [connection, historyOpen, historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
