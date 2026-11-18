@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate, check and publish official table assets without building services."""
+"""Generate/check table assets and publish selected official assets without building services."""
 import argparse
 import hashlib
 import json
@@ -22,6 +22,7 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[2]
 IDENTIFIER = re.compile(r'^[a-z_][a-z0-9_]*$')
 ASSET = re.compile(r'^recruitment/tables/[a-z_][a-z0-9_]*$')
+OFFICIAL_ASSET = re.compile(r'^recruitment/(?:[a-z][a-z0-9_-]*/)*[a-z][a-z0-9_-]*$')
 
 
 def run(args, *, data=None, env=None):
@@ -157,15 +158,28 @@ def selected_sources(args):
     revision = run(['git', '-C', str(root), 'rev-parse', 'HEAD'])
     sources = {}
     for asset in args.asset:
-        if not ASSET.fullmatch(asset):
-            raise ValueError('Expected recruitment/tables/<name>')
+        if not OFFICIAL_ASSET.fullmatch(asset):
+            raise ValueError('Expected a canonical recruitment/<asset> path')
         relative = 'semantic-assets/' + asset + '.yaml'
         file = root / relative
         committed = run(['git', '-C', str(root), 'show', revision + ':' + relative])
         source = file.read_text()
         if source.rstrip('\n') != committed:
             raise ValueError('Commit the selected asset before publication: ' + relative)
-        check(args, file)
+        doc = yaml.safe_load(source)
+        if not isinstance(doc, dict) or doc.get('type') not in ('table', 'page', 'function'):
+            raise ValueError('Only complete official table/page/function assets may be published: ' + relative)
+        if doc['type'] == 'table':
+            check(args, file)
+        else:
+            invocation = doc.get('invocation', {})
+            expected_kind = 'page' if doc['type'] == 'page' else 'http'
+            if (invocation.get('target') != 'recruitment' or invocation.get('kind') != expected_kind
+                    or not isinstance(doc.get('description'), str) or not doc['description'].strip()
+                    or 'TODO:' in doc['description']):
+                raise ValueError('Complete the official asset and authenticated invocation before publication: ' + relative)
+            # Structural validation of all selected and preserved definitions is
+            # performed by the unchanged Semantics binary before activation.
         sources[asset + '.yaml'] = source
     return revision, sources
 

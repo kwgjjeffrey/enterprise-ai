@@ -91,3 +91,7 @@ and a pre-existing runtime user table query passed. Temporary browser credential
 were revoked. See
 [`semantic-tooling-2026-11-18.json`](../packaging/verification/semantic-tooling-2026-11-18.json)
 for receipts and the exact scope; these timings describe this walkthrough.
+
+## Mixed feature metadata
+
+`plan`/`publish` also accept explicit official `recruitment/…` page and HTTP function assets. This lets a feature publish its generated pages, APIs and table definitions in one preserved snapshot and one Semantics restart. Selected sources must be committed. Table assets still require the live protected-view/schema/grant checks; page/function assets must declare the established Recruitment target and correct invocation kind. The existing Semantics binary validates the entire candidate catalog before activation. `generate` and standalone `check` remain table-specific. No business request is executed by metadata publication.
