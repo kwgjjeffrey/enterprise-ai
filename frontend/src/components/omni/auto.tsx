@@ -230,13 +230,13 @@ function SelectionMark({ checked }: { checked: boolean }) {
 }
 
 /** 选择族统一外壳:触发器 + 浮动面板 + 外点关闭。族内组件只提供 display(已选内容)与 panel(候选)。 */
-function SelectShell({ id, display, placeholder = '请选择', clearable, onClear, open, setOpen, panel, panelClassName, panelBodyClassName, matchAnchorWidth = true, multiple, panelRole = 'listbox' }: {
+function SelectShell({ id, display, placeholder = '请选择', clearable, onClear, open, setOpen, panel, panelClassName, panelBodyClassName, matchAnchorWidth = true, multiple, panelRole = 'listbox', stopEscapePropagation = false }: {
   id?: string
   display: ReactNode | null; placeholder?: string
   clearable: boolean; onClear: () => void
   open: boolean; setOpen: (fn: (o: boolean) => boolean) => void
   panel: ReactNode; panelClassName?: string; panelBodyClassName?: string; matchAnchorWidth?: boolean
-  multiple?: boolean; panelRole?: 'listbox' | 'tree'
+  multiple?: boolean; panelRole?: 'listbox' | 'tree'; stopEscapePropagation?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<HTMLDivElement>(null)
@@ -264,13 +264,13 @@ function SelectShell({ id, display, placeholder = '请选择', clearable, onClea
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault(); setOpen((o) => !o)
     } else if (e.key === 'Escape' && open) {
-      e.preventDefault(); close()
+      e.preventDefault(); if (stopEscapePropagation) e.stopPropagation(); close()
     } else if ((e.key === 'Delete' || e.key === 'Backspace') && clearable) {
       e.preventDefault(); onClear()
     }
   }
   const onPanelKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') { e.preventDefault(); close(); return }
+    if (e.key === 'Escape') { e.preventDefault(); if (stopEscapePropagation) e.stopPropagation(); close(); return }
     const input = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
     if (input && e.key !== 'ArrowDown') return
     const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(optionSelector) ?? [])
@@ -851,7 +851,7 @@ function TreeSelect({ id, node, value, onChange, ctx }: {
   return (
     <SelectShell id={id} display={display} placeholder={`Select ${node.title || "an option"}`} clearable={!!selected.length && !node.required}
       onClear={() => onChange(multiple ? [] : '')}
-      open={open} setOpen={setOpenAnd} panelRole="tree" panelClassName="w-full min-w-[14rem] p-1"
+      open={open} setOpen={setOpenAnd} stopEscapePropagation panelRole="tree" panelClassName="w-full min-w-[14rem] p-1"
       panel={err ? <PanelError fn={src.fn} err={err} retry={() => { setRoots(null); setErr(null); setOpenAnd(() => true) }} /> : (
         <>
           {searchable && (

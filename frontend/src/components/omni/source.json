@@ -10,7 +10,7 @@
     {
       "path": "auto.tsx",
       "sourceSha256": "5c137a05f877f30c7962901e8b4e0bffb96452e1760c2b1052d6196a84a27ee7",
-      "consumerSha256": "cb83c6d3b34d0d1860460cf547472f36d7de109778dcd34469b02d54b354fe3f"
+      "consumerSha256": "d83aa8f735632bcb1e06410fbe167e6c510b9f0969f76b404d78c483bf107c47"
     },
     {
       "path": "field-controls.tsx",
@@ -92,7 +92,8 @@
     "auto.tsx: TreeSelect uses English labels, seeded full-path presentation labels and existing mother whole-tree/search/keyboard selection behavior. SemanticControl remounts the tree when available labels change so renamed/moved/deleted choices do not stay cached.",
     "auto.tsx: TreeSelect restores trigger focus after a mouse/keyboard choice. Existing SelectShell remains responsible for Escape/navigation/overlay behavior.",
     "api.ts / auto.tsx: Channel source uses the same Omni whole-tree/search/keyboard control as Department. Shared authenticated hierarchy adapter supplies UUID nodes; labels are generic English. No independent field or Agent state.",
-    "auto.tsx TreeSelect: hide stale roots/search hits while the current search term is debouncing or loading, so immediate keyboard navigation cannot commit an unrelated earlier option. Search-term tracking is presentation-only; the canonical field value is unchanged."
+    "auto.tsx TreeSelect: hide stale roots/search hits while the current search term is debouncing or loading, so immediate keyboard navigation cannot commit an unrelated earlier option. Search-term tracking is presentation-only; the canonical field value is unchanged.",
+    "auto.tsx TreeSelect opts into an Escape event boundary: Escape closes its own open tree and restores focus without also closing an enclosing Add to job dialog. Other SelectShell consumers retain their prior behavior."
   ],
   "adapters": [
     {
