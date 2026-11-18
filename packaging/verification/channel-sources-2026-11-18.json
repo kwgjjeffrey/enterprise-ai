@@ -32,16 +32,186 @@
         "status": "passed",
         "assertions": 35,
         "failedAssertions": 0
+      },
+      "ats.query.semantics.tooling": {
+        "roundId": "20261118T100209Z-2ee46a7e",
+        "status": "passed",
+        "assertions": 30,
+        "failedAssertions": 0
       }
     },
     "originalFailuresPreserved": true
   },
   "production": {
-    "status": "pending"
+    "status": "passed",
+    "runId": "20261118T100116Z-917c101e",
+    "finalRoundId": "20261118T100621Z-20f84db2",
+    "assertions": 40,
+    "browserMode": "device",
+    "strictHttps": true,
+    "databaseMigration": 32,
+    "appRelease": "channels-568d17d",
+    "deployment": {
+      "sourceCommit": "1c291f5734537af9c6c925ed15425cc1ea847e55",
+      "compatibilityCommit": "568d17dc5664ba1d175b2bcba92795a4def71bd6",
+      "preservedFrom": "50f93e9",
+      "files": [
+        "server/src/user_tables/service.rs",
+        "server/src/user_tables/imports.rs"
+      ],
+      "frontendCommit": "2110dedecee798b9707de1e2ee88bfda307e74d3",
+      "releaseName": "channels-568d17d",
+      "previousRelease": "/opt/recruitment/releases/chat-header-6a8f87f",
+      "runner": "copied unchanged from previous release",
+      "preservedFrontendCommit": "6a8f87fda6db31259fef60e3b925adb9558ee205"
+    },
+    "publication": {
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "buildId": "a4f75506-c54c-4031-945d-58fe6b7d4d96",
+      "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+      "status": "active",
+      "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "version": "e03f8daad8649307568ca9c2",
+      "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "sourceSha256": "207f760704dfec4214e598c24341aa323c226cfee2ffa6cece087b26aefa9b5e",
+      "files": [
+        {
+          "path": "assets/_virtual_mf-localSharedImportMap___mfe_internal__page_b24fb46ea93e4d6aa536d7aeed29d4f1_207f760704dfec42__mf_owner__1-GfsGDlYi.js",
+          "size": 82,
+          "sha256": "fe87b67270cb4635eb467288c57700a2bef826068fa0cac6de15be7dfb590664"
+        },
+        {
+          "path": "assets/dist-BL3MB09X.js",
+          "size": 64668,
+          "sha256": "fdf99aab0fd74653d2d02286a5585c6f46a4f0d00e9d574180f82878bf51c187"
+        },
+        {
+          "path": "assets/hostInit-Cyv6O6MT.js",
+          "size": 5045,
+          "sha256": "480ddde76ba6ba21efc3a2ff3c90928fa7e216d5efed39f98a3a811dba75be2c"
+        },
+        {
+          "path": "assets/index-KvcEmCtu.js",
+          "size": 697,
+          "sha256": "998750daec5bb5a9dccf437e3359d37e0e3a60b1d65a3e89a93f2bb76be6321c"
+        },
+        {
+          "path": "assets/mf-entry-bootstrap-0-82677f76.js",
+          "size": 2162,
+          "sha256": "82677f762d035632d8b0bb20953b82446dc079adec6a1c8817071fea543be77d"
+        },
+        {
+          "path": "assets/page-Bno-4X1C.js",
+          "size": 677516,
+          "sha256": "6daad3522f99a63f527191be2a8f51e203051e0113b8334ed207c10131337607"
+        },
+        {
+          "path": "assets/page-DCxMMK66.css",
+          "size": 176180,
+          "sha256": "5b0f0e4a1922fc022ca5b70910a526cca21b5c322a13bb8ef37651a0cce1328e"
+        },
+        {
+          "path": "assets/pendingShares-Wsg0oNdx.js",
+          "size": 1431,
+          "sha256": "1f3ce4413f55b257d82b72a64dd98f1161f4172f8fa9752cae6a99c6d8bcd830"
+        },
+        {
+          "path": "assets/vite-preload-helper-uBIymjUX.js",
+          "size": 1233,
+          "sha256": "e1a22f3f73566f21ff932e058d32243e4a118f3491b91e96893aa5ab7eb49a00"
+        },
+        {
+          "path": "index.html",
+          "size": 826,
+          "sha256": "b2dc13fc1af73adfdb46c11fa3d09835d1e3967333f15d2a159d67d382ed55ff"
+        },
+        {
+          "path": "mf-manifest.json",
+          "size": 994,
+          "sha256": "e6d13f57f10f6937862fe7fa17e10c5e748d51e1f1a52a972c2d60ba5f606c34"
+        },
+        {
+          "path": "mf-stats.json",
+          "size": 2599,
+          "sha256": "9256e5bfa2cd1610ae34f0692563994f397bbdf6ed9655a971f8127add131001"
+        },
+        {
+          "path": "page.json",
+          "size": 28478,
+          "sha256": "ea5596c8449376754fbcadaed55892ba3b1f8c4834ee8c5ef1342b4c63fa894c"
+        },
+        {
+          "path": "remoteEntry.js",
+          "size": 20374,
+          "sha256": "5ad543bea881322b94562d4dd4e6df0d5bab9e5f19f59ad411d5f3a429c6ec59"
+        }
+      ]
+    },
+    "ownedFixturesCleaned": true,
+    "browserSessionRevoked": true,
+    "originalFailuresPreserved": true
   },
   "skillRelease": {
     "bundle": "0.2.38",
     "skill": "0.2.37",
-    "runtime": "0.2.16"
+    "runtime": "0.2.16",
+    "sourceCommit": "1c291f5734537af9c6c925ed15425cc1ea847e55",
+    "status": "promoted_and_npx_verified",
+    "manifestSha256": "b64aedf2e735f143ec38070d71bb002848826e9c2929ae7b1d4a11f041f18be0",
+    "distributionCommit": "f62e688fa50284f530f83af48bb62e50ccb2520e",
+    "portableDependency": "recruitment-page-2a51d643726aa38e.tgz"
+  },
+  "metadata": {
+    "release": "metadata-2a70a151d2d1a2c6c022c049546af274ba5fbae5-64a3050638b4",
+    "selectedAssets": [
+      "recruitment/api/applications/channel-source",
+      "recruitment/api/applications/create",
+      "recruitment/api/config/channel-sources",
+      "recruitment/api/config/delete-channel-source",
+      "recruitment/api/config/save-channel-source",
+      "recruitment/applications/detail",
+      "recruitment/applications/list",
+      "recruitment/jobs/detail/forms/add_candidate",
+      "recruitment/settings/channel-sources",
+      "recruitment/tables/application_funnel_events",
+      "recruitment/tables/applications",
+      "recruitment/tables/channel_sources",
+      "recruitment/talent/detail/forms/add_to_job"
+    ],
+    "publicationSeconds": 10.338,
+    "noOpReplay": {
+      "route": "metadata-only",
+      "sourceCommit": "2a70a151d2d1a2c6c022c049546af274ba5fbae5",
+      "expectedCurrent": "/opt/semantics/releases/metadata-2a70a151d2d1a2c6c022c049546af274ba5fbae5-64a3050638b4",
+      "files": {
+        "recruitment/api/applications/channel-source.yaml": "35ce37ad854f4aa3e10dead6d794ca3b04d93bec0c2c2c6f801ec0e0ef2ca487",
+        "recruitment/api/applications/create.yaml": "a9793163e03612766b06d4a2eb5fde8b6ee983321d3593d43897c43af7763e05",
+        "recruitment/api/config/channel-sources.yaml": "e7ab51b5196d6a71898ace4fc984c90e488e912fc1c4872083b6ffa206abf5c5",
+        "recruitment/api/config/delete-channel-source.yaml": "953c51608b5cf33ae8970516ac85426e5282209b418bcea160e8f3f1ffaa1cb7",
+        "recruitment/api/config/save-channel-source.yaml": "2076370829e20ca75582698d49d7d1d1599c78d75cba5af7c02fc5a999225d08",
+        "recruitment/applications/detail.yaml": "45165b05f9a63c71f85031335ba91b36a911ad6f25a4026b1ce2c409f6b67df8",
+        "recruitment/applications/list.yaml": "64f2ecfd759d36817a2e7ee5c2f059acd72938b5ff0ceabf37d372521147cd2c",
+        "recruitment/jobs/detail/forms/add_candidate.yaml": "4d1516ec0c5b2dfc675c30388788f7d9139b00fb6bfccc9bfee7bee0f7275284",
+        "recruitment/settings/channel-sources.yaml": "3ca79159bd2ad6038118fd3dc0967bbc2cc7cc0237d5343f0f9bd1ca7d9a348a",
+        "recruitment/tables/application_funnel_events.yaml": "3dbc7fd17ef617060ad8f8b52d222557ed1534acdf84cf19968a720dfec37b50",
+        "recruitment/tables/applications.yaml": "4ed22b6e351592fcf96a1d076656678a17368ad97e429557d9b070fd049405d1",
+        "recruitment/tables/channel_sources.yaml": "565405ec698042eff0f610d08145d039b04c64efc9c8a9d1410a03c485687595",
+        "recruitment/talent/detail/forms/add_to_job.yaml": "1e5b10cf59fc0c81f8cbb2270adc9a5330209b49f90338b68f66f1da7d2b64f6"
+      },
+      "changed": [],
+      "build": [],
+      "restart": [],
+      "noOp": true,
+      "published": false,
+      "reason": "Selected asset bytes are already active",
+      "elapsedSeconds": 3.4
+    },
+    "serverFrontendRunnerUnchangedDuringMetadataPublication": true
+  },
+  "checks": {
+    "frontend": "typecheck, 11 Page contract tests, component provenance/forbidden-control gates and production build passed",
+    "rust": "cargo fmt, workspace all-target clippy with warnings denied, channel hierarchy test and production isolated preflight passed",
+    "history": "Unknown existing channel attribution remains NULL; no guessed backfill",
+    "runtime": "No Viz code added to Page Runtime; unchanged Runner and native 0.2.16 reused"
   }
 }

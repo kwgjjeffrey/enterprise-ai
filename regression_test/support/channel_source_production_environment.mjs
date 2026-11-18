@@ -1,0 +1,4 @@
+import fs from 'node:fs';
+export async function resolve({parameters}){const s=JSON.parse(fs.readFileSync(parameters.sessionFile,'utf8'));return {production:{origin:'https://recruitment.zhiyuanwangluo.online',actorId:s.user,sessionFile:parameters.sessionFile,publicationFile:parameters.publicationFile,fixtureFile:parameters.fixtureFile}};}
+export async function check({resources}){return [{ready:Boolean(resources.production.actorId),reason:'Prepared short-lived production acceptance session; writes own marked fixtures only'}];}
+export async function authorize(page,resource){const s=JSON.parse(fs.readFileSync(resource.sessionFile,'utf8'));await page.context().grantPermissions(['local-network-access'],{origin:resource.origin});await page.context().addCookies([{name:'__Host-ats-session',value:s.token,url:resource.origin,secure:true,httpOnly:true,sameSite:'Lax'}]);}

@@ -1,0 +1,4 @@
+parameters:
+  sessionFile: /tmp/ats-history-browser-session.json
+  publicationFile: /tmp/ats-funnel-production-publication.json
+  fixtureFile: /tmp/ats-channel-production-fixture.json
