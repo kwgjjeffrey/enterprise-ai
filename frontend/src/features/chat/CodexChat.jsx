@@ -1,5 +1,4 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -42,6 +41,46 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const titleRef = useRef(null);
   const browsingStartHeight = useRef(0);
   useLayoutEffect(() => {
+    const switcher = switcherRef.current;
+    const host = switcher?.parentElement;
+    const history = switcher?.querySelector('.chat-history');
+    if (!historyOpen || !switcher || !host || !history) return;
+    const header = switcher.querySelector('.chat-heading');
+    const list = history.querySelector('[data-slot="aui_thread-list-root"]');
+    const viewport = history.querySelector('[data-slot="aui_thread-list-scroll"]');
+    const fields = viewport?.querySelector('fieldset');
+    const number = (style, key) => Number.parseFloat(style[key]) || 0;
+    const edges = (element) => {
+      if (!element) return 0;
+      const style = getComputedStyle(element);
+      return number(style, 'paddingTop') + number(style, 'paddingBottom')
+        + number(style, 'borderTopWidth') + number(style, 'borderBottomWidth');
+    };
+    const outerHeight = (element) => {
+      if (!element) return 0;
+      const style = getComputedStyle(element);
+      return element.getBoundingClientRect().height + number(style, 'marginTop') + number(style, 'marginBottom');
+    };
+    const measure = () => {
+      // The scroll viewport always has the final height. Only its outer clip grows.
+      const feedback = host.querySelector(':scope > .chat-feedback');
+      const available = Math.max(0, host.clientHeight - outerHeight(header) - edges(switcher) - outerHeight(feedback));
+      switcher.style.setProperty('--chat-history-space', `${available}px`);
+      const controls = list ? Array.from(list.children).filter((child) => child !== viewport) : [];
+      const gap = list ? number(getComputedStyle(list), 'rowGap') : 0;
+      const notices = Array.from(history.children).filter((child) => child !== list);
+      const compact = edges(history) + notices.reduce((sum, child) => sum + outerHeight(child), 0)
+        + edges(list) + controls.reduce((sum, child) => sum + outerHeight(child), 0)
+        + gap * controls.length + edges(viewport) + outerHeight(fields);
+      switcher.style.setProperty('--chat-history-compact', `${compact}px`);
+    };
+    const observer = new ResizeObserver(measure);
+    [host, header, fields, ...Array.from(history.querySelectorAll(':scope > .chat-help'))]
+      .filter(Boolean).forEach((element) => observer.observe(element));
+    measure();
+    return () => observer.disconnect();
+  }, [historyOpen, loadingHistory, run, feedback, threads.length]);
+  useLayoutEffect(() => {
     if (!historyOpen || !historyBrowsing) return;
     const switcher = switcherRef.current;
     if (!switcher) return;
@@ -57,30 +96,6 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     }
     return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
-  useEffect(() => {
-    const switcher = switcherRef.current;
-    if (!switcher || connection !== 'ready') return;
-    const forwardWheel = (event) => {
-      if (!event.deltaY || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-      let viewport = switcher.querySelector('[data-slot="aui_thread-list-scroll"]');
-      // The list keeps its native wheel action. Header, search and gutters forward
-      // to that same viewport because it is not their scrolling ancestor.
-      if (viewport?.contains(event.target)) return;
-      if (!historyOpen) {
-        if (event.deltaY < 0) return;
-        flushSync(() => openHistory(true));
-        viewport = switcher.querySelector('[data-slot="aui_thread-list-scroll"]');
-      }
-      if (!viewport) return;
-      if (event.cancelable) event.preventDefault();
-      const unit = event.deltaMode === 1 ? (Number.parseFloat(getComputedStyle(viewport).lineHeight) || 20)
-        : event.deltaMode === 2 ? viewport.clientHeight : 1;
-      viewport.scrollTop += event.deltaY * unit;
-      if (event.deltaY > 0) expandHistoryForBrowsing();
-    };
-    switcher.addEventListener('wheel', forwardWheel, { passive: false });
-    return () => switcher.removeEventListener('wheel', forwardWheel);
-  }, [connection, historyOpen, historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
@@ -375,9 +390,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       <CollapsibleContent className="chat-history-panel">
         <section className="chat-history" aria-label="Conversations" onWheel={browseAfterWheel}
           onScrollCapture={(event) => { if (event.target.scrollTop > 0) expandHistoryForBrowsing(); }}>
-          <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
+          <ThreadList disabled={switchingDisabled} showNew={false} />
         </section>
       </CollapsibleContent>
       </CollapsibleRoot>
