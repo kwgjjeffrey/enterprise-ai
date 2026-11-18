@@ -21,7 +21,7 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
   const trigger = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
   useEffect(() => { if (!busy && returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); } }, [busy]);
-  const { kind, placeholder, value } = node.attrs;
+  const { kind, placeholder, value, label } = node.attrs;
   async function choose() {
     setBusy(true); setError("");
     try { const path = await picker.pick(kind); if (path !== null) updateAttributes({ value: path }); }
@@ -29,7 +29,7 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
     finally { returnFocus.current = true; setBusy(false); }
   }
   return <NodeViewWrapper as="span" className="prompt-field" contentEditable={false} data-kind={kind} data-filled={Boolean(value)}>
-    {kind === "input" ? <Input aria-label={placeholder} placeholder={placeholder} value={value} disabled={disabled}
+    {kind === "reference" ? <span className="prompt-reference" title={value} aria-label={label || undefined}>{value}</span> : kind === "input" ? <Input aria-label={label || placeholder} placeholder={placeholder} value={value} disabled={disabled}
       style={{ width: `${Math.min(36, Math.max(14, String(value || placeholder).length + 1))}ch` }}
       onChange={event => updateAttributes({ value: event.target.value })}
       onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
@@ -38,14 +38,14 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
         {kind === "directory" ? <Folder size={13} /> : <File size={13} />}<span>{busy ? "Choosing…" : value || placeholder}</span>
       </Button>}
     <Button type="button" size="icon-sm" variant="ghost" className="prompt-remove" aria-label={`Remove ${placeholder}`} disabled={disabled || busy} onClick={deleteNode}><X size={11} /></Button>
-    {kind !== "input" && !picker.available && <span role="status" className="prompt-path-error">Update Recruitment Superpower to choose local paths.</span>}
+    {(kind === "file" || kind === "directory") && !picker.available && <span role="status" className="prompt-path-error">Update Recruitment Superpower to choose local paths.</span>}
     {error && <span role="alert" className="prompt-path-error">{error}</span>}
   </NodeViewWrapper>;
 }
 
 const PromptFieldNode = Node.create({
   name: "promptField", group: "inline", inline: true, atom: true,
-  addAttributes: () => ({ id: { default: "" }, kind: { default: "input" }, placeholder: { default: "Enter a value" }, value: { default: "" } }),
+  addAttributes: () => ({ id: { default: "" }, kind: { default: "input" }, placeholder: { default: "Enter a value" }, label: { default: "" }, value: { default: "" } }),
   parseHTML: () => [{ tag: 'span[data-prompt-field]' }],
   renderHTML: ({ HTMLAttributes }) => ["span", mergeAttributes(HTMLAttributes, { "data-prompt-field": "" })],
   renderText: ({ node }) => String(node.attrs.value ?? ""),

@@ -660,3 +660,7 @@
 .semantic-type-tabs [role="tablist"] .semantic-asset-icon { width: 13px; height: 13px; }
 .semantic-type-tabs [role="tabpanel"] { padding-top: 8px; }
 .semantic-tree-toolbar .filter-row:empty { display: none; }
+
+.prompt-field[data-kind="reference"] { border-color: color-mix(in srgb, var(--color-primary) 40%, var(--color-border)); background: var(--color-accent); }
+.prompt-reference { max-width: 100%; padding: 2px 7px; font-family: ui-monospace, monospace; font-size: 11px; overflow-wrap: anywhere; }
+.workspace-header-actions { flex-wrap: wrap; justify-content: flex-end; }

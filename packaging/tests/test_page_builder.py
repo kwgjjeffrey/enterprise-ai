@@ -59,9 +59,16 @@ class PageBuildTests(unittest.TestCase):
         calls=[]
         def call(name,params):
             calls.append(name)
-            return {'id':'build','ready':True} if name=='begin' else {'buildId':'build'}
+            return {'id':'build','ready':True} if name in ('begin','source-begin') else {'buildId':'build'}
         with patch.object(cli,'call',side_effect=call),contextlib.redirect_stdout(io.StringIO()):cli.publish(self.root,'test')
-        self.assertEqual(calls,['begin','activate'])
+        self.assertEqual(calls,['begin','source-begin','activate'])
+
+    def test_source_snapshots_exclude_local_secrets_and_build_state(self):
+        (self.root/'.env').write_text('secret')
+        (self.root/'credentials.json').write_text('secret')
+        (self.root/'.reference').mkdir();(self.root/'.reference/old.ts').write_text('reference only')
+        paths=[item['path'] for item in project.source_files(self.root)]
+        self.assertEqual(paths,['src/page.tsx'])
 
     def test_verification_rejects_an_inactive_build(self):
         project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':'users/u/pages/test'})

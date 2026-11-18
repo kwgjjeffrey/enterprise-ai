@@ -1589,14 +1589,22 @@
       "@/components/ui/button"
     ]
   },
+  "src/features/pages/PageAgentActions.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Bot",
+      "Button",
+      "CopyPlus"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
   "src/features/pages/PortablePage.tsx": {
     "source": "business composition",
     "controls": [
-      "a",
-      "div",
       "iframe",
-      "section",
-      "span"
+      "section"
     ],
     "imports": []
   },
@@ -1959,6 +1967,7 @@
       "Link",
       "MyTasks",
       "Navigate",
+      "PageAgentActions",
       "PageBridgeContext.Provider",
       "PanelLeftClose",
       "PanelLeftOpen",

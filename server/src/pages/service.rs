@@ -10,9 +10,9 @@ use uuid::Uuid;
 #[derive(Deserialize, Serialize, Clone, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct File {
-    path: String,
-    size: usize,
-    sha256: String,
+    pub(super) path: String,
+    pub(super) size: usize,
+    pub(super) sha256: String,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -25,9 +25,9 @@ pub struct Begin {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Chunk {
-    path: String,
-    offset: usize,
-    content: String,
+    pub(super) path: String,
+    pub(super) offset: usize,
+    pub(super) content: String,
 }
 fn invalid(message: &str) -> ApiError {
     ApiError::Invalid(message.into())
@@ -37,7 +37,7 @@ pub fn root() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("/opt/recruitment/user-pages"))
 }
-fn path_ok(path: &str) -> bool {
+pub(super) fn path_ok(path: &str) -> bool {
     !path.is_empty()
         && path.len() < 240
         && !path.starts_with('/')
@@ -60,7 +60,7 @@ fn slug(value: &str) -> bool {
 fn asset(actor: Uuid, name: &str) -> String {
     format!("users/{actor}/pages/{name}")
 }
-fn permit(access: &AssetAccess, actor: Uuid, name: &str) -> Result<(), ApiError> {
+pub(super) fn permit(access: &AssetAccess, actor: Uuid, name: &str) -> Result<(), ApiError> {
     if access.permits(&[asset(actor, name)]) {
         Ok(())
     } else {
@@ -71,7 +71,7 @@ fn permit(access: &AssetAccess, actor: Uuid, name: &str) -> Result<(), ApiError>
 }
 type Build = (String, String, Value, Value, bool);
 type ExistingVersion = (Uuid, Value, Value, bool);
-async fn build(s: &Assets, actor: Uuid, id: Uuid) -> Result<Build, ApiError> {
+pub(super) async fn build(s: &Assets, actor: Uuid, id: Uuid) -> Result<Build, ApiError> {
     sqlx::query_as("SELECT name,version,page_schema,files,ready FROM user_page_builds WHERE id=$1 AND owner_id=$2").bind(id).bind(actor).fetch_optional(&s.pool).await?.ok_or(ApiError::NotFound("Build not found."))
 }
 pub async fn begin(

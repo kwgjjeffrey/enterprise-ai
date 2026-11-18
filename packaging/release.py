@@ -121,6 +121,8 @@ def skill_files(metadata):
 
 
 def build(output, targets, runtime_manifest=None):
+    if not (ROOT / ".git").is_dir():
+        raise ValueError("Build releases only from the primary ATS checkout; worktrees are forbidden.")
     config, metadata = validate_source()
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     dirty = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)

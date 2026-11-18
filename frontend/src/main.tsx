@@ -1,3 +1,4 @@
+import { PageAgentActions } from "@/features/pages/PageAgentActions";
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { Settings } from "./features/settings/Settings";
@@ -176,6 +177,7 @@ function Workspace({ session }: { session?: SessionControls }) {
             : <span aria-current="page">{section.label}</span>}
         </nav>
         <div className="workspace-header-actions">
+          <PageAgentActions />
           <CreateMenu />
           {!assistantOpen && <Button ref={assistantTrigger} type="button" variant="outline" size="sm" onClick={openAssistant}
             aria-expanded={false} aria-controls="workspace-assistant">

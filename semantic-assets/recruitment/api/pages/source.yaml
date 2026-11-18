@@ -1,0 +1,36 @@
+{
+  "type": "function",
+  "description": "Read the version-bound source project of a published page, or platform reference source. Supply no path to read its file manifest; supply path/offset to read a base64 chunk of up to 48 KiB. Code sharing does not grant business-data permissions.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "asset_path": {
+        "type": "string"
+      },
+      "build_id": {
+        "type": "string"
+      },
+      "path": {
+        "type": "string"
+      },
+      "offset": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "asset_path"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/pages/source"
+  }
+}

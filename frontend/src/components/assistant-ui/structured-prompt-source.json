@@ -12,5 +12,6 @@
     "library": "rfd 0.18.0",
     "source": "https://docs.rs/rfd/0.18.0/rfd/",
     "reason": "Native macOS file/folder dialog runs in a short-lived signed helper on its main thread. Only the explicitly selected absolute path is returned over the origin-checked chat connection; no file bytes or recursive directory reads."
-  }
+  },
+  "referenceCapsule": "Read-only text uses the same atomic promptField node and serialization. Its actual semantic path/URL is projected to the Agent; user instruction remains an Input in that same document."
 }

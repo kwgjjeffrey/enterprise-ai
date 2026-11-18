@@ -15,6 +15,13 @@ pub fn routes(state: Assets) -> Router {
         .route("/builds/{id}/files", post(upload))
         .route("/builds/{id}/activate", post(activate))
         .route("/open", get(open))
+        .route("/source", post(super::source::read))
+        .route("/builds/{id}/source", post(super::source::begin))
+        .route("/builds/{id}/source/files", post(super::source::upload))
+        .route(
+            "/builds/{id}/source/complete",
+            post(super::source::complete),
+        )
         .route("/resolve", post(resolve))
         .route("/invoke", post(invoke))
         .with_state(state)

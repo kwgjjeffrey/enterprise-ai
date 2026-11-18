@@ -10,11 +10,12 @@
     "check:semantics": "tsx scripts/derive-pages.ts --check && tsx scripts/audit-page-semantics.ts",
     "test:pages": "tsx --test scripts/page-contract.test.ts",
     "predev": "npm run derive",
-    "prebuild": "npm run check:components && npm run test:components && npm run check:semantics && npm run test:prompts",
+    "prebuild": "node scripts/check-checkout.mjs && npm run check:components && npm run test:components && npm run check:semantics && npm run test:prompts",
     "check:components": "tsx scripts/audit-components.ts",
     "audit:components": "tsx scripts/audit-components.ts --record",
     "test:components": "tsx --test scripts/component-contract.test.ts scripts/interview-time.test.ts",
-    "test:prompts": "tsx --test scripts/structured-prompt.test.ts"
+    "test:prompts": "tsx --test scripts/structured-prompt.test.ts scripts/page-actions.test.ts",
+    "pack:page-sources": "tsx scripts/pack-page-sources.ts"
   },
   "dependencies": {
     "@assistant-ui/react": "^0.15.33",
