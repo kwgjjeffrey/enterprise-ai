@@ -1,0 +1,508 @@
+{
+  "date": "2026-11-18",
+  "scope": "Single-line Group tooltip, removed separator, whole-result header sorting and per-column heatmap",
+  "sourceCommit": "a8af2551c32660d3abdff5c21ad8da661063ecfe",
+  "publication": {
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "c13ddf26-b315-4297-ba93-694a9f6df0f2",
+    "version": "73a6e0dc3a83ea159484610a",
+    "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel"
+  },
+  "verification": {
+    "status": "verified",
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "c13ddf26-b315-4297-ba93-694a9f6df0f2",
+    "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+    "checkedFiles": 14,
+    "browser": "observed"
+  },
+  "isolated": {
+    "runId": "20261118T060013Z-8854e4e5",
+    "sqlRound": "20261118T060013Z-8854e4e5",
+    "guiRound": "20261118T060208Z-a5ab4e36",
+    "sql": [
+      {
+        "id": "ats.query.application-funnel",
+        "status": "passed",
+        "assertions": 86
+      }
+    ],
+    "gui": [
+      {
+        "id": "ats.pages.application-funnel",
+        "status": "passed",
+        "assertions": 77
+      }
+    ],
+    "groups": 28,
+    "applications": 58,
+    "fixtureCleanup": "passed",
+    "initialTooltipPointerPathTimeoutRetained": true
+  },
+  "production": {
+    "ok": true,
+    "mode": "device",
+    "publication": {
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "buildId": "c13ddf26-b315-4297-ba93-694a9f6df0f2",
+      "version": "73a6e0dc3a83ea159484610a"
+    },
+    "checks": [
+      {
+        "name": "Native Agent targets published production build",
+        "passed": true
+      },
+      {
+        "name": "Production semantic SQL authorized",
+        "passed": true
+      },
+      {
+        "name": "SQL response is complete",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: new_application",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: new_application",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Drawer Escape returns focus",
+        "passed": true
+      },
+      {
+        "name": "No separate KPI cards remain",
+        "passed": true
+      },
+      {
+        "name": "Filters are on one desktop row",
+        "passed": true
+      },
+      {
+        "name": "Global scale uses authorized production SQL",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: new_application",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Independent column scale: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Filter separator is absent",
+        "passed": true
+      },
+      {
+        "name": "Header selects descending sort",
+        "passed": true
+      },
+      {
+        "name": "Production groups descend globally",
+        "passed": true
+      },
+      {
+        "name": "Header advertises descending",
+        "passed": true
+      },
+      {
+        "name": "Every Group label is single line",
+        "passed": true
+      },
+      {
+        "name": "Group column has the requested width",
+        "passed": true
+      },
+      {
+        "name": "Production tooltip shows the full label",
+        "passed": true
+      },
+      {
+        "name": "Tooltip keyboard Escape restores its label",
+        "passed": true
+      },
+      {
+        "name": "Production positive cells have a heat fill",
+        "passed": true
+      },
+      {
+        "name": "Sum is excluded from heat shading",
+        "passed": true
+      },
+      {
+        "name": "Keyboard cycles ascending",
+        "passed": true
+      },
+      {
+        "name": "Production groups ascend globally",
+        "passed": true
+      },
+      {
+        "name": "Third action restores unsorted order",
+        "passed": true
+      },
+      {
+        "name": "Agent and header use the same sort",
+        "passed": true
+      },
+      {
+        "name": "Desktop calendar offers two months",
+        "passed": true
+      },
+      {
+        "name": "One click does not submit an unfinished range",
+        "passed": true
+      },
+      {
+        "name": "Calendar Escape retains the committed filter",
+        "passed": true
+      },
+      {
+        "name": "Human calendar commits the same Agent interval",
+        "passed": true
+      },
+      {
+        "name": "Calendar is a custom inclusive range",
+        "passed": true
+      },
+      {
+        "name": "Custom day query uses the real API",
+        "passed": true
+      },
+      {
+        "name": "Custom calendar interval matches authoritative SQL",
+        "passed": true
+      },
+      {
+        "name": "Manual cohort and Agent state agree",
+        "passed": true
+      },
+      {
+        "name": "Production reload preserves cohort",
+        "passed": true
+      },
+      {
+        "name": "Sort survives production reload",
+        "passed": true
+      },
+      {
+        "name": "Live job selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Live owner selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Production time grouping is observed",
+        "passed": true
+      },
+      {
+        "name": "Grouped production count opens members",
+        "passed": true
+      },
+      {
+        "name": "Application creation has exact event evidence",
+        "passed": true
+      },
+      {
+        "name": "Network failure removes stale counts",
+        "passed": true
+      },
+      {
+        "name": "Production retry recovers counts",
+        "passed": true
+      },
+      {
+        "name": "Narrow calendar has one month",
+        "passed": true
+      },
+      {
+        "name": "Production Select keyboard focus",
+        "passed": true
+      },
+      {
+        "name": "Production narrow width has no document overflow",
+        "passed": true
+      },
+      {
+        "name": "Production narrow modal traps focus",
+        "passed": true
+      },
+      {
+        "name": "Installed Builder verifies actual production browser build",
+        "passed": true
+      },
+      {
+        "name": "Production ATS uses the same report",
+        "passed": true
+      },
+      {
+        "name": "System view appears in table semantics",
+        "passed": true
+      },
+      {
+        "name": "System table preview executes through the SQL API",
+        "passed": true
+      },
+      {
+        "name": "System view preview is complete",
+        "passed": true
+      }
+    ],
+    "assertions": 92,
+    "rowsInspected": true,
+    "rawBusinessDataPersisted": false
+  },
+  "systemTableSemantics": {
+    "assetPath": "recruitment/tables/application_funnel_events",
+    "type": "table",
+    "binding": {
+      "endpoint": "/api/sql/query",
+      "kind": "sql",
+      "schema": "ats_visible",
+      "source": "recruitment",
+      "table": "application_funnel_events",
+      "target": "recruitment"
+    },
+    "columns": 17,
+    "databaseCheck": {
+      "file": "semantic-assets/recruitment/tables/application_funnel_events.yaml",
+      "columns": [
+        "application_id",
+        "talent_id",
+        "talent_name",
+        "job_id",
+        "job_title",
+        "owner_id",
+        "owner_name",
+        "application_created_at",
+        "current_stage",
+        "application_status",
+        "metric_key",
+        "activity_id",
+        "event_at",
+        "activity_label",
+        "result",
+        "interview_number",
+        "application_url"
+      ],
+      "protectedView": true,
+      "readerGrant": true,
+      "undeclaredColumns": [],
+      "elapsedSeconds": 1.43
+    },
+    "authenticatedDiscovery": "passed",
+    "authenticatedSql": "passed",
+    "browserSchemaAndDataPreview": "passed",
+    "registration": "Already registered in the official system catalog; verified rather than republished",
+    "materialization": "Ordinary system view, no persistent result cache; future materialization must preserve query-time authorization"
+  },
+  "behavior": {
+    "sort": "descending -> ascending -> default; SQL sorting precedes pagination; group key breaks ties",
+    "heatmap": "Independent global max per filtered metric column; Sum excluded; zero is neutral; same value has same color across pages",
+    "group": "300px desktop / 200px narrow sticky column, single line with ellipsis; actual Omni Radix tooltip handles hover/focus/Escape/collision",
+    "grid": "Builder AutoTable; 25-group server pages; no AG Grid added",
+    "state": "Canonical Page accept/provide includes sortMetric, sortDirection and actual columnMax",
+    "runtimeCapabilityAdded": false,
+    "backendDeployment": false,
+    "semanticsDeployment": false
+  },
+  "release": {
+    "status": "promoted",
+    "sourceCommit": "a8af2551c32660d3abdff5c21ad8da661063ecfe",
+    "manifestSha256": "e2fc8fc3aa1675dc937e9e36a85aa280eba93dac37649f7f79fcd7e3df44466a",
+    "targets": [
+      "darwin-arm64"
+    ],
+    "priorChannelSha256": "53868cfe648399d7787c4b7ed3539b93e0a793c1ff880d4517f291d5688a7a0f",
+    "bundle": "0.2.37",
+    "skill": "0.2.36",
+    "runtime": "0.2.16 unchanged verified native bytes",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.37",
+    "installedFilesVerified": 108,
+    "freshInstalledFunnelCompiledOutsideCheckout": true,
+    "installedArchiveMatchesPublishedProject": true,
+    "archive": "file:vendor/recruitment-page-36de9041915f9aff.tgz",
+    "packagingTests": 10
+  },
+  "cleanup": {
+    "productionRecruitingWrites": "None",
+    "temporaryBrowserSession": "Revoked",
+    "temporaryBrowserProfile": "Removed",
+    "isolatedRecords": "Removed",
+    "isolatedProcesses": "Stopped"
+  },
+  "artifacts": [
+    ".trial/artifacts/application-funnel/heat-production-embedded.png",
+    ".trial/artifacts/application-funnel/heat-production-system-view.png"
+  ]
+}
