@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -39,6 +39,20 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const [historyBrowsing, setHistoryBrowsing] = useState(false);
   const switcherRef = useRef(null);
   const titleRef = useRef(null);
+  const browsingStartHeight = useRef(0);
+  useLayoutEffect(() => {
+    const switcher = switcherRef.current;
+    if (!historyOpen || !historyBrowsing || !switcher || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const from = browsingStartHeight.current;
+    const to = switcher.getBoundingClientRect().height;
+    if (from <= 0 || to <= from) return;
+    // Measure both layouts, then animate before paint so full-height flex never jumps.
+    const expansion = switcher.animate(
+      [{ maxHeight: `${from}px` }, { maxHeight: `${to}px` }],
+      { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    );
+    return () => expansion.cancel();
+  }, [historyOpen, historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
@@ -228,6 +242,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     }
   }
 
+  function expandHistoryForBrowsing() {
+    if (historyBrowsing) return;
+    browsingStartHeight.current = switcherRef.current?.getBoundingClientRect().height ?? 0;
+    setHistoryBrowsing(true);
+  }
+
   async function send(message) {
     const text = message.content.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
     const socket = socketRef.current;
@@ -318,8 +338,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       </header>
       <CollapsibleContent className="chat-history-panel">
         <section className="chat-history" aria-label="Conversations"
-          onWheel={(event) => { if (event.deltaY > 0) setHistoryBrowsing(true); }}
-          onScrollCapture={(event) => { if (event.target.scrollTop > 0) setHistoryBrowsing(true); }}>
+          onWheel={(event) => { if (event.deltaY > 0) expandHistoryForBrowsing(); }}
+          onScrollCapture={(event) => { if (event.target.scrollTop > 0) expandHistoryForBrowsing(); }}>
           <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
