@@ -1,5 +1,12 @@
 # ATS workspace
 
+## Repository delivery rules
+
+- Work only in the primary ATS checkout. Do not create or use additional Git worktrees, including temporary release/build worktrees. Build immutable release archives from committed Git revisions instead.
+- Integrate completed work into the primary checkout before publishing. Never publish a stale branch that omits already delivered features. Preserve unrelated completed changes when resolving conflicts.
+- Delivery must leave every authored change committed and `git status --short` empty. Check all repository worktrees during cleanup; preserve their commits and unique source before removal. Generated caches and private runtime state are not source changes.
+- Product screens contain task-relevant user copy only. Put implementation explanations, design reasoning and developer notes in code comments or developer docs. Do not add them to the UI.
+
 - `frontend/` is the React application. `server/` is the Rust HTTP API backed by PostgreSQL. The distributed Skill source is `skill/recruitment-superpower/`; its Rust daemon lives under `local-runtime/`.
 - Follow each module's `AGENTS.md`. Keep `.trial/` available as a separate prototype; formal code must not import it.
 - Talent is the first domain. Do not introduce tenant identifiers. `semantics/` is an independent generic service; recruiting assets live in `semantic-assets/`. Keep new interface copy in English until localization is designed.
