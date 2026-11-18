@@ -51,7 +51,7 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
   <DropdownMenuContent align="end" className="profile-application-menu">
    <DropdownMenuItem onClick={()=>choose("talent-profile")}>Talent profile</DropdownMenuItem>
    {items.map(item=><DropdownMenuSub key={item.id} onOpenChange={opened=>{if(opened&&!form.pending&&form.values.editApplicationId!==item.id)form.change({editApplicationId:item.id});}}>
-    <DropdownMenuSubTrigger className="profile-application-option" label={item.jobTitle} aria-label={item.jobTitle} aria-description={[item.department||"Unassigned department",item.channelSource?.label||"Unassigned channel",stageLabel(item.stage)].join(" · ")} aria-current={selected?.id===item.id?"page":undefined}
+    <DropdownMenuSubTrigger closeDelay={180} className="profile-application-option" label={item.jobTitle} aria-label={item.jobTitle} aria-description={[item.department||"Unassigned department",item.channelSource?.label||"Unassigned channel",stageLabel(item.stage)].join(" · ")} aria-current={selected?.id===item.id?"page":undefined}
      onPointerDown={e=>{pointer.current=e.pointerType;}}
      onClick={e=>{if(e.detail>0&&pointer.current!=="touch")choose(item.id);}}
      onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();choose(item.id);}}}>
@@ -61,11 +61,11 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
      <DropdownMenuItem onClick={()=>choose(item.id)}>Open application</DropdownMenuItem>
      <DropdownMenuSeparator/>
      <DropdownMenuSub>
-      <DropdownMenuSubTrigger disabled={form.pending||item.status==="archived"}>Stage<span className="menu-current-value">{stageLabel(stageValue(item))}</span></DropdownMenuSubTrigger>
+      <DropdownMenuSubTrigger closeDelay={180} disabled={form.pending||item.status==="archived"}>Stage<span className="menu-current-value">{stageLabel(stageValue(item))}</span></DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="application-action-menu" aria-label="Change application stage"><DropdownMenuRadioGroup value={stageValue(item)}>{stages.map(s=><DropdownMenuRadioItem key={s.value} value={s.value} disabled={form.pending} onClick={()=>invoke("change_stage",item,{stage:s.value})}>{s.label}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuSubContent>
      </DropdownMenuSub>
      <DropdownMenuSub>
-      <DropdownMenuSubTrigger disabled={form.pending}>Channel source<span className="menu-current-value">{channelName(item)}</span></DropdownMenuSubTrigger>
+      <DropdownMenuSubTrigger closeDelay={180} disabled={form.pending}>Channel source<span className="menu-current-value">{channelName(item)}</span></DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="application-channel-menu" aria-label="Change application channel source">
        {sources.loading?<DropdownMenuItem disabled>Loading channel sources…</DropdownMenuItem>:sources.error?<DropdownMenuItem closeOnClick={false} onClick={sources.retry}>Retry loading channel sources</DropdownMenuItem>:!sources.data?.nodes.length?<DropdownMenuItem disabled>No channel sources configured</DropdownMenuItem>:<DropdownMenuRadioGroup value={channelValue(item)}><ChannelCommands nodes={sources.data.nodes} parentId={null} selected={channelValue(item)} choose={id=>invoke("change_channel_source",item,{channelSourceId:id})}/></DropdownMenuRadioGroup>}
       </DropdownMenuSubContent>
@@ -88,7 +88,7 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
 function ChannelCommands({nodes,parentId,selected,choose}:{nodes:ChannelSources["nodes"];parentId:string|null;selected?:string;choose:(id:string)=>void}){
  const pointer=useRef("mouse");
  return <>{nodes.filter(n=>n.parentId===parentId).map(n=>nodes.some(c=>c.parentId===n.id)?<DropdownMenuSub key={n.id}>
-  <DropdownMenuSubTrigger label={n.name} aria-label={n.name} onPointerDown={e=>{pointer.current=e.pointerType;}} onClick={e=>{if(e.detail>0&&pointer.current!=="touch")choose(n.id);}}>{n.name}{selected===n.id&&<Check aria-hidden="true" size={14}/>}</DropdownMenuSubTrigger>
+  <DropdownMenuSubTrigger closeDelay={180} label={n.name} aria-label={n.name} onPointerDown={e=>{pointer.current=e.pointerType;}} onClick={e=>{if(e.detail>0&&pointer.current!=="touch")choose(n.id);}}>{n.name}{selected===n.id&&<Check aria-hidden="true" size={14}/>}</DropdownMenuSubTrigger>
   <DropdownMenuSubContent className="application-channel-menu" aria-label={n.label}><DropdownMenuRadioItem value={n.id} onClick={()=>choose(n.id)}>Use {n.name}</DropdownMenuRadioItem><DropdownMenuSeparator/><ChannelCommands nodes={nodes} parentId={n.id} selected={selected} choose={choose}/></DropdownMenuSubContent>
  </DropdownMenuSub>:<DropdownMenuRadioItem key={n.id} value={n.id} label={n.name} title={n.label} onClick={()=>choose(n.id)}><span className="truncate">{n.name}</span></DropdownMenuRadioItem>)}</>;
 }
