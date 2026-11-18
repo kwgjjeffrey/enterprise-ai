@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -41,13 +42,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const titleRef = useRef(null);
   const browsingStartHeight = useRef(0);
   const browsingScrollTop = useRef(0);
-  const pendingWheelDelta = useRef(0);
   const historyWheelCleanup = useRef(null);
   useLayoutEffect(() => {
-    if (!historyOpen || !historyBrowsing) {
-      pendingWheelDelta.current = 0;
-      return;
-    }
+    if (!historyOpen || !historyBrowsing) return;
     const switcher = switcherRef.current;
     if (!switcher) return;
     const from = browsingStartHeight.current;
@@ -61,9 +58,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       );
     }
     const viewport = switcher.querySelector('.chat-history fieldset');
-    // Carry the triggering wheel's displacement across the layout change exactly once.
-    if (viewport) viewport.scrollTop = browsingScrollTop.current + pendingWheelDelta.current;
-    pendingWheelDelta.current = 0;
+    if (viewport) viewport.scrollTop = browsingScrollTop.current;
     return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
   const historyWheelRef = useCallback((node) => {
@@ -72,14 +67,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     if (!node) return;
     const onWheel = (event) => {
       if (historyBrowsing || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-      const viewport = node.querySelector('fieldset');
-      if (!viewport || !event.cancelable) return;
-      // React's passive wheel listener cannot prevent the browser from applying it twice.
-      event.preventDefault();
-      const unit = event.deltaMode === 1 ? (Number.parseFloat(getComputedStyle(viewport).lineHeight) || 20)
-        : event.deltaMode === 2 ? viewport.clientHeight : 1;
-      pendingWheelDelta.current += event.deltaY * unit;
-      expandHistoryForBrowsing();
+      // Finish layout before the default wheel action; the browser owns its displacement.
+      flushSync(expandHistoryForBrowsing);
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     historyWheelCleanup.current = () => node.removeEventListener('wheel', onWheel);
