@@ -211,7 +211,6 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       setLoadingHistory(Boolean(id));
       if (id) socketRef.current.send(JSON.stringify({ type: "read", threadId: id }));
     }
-    closeHistory(true);
     setFeedback("");
   }
 
@@ -287,12 +286,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         disabled={!ready} onOpenChange={openHistory}
         onPointerEnter={() => clearTimeout(closeHistoryTimer.current)}
         onPointerLeave={() => {
-          closeHistoryTimer.current = setTimeout(() => {
-            if (!switcherRef.current?.querySelector('.chat-history')?.contains(document.activeElement)) closeHistory();
-          }, 240);
-        }}
-        onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) closeHistory();
+          closeHistoryTimer.current = setTimeout(() => closeHistory(true), 240);
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && historyOpen) {
@@ -325,10 +319,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         </div>
       </header>
       <CollapsibleContent className="chat-history-panel">
-        <section className="chat-history" aria-label="Conversations" onClick={(event) => {
-          // assistant-ui may skip its switch callback for the already active row.
-          if (!switchingDisabled && event.target.closest('[data-slot="aui_thread-list-item-trigger"]')) closeHistory(true);
-        }}>
+        <section className="chat-history" aria-label="Conversations">
           <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
