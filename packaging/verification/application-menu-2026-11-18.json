@@ -1,0 +1,180 @@
+{
+  "scope": "Contextual Application picker and actual activity tab counts",
+  "isolated": {
+    "runId": "20261118T115203Z-09e0b187",
+    "cases": {
+      "ats.recruiting.application.menu.gui": {
+        "roundId": "20261118T123201Z-1bc9e281",
+        "status": "passed",
+        "assertions": 42,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.application.pipeline.integration": {
+        "roundId": "20261118T115203Z-09e0b187",
+        "status": "passed",
+        "assertions": 19,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.assessment.gui": {
+        "roundId": "20261118T115203Z-09e0b187",
+        "status": "passed",
+        "assertions": 12,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.application.pipeline.gui": {
+        "roundId": "20261118T121945Z-12e79fc5",
+        "status": "passed",
+        "assertions": 25,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.resume_evaluation.gui": {
+        "roundId": "20261118T120439Z-98a30cbd",
+        "status": "passed",
+        "assertions": 15,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.interview_feedback.gui": {
+        "roundId": "20261118T120924Z-30e671a7",
+        "status": "passed",
+        "assertions": 21,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.channel-sources.gui": {
+        "roundId": "20261118T121945Z-12e79fc5",
+        "status": "passed",
+        "assertions": 42,
+        "failedAssertions": 0
+      }
+    },
+    "originalFailuresPreserved": true,
+    "transport": "Mounted GUI controller and real API; synthetic page transport only for isolated Agent protocol assertions"
+  },
+  "production": {
+    "status": "passed",
+    "runId": "20261118T122409Z-b867c857",
+    "finalRoundId": "20261118T123417Z-96a9170b",
+    "assertions": 56,
+    "browserMode": "device, headed Chrome",
+    "strictHttps": true,
+    "deployment": {
+      "sourceCommit": "754a9affe3ae8b2acd402eb531e6734d11eebe86",
+      "compatibilityCommit": "7faa251c291311bd5154b0a3a1c06ba7ed0967ed",
+      "preservedGuardsFrom": "50f93e9",
+      "frontendCommit": "6341c43f3ab6980f9bf0af729102225fa4896742",
+      "previousRelease": "/opt/recruitment/releases/application-menu-7635cc8",
+      "releaseName": "application-menu-7faa251",
+      "preservedFrontendCommit": "30c341be45556261da00dbd89adafbdafe68ddff"
+    },
+    "preflight": "Established activation passed fresh database/auth preflight and wrote /opt/recruitment/backups/application-menu-7faa251.dump",
+    "evidence": [
+      "regression_test/.runs/20261118T123417Z-96a9170b/evidence/1e831b12-a7a1-4109-b448-f8137ed94c07.png",
+      "regression_test/.runs/20261118T123417Z-96a9170b/evidence/d1cc06af-b0a5-46e4-bc8a-00519e44a980.png"
+    ],
+    "verified": [
+      "Title-only selected job trigger",
+      "Muted department/channel/stage context in each job row",
+      "Hover stage and nested channel commands",
+      "Edit unselected Application without navigating selected page",
+      "Canonical source fullPath and stage saved/reloaded through real API",
+      "Counters count cards; linked interview feedback is not counted twice; zero is visible",
+      "390px nested menu collision handling and Escape to parent",
+      "Actual native daemon authenticated ready event and Codex App Server history",
+      "Native page reads match tab counts; fill is visible without implicit save; named action saves the intended Application"
+    ],
+    "ownedFixturesCleaned": true,
+    "browserSessionRevoked": true,
+    "ownedBrowserProfileRemoved": true,
+    "isolatedServicesStopped": true,
+    "originalFailuresPreserved": true,
+    "limitations": [
+      "No new production chat turn was submitted; event mapping and attachment behavior were not changed or retested",
+      "Production error, empty, disabled and count-update branches were exercised in the isolated real API environment instead"
+    ]
+  },
+  "web": {
+    "files": {
+      "index.html": "bf3f0cd85f584d0d50bd9e201257a22209349248388fe84080fec710b457e84e",
+      "assets/draft-context-WdpftB0I.js": "8f0f54204052a74b9b5d59769683a319eb41c8b86d21951265f7c1f51a27c080",
+      "assets/api-BeHocKiy.js": "1be9a8d15a3569063d67872f85b3e046c19643dc8967a8a2d85fe2c5b6819f38",
+      "assets/Semantics-CEbsROxz.js": "4d87cd2cd5cf7d109984be31f3bbb5f69fa7ea5174ef948c26083a63a78efa5c",
+      "assets/index-HgxmnBU0.css": "fa60e5218ab446743e49d6db380ad8b0d1a2deb58813ff53b62c2e704d372ce2",
+      "assets/Semantics-n2VFBKno.css": "7a2b562be759f77e648a70938e041476a8b00896623fc3e4fc68e9598b01a856",
+      "assets/refresh-cw-BHBkQhMZ.js": "e8b736a182058a28bd07e06a478342a146252a3c440e7948613b9ccd1d5cd210",
+      "assets/input-PpTYG7VE.js": "6b5515dffa7ec5079afc584c926e8d93fe9f9aa7ff769c2d54f41e56d09493e4",
+      "assets/AssistantPanel-DFrzwec2.js": "c3782bb057a51cb53e57ab583df4149515f9ee5c189290e01974afd0e2ab3c47",
+      "assets/index-C-7nzkoa.js": "0ef51a0e0a42e989e534d1985d3a66ee5189b355df5f3f290462788d13b60de4",
+      "assets/useValueChanged-DVvw54sg.js": "341c3926f058d58a27f72d42c424b4e8715614dbe9c673eaffea3a4b72155f03",
+      "assets/VideoInterview-DTcPH6nE.js": "f5966fa8321287baf1faab57befd2b518e332ed461ed268a201e739e316654c1",
+      "assets/AssistantPanel-CcdakA0V.css": "b0c192220e6adb7734f45d48e272bea678b61a6848b4490986617f891529abe5"
+    },
+    "fileCount": 13,
+    "publicHttpsEntryMatches": true,
+    "httpsEntryCheckLocation": "production host; local curl and Python TLS reset, real local headed Chrome acceptance passed",
+    "release": "application-menu-7faa251",
+    "retainedHistoricalAssets": 445
+  },
+  "metadata": {
+    "selectedAssets": [
+      "recruitment/api/applications/activity-counts",
+      "recruitment/applications/detail",
+      "recruitment/applications/list",
+      "recruitment/talent/detail"
+    ],
+    "publication": {
+      "published": true,
+      "release": "/opt/semantics/releases/metadata-30c341be45556261da00dbd89adafbdafe68ddff-117f25fc29ed",
+      "unchanged": {
+        "appRelease": "/opt/recruitment/releases/application-menu-7635cc8",
+        "appPid": "1900239",
+        "appBinary": "c88a527c3d8d233d7e2993b46c3c9b6a9611be1b96242fa30f8a5863c2fde4ab",
+        "appWeb": "39bd7eb1ac9f64587a4e91d80f1e5d6f112b4a2cd79bd92644fd873a22c87d07",
+        "runner": "63d3574d97e32d743177ed7275f05154cb580d8b869b29fb0f3141b08a6104e5",
+        "semBinary": "7e35118dde16266c193b342b2aa61f8d65151d776d7f0eb5b9bf4f489a31a6d5",
+        "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+      },
+      "files": {
+        "recruitment/api/applications/activity-counts.yaml": "67733f685c18822e7af558d5dc1b8090c2ea5581926c138d8577f93294354bd1",
+        "recruitment/applications/detail.yaml": "6aaea1873876f9b056b80961377be38e26125283dbb68c560b5c99d1671b2590",
+        "recruitment/applications/list.yaml": "2d56f4071afcc81faf9901f59c41d5c46b265739f9d93fa14254425de93ab490",
+        "recruitment/talent/detail.yaml": "6c6b9819ef82ce2236edde67dbfc06004b9a15d5e27fb1864418d267fa0579d3"
+      },
+      "build": [],
+      "restarted": [
+        "semantics.service"
+      ],
+      "elapsedSeconds": 6.962
+    },
+    "noOpReplay": {
+      "route": "metadata-only",
+      "sourceCommit": "6341c43f3ab6980f9bf0af729102225fa4896742",
+      "expectedCurrent": "/opt/semantics/releases/metadata-30c341be45556261da00dbd89adafbdafe68ddff-117f25fc29ed",
+      "files": {
+        "recruitment/api/applications/activity-counts.yaml": "67733f685c18822e7af558d5dc1b8090c2ea5581926c138d8577f93294354bd1",
+        "recruitment/applications/detail.yaml": "6aaea1873876f9b056b80961377be38e26125283dbb68c560b5c99d1671b2590",
+        "recruitment/applications/list.yaml": "2d56f4071afcc81faf9901f59c41d5c46b265739f9d93fa14254425de93ab490",
+        "recruitment/talent/detail.yaml": "6c6b9819ef82ce2236edde67dbfc06004b9a15d5e27fb1864418d267fa0579d3"
+      },
+      "changed": [],
+      "build": [],
+      "restart": [],
+      "noOp": true,
+      "published": false,
+      "reason": "Selected asset bytes are already active",
+      "elapsedSeconds": 0.695
+    }
+  },
+  "checks": {
+    "frontend": "Typecheck; 12 Page contract tests; 8 shared component tests; 3 structured prompt tests; component source/forbidden-control gates (86 JSX modules, 15 mother files); generated schema/semantics audit and production build passed",
+    "rust": "cargo fmt and workspace all-target clippy with -D warnings passed; clean final backend uses compatibility commit 7faa251c291311bd5154b0a3a1c06ba7ed0967ed",
+    "schema": "No migrations or new tables/views; bounded count statement uses existing application indexes",
+    "components": "Existing shadcn/Base UI Menu supplies submenus; inspected Omni dropdown is single-level. Existing Omni Tabs selection/keyboard logic retained; optional accessible name/description props added",
+    "runner": "Unchanged from previous production release, index SHA-256 63d3574d97e32d743177ed7275f05154cb580d8b869b29fb0f3141b08a6104e5",
+    "skill": "No distributed Skill or native binary change; existing Skill0.2.37/runtime0.2.16 reused"
+  },
+  "repairs": [
+    "Canonical form values now drive the checked menu radio when an Agent fills without saving",
+    "Page bridge reuses Application IDs already bound in the current route, avoiding redundant navigation and draft reset",
+    "Base UI built-in 180ms submenu close grace keeps pointer crossings open; production case foregrounds its owned tab and waits for the exact mutation response",
+    "Duplicate department projection removed before the final clean server release"
+  ]
+}
