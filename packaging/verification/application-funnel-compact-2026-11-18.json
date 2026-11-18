@@ -1,0 +1,335 @@
+{
+  "date": "2026-11-18",
+  "sourceCommit": "ba0fcdf7d1d0fb370a2766efe066a5e5576c7515",
+  "scope": "Period calendar range, one-row filters, matrix Sum row; all existing count drilldown retained",
+  "publication": {
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "3da35e9d-374d-4d1d-bab4-7f21a077b0b7",
+    "version": "06b7bb9764e95baa9f72fbd7",
+    "url": "https://recruitment.zhiyuanwangluo.online/pages/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "workspaceUrl": "https://recruitment.zhiyuanwangluo.online/mf/users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel"
+  },
+  "verification": {
+    "status": "verified",
+    "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+    "buildId": "3da35e9d-374d-4d1d-bab4-7f21a077b0b7",
+    "namespace": "users/49730002-8f0a-495c-99ee-90d2db50b1d0",
+    "checkedFiles": 14,
+    "browser": "observed"
+  },
+  "isolated": {
+    "runId": "20261118T024039Z-57e44181",
+    "sqlRound": "20261118T024039Z-57e44181",
+    "guiRound": "20261118T024220Z-d84c7021",
+    "sql": [
+      {
+        "id": "ats.query.application-funnel",
+        "status": "passed",
+        "assertions": 62
+      }
+    ],
+    "gui": [
+      {
+        "id": "ats.pages.application-funnel",
+        "status": "passed",
+        "assertions": 57
+      }
+    ],
+    "initialNarrowOverflowFailureRetained": true,
+    "fixtureCleanup": "passed"
+  },
+  "production": {
+    "ok": true,
+    "mode": "device",
+    "publication": {
+      "assetPath": "users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/application-funnel",
+      "buildId": "3da35e9d-374d-4d1d-bab4-7f21a077b0b7",
+      "version": "06b7bb9764e95baa9f72fbd7"
+    },
+    "checks": [
+      {
+        "name": "Native Agent targets published production build",
+        "passed": true
+      },
+      {
+        "name": "Production semantic SQL authorized",
+        "passed": true
+      },
+      {
+        "name": "SQL response is complete",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: new_application",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: new_application",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: evaluation_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_arranged",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: test_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_1_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_2_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_3_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_4_passed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_completed",
+        "passed": true
+      },
+      {
+        "name": "Metric agrees with production facts: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Clickable production count: interview_5_passed",
+        "passed": true
+      },
+      {
+        "name": "Drawer Escape returns focus",
+        "passed": true
+      },
+      {
+        "name": "No separate KPI cards remain",
+        "passed": true
+      },
+      {
+        "name": "Filters are on one desktop row",
+        "passed": true
+      },
+      {
+        "name": "Desktop calendar offers two months",
+        "passed": true
+      },
+      {
+        "name": "One click does not submit an unfinished range",
+        "passed": true
+      },
+      {
+        "name": "Calendar Escape retains the committed filter",
+        "passed": true
+      },
+      {
+        "name": "Human calendar commits the same Agent interval",
+        "passed": true
+      },
+      {
+        "name": "Calendar is a custom inclusive range",
+        "passed": true
+      },
+      {
+        "name": "Custom day query uses the real API",
+        "passed": true
+      },
+      {
+        "name": "Custom calendar interval matches authoritative SQL",
+        "passed": true
+      },
+      {
+        "name": "Manual cohort and Agent state agree",
+        "passed": true
+      },
+      {
+        "name": "Production reload preserves cohort",
+        "passed": true
+      },
+      {
+        "name": "Live job selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Live owner selector retains ID",
+        "passed": true
+      },
+      {
+        "name": "Production time grouping is observed",
+        "passed": true
+      },
+      {
+        "name": "Grouped production count opens members",
+        "passed": true
+      },
+      {
+        "name": "Application creation has exact event evidence",
+        "passed": true
+      },
+      {
+        "name": "Network failure removes stale counts",
+        "passed": true
+      },
+      {
+        "name": "Production retry recovers counts",
+        "passed": true
+      },
+      {
+        "name": "Narrow calendar has one month",
+        "passed": true
+      },
+      {
+        "name": "Production Select keyboard focus",
+        "passed": true
+      },
+      {
+        "name": "Production narrow width has no document overflow",
+        "passed": true
+      },
+      {
+        "name": "Production narrow modal traps focus",
+        "passed": true
+      },
+      {
+        "name": "Installed Builder verifies actual production browser build",
+        "passed": true
+      },
+      {
+        "name": "Production ATS uses the same report",
+        "passed": true
+      }
+    ],
+    "assertions": 58,
+    "rowsInspected": true,
+    "rawBusinessDataPersisted": false
+  },
+  "components": {
+    "dateRangeMother": "omni-builder/development/omni-runtime/page/templates/pages/_shared/ui/daterange.tsx",
+    "calendar": "react-day-picker 10.0.2",
+    "overlay": "Existing shadcn/Base UI Popover",
+    "value": "Named preset or inclusive YYYY-MM-DD..YYYY-MM-DD; all means unlimited",
+    "state": "One Page accept/provide value; incomplete calendar draft is never submitted",
+    "sum": "SQL distinct-entity totals, not a sum of paginated groups",
+    "compact": "One primary row; grain and zone in More options; narrow toolbar scrolls internally",
+    "nativeTemporalControls": false,
+    "pageRuntimeCapabilityAdded": false,
+    "backendOrSemanticsDeployment": false
+  },
+  "release": {
+    "status": "promoted",
+    "sourceCommit": "ba0fcdf7d1d0fb370a2766efe066a5e5576c7515",
+    "manifestSha256": "53868cfe648399d7787c4b7ed3539b93e0a793c1ff880d4517f291d5688a7a0f",
+    "targets": [
+      "darwin-arm64"
+    ],
+    "priorChannelSha256": "af3ac0daa3e32303fbd510afff28a2a57bf9325c21f2b4fa828cdbb0e72e57c6",
+    "bundle": "0.2.36",
+    "skill": "0.2.35",
+    "runtime": "0.2.16 unchanged verified bytes",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.36",
+    "installedFilesVerified": 107,
+    "installedTemplateCompiledOutsideCheckout": true,
+    "installedArchiveMatchesPublishedProject": true,
+    "componentArchive": "file:vendor/recruitment-page-822fe50e656d802e.tgz",
+    "templateSourceMatchesValidatedPage": true
+  },
+  "existingChecks": {
+    "frontendTypecheck": "passed",
+    "frontendPageContractTests": 11,
+    "packagingTests": 10,
+    "componentProvenanceAndForbiddenControlBuildGates": "passed"
+  },
+  "cleanup": {
+    "productionRecruitingWrites": "None",
+    "temporaryBrowserSession": "Revoked",
+    "temporaryBrowserProfile": "Removed",
+    "isolatedRecords": "Removed",
+    "isolatedProcesses": "Stopped",
+    "globalDaemon": "Production identity retained"
+  },
+  "artifacts": [
+    ".trial/artifacts/application-funnel/compact-production-embedded.png",
+    ".trial/artifacts/application-funnel/compact-production-select-narrow.png"
+  ]
+}
