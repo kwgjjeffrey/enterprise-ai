@@ -12,6 +12,7 @@ use std::io::ErrorKind;
 
 mod artifacts;
 mod broker;
+mod builder;
 mod channel;
 mod codex;
 mod items;

@@ -3,6 +3,8 @@ import argparse
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import json
+import hashlib
+import tarfile
 import os
 from pathlib import Path
 import re
@@ -44,6 +46,18 @@ def scaffold(directory, name=None, title=None, template='talent'):
     package['name'] = name
     package['recruitmentPage'] = {'id': uuid.uuid4().hex, 'name': name}
     write(directory / 'package.json', package)
+    lock=read(Path(__file__).parent/'dependencies-lock.json')
+    lock['name']=name;lock['packages']['']['name']=name
+    archive=package['dependencies']['@recruitment/page']
+    archive_file=directory/archive.removeprefix('file:')
+    with tarfile.open(archive_file) as bundle:
+        component=json.load(bundle.extractfile('package/package.json'))
+    pinned=lock['packages']['node_modules/@recruitment/page']
+    if pinned.get('dependencies')!=component.get('dependencies'):
+        raise ValueError('The Builder dependency graph changed. Refresh its pinned lock before release.')
+    lock['packages']['']['dependencies']['@recruitment/page']=archive
+    pinned.update(version=component['version'],resolved=archive,integrity='sha512-'+base64.b64encode(hashlib.sha512(archive_file.read_bytes()).digest()).decode())
+    write(directory/'package-lock.json',lock)
     if title:
         schema = directory / 'src/page.schema.ts'
         schema.write_text(re.sub(r"display_name:'[^']*'", lambda _: 'display_name:' + json.dumps(title), schema.read_text(), count=1))
@@ -57,7 +71,7 @@ def check(directory):
         for item in read(manifest)['files']:
             if digest((directory / item['target']).read_bytes()) != item['targetSha256']:
                 raise ValueError('Review the component source and update its provenance: ' + item['target'])
-    subprocess.run(['npm', 'run', 'check'], cwd=directory, check=True)
+    subprocess.run(['npm', 'run', 'check'], cwd=directory, env={**os.environ,'NPM_CONFIG_CACHE':str(directory/STATE/'npm-cache')}, check=True)
 
 
 def update_components(directory):
@@ -91,10 +105,14 @@ def update_components(directory):
 
 
 def build(directory):
-    subprocess.run(['npm', 'ci' if (directory / 'package-lock.json').exists() else 'install', '--no-audit', '--no-fund'], cwd=directory, check=True)
+    if os.environ.get('ATS_PAGE_BRIDGE'):
+        prepared=request({'operation':'builder.dependencies','directory':str(directory)})
+        if not prepared.get('ok'):raise RuntimeError(prepared.get('error',prepared))
+    else:
+        subprocess.run(['npm', 'ci' if (directory / 'package-lock.json').exists() else 'install', '--no-audit', '--no-fund'], cwd=directory, check=True)
     check(directory)
     fingerprint = source_digest(directory)
-    subprocess.run(['npm', 'run', 'build'], cwd=directory, env={**os.environ, 'RECRUITMENT_BUILD_DIGEST': fingerprint[:16]}, check=True)
+    subprocess.run(['npm', 'run', 'build'], cwd=directory, env={**os.environ, 'RECRUITMENT_BUILD_DIGEST': fingerprint[:16], 'NPM_CONFIG_CACHE':str(directory/STATE/'npm-cache')}, check=True)
     if fingerprint != source_digest(directory):
         raise ValueError('Build changed an authored input. Review the change and build again.')
     files, _, remote = validate_dist(directory)

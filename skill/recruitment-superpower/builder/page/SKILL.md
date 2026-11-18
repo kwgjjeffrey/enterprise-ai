@@ -101,3 +101,5 @@ Publication now saves a separate immutable source snapshot (project files, packa
 ```
 
 `attach-source` checks the original build receipt and exact compiled file manifest; it does not accept a different source snapshot for the same build. If source is unavailable, report that gap rather than inventing source from compiled JavaScript.
+
+In ATS Chat, keep derived projects in its writable artifact workspace. Builder prepares the checked npm lock through the native client with install scripts disabled; the Agent's network sandbox stays unchanged. Then check/build run inside the Agent workspace. New scaffolds include the pinned lock. Additional dependencies require a valid registry-only lock; do not use Git dependencies or project npm credentials.

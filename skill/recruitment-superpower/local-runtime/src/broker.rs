@@ -374,6 +374,14 @@ impl Broker {
         if op == "runtime.ping" {
             return Ok(json!({"ok":true,"protocolVersion":2}));
         }
+        if op == "builder.dependencies" {
+            return crate::builder::dependencies(
+                action["directory"]
+                    .as_str()
+                    .context("Supply a page project directory")?,
+            )
+            .await;
+        }
         if op == "pages.list" {
             let pages = self.portable.lock().await;
             return Ok(
