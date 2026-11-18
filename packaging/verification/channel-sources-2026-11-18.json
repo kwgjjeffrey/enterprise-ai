@@ -149,7 +149,17 @@
     },
     "ownedFixturesCleaned": true,
     "browserSessionRevoked": true,
-    "originalFailuresPreserved": true
+    "originalFailuresPreserved": true,
+    "activeReleaseAtFinalVerification": "chat-motion-92e6b44",
+    "postParallelReleaseCheck": {
+      "roundId": "20261118T101142Z-9c550440",
+      "status": "passed",
+      "assertions": 8,
+      "scope": "Current Settings, source filter/native state, 20-field system view and real SQL preview",
+      "frontendSourceCommit": "92e6b44c7bad4c1a79976dc294672c65acae4197",
+      "channelFeatureFilesUnchanged": true,
+      "serverSourceCommit": "568d17dc5664ba1d175b2bcba92795a4def71bd6"
+    }
   },
   "skillRelease": {
     "bundle": "0.2.38",
