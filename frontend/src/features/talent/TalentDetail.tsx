@@ -42,7 +42,7 @@ export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
 
 function Profile({ person, applications, applicationId, currentUserId }: { person: TalentProfile; applications: ReturnType<typeof useApi<ApplicationSummary[]>>; applicationId?: string; currentUserId?: string }) {
   const selected = applications.data?.find((item) => item.id === applicationId);
-  const counts=useApi<import("../application/api").ActivityCounts>(applicationId?`/api/applications/${applicationId}/activity-counts`:null);
+  const counts=useApi<import("../application/api").ActivityCounts>(selected?`/api/applications/${selected.id}/activity-counts`:null);
   const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();
   const tab=query.get("tab")??"resume";
   const minutesId=query.get("editor")==="minutes"?query.get("activityId"):null;
@@ -88,7 +88,7 @@ function Profile({ person, applications, applicationId, currentUserId }: { perso
         <div className="workflow-actions"><WorkflowLink to={"/talent/"+person.id+"/edit"}>Edit</WorkflowLink></div>
         <Resume person={person}/>
       </div>:null},
-      ...activityTabs.map(({value,label})=>({value,ariaLabel:label,description:applicationId?(counts.error?"Activity count unavailable":counts.data?`${counts.data[value]} ${label.toLowerCase()} records`:"Loading activity count"):"Select an Application to see its activity count",label:<span className="activity-tab-label">{label}{applicationId&&<span className="activity-tab-count" aria-hidden="true" data-empty={counts.data?.[value]===0}>{counts.error?"?":counts.data?.[value]??"—"}</span>}</span>,content:tab!==value?null:selected?<Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} activityCounts={counts.data} activityCountError={counts.error}/>:<Card><CardContent className="workflow-muted">{applications.loading?"Loading applications…":"Select an application to view its activities."}</CardContent></Card>})),
+      ...activityTabs.map(({value,label})=>({value,ariaLabel:label,description:applicationId?(counts.error?"Activity count unavailable":counts.data?`${counts.data[value]} ${label.toLowerCase()} records`:"Loading activity count"):"Select an Application to see its activity count",label:<span className="activity-tab-label">{label}{applicationId&&(selected||applications.loading)&&<span className="activity-tab-count" aria-hidden="true" data-empty={counts.data?.[value]===0}>{counts.error?"?":counts.data?.[value]??"—"}</span>}</span>,content:tab!==value?null:selected?<Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} activityCounts={counts.data} activityCountError={counts.error}/>:<Card><CardContent className="workflow-muted">{applications.loading?"Loading applications…":"Select an application to view its activities."}</CardContent></Card>})),
       {value:"notes",label:"Notes",content:<TalentNotes talentId={person.id} applicationId={applicationId} active={tab==="notes"}/>},
     ]}/></div>
     {minutes&&applicationId&&<InterviewMinutes key={minutes.id} path={"/api/applications/"+applicationId+"/activities"} arrangement={minutes} onClose={closeMinutes} onSaved={minutesRecords.retry}/>}

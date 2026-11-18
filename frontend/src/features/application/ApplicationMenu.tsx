@@ -32,7 +32,7 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
   ready:Boolean(person)&&!loading,error,
   enabled:active.view==="resume"&&!active.editor,
   options:()=>({applications:items.map(a=>({value:a.id,label:a.jobTitle})),channelSources:channelSourceChoices(sources.data)}),
-  preparePatch:values=>{if(!Object.hasOwn(values,"editApplicationId"))return values;const a=find(values.editApplicationId);if(!a&&values.editApplicationId)throw Error("Application not found in this candidate's job menu.");return {stage:a?.stage??"screening",channelSourceId:a?.channelSource?.id??null,...values};},
+  preparePatch:(values,current)=>{if(!Object.hasOwn(values,"editApplicationId")||values.editApplicationId===current.editApplicationId)return values;const a=find(values.editApplicationId);if(!a&&values.editApplicationId)throw Error("Application not found in this candidate's job menu.");return {stage:a?.stage??"screening",channelSourceId:a?.channelSource?.id??null,...values};},
   loaded:()=>person?{record:person,application:selected??null,editingApplication:find(form.values.editApplicationId)??null,applications:items,activityCounts:activityCounts??null,activityCountError}:undefined,
   actions:{
    change_stage:values=>{const item=target(values);return patch(item,"stage",{stage:values.stage,expectedStage:item.stage});},
@@ -41,13 +41,16 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
    restore:values=>{const item=target(values);return patch(item,"status",{status:"active",expectedStatus:item.status,expectedUpdatedAt:item.updatedAt,archiveReasons:[]});},
   },
  });
+ const stageValue=(item:ApplicationSummary)=>form.values.editApplicationId===item.id?String(form.values.stage) as ApplicationSummary["stage"]:item.stage;
+ const channelValue=(item:ApplicationSummary)=>form.values.editApplicationId===item.id?String(form.values.channelSourceId??""):item.channelSource?.id??"";
+ const channelName=(item:ApplicationSummary)=>sources.data?.nodes.find(n=>n.id===channelValue(item))?.name??item.channelSource?.name??"Unassigned";
  const invoke=(action:string,item:ApplicationSummary,values:Record<string,unknown>={})=>{setOpen(false);void form.run(action,{editApplicationId:item.id,...values}).catch(()=>{}).finally(()=>requestAnimationFrame(()=>trigger.current?.focus()));};
  const choose=(id:string,panel?:string)=>{setOpen(false);onSelect(id,panel);};
  return <><DropdownMenu open={open} onOpenChange={setOpen}>
   <DropdownMenuTrigger render={<Button ref={trigger} variant="outline" className="profile-application-select" aria-label="Application" disabled={loading||form.pending}/> }><span className="profile-application-job">{selected?.jobTitle??(loading?"Loading applications…":"Talent profile")}</span><ChevronDown aria-hidden="true" size={16}/></DropdownMenuTrigger>
   <DropdownMenuContent align="end" className="profile-application-menu">
    <DropdownMenuItem onClick={()=>choose("talent-profile")}>Talent profile</DropdownMenuItem>
-   {items.map(item=><DropdownMenuSub key={item.id} onOpenChange={opened=>{if(opened&&!form.pending)form.change({editApplicationId:item.id});}}>
+   {items.map(item=><DropdownMenuSub key={item.id} onOpenChange={opened=>{if(opened&&!form.pending&&form.values.editApplicationId!==item.id)form.change({editApplicationId:item.id});}}>
     <DropdownMenuSubTrigger className="profile-application-option" label={item.jobTitle} aria-label={item.jobTitle} aria-description={[item.department||"Unassigned department",item.channelSource?.label||"Unassigned channel",stageLabel(item.stage)].join(" · ")} aria-current={selected?.id===item.id?"page":undefined}
      onPointerDown={e=>{pointer.current=e.pointerType;}}
      onClick={e=>{if(e.detail>0&&pointer.current!=="touch")choose(item.id);}}
@@ -58,13 +61,13 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
      <DropdownMenuItem onClick={()=>choose(item.id)}>Open application</DropdownMenuItem>
      <DropdownMenuSeparator/>
      <DropdownMenuSub>
-      <DropdownMenuSubTrigger disabled={form.pending||item.status==="archived"}>Stage<span className="menu-current-value">{stageLabel(item.stage)}</span></DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="application-action-menu" aria-label="Change application stage"><DropdownMenuRadioGroup value={item.stage}>{stages.map(s=><DropdownMenuRadioItem key={s.value} value={s.value} disabled={form.pending} onClick={()=>invoke("change_stage",item,{stage:s.value})}>{s.label}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuSubContent>
+      <DropdownMenuSubTrigger disabled={form.pending||item.status==="archived"}>Stage<span className="menu-current-value">{stageLabel(stageValue(item))}</span></DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="application-action-menu" aria-label="Change application stage"><DropdownMenuRadioGroup value={stageValue(item)}>{stages.map(s=><DropdownMenuRadioItem key={s.value} value={s.value} disabled={form.pending} onClick={()=>invoke("change_stage",item,{stage:s.value})}>{s.label}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuSubContent>
      </DropdownMenuSub>
      <DropdownMenuSub>
-      <DropdownMenuSubTrigger disabled={form.pending}>Channel source<span className="menu-current-value">{item.channelSource?.name??"Unassigned"}</span></DropdownMenuSubTrigger>
+      <DropdownMenuSubTrigger disabled={form.pending}>Channel source<span className="menu-current-value">{channelName(item)}</span></DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="application-channel-menu" aria-label="Change application channel source">
-       {sources.loading?<DropdownMenuItem disabled>Loading channel sources…</DropdownMenuItem>:sources.error?<DropdownMenuItem closeOnClick={false} onClick={sources.retry}>Retry loading channel sources</DropdownMenuItem>:!sources.data?.nodes.length?<DropdownMenuItem disabled>No channel sources configured</DropdownMenuItem>:<DropdownMenuRadioGroup value={item.channelSource?.id??""}><ChannelCommands nodes={sources.data.nodes} parentId={null} selected={item.channelSource?.id} choose={id=>invoke("change_channel_source",item,{channelSourceId:id})}/></DropdownMenuRadioGroup>}
+       {sources.loading?<DropdownMenuItem disabled>Loading channel sources…</DropdownMenuItem>:sources.error?<DropdownMenuItem closeOnClick={false} onClick={sources.retry}>Retry loading channel sources</DropdownMenuItem>:!sources.data?.nodes.length?<DropdownMenuItem disabled>No channel sources configured</DropdownMenuItem>:<DropdownMenuRadioGroup value={channelValue(item)}><ChannelCommands nodes={sources.data.nodes} parentId={null} selected={channelValue(item)} choose={id=>invoke("change_channel_source",item,{channelSourceId:id})}/></DropdownMenuRadioGroup>}
       </DropdownMenuSubContent>
      </DropdownMenuSub>
      <DropdownMenuSeparator/>
