@@ -17,3 +17,5 @@ channel_source_path @> '["selected-node-uuid"]'::jsonb
 There is no read-time recursive tree traversal. A GIN expression index also supports direct Application path queries. This does not claim every branch of the combined event projection necessarily uses that index. Current source corrections and hierarchy moves restate channel attribution, consistently with existing current Job/owner dimensions; event times and metric counting rules remain unchanged.
 
 Builder metric dimensions support an optional pathColumn and optional SQL choices source with value/label columns. Choices, totals, groups, members and event evidence remain in one authorized SQL statement/snapshot. Business source SQL stays in page.viz.ts. This capability lives in Builder components, with no Viz dependency added to Page Runtime.
+
+Production release: `channels-568d17d`; report build `a4f75506-c54c-4031-945d-58fe6b7d4d96`; signed bundle 0.2.38 / Skill 0.2.37 / unchanged native 0.2.16. See `packaging/verification/channel-sources-2026-11-18.json` for source provenance and actual acceptance.

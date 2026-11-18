@@ -1,0 +1,14 @@
+schemaVersion: 1
+caseDirectories: [cases]
+regressionDirectory: .runs
+baseUrl: about:blank
+readySelector: body
+browser:
+  mode: device
+  profileDir: /tmp/ats-channel-production-browser
+  executable: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+environment:
+  default: production-acceptance
+  adapter: support/channel_source_production_environment.mjs
+  profiles:
+    production-acceptance: environments/channel-sources-production.yaml

@@ -1,5 +1,7 @@
 """Exercise the real schema generator and publication prerequisites in an isolated DB."""
 import argparse
+import importlib.util
+from types import SimpleNamespace
 import json
 import os
 from pathlib import Path
@@ -80,6 +82,33 @@ try:
         f.check('Explicitly provisioned view passes', cli('check', str(output))['readerGrant'], True)
         f.sql('ALTER VIEW ats_visible.' + probe + ' SET (security_barrier=false);')
         f.check('A view without a security barrier is rejected', 'protected view' in cli('check', str(output), ok=False), True)
+
+        # Mixed feature publication selects real committed page/API definitions;
+        # it must still reject dirty bytes, traversal and a different API target.
+        spec=importlib.util.spec_from_file_location('ats_semantics_publisher',TOOL)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        repo=Path(directory)/'repo';repo.mkdir()
+        def git(*parts):return subprocess.run(['git','-C',str(repo),'-c','user.name=Regression','-c','user.email=regression@example.test',*parts],check=True,capture_output=True,text=True).stdout.strip()
+        git('init','-q')
+        names=['recruitment/settings/channel-sources','recruitment/api/config/channel-sources']
+        for name in names:
+            dest=repo/'semantic-assets'/(name+'.yaml');dest.parent.mkdir(parents=True,exist_ok=True)
+            dest.write_bytes((ROOT/'semantic-assets'/(name+'.yaml')).read_bytes())
+        git('add','.');git('commit','-qm','Owned metadata fixture')
+        selection=SimpleNamespace(repo=str(repo),asset=names)
+        revision,selected=module.selected_sources(selection)
+        f.check('Mixed page/API selection uses committed real definitions',sorted(selected),sorted(name+'.yaml' for name in names))
+        f.check('Selected metadata retains its Git provenance',revision,git('rev-parse','HEAD'))
+        file=repo/'semantic-assets'/(names[0]+'.yaml');original=file.read_text();file.write_text(original+'\n# Uncommitted edit\n')
+        try:module.selected_sources(selection);raise AssertionError('Dirty definition accepted')
+        except ValueError as error:f.check('Uncommitted page metadata is rejected','Commit the selected asset' in str(error),True)
+        file.write_text(original)
+        try:module.selected_sources(SimpleNamespace(repo=str(repo),asset=['recruitment/../private']));raise AssertionError('Traversal accepted')
+        except ValueError as error:f.check('Metadata selection rejects traversal','canonical' in str(error),True)
+        file=repo/'semantic-assets'/(names[1]+'.yaml');doc=yaml.safe_load(file.read_text());doc['invocation']['target']='another-service';file.write_text(yaml.safe_dump(doc));git('add','.');git('commit','-qm','Invalid owned target')
+        try:module.selected_sources(selection);raise AssertionError('Different target accepted')
+        except ValueError as error:f.check('Mixed metadata rejects an unrelated invocation target','authenticated invocation' in str(error),True)
+
 except Exception as error:
     failure = str(error)
 finally:
