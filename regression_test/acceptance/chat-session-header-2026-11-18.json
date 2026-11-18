@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-18",
+  "status": "passed",
+  "scope": "Chat header, hover history, session selection and visual separation",
+  "frontendSourceCommit": "6a8f87fda6db31259fef60e3b925adb9558ee205",
+  "release": "chat-header-6a8f87f",
+  "rollbackRelease": "funnel-513e495",
+  "serverSourceCommit": "513e495990f8069e102d24d96b566b1807f3f2b6",
+  "serverSha256": "92ea6bcc8b2cf66843dfad20182b4fa1c3717d6460256c12c02caefb0bab62c7",
+  "runnerSourceCommit": "f51107306274abd7e816df16b99abadb94ec3d34",
+  "deployment": {
+    "reusedServerAndRunner": true,
+    "semanticsUnchanged": true,
+    "frontendFilesVerified": 13,
+    "publicHtmlMatchesManifest": true,
+    "freshDatabasePreflight": true,
+    "databaseBackup": "/opt/recruitment/backups/chat-header-6a8f87f.dump"
+  },
+  "checks": {
+    "componentSourceAndForbiddenControlGates": true,
+    "semanticDerivation": true,
+    "typecheck": true,
+    "productionBuild": true,
+    "requiredComponentTests": 8,
+    "requiredPromptTests": 3
+  },
+  "productionBrowser": {
+    "surface": "Signed-in Chrome via CUA against the real API and installed daemon/App Server",
+    "finalRelease": [
+      "Current session title replaces generic Chat/connection copy",
+      "Pointer entry opens in-flow history",
+      "History pushes chat content down; observed history bottom 183px and chat top 184px",
+      "Search matches the two owned verification sessions",
+      "Selecting different sessions retains expanded history and updates title/history/active row",
+      "Pointer leave collapses after grace period even after selecting a row",
+      "390px document width equals viewport; assistant width 332px; panel right edge 390px",
+      "Keyboard selection retains expansion; Escape closes and focuses the session title",
+      "Tinted history surface rgb(240,244,238), white search surface and bottom shadow"
+    ],
+    "earlierReleaseTransportChecks": {
+      "release": "chat-header-224c263",
+      "checks": [
+        "Restored existing daemon history including rendered tool groups",
+        "Reload retained selected thread and history",
+        "Unsent composer text survived history expansion",
+        "Two actual App Server responses completed with SESSION_HEADER_OK and SESSION_SWITCH_OK",
+        "New session action and history selection were disabled during an active response",
+        "No-match search state and Escape focus return"
+      ]
+    },
+    "productionAgentMessagesSent": 2,
+    "productionRecruitingWrites": 0,
+    "screenshot": "/Users/yuzhiyuan/.codex/visualizations/2026/11/18/01a1ee01-96ab-7f02-90d2-3e08c2f920d4/chat-sessions-production.jpg",
+    "notExercised": [
+      "Production transport failure/recovery",
+      "First-ever empty history",
+      "Concurrent background execution; existing single-response switching restriction is retained"
+    ]
+  },
+  "userRefinements": [
+    "Skip further local workflow verification; commit and deploy before production acceptance",
+    "Keep history open on session selection; dismiss on pointer leave",
+    "Give expanded history a distinct background or shadow"
+  ]
+}
