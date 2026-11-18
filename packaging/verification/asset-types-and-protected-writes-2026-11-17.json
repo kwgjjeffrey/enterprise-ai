@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-17",
+  "status": "deployed; production-browser-verification-blocked",
+  "sourceCommit": "50f93e9922f00d46cba6d805288937c466c2b839",
+  "changes": {
+    "assetColors": {
+      "table": "blue",
+      "page": "purple",
+      "function": "orange",
+      "wiki": "teal"
+    },
+    "distinctIconShapes": true,
+    "visualTinyTypeSuffixRemoved": true,
+    "typeFilter": "unchanged Omni navigation Tabs, single existing type parameter",
+    "updateAction": "ready table in the authenticated owner registry only",
+    "backendGuard": "Canonical personal asset path, owner schema and valid physical table required before generic append/import/complete/register/cancel"
+  },
+  "checks": {
+    "typecheck": true,
+    "build": true,
+    "componentSourceAndForbiddenControlGates": true,
+    "componentTests": 8,
+    "pageContractTests": 11,
+    "structuredPromptTests": 3,
+    "serverUnitTests": 11,
+    "queryCoreUnitTests": 3,
+    "clippyWorkspaceWarningsDenied": true,
+    "formatCheck": true,
+    "assetsRegression": {
+      "runId": "20261117T113926Z-c75df3f9",
+      "cases": {
+        "integration": 39,
+        "recovery": 15,
+        "namespace-migration": 10,
+        "import": 22
+      },
+      "assertions": 86,
+      "status": "passed"
+    },
+    "sqlRegression": {
+      "runId": "20261117T114622Z-8dae6593",
+      "assertions": 48,
+      "status": "passed"
+    }
+  },
+  "isolatedSecurityChecks": {
+    "redirectedOnlyCaseOwnedRegistryBinding": true,
+    "systemPhysicalBindingDeniedFor": [
+      "append",
+      "import batch",
+      "complete",
+      "cancel"
+    ],
+    "systemTablePreserved": true,
+    "publicSemanticPathRejected": true,
+    "registryRestoredBeforeFixtureCleanup": true
+  },
+  "localBrowser": {
+    "status": "passed",
+    "realApi": true,
+    "nativeChrome": true,
+    "directTypeSelection": true,
+    "arrowHomeEndActivationAndFocus": true,
+    "apiFilterResults": true,
+    "emptyWikiFilter": true,
+    "reloadRetainsTables": true,
+    "systemTableUpdateActionAbsent": true,
+    "tableBlueIconVisible": true,
+    "coloredTypeLegendsVisible": true,
+    "narrowViewport": {
+      "width": 390,
+      "height": 844,
+      "allFiveTabsVisible": true,
+      "tableTabSelected": true
+    },
+    "desktopRestored": true
+  },
+  "production": {
+    "release": "asset-types-50f93e9",
+    "serverSha256": "303454a2d0c7d966f807247c48f9f39ce917ecf3837cfb3762b27a810f69992e",
+    "frontendManifestVerifiedFiles": 13,
+    "frontendIdenticalToLocalAcceptedBuild": true,
+    "databaseBackup": true,
+    "freshDatabasePreflight": true,
+    "servicesHealthy": true,
+    "registeredClientSqlSmoke": "SELECT 1 AS ready returned one row in standard SQL text",
+    "registeredClientOwnerListing": {
+      "ok": true,
+      "status": 200,
+      "readyTables": 1
+    },
+    "semanticsReleaseUnchanged": "asset-prompts-38f5d2c",
+    "pageRunnerSourceUnchanged": "f51107306274abd7e816df16b99abadb94ec3d34",
+    "businessWrites": 0,
+    "browser": {
+      "status": "blocked",
+      "reason": "CUA native navigation, app reconnect and reset/inventory calls repeatedly timed out after 30 seconds. No production UI outcome was observed.",
+      "publicTableVisualCheck": "not verified",
+      "ownedTableVisualCheck": "not verified"
+    }
+  },
+  "buildRecovery": [
+    "Remote crates.io index refresh stalled; copied local registry index cache metadata and built offline with the unchanged checked-in lock.",
+    "SSH transport disconnected during compilation; inspected remote state and resumed detached build successfully."
+  ],
+  "limits": [
+    "Generic data writes are restricted to personal tables. Recruiting business APIs retain their existing domain authorization.",
+    "New production browser acceptance remains blocked by the unavailable CUA connection; local UI and deployed file identity do not substitute for a production browser pass."
+  ]
+}
