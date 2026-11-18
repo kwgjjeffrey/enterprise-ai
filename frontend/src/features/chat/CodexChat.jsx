@@ -1,5 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -42,9 +41,14 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const titleRef = useRef(null);
   const browsingStartHeight = useRef(0);
   const browsingScrollTop = useRef(0);
-  const historyWheelCleanup = useRef(null);
+  const browsingFrame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(browsingFrame.current), []);
   useLayoutEffect(() => {
-    if (!historyOpen || !historyBrowsing) return;
+    if (!historyOpen || !historyBrowsing) {
+      cancelAnimationFrame(browsingFrame.current);
+      browsingFrame.current = 0;
+      return;
+    }
     const switcher = switcherRef.current;
     if (!switcher) return;
     const from = browsingStartHeight.current;
@@ -61,18 +65,6 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     if (viewport) viewport.scrollTop = browsingScrollTop.current;
     return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
-  const historyWheelRef = useCallback((node) => {
-    historyWheelCleanup.current?.();
-    historyWheelCleanup.current = null;
-    if (!node) return;
-    const onWheel = (event) => {
-      if (historyBrowsing || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-      // Finish layout before the default wheel action; the browser owns its displacement.
-      flushSync(expandHistoryForBrowsing);
-    };
-    node.addEventListener('wheel', onWheel, { passive: false });
-    historyWheelCleanup.current = () => node.removeEventListener('wheel', onWheel);
-  }, [historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
@@ -263,10 +255,21 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   function expandHistoryForBrowsing() {
+    cancelAnimationFrame(browsingFrame.current);
+    browsingFrame.current = 0;
     if (historyBrowsing) return;
     browsingStartHeight.current = switcherRef.current?.getBoundingClientRect().height ?? 0;
     browsingScrollTop.current = switcherRef.current?.querySelector('.chat-history fieldset')?.scrollTop ?? 0;
     setHistoryBrowsing(true);
+  }
+
+  function browseAfterWheel(event) {
+    if (historyBrowsing || browsingFrame.current || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+    // Let native scrolling land before resizing its viewport. Actual scroll expands
+    // immediately; this fallback also handles a wheel over a list without overflow.
+    browsingFrame.current = requestAnimationFrame(() => {
+      browsingFrame.current = requestAnimationFrame(expandHistoryForBrowsing);
+    });
   }
 
   async function send(message) {
@@ -358,7 +361,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         </div>
       </header>
       <CollapsibleContent className="chat-history-panel">
-        <section className="chat-history" aria-label="Conversations" ref={historyWheelRef}
+        <section className="chat-history" aria-label="Conversations" onWheel={browseAfterWheel}
           onScrollCapture={(event) => { if (event.target.scrollTop > 0) expandHistoryForBrowsing(); }}>
           <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
