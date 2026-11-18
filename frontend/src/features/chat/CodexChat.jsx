@@ -40,15 +40,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const switcherRef = useRef(null);
   const titleRef = useRef(null);
   const browsingStartHeight = useRef(0);
-  const browsingScrollTop = useRef(0);
-  const browsingFrame = useRef(0);
-  useEffect(() => () => cancelAnimationFrame(browsingFrame.current), []);
   useLayoutEffect(() => {
-    if (!historyOpen || !historyBrowsing) {
-      cancelAnimationFrame(browsingFrame.current);
-      browsingFrame.current = 0;
-      return;
-    }
+    if (!historyOpen || !historyBrowsing) return;
     const switcher = switcherRef.current;
     if (!switcher) return;
     const from = browsingStartHeight.current;
@@ -61,8 +54,6 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
       );
     }
-    const viewport = switcher.querySelector('.chat-history fieldset');
-    if (viewport) viewport.scrollTop = browsingScrollTop.current;
     return () => expansion?.cancel();
   }, [historyOpen, historyBrowsing]);
   useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
@@ -255,21 +246,17 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   function expandHistoryForBrowsing() {
-    cancelAnimationFrame(browsingFrame.current);
-    browsingFrame.current = 0;
     if (historyBrowsing) return;
     browsingStartHeight.current = switcherRef.current?.getBoundingClientRect().height ?? 0;
-    browsingScrollTop.current = switcherRef.current?.querySelector('.chat-history fieldset')?.scrollTop ?? 0;
     setHistoryBrowsing(true);
   }
 
   function browseAfterWheel(event) {
-    if (historyBrowsing || browsingFrame.current || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-    // Let native scrolling land before resizing its viewport. Actual scroll expands
-    // immediately; this fallback also handles a wheel over a list without overflow.
-    browsingFrame.current = requestAnimationFrame(() => {
-      browsingFrame.current = requestAnimationFrame(expandHistoryForBrowsing);
-    });
+    if (historyBrowsing || event.deltaY <= 0 || event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
+    const viewport = switcherRef.current?.querySelector('[data-slot="aui_thread-list-scroll"]');
+    // A scrollable list expands only after its native scroll has actually moved.
+    // A short list can still honor downward browsing intent without consuming input.
+    if (viewport && viewport.scrollHeight <= viewport.clientHeight + 1) expandHistoryForBrowsing();
   }
 
   async function send(message) {

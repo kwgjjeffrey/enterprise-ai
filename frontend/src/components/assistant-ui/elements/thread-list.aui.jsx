@@ -40,9 +40,11 @@ export const ThreadList = ({ disabled = false, showNew = true }) => {
       {hasThreads && (
         <ThreadListSearch value={search} onValueChange={setSearch} />
       )}
-      <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
-        <ThreadListItems searchQuery={hasThreads ? search : ""} />
-      </fieldset>
+      <div data-slot="aui_thread-list-scroll">
+        <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
+          <ThreadListItems searchQuery={hasThreads ? search : ""} />
+        </fieldset>
+      </div>
     </ThreadListRoot>
   );
 };

@@ -248,7 +248,7 @@
 .chat-history [data-slot="aui_thread-list-search"] { flex-shrink: 0; }
 .chat-history [data-slot="aui_thread-list-search"] input { background: #fff; }
 .chat-history [data-slot="aui_thread-list-item"][data-active] { background: #dce7d9; box-shadow: 0 1px 3px rgb(32 61 42 / 16%); }
-.chat-history fieldset { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px; }
+.chat-history [data-slot="aui_thread-list-scroll"] { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px; }
 .chat-history fieldset:disabled { opacity: .55; }
 .chat-session-switcher[data-history-browsing="true"] { display: flex; flex: 1 1 0; flex-direction: column; min-height: 0; }
 .chat-session-switcher[data-history-browsing="true"] .chat-history-panel { display: flex; flex: 1; flex-direction: column; min-height: 0; height: auto; }
