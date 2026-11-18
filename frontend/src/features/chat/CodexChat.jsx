@@ -282,7 +282,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
-      <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen}
+      <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen} data-history-open={historyOpen}
         disabled={!ready} onOpenChange={openHistory}
         onPointerEnter={() => clearTimeout(closeHistoryTimer.current)}
         onPointerLeave={() => {
