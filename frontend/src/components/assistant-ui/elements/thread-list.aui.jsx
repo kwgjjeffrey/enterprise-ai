@@ -30,17 +30,19 @@ import {
   useSyncExternalStore,
 } from "react";
 
-export const ThreadList = () => {
+export const ThreadList = ({ disabled = false, showNew = true }) => {
   const [search, setSearch] = useState("");
   const hasThreads = useAuiState((s) => s.threads.threadIds.length > 0);
 
   return (
     <ThreadListRoot>
-      <ThreadListNew />
+      {showNew && <ThreadListNew disabled={disabled} />}
       {hasThreads && (
         <ThreadListSearch value={search} onValueChange={setSearch} />
       )}
-      <ThreadListItems searchQuery={hasThreads ? search : ""} />
+      <fieldset disabled={disabled} className="m-0 min-w-0 border-0 p-0">
+        <ThreadListItems searchQuery={hasThreads ? search : ""} />
+      </fieldset>
     </ThreadListRoot>
   );
 };

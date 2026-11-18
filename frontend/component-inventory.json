@@ -249,6 +249,7 @@
       "ThreadListSkeleton",
       "TrashIcon",
       "div",
+      "fieldset",
       "span"
     ],
     "imports": [
@@ -1340,10 +1341,12 @@
   "src/features/chat/CodexChat.jsx": {
     "source": "business composition",
     "controls": [
-      "ArrowLeftIcon",
       "AssistantRuntimeProvider",
       "Button",
-      "HistoryIcon",
+      "ChevronDownIcon",
+      "CollapsibleContent",
+      "CollapsibleRoot",
+      "CollapsibleTrigger",
       "LocalPathContext.Provider",
       "SquarePenIcon",
       "Thread",
@@ -1358,6 +1361,7 @@
       "span"
     ],
     "imports": [
+      "@/components/assistant-ui/elements/collapsible-root",
       "@/components/assistant-ui/elements/thread-list.aui",
       "@/components/assistant-ui/elements/thread.aui",
       "@/components/assistant-ui/structured-prompt",

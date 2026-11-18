@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
-import { ArrowLeftIcon, HistoryIcon, SquarePenIcon } from "lucide-react";
+import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
+import { CollapsibleRoot, CollapsibleTrigger, CollapsibleContent } from "@/components/assistant-ui/elements/collapsible-root";
 import { useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 import { invalidateReads } from "@/lib/api";
@@ -35,6 +36,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const [run, setRun] = useState("");
   const [feedback, setFeedback] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const switcherRef = useRef(null);
+  const titleRef = useRef(null);
+  const closeHistoryTimer = useRef(null);
+  useEffect(() => () => clearTimeout(closeHistoryTimer.current), []);
   useEffect(()=>{if(draft.pending)setHistoryOpen(false);},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
@@ -102,6 +107,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         if (event.type === "ready") {
           setPathPickerAvailable(event.localPaths===true);
           setConnection(event.authenticated ? "ready" : "login");
+          if (event.authenticated) setFeedback("");
           if (event.pageBridge && pageBridge) socket.send(JSON.stringify({ type: "page.ready" }));
           if (event.authenticated) socket.send(JSON.stringify({ type: "list" }));
           return;
@@ -205,8 +211,22 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       setLoadingHistory(Boolean(id));
       if (id) socketRef.current.send(JSON.stringify({ type: "read", threadId: id }));
     }
-    setHistoryOpen(false);
+    closeHistory(true);
     setFeedback("");
+  }
+
+  function closeHistory(restoreFocus = false) {
+    clearTimeout(closeHistoryTimer.current);
+    if (restoreFocus && switcherRef.current?.contains(document.activeElement)) titleRef.current?.focus();
+    setHistoryOpen(false);
+  }
+
+  function openHistory(open) {
+    clearTimeout(closeHistoryTimer.current);
+    setHistoryOpen(open);
+    if (open && socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type: "list" }));
+    }
   }
 
   async function send(message) {
@@ -256,52 +276,67 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }[connection];
 
   const ready = connection === "ready";
+  const sessionTitle = threads.find(({ id }) => id === selected)?.title
+    || messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text
+    || (selected ? "Conversation" : "New chat");
+  const switchingDisabled = Boolean(run) || loadingHistory;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
+      <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen}
+        disabled={!ready} onOpenChange={openHistory}
+        onPointerEnter={() => clearTimeout(closeHistoryTimer.current)}
+        onPointerLeave={() => {
+          closeHistoryTimer.current = setTimeout(() => {
+            if (!switcherRef.current?.querySelector('.chat-history')?.contains(document.activeElement)) closeHistory();
+          }, 240);
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) closeHistory();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && historyOpen) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeHistory(true);
+          }
+        }}>
       <header className="chat-heading">
-        <div className="chat-heading-label">
-          <h2 id="chat-title">{historyOpen ? "History" : "Chat"}</h2>
-          <span className="connection-label" data-ready={ready} role="status">{connectionLabel}</span>
-        </div>
+        <h2 id="chat-title">
+          <CollapsibleTrigger ref={titleRef} render={<Button variant="ghost" className="chat-session-title" />}
+            title={sessionTitle} aria-label={`Conversations: ${sessionTitle}`}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse" && ready && !historyOpen) openHistory(true);
+            }}>
+            <span className="chat-session-name">{sessionTitle}</span>
+            <ChevronDownIcon className="chat-session-chevron" aria-hidden="true" />
+          </CollapsibleTrigger>
+        </h2>
         <div className="chat-heading-actions">
-          {ready && (historyOpen ? (
-            <Button type="button" size="icon-sm" variant="ghost" title="Back to chat" aria-label="Back to chat"
-              onClick={() => setHistoryOpen(false)}>
-              <ArrowLeftIcon aria-hidden="true" />
-            </Button>
-          ) : (<>
-            <Button type="button" size="icon-sm" variant="ghost" title="History" aria-label="History"
-              disabled={Boolean(run) || loadingHistory} onClick={() => {
-                socketRef.current.send(JSON.stringify({ type: "list" }));
-                setHistoryOpen(true);
-              }}>
-              <HistoryIcon aria-hidden="true" />
-            </Button>
+          {ready && (
             <ThreadListPrimitive.New render={
               <Button type="button" size="icon-sm" variant="ghost" title="New chat" aria-label="New chat"
-                disabled={Boolean(run) || loadingHistory} />
+                disabled={switchingDisabled} />
             }>
               <SquarePenIcon aria-hidden="true" />
             </ThreadListPrimitive.New>
-          </>))}
+          )}
           {closeAction}
         </div>
       </header>
+      <CollapsibleContent className="chat-history-panel">
+        <section className="chat-history" aria-label="Conversations">
+          <ThreadList disabled={switchingDisabled} showNew={false} />
+          {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
+          {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
+        </section>
+      </CollapsibleContent>
+      </CollapsibleRoot>
+      {!ready && <span className="sr-only" role="status">{connectionLabel}</span>}
       {ready ? (<>
-        <div className="chat-thread" hidden={historyOpen}>
+        <div className="chat-thread">
           <Thread key={selected} autoFocus={false} components={threadComponents} />
         </div>
-        {historyOpen && (
-          <div className="chat-history" onClick={(event) => {
-            if (event.target.closest('[data-slot="aui_thread-list-item-trigger"]')) {
-              setHistoryOpen(false);
-            }
-          }}>
-            <ThreadList />
-            {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
-          </div>
-        )}
       </>) : (
         <section className="chat-connect" aria-label="Connect local Codex">
           {connection === "connecting" && <p className="chat-help">Checking for the local daemon…</p>}

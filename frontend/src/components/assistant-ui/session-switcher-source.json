@@ -1,0 +1,37 @@
+{
+  "component": "CodexChat session header",
+  "omniEvaluation": {
+    "source": "omni-builder/development/omni-runtime/page/templates/pages/_shared/navigation.tsx",
+    "components": [
+      "Accordion",
+      "Tabs"
+    ],
+    "reason": "Accordion is uncontrolled native details and cannot coordinate pointer expansion, selection and pending asset prompts; Tabs consumes permanent horizontal space. Neither fits this compact session disclosure."
+  },
+  "libraries": [
+    {
+      "package": "@base-ui/react",
+      "version": "1.9.0",
+      "source": "frontend/src/components/assistant-ui/elements/collapsible-root.jsx",
+      "reason": "Existing installed Collapsible owns disclosure semantics, trigger and measured in-flow panel animation. Host pointer/focus events control one open state."
+    },
+    {
+      "package": "@assistant-ui/react",
+      "version": "0.15.33",
+      "source": "frontend/src/components/assistant-ui/elements/thread-list.aui.jsx",
+      "reason": "Existing runtime adapter owns session IDs, selection, history and composer. Its shared list retains search, active state and library buttons."
+    }
+  ],
+  "consumers": {
+    "ThreadList": [
+      "features/chat/CodexChat.jsx"
+    ],
+    "CollapsibleRoot": [
+      "features/chat/CodexChat.jsx",
+      "components/assistant-ui/elements/reasoning.jsx",
+      "components/assistant-ui/elements/tool-fallback.aui.jsx",
+      "components/assistant-ui/elements/tool-group.aui.jsx"
+    ]
+  },
+  "state": "Daemon/App Server history and the existing selected thread URL remain authoritative. Disclosure only adds transient UI state; no chat/browser persistence or alternate Agent state."
+}
