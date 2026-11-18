@@ -1,6 +1,6 @@
 import {useRef,useState,type RefObject} from "react";
 import {useLocation} from "react-router-dom";
-import {ChevronDown,Plus,Check} from "lucide-react";
+import {ChevronDown,Plus,Check,Pencil} from "lucide-react";
 import {Button} from "@/components/ui/button";
 import {Dialog,DialogContent,DialogHeader,DialogTitle} from "@/components/ui/dialog";
 import {DropdownMenu,DropdownMenuTrigger,DropdownMenuContent,DropdownMenuItem,DropdownMenuSeparator,DropdownMenuSub,DropdownMenuSubTrigger,DropdownMenuSubContent,DropdownMenuRadioGroup,DropdownMenuRadioItem} from "@/components/ui/dropdown-menu";
@@ -19,7 +19,7 @@ import {stages,stageLabel,type Application,type ApplicationSummary,type Activity
 type Props={items:ApplicationSummary[];selected?:ApplicationSummary;person?:TalentDetail;activityCounts?:ActivityCounts;activityCountError?:string;loading:boolean;error?:string;retry:()=>void;onSaved:(value:Application)=>void;onSelect:(id:string,panel?:string)=>void;onAdd:()=>void;trigger:RefObject<HTMLButtonElement|null>};
 /** One menu draft and one API path are shared by human commands and page actions. */
 export function ApplicationMenu({items,selected,person,activityCounts,activityCountError="",loading,error,retry,onSaved,onSelect,onAdd,trigger}:Props){
- const [open,setOpen]=useState(false),pointer=useRef('mouse');
+ const [open,setOpen]=useState(false);
  const sources=useApi<ChannelSources>("/api/config/channel-sources"),location=useLocation();
  const active=describePage(location.pathname,location.search),archiving=new URLSearchParams(location.search).get("panel")==="archive_application";
  const find=(id:unknown)=>items.find(a=>a.id===id);
@@ -51,15 +51,13 @@ export function ApplicationMenu({items,selected,person,activityCounts,activityCo
   <DropdownMenuContent align="end" className="profile-application-menu">
    <DropdownMenuItem onClick={()=>choose("talent-profile")}>Talent profile</DropdownMenuItem>
    {items.map(item=><DropdownMenuSub key={item.id} onOpenChange={opened=>{if(opened&&!form.pending&&form.values.editApplicationId!==item.id)form.change({editApplicationId:item.id});}}>
-    <DropdownMenuSubTrigger closeDelay={180} className="profile-application-option" label={item.jobTitle} aria-label={item.jobTitle} aria-description={[item.department||"Unassigned department",item.channelSource?.label||"Unassigned channel",stageLabel(item.stage)].join(" · ")} aria-current={selected?.id===item.id?"page":undefined}
-     onPointerDown={e=>{pointer.current=e.pointerType;}}
-     onClick={e=>{if(e.detail>0&&pointer.current!=="touch")choose(item.id);}}
-     onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();choose(item.id);}}}>
+    <div className="profile-application-row">
+    <DropdownMenuItem className="profile-application-option" label={item.jobTitle} aria-label={item.jobTitle} aria-description={[item.department||"Unassigned department",item.channelSource?.label||"Unassigned channel",stageLabel(item.stage)].join(" · ")} aria-current={selected?.id===item.id?"page":undefined} onClick={()=>choose(item.id)}>
       <span className="profile-application-choice"><span className="profile-application-job">{item.jobTitle}</span><span className="profile-application-meta" title={[item.department||"Unassigned department",item.channelSource?.label||"Unassigned channel",stageLabel(item.stage)].join(" · ")}><span>{item.department||"Unassigned department"}</span><span>{item.channelSource?.label||"Unassigned channel"}</span><span>{stageLabel(item.stage)}{item.status==="archived"?" · Archived":""}</span></span></span>
-    </DropdownMenuSubTrigger>
+    </DropdownMenuItem>
+    <DropdownMenuSubTrigger openOnHover={false} className="profile-application-edit" label={`Edit ${item.jobTitle}`} aria-label={`Edit ${item.jobTitle}`} title="Edit application" disabled={form.pending} indicator={<Pencil aria-hidden="true" size={16}/>}/>
+    </div>
     <DropdownMenuSubContent className="application-action-menu" aria-label={`${item.jobTitle} actions`}>
-     <DropdownMenuItem onClick={()=>choose(item.id)}>Open application</DropdownMenuItem>
-     <DropdownMenuSeparator/>
      <DropdownMenuSub>
       <DropdownMenuSubTrigger closeDelay={180} disabled={form.pending||item.status==="archived"}>Stage<span className="menu-current-value">{stageLabel(stageValue(item))}</span></DropdownMenuSubTrigger>
       <DropdownMenuSubContent className="application-action-menu" aria-label="Change application stage"><DropdownMenuRadioGroup value={stageValue(item)}>{stages.map(s=><DropdownMenuRadioItem key={s.value} value={s.value} disabled={form.pending} onClick={()=>invoke("change_stage",item,{stage:s.value})}>{s.label}</DropdownMenuRadioItem>)}</DropdownMenuRadioGroup></DropdownMenuSubContent>
