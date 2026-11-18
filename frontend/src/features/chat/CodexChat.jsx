@@ -36,11 +36,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const [run, setRun] = useState("");
   const [feedback, setFeedback] = useState("");
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyBrowsing, setHistoryBrowsing] = useState(false);
   const switcherRef = useRef(null);
   const titleRef = useRef(null);
-  const closeHistoryTimer = useRef(null);
-  useEffect(() => () => clearTimeout(closeHistoryTimer.current), []);
-  useEffect(()=>{if(draft.pending)setHistoryOpen(false);},[draft.pending?.id]);
+  useEffect(()=>{if(draft.pending){setHistoryOpen(false);setHistoryBrowsing(false);}},[draft.pending?.id]);
   const socketRef = useRef(null);
   const tabId = useRef(crypto.randomUUID());
   const activeTurn = useRef(false);
@@ -185,6 +184,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         setLoadingHistory(false);
         setConnection("offline");
         setHistoryOpen(false);
+        setHistoryBrowsing(false);
         retry = setTimeout(connect, 2200);
       };
     }
@@ -215,14 +215,14 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   function closeHistory(restoreFocus = false) {
-    clearTimeout(closeHistoryTimer.current);
     if (restoreFocus && switcherRef.current?.contains(document.activeElement)) titleRef.current?.focus();
     setHistoryOpen(false);
+    setHistoryBrowsing(false);
   }
 
   function openHistory(open) {
-    clearTimeout(closeHistoryTimer.current);
     setHistoryOpen(open);
+    if (!open) setHistoryBrowsing(false);
     if (open && socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify({ type: "list" }));
     }
@@ -283,11 +283,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     <AssistantRuntimeProvider runtime={runtime}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
       <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen} data-history-open={historyOpen}
+        data-history-browsing={historyOpen && historyBrowsing}
         disabled={!ready} onOpenChange={openHistory}
-        onPointerEnter={() => clearTimeout(closeHistoryTimer.current)}
-        onPointerLeave={() => {
-          closeHistoryTimer.current = setTimeout(() => closeHistory(true), 240);
-        }}
+        onPointerLeave={(event) => { if (event.pointerType !== "touch") closeHistory(true); }}
         onKeyDown={(event) => {
           if (event.key === "Escape" && historyOpen) {
             event.preventDefault();
@@ -319,7 +317,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         </div>
       </header>
       <CollapsibleContent className="chat-history-panel">
-        <section className="chat-history" aria-label="Conversations">
+        <section className="chat-history" aria-label="Conversations"
+          onWheel={(event) => { if (event.deltaY > 0) setHistoryBrowsing(true); }}
+          onScrollCapture={(event) => { if (event.target.scrollTop > 0) setHistoryBrowsing(true); }}>
           <ThreadList disabled={switchingDisabled} showNew={false} />
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
