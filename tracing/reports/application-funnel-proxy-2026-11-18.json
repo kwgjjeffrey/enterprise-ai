@@ -1,0 +1,242 @@
+{
+  "date": "2026-11-18",
+  "scope": "Application funnel loading investigation, stopped before performance changes after the user cleared the local proxy and reported recovery",
+  "publication": {
+    "buildId": "c13ddf26-b315-4297-ba93-694a9f6df0f2",
+    "version": "73a6e0dc3a83ea159484610a"
+  },
+  "beforeProxyCleared": [
+    {
+      "surface": "standalone",
+      "cache": "cold",
+      "navigationToCommittedMatrixMs": 29581.4,
+      "sqlApi": [
+        {
+          "browserDurationMs": 2415,
+          "serverHandlerMs": 22.687,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 13367.4,
+          "connectMs": 12124.3,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": false
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "standalone",
+      "cache": "warm",
+      "navigationToCommittedMatrixMs": 11568.33,
+      "sqlApi": [
+        {
+          "browserDurationMs": 9240.7,
+          "serverHandlerMs": 28.345,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 0,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": true
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "standalone",
+      "cache": "warm",
+      "navigationToCommittedMatrixMs": 3742.94,
+      "sqlApi": [
+        {
+          "browserDurationMs": 1318,
+          "serverHandlerMs": 32.888,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 0,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": true
+        }
+      ],
+      "longTasksOver50ms": 0
+    }
+  ],
+  "afterProxyCleared": [
+    {
+      "surface": "standalone",
+      "cache": "cold",
+      "navigationToCommittedMatrixMs": 1503.97,
+      "sqlApi": [
+        {
+          "browserDurationMs": 65.8,
+          "serverHandlerMs": 30.738,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 111.9,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": false
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "standalone",
+      "cache": "warm",
+      "navigationToCommittedMatrixMs": 259.47,
+      "sqlApi": [
+        {
+          "browserDurationMs": 65.3,
+          "serverHandlerMs": 26.388,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 0,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": true
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "standalone",
+      "cache": "warm",
+      "navigationToCommittedMatrixMs": 260.03,
+      "sqlApi": [
+        {
+          "browserDurationMs": 66,
+          "serverHandlerMs": 29.93,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 0,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": true
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "embedded",
+      "cache": "cold",
+      "navigationToCommittedMatrixMs": 1345.04,
+      "sqlApi": [
+        {
+          "browserDurationMs": 57.1,
+          "serverHandlerMs": 24.485,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 91.2,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": false
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "embedded",
+      "cache": "warm",
+      "navigationToCommittedMatrixMs": 377.47,
+      "sqlApi": [
+        {
+          "browserDurationMs": 55.8,
+          "serverHandlerMs": 23.208,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 0,
+          "connectMs": 0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": true
+        }
+      ],
+      "longTasksOver50ms": 0
+    },
+    {
+      "surface": "embedded",
+      "cache": "warm",
+      "navigationToCommittedMatrixMs": 986.33,
+      "sqlApi": [
+        {
+          "browserDurationMs": 80.7,
+          "serverHandlerMs": 23.433,
+          "encodedBodyBytes": 869
+        }
+      ],
+      "runnerScript": [
+        {
+          "durationMs": 0,
+          "connectMs": 0.0,
+          "encodedBodyBytes": 60275,
+          "decodedBodyBytes": 197601,
+          "browserCacheHit": true
+        }
+      ],
+      "longTasksOver50ms": 0
+    }
+  ],
+  "completionBoundary": "Navigation start to the actual matrix Sum row committed with aria-busy=false, plus two animation frames; embedded measurements include the ATS shell and iframe",
+  "method": "Agent Dev Suite installed browser runtime, dedicated headed Chrome profile, real authenticated production API, cold browser cache and repeated warm reloads; Resource Timing/Server-Timing and existing Dev Suite server trace queries",
+  "findings": [
+    "Before recovery, one cold standalone sample took 29.58 seconds; its Runner script spent 12.12 seconds in connection establishment.",
+    "Before recovery, SQL API browser durations were 1.32\u20139.24 seconds while whole API handler durations were 22.7\u201332.9ms. These are handler times, not isolated database execution measurements.",
+    "After the user cleared the proxy, standalone cold load was 1.50 seconds and warm loads 0.259/0.260 seconds.",
+    "After recovery, embedded cold load was 1.34 seconds and warm loads 0.377/0.986 seconds.",
+    "The SQL handler remains in the tens of milliseconds, and no long tasks over 50ms were observed in these report-frame samples.",
+    "The observations agree with the user-identified local proxy issue; they do not justify changing SQL, materialization, caching or the grid."
+  ],
+  "devSuite": {
+    "registeredProject": "ats",
+    "registry": "tracing/registry.yaml",
+    "providerReadback": "Existing server traces and operation metrics were accessible",
+    "scopeLimit": "No report-specific client root or SQL-internal spans were added/deployed in this investigation; existing server handler spans and Server-Timing supplied the server boundary. Population metrics for unrelated HTTP requests were not used as report latency statistics."
+  },
+  "limitations": [
+    "Small diagnostic samples, not production P95/P99; no controlled proxy re-enablement test.",
+    "Two early embedded probe attempts selected the wrapper main frame because its URL also contained /pages/; their timeouts are excluded. The final embedded samples use the actual iframe and a precise URL match.",
+    "Cross-host timestamps are not subtracted; durations come from the browser monotonic clock or the server-supplied handler duration."
+  ],
+  "changes": {
+    "applicationCode": false,
+    "newInstrumentationDeployed": false,
+    "productionDeployment": false,
+    "systemProxyChangedByAgent": false
+  },
+  "cleanup": {
+    "temporaryAuthenticatedSession": "revoked",
+    "dedicatedBrowserProfile": "removed",
+    "businessWrites": "none"
+  }
+}
