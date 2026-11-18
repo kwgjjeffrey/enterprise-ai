@@ -1,3 +1,4 @@
+import {clearReadCache} from "@/lib/api";
 import {channelSourceChoices,defaultChannelSource,type ChannelSources} from "@/components/omni/channel-source";
 import { useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -111,7 +112,7 @@ export function TalentApplicationControls({talentId,applications,selected,person
         <span className="profile-application-choice"><span className="profile-application-job">{item.jobTitle}</span><Status value={item.status==="archived"?"archived":item.stage}>{item.status==="archived"?"Archived":stageLabel(item.stage)}</Status></span>
       </SelectItem>)}</SelectGroup><SelectGroup><SelectItem value={addApplication}><span className="inline-flex items-center gap-2"><Plus aria-hidden="true"/>Add to job</span></SelectItem></SelectGroup></SelectContent>
     </Select>
-    {selected&&<ApplicationStage key={selected.id} selected={selected} person={person} applications={items}/>}
+    {selected&&<ApplicationStage key={selected.id} selected={selected} person={person} applications={items} onSourceSaved={saved=>applications.setData(items.map(item=>item.id===saved.id?saved:item))}/>}
   </div>
     {applications.error&&<FormError message={applications.error}/>}
     <Dialog open={adding} onOpenChange={setAdding}><DialogContent className="" finalFocus={trigger}><DialogHeader className=""><DialogTitle className="">Add to job</DialogTitle></DialogHeader>
@@ -130,7 +131,7 @@ function AddToJob({talentId,sourceApplicationId,existing,onCancel,onCreated}:{ta
   }}});
   return <>{jobs.loading&&<p role="status">Loading open jobs…</p>}<SchemaForm controller={form} options={{jobs:options,channelSources:channelSourceChoices(sources.data)}} label="Create application" onCancel={onCancel}/></>;
 }
-function ApplicationStage({selected,person,applications}:{selected:ApplicationSummary;person?:TalentDetail;applications:ApplicationSummary[]}){
+function ApplicationStage({selected,person,applications,onSourceSaved}:{selected:ApplicationSummary;person?:TalentDetail;applications:ApplicationSummary[];onSourceSaved:(saved:Application)=>void}){
   const sourceControl=useRef<HTMLDivElement>(null);
   const path="/api/applications/"+selected.id,current=useApi<Application>(path),location=useLocation(),navigate=useNavigate(),trigger=useRef<HTMLButtonElement>(null);
   const sources=useApi<ChannelSources>("/api/config/channel-sources");
@@ -146,7 +147,13 @@ function ApplicationStage({selected,person,applications}:{selected:ApplicationSu
     loaded:current.data&&person?{record:person,application:current.data,applications}:undefined,
     actions:{change_channel_source:async values=>{
       const before=current.data!;
-      try{const saved=await send<Application>(path+"/channel-source","PATCH",{channelSourceId:values.channelSourceId,expectedUpdatedAt:before.updatedAt});current.setData(saved);return {id:saved.id};}
+      try{
+        // This response is the canonical updated Application. Keep the mounted
+        // editor, selection and focus while replacing its two loaded records;
+        // broad revalidation would unmount the entire Talent profile mid-save.
+        const saved=await request<Application>(path+"/channel-source",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({channelSourceId:values.channelSourceId,expectedUpdatedAt:before.updatedAt}),invalidate:false});
+        clearReadCache();current.setData(saved);onSourceSaved(saved);return {id:saved.id};
+      }
       catch(error){form.change({channelSourceId:before.channelSource?.id??null});if(error instanceof ApiError&&error.status===409)current.retry();throw error;}
     },change_stage:async values=>{
       const before=current.data?.stage??selected.stage;
