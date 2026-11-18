@@ -1,0 +1,96 @@
+{
+  "date": "2026-11-18",
+  "status": "passed",
+  "release": "chat-wheel-d0959b0",
+  "frontendSourceCommit": "d0959b0388de70d8bb6ff2011b8e52591c33b612",
+  "originalRollbackRelease": "chat-motion-92e6b44",
+  "implementation": "The assistant-ui list uses a native div scroll viewport outside the disabled fieldset. Actual native scroll triggers expansion; neither wheel deltas nor scroll offsets are replayed or overridden. Short non-overflowing lists expand on downward wheel intent.",
+  "productionBrowser": {
+    "surface": "Signed-in Chrome/CUA, production API, installed daemon/App Server history",
+    "narrow": {
+      "viewportWidth": 390,
+      "firstGestureScrollTop": 84.5,
+      "secondEqualGestureScrollTop": 169,
+      "firstGestureExpansionHeights": [
+        459.4,
+        627.6,
+        705.8,
+        774.9,
+        801,
+        824.2,
+        832.9,
+        839.8,
+        842.2,
+        843.3,
+        843.8,
+        844
+      ]
+    },
+    "desktop": {
+      "firstGestureScrollTop": 92.5,
+      "secondEqualGestureScrollTop": 185,
+      "reverseEqualGestureScrollTop": 92.5,
+      "firstGestureExpansionHeights": [
+        478.4,
+        617.5,
+        762.7,
+        822,
+        875.5,
+        895.4,
+        907.9,
+        918.2,
+        922.9,
+        924.6,
+        925,
+        925
+      ]
+    },
+    "searchTopThroughout": 63,
+    "reopenedMicroGestureScrollTop": 9.5,
+    "keyboardPageDownStartsBrowsing": true,
+    "keyboardObservedScrollTop": 3.5,
+    "pointerLeaveCloses": true,
+    "selectionRetainsExpansion": true,
+    "escapeReturnsFocus": true,
+    "actualDaemonHistoryRestored": true,
+    "shortNonOverflowingListExpands": true,
+    "newAgentTurns": 0,
+    "recruitingWrites": 0,
+    "screenshot": "/Users/yuzhiyuan/.codex/visualizations/2026/11/18/01a1ee01-96ab-7f02-90d2-3e08c2f920d4/chat-first-wheel-production.jpg"
+  },
+  "preservedFailedAttempts": [
+    {
+      "releases": [
+        "chat-wheel-3e95429",
+        "chat-wheel-9653d62"
+      ],
+      "result": "failed",
+      "observation": "Manual first-wheel transfer produced 169px for the first narrow gesture and 84.5px for the next equal gesture."
+    },
+    {
+      "releases": [
+        "chat-wheel-83a68f7",
+        "chat-wheel-4e88381"
+      ],
+      "result": "failed",
+      "observation": "Synchronous/deferred expansion with the old scrolling fieldset left the first narrow gesture at 0px; the next moved 84.5px. User confirmed this failure."
+    }
+  ],
+  "validation": {
+    "typecheck": true,
+    "requiredBuildGates": true,
+    "componentTests": 8,
+    "promptTests": 3,
+    "verifiedWebFiles": 13,
+    "activeHttpsIndexMatches": true,
+    "freshDatabasePreflight": true,
+    "databaseBackup": "/opt/recruitment/backups/chat-wheel-d0959b0.dump",
+    "serverRunnerAndSemanticsUnchanged": true
+  },
+  "notRetested": [
+    "Reduced-motion preference changes",
+    "New live generation/tool/attachment events",
+    "Production network failure and first-ever empty history",
+    "Generation-time disabled state; the existing native disabled fieldset is retained inside the scroll viewport"
+  ]
+}
