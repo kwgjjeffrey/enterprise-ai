@@ -34,12 +34,10 @@ export function MetricReport({definition:def}:{definition:MetricDefinition}) {
  const latestQuery=React.useRef(query);latestQuery.current=query;
  const signature=metricScope(def,p),[epoch,setEpoch]=React.useState(0);
  const retry=()=>{source.dispose();setEpoch(n=>n+1);if(context.params.groupPage!==0)context.accept({groupPage:0});else query.retry();};
- const loadBlock=React.useCallback(async(block:number,model:{colId:string;sort:'asc'|'desc'}[])=>{
-  const current=context.params,sort=model[0],metric=sort?.colId??'',direction=sort?.sort??'desc';
-  const patch:Record<string,unknown>={};
-  if(current.groupPage!==block)patch.groupPage=block;
-  if(current.sortMetric!==metric||current.sortDirection!==direction)Object.assign(patch,{sortMetric:metric,sortDirection:direction,groupPage:block});
-  if(Object.keys(patch).length)context.accept(patch);
+ const loadBlock=React.useCallback(async(block:number)=>{
+  // Page params are authoritative. Grid sort events update them via onSort;
+  // a queued request from a previous column model must never overwrite them.
+  if(context.params.groupPage!==block)context.accept({groupPage:block});
   const actual=latestQuery.current;
   if(actual.params===context.params&&actual.data&&!actual.loading)return actual.data;
   return load(context.params);

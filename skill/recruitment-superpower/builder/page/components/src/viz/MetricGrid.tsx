@@ -1,6 +1,6 @@
 import React from 'react';
 import {AgGridReact} from 'ag-grid-react';
-import {AllCommunityModule,ModuleRegistry,themeQuartz,type ColDef,type GridApi,type IDatasource,type ICellRendererParams,type SortModelItem} from 'ag-grid-community';
+import {AllCommunityModule,ModuleRegistry,themeQuartz,type ColDef,type GridApi,type IDatasource,type ICellRendererParams} from 'ag-grid-community';
 import {Button} from '../ui';
 import {Tooltip,TooltipTrigger,TooltipContent} from '../tooltip';
 import type {MetricDefinition} from './metric-report';
@@ -9,7 +9,7 @@ import {GROUP_SIZE} from './metric-query';
 ModuleRegistry.registerModules([AllCommunityModule]);
 type Row={id:string;label:string;block:number;[key:string]:unknown};
 const theme=themeQuartz.withParams({backgroundColor:'#ffffff',foregroundColor:'#24332e',headerBackgroundColor:'#edf3ee',headerTextColor:'#24332e',pinnedRowBackgroundColor:'#edf3ee',borderColor:'#c9d6cc',accentColor:'#275947',fontFamily:'system-ui',fontSize:13,headerFontSize:12,rowHeight:44,headerHeight:62});
-type Props={definition:MetricDefinition;params:Record<string,unknown>;data?:MetricState;scope:string;epoch:number;loading:boolean;loadBlock:(block:number,sort:SortModelItem[])=>Promise<MetricState>;onSort:(metric:string,direction:'asc'|'desc')=>void;onOpen:(element:HTMLElement,metric:string,group:string)=>void};
+type Props={definition:MetricDefinition;params:Record<string,unknown>;data?:MetricState;scope:string;epoch:number;loading:boolean;loadBlock:(block:number)=>Promise<MetricState>;onSort:(metric:string,direction:'asc'|'desc')=>void;onOpen:(element:HTMLElement,metric:string,group:string)=>void};
 export function MetricGrid(props:Props){
  const latest=React.useRef(props);latest.current=props;
  const api=React.useRef<GridApi<Row>|null>(null),requestedPage=React.useRef<number|null>(null);
@@ -20,7 +20,7 @@ export function MetricGrid(props:Props){
   return {getRows(request){
    if(!alive){request.failCallback();return;}
    const block=Math.floor(request.startRow/GROUP_SIZE);requestedPage.current=block;
-   latest.current.loadBlock(block,request.sortModel).then(data=>{
+   latest.current.loadBlock(block).then(data=>{
     if(!alive)return;
     request.successCallback(data.groups.map(g=>({id:g.key,label:g.label,block,...g.counts})),data.groupTotal);
    },()=>{if(alive)request.failCallback();});
