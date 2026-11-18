@@ -1,0 +1,68 @@
+{
+  "date": "2026-11-18",
+  "status": "passed",
+  "release": "chat-browsing-9ec579f",
+  "frontendSourceCommit": "9ec579fb14ffaa6fb6d8298736d8220ae634fef5",
+  "rollbackRelease": "channels-568d17d",
+  "preservedBaseline": "2a70a151d2d1a2c6c022c049546af274ba5fbae5",
+  "serverSourceCommit": "568d17dc5664ba1d175b2bcba92795a4def71bd6",
+  "serverSha256": "97abf72f28f1ad7f5ffad72903e66af4456e8398f475f82f3edf62762d1367fc",
+  "runnerSourceCommit": "f51107306274abd7e816df16b99abadb94ec3d34",
+  "deployment": {
+    "scope": "Frontend only; preserved the intervening channel-source release",
+    "serverAndRunnerReused": true,
+    "semanticsUnchangedByThisRelease": true,
+    "verifiedFrontendFiles": 13,
+    "httpsIndexMatchesManifest": true,
+    "databaseBackup": "/opt/recruitment/backups/chat-browsing-9ec579f.dump",
+    "freshDatabasePreflight": true
+  },
+  "checks": {
+    "typecheck": true,
+    "productionBuild": true,
+    "componentSourceAndForbiddenControls": true,
+    "componentModules": 85,
+    "verifiedMotherFiles": 15,
+    "requiredComponentTests": 8,
+    "requiredPromptTests": 3,
+    "semanticPageAudit": 32
+  },
+  "productionBrowser": {
+    "surface": "Signed-in Chrome through CUA against production API and installed Codex daemon/App Server history",
+    "route": "/talent",
+    "checks": [
+      "Active session uses full-row background and outer shadow; no inset left marker",
+      "Compact history is 340px with a separate scroll viewport",
+      "First downward wheel fills the history to the assistant bottom",
+      "Further scrolling changes list scrollTop while search remains fixed",
+      "Selecting a session keeps history expanded and browsing mode active",
+      "Pointer leave immediately closes history, resets browsing and restores the visible chat",
+      "Re-enter opens compact history again; observed opening duration remains 0.18s",
+      "390px history expands to bottom without horizontal overflow",
+      "Keyboard selection retains expansion; Escape closes and returns focus to the session title",
+      "No-match search renders its empty state",
+      "Reload restores selected session title and its actual daemon-served response"
+    ],
+    "observations": {
+      "desktopAssistantBottom": 925,
+      "desktopHistoryBottom": 924,
+      "desktopScrollViewportHeight": 807,
+      "desktopScrolledTop": 925,
+      "searchTopBeforeAndAfterScroll": 63,
+      "narrowViewportWidth": 390,
+      "narrowDocumentWidth": 390,
+      "narrowAssistantBottom": 844,
+      "narrowHistoryBottom": 843,
+      "narrowScrolledTop": 844,
+      "selectedRowShadow": "rgba(32,61,42,0.16) 0px 1px 3px 0px"
+    },
+    "newAgentTurnsSent": 0,
+    "recruitingWrites": 0,
+    "screenshot": "/Users/yuzhiyuan/.codex/visualizations/2026/11/18/01a1ee01-96ab-7f02-90d2-3e08c2f920d4/chat-history-browsing-production.jpg",
+    "limitations": [
+      "No new protocol mapping; live text/tool/attachment generation was not re-tested in this refinement",
+      "Production network-error recovery and first-ever empty history were not forced",
+      "The existing response-in-progress switching restriction is unchanged"
+    ]
+  }
+}
