@@ -101,9 +101,11 @@ function DropdownMenuSubTrigger({
   className,
   inset,
   children,
+  indicator = <ChevronRightIcon className="ml-auto" />,
   ...props
 }: MenuPrimitive.SubmenuTrigger.Props & {
   inset?: boolean
+  indicator?: React.ReactNode
 }) {
   return (
     <MenuPrimitive.SubmenuTrigger
@@ -116,7 +118,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto" />
+      {indicator}
     </MenuPrimitive.SubmenuTrigger>
   )
 }

@@ -629,7 +629,12 @@
 /* Application picker: title-only trigger, contextual commands inside library submenus. */
 .profile-application-select { display:flex;align-items:center;justify-content:space-between;gap:10px; }
 .profile-application-menu { width:380px;max-width:calc(100vw - 24px); }
-.profile-application-option { padding:9px 10px; }
+.profile-application-row { display:flex;align-items:center;border-radius:6px; }
+.profile-application-row:hover,.profile-application-row:focus-within,.profile-application-row:has([data-popup-open]) { background:var(--color-accent); }
+.profile-application-option { padding:9px 10px;flex:1;min-width:0; }
+.profile-application-edit { flex-shrink:0;justify-content:center;width:30px;height:30px;margin-right:6px;padding:6px;opacity:0;color:var(--color-muted-foreground); }
+.profile-application-row:hover .profile-application-edit,.profile-application-row:focus-within .profile-application-edit,.profile-application-edit[data-popup-open] { opacity:1; }
+@media (hover:none) { .profile-application-edit { opacity:1; } }
 .profile-application-choice { display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;flex:1; }
 .profile-application-meta { display:flex;gap:10px;max-width:100%;font-size:11px;line-height:1.4;color:var(--color-muted-foreground, #748076); }
 .profile-application-option .profile-application-meta { color:var(--color-muted-foreground, #748076); }

@@ -1,7 +1,7 @@
 /** Public user interactions for the contextual Application picker. */
 export const applicationTrigger=p=>p.getByRole('button',{name:'Application',exact:true});
 export async function openApplicationActions(p,jobTitle){
- const title=jobTitle??await applicationTrigger(p).innerText();if(await applicationTrigger(p).getAttribute('aria-expanded')==='true'){await applicationTrigger(p).click();await p.locator('[data-slot=dropdown-menu-content]').waitFor({state:'hidden'});}await applicationTrigger(p).click();const row=p.getByRole('menuitem',{name:title,exact:true});await row.hover();await p.getByRole('menu',{name:title+' actions',exact:true}).waitFor();return row;
+ const title=jobTitle??await applicationTrigger(p).innerText();if(await applicationTrigger(p).getAttribute('aria-expanded')==='true'){await applicationTrigger(p).click();await p.locator('[data-slot=dropdown-menu-content]').waitFor({state:'hidden'});}await applicationTrigger(p).click();const row=p.getByRole('menuitem',{name:title,exact:true});await row.hover();await p.getByRole('menuitem',{name:'Edit '+title,exact:true}).click();await p.getByRole('menu',{name:title+' actions',exact:true}).waitFor();return row;
 }
 export async function chooseApplicationStage(p,value,jobTitle){await openApplicationActions(p,jobTitle);await p.getByRole('menuitem',{name:/^Stage/}).hover();await p.getByRole('menu',{name:'Change application stage',exact:true}).getByRole('menuitemradio',{name:value,exact:true}).click();}
 export async function chooseApplicationChannel(p,path,jobTitle,{keyboard=false}={}){
