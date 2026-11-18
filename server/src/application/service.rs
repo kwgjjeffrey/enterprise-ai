@@ -191,3 +191,10 @@ pub async fn change_channel_source(
     tx.commit().await?;
     get(pool, id).await
 }
+
+pub async fn activity_counts(
+    pool: &PgPool,
+    id: Uuid,
+) -> Result<super::model::ActivityCounts, ApiError> {
+    dao::activity_counts(pool, id).await?.ok_or(MISSING)
+}

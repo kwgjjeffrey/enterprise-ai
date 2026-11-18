@@ -23,7 +23,71 @@ sections:
   resume:
     description: Candidate resume, contacts and available applications. Open an Application to inspect
       its stage and recruiting activities.
+    params:
+      editApplicationId:
+        type: string
+        description: UUID of the Application whose open menu is being edited; read state.applications for
+          IDs. Defaults to the selected Application. Editing another menu item does not change the
+          selected page.
+        reference: recruitment/applications/detail
+      channelSourceId:
+        type: string
+        description: Stable channel source ID. Read channel sources from
+          recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name.
+          Null clears the selection. A list filter includes every descendant via the stored fullPath
+          IDs.
+        nullable: true
+        choices: Invoke this page with its record identifiers, without saving; read
+          state.options.channelSources. Each choice has value and label; assign value to this
+          parameter.
+      stage:
+        type: string
+        description: Current recruiting stage.
+        values:
+          - value: screening
+            description: Screening
+          - value: assessment
+            description: Assessment
+          - value: interview
+            description: Interview
+          - value: offer
+            description: Offer
+          - value: hired
+            description: Hired
+      archiveReasons:
+        type: array
+        description: Preset and custom archive reasons share one list.
+        suggestions:
+          - value: Not a fit
+            description: Not a fit
+          - value: Candidate withdrew
+            description: Candidate withdrew
+          - value: Position closed
+            description: Position closed
+          - value: Offer declined
+            description: Offer declined
+          - value: No response
+            description: No response
+        items:
+          type: string
+          description: Archive reason.
     returns:
+      editingApplication.id: Application identifier used to open its recruiting process.
+      editingApplication.talentId: Candidate whose application this is.
+      editingApplication.talentName: Candidate name.
+      editingApplication.jobId: Job this candidate is being considered for.
+      editingApplication.jobTitle: Job title.
+      editingApplication.department: Current job department.
+      editingApplication.status: Application status.
+      editingApplication.channelSource.id: Stable channel source UUID.
+      editingApplication.channelSource.name: Channel source name.
+      editingApplication.channelSource.label: Full channel source path.
+      editingApplication.channelSource.fullPath[]: Channel source UUID.
+      editingApplication.archiveReasons[]: Preset and custom archive reasons stored together
+      editingApplication.updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
+      editingApplication.stage: Current recruiting stage.
+      activityCountError: Visible activity-count API error; empty when no error. Null counts are
+        loading/unavailable and never imply zero.
       record.name: Name.
       record.phoneE164: Phone.
       record.email: Email.
@@ -49,9 +113,46 @@ sections:
       applications[].id: Application identifier used to open its recruiting process.
       applications[].jobId: Job this candidate is being considered for.
       applications[].jobTitle: Job title.
+      applications[].department: Current job department.
+      applications[].channelSource.id: Stable channel source UUID.
+      applications[].channelSource.name: Channel source name.
+      applications[].channelSource.label: Full channel source path.
+      applications[].channelSource.fullPath[]: Channel source UUID.
       applications[].stage: Current recruiting stage.
       applications[].status: Application status.
       applications[].archiveReasons[]: Preset and custom archive reasons stored together
+      applications[].updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
+    actions:
+      change_channel_source:
+        description: Update the menu-target Application channel source using a configured stable ID;
+          optimistic concurrency protects other edits.
+        requires:
+          - editApplicationId
+          - channelSourceId
+        returns:
+          id: Persisted record identifier.
+      change_stage:
+        description: Change the menu-target application's stage with optimistic concurrency.
+        requires:
+          - editApplicationId
+          - stage
+        returns:
+          id: Persisted record identifier.
+      archive:
+        description: Archive the selected application with at least one preset or custom reason. Retains the
+          current stage.
+        requires:
+          - editApplicationId
+          - archiveReasons
+        returns:
+          id: Persisted record identifier.
+      restore:
+        description: Restore the archived application to Active at its retained stage. Current archive
+          reasons clear; archive history is retained.
+        requires:
+          - editApplicationId
+        returns:
+          id: Persisted record identifier.
     forms:
       - asset_path: recruitment/talent/detail/forms/add_to_job
         description: Add the Talent to an open Job, excluding existing applications.

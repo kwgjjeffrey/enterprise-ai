@@ -43,6 +43,7 @@ returns:
   items[].talentName: Candidate name.
   items[].jobId: Job this candidate is being considered for.
   items[].jobTitle: Job title.
+  items[].department: Current job department.
   items[].status: Application status.
   items[].channelSource.id: Stable channel source UUID.
   items[].channelSource.name: Channel source name.

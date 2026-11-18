@@ -66,6 +66,7 @@ pub struct ApplicationSummary {
     pub talent_name: String,
     pub job_id: Uuid,
     pub job_title: String,
+    pub department: String,
     pub stage: String,
     pub status: String,
     pub archive_reasons: Vec<String>,
@@ -151,4 +152,12 @@ pub struct LockedApplication {
 pub struct ChannelSourceInput {
     pub channel_source_id: Uuid,
     pub expected_updated_at: i64,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+pub struct ActivityCounts {
+    pub resume_evaluation: i64,
+    pub test: i64,
+    pub interview: i64,
+    pub offer: i64,
 }

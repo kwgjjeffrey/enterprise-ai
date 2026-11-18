@@ -23,6 +23,7 @@ pub fn routes(pool: PgPool) -> Router {
         .route("/{id}/status", patch(status))
         .route("/{id}/stage", patch(stage))
         .route("/{id}/channel-source", patch(channel_source))
+        .route("/{id}/activity-counts", get(activity_counts))
         .with_state(pool)
 }
 
@@ -91,4 +92,11 @@ async fn channel_source(
     Ok(Json(
         service::change_channel_source(&pool, id, input).await?,
     ))
+}
+
+async fn activity_counts(
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<super::model::ActivityCounts>, ApiError> {
+    Ok(Json(service::activity_counts(&pool, id).await?))
 }

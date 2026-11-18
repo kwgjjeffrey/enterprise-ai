@@ -1,3 +1,4 @@
+import type {ActivityCounts} from "../application/api";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Plus, Video } from "lucide-react";
@@ -23,7 +24,7 @@ type ActivityKind=Activity["kind"];
 type Editor={kind:ActivityKind;existing?:Activity;arrangement?:Arrangement};
 const activityAction=(kind:string)=>(({resume_evaluation:"record_evaluation",interview_arrangement:"schedule_interview",interview:"record_feedback"}as Record<string,string>)[kind]??"record_"+kind);
 const addLabels:Record<ActivityKind,string>={resume_evaluation:"Add evaluation",test:"Add test result",interview_arrangement:"Schedule interview",interview:"Record feedback",offer:"Add offer"};
-export function Activities({applicationId,tab,currentUserId}:{applicationId:string;tab:ActivityTab;currentUserId?:string}){
+export function Activities({applicationId,tab,currentUserId,activityCounts,activityCountError=""}:{applicationId:string;tab:ActivityTab;currentUserId?:string;activityCounts?:ActivityCounts;activityCountError?:string}){
   const path="/api/applications/"+applicationId+"/activities",location=useLocation(),route=useParams(),go=useViewNavigation(),navigate=useNavigate();
   const activities=useApi<Activity[]>(path);
   const pendingEvaluations=useApi<PendingEvaluation[]>(tab==="resume_evaluation"?"/api/applications/"+applicationId+"/pending-evaluations":null);
@@ -65,7 +66,7 @@ export function Activities({applicationId,tab,currentUserId}:{applicationId:stri
     navigate(room.url);return room;
   }
   const observer=usePageForm({page:candidatePage,view:tab,enabled:active.view===tab&&!active.editor,ready:!activities.loading&&!pendingEvaluations.loading,error:activities.error||pendingEvaluations.error,
-    loaded:{items:tab==="interview"?items.filter(item=>item.kind==="interview"||item.kind==="interview_arrangement"):visible,pending},
+    loaded:{activityCounts:activityCounts??null,activityCountError,items:tab==="interview"?items.filter(item=>item.kind==="interview"||item.kind==="interview_arrangement"):visible,pending},
     actions:{join_video:async values=>{
       const selected=items.find(item=>item.id===values.activityId&&item.kind==="interview_arrangement") as Arrangement|undefined;
       if(!selected||selected.status!=="scheduled"||selected.mode!=="remote")throw new Error("Select a scheduled remote interview from this Application.");

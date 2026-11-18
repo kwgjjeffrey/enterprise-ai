@@ -11,7 +11,7 @@ pub async fn list(
 ) -> sqlx::Result<Vec<ApplicationListItem>> {
     crate::telemetry::step("ats.db.application.list", async {
         sqlx::query_as::<_, ApplicationListRow>(
-            "SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
+            "SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title, j.department,
         a.stage, a.status, a.archive_reasons, a.channel_source, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
         jsonb_build_object('id',t.id,'name',t.name,'headline',t.headline,'company',t.company,'location',t.location,
           'experienceYears',(SELECT experience_years FROM talent_career(t.resume)),'availability',t.availability,'tags',t.tags,'resume',t.resume) AS candidate
@@ -38,7 +38,7 @@ pub async fn list(
 
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<Application>> {
     crate::telemetry::step("ats.db.application.get", async {
-    sqlx::query_as("SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title,
+    sqlx::query_as("SELECT a.id, talent_id, t.name AS talent_name, job_id, j.title AS job_title, j.department,
         a.stage, a.status, a.archive_reasons, a.channel_source, (extract(epoch from a.updated_at)*1000)::bigint AS updated_at,
         COALESCE((SELECT jsonb_agg(jsonb_build_object('id', h.id, 'fromStage', h.from_stage, 'toStage', h.to_stage,
         'changedAt', (extract(epoch from h.changed_at)*1000)::bigint) ORDER BY h.id DESC)
@@ -142,7 +142,7 @@ pub async fn pipeline(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Ve
           AND ($3::uuid IS NULL OR $3 IN (j.owner_id,j.hiring_manager_id) OR $3=ANY(j.collaborator_ids)
           OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$3 AND task.withdrawn_at IS NULL)
           OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$3))
-        ) SELECT j.id AS job_id,j.title AS job_title,j.department,j.status AS job_status,
+        ) SELECT j.id AS job_id,j.title AS job_title, j.department,j.department,j.status AS job_status,
           count(a.id) FILTER(WHERE a.status='active') AS active,
           count(a.id) FILTER(WHERE a.status='archived') AS archived,
           jsonb_build_object(
@@ -194,4 +194,19 @@ pub async fn update_channel_source(
         .execute(conn)
         .await?;
     Ok(())
+}
+
+// Count the visible top-level cards, not interview feedback twice. The four
+// counters share one database snapshot and never load full activity bodies.
+pub async fn activity_counts(
+    pool: &PgPool,
+    id: Uuid,
+) -> sqlx::Result<Option<super::model::ActivityCounts>> {
+    sqlx::query_as("SELECT
+      (SELECT count(*) FROM resume_evaluations WHERE application_id=a.id)+
+      (SELECT count(*) FROM resume_evaluation_tasks WHERE application_id=a.id AND completed_at IS NULL AND withdrawn_at IS NULL) AS resume_evaluation,
+      (SELECT count(*) FROM assessments WHERE application_id=a.id) AS test,
+      (SELECT count(*) FROM interview_arrangements WHERE application_id=a.id) AS interview,
+      (SELECT count(*) FROM offers WHERE application_id=a.id) AS offer
+      FROM applications a WHERE a.id=$1").bind(id).fetch_optional(pool).await
 }

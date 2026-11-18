@@ -2,7 +2,7 @@ import { useId, useRef, type ReactNode } from 'react'
 import { cn } from './ui'
 import { RiArrowDownSLine, RiCheckLine } from './remix-icons'
 
-type TabItem = { value: string; label: ReactNode; content: ReactNode; disabled?: boolean }
+type TabItem = { value: string; label: ReactNode; content: ReactNode; disabled?: boolean; ariaLabel?:string; description?:string }
 
 /** Controlled tabs keep inactive panels mounted, preserving their local drafts. */
 export function Tabs({ label, items, value, onChange }: { label: string; items: TabItem[]; value: string; onChange: (value: string) => void }) {
@@ -13,7 +13,7 @@ export function Tabs({ label, items, value, onChange }: { label: string; items: 
   return <div className="min-w-0">
     <div role="tablist" aria-label={label} className="flex overflow-x-auto border-b border-border">
       {items.map((item, index) => <button key={item.value} ref={element => { if (element) buttons.current.set(item.value, element); else buttons.current.delete(item.value) }}
-        type="button" role="tab" id={`${id}-tab-${index}`} aria-controls={`${id}-panel-${index}`}
+        type="button" role="tab" aria-label={item.ariaLabel} aria-description={item.description} id={`${id}-tab-${index}`} aria-controls={`${id}-panel-${index}`}
         aria-selected={active === item.value} disabled={item.disabled} tabIndex={active === item.value ? 0 : -1}
         className={cn('shrink-0 border-0 border-b-2 bg-transparent px-4 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50',
           active === item.value ? 'border-primary font-medium text-primary' : 'border-transparent text-muted-foreground enabled:hover:bg-muted enabled:hover:text-foreground')}

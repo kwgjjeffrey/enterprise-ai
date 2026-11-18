@@ -86,6 +86,12 @@ export function createPageBridge(open: (url: string) => void) {
           throw new Error("Missing page location parameter \"" + name + "\".");
         pathname = source && Object.keys(source).length && Object.entries(source).every(([key, value]) => !Object.hasOwn(patch,key) || patch[key] === value) ? window.location.pathname : fillRoute(viewRoute(page, name), values);
         navigation = queryFor(view, values);
+        // A locator already bound by the current route must not also be added
+        // as query state. A read would otherwise navigate and reset form drafts
+        // (including the Application row currently being edited in its menu).
+        if (pathname === window.location.pathname) for (const [key,value] of Object.entries(source)) {
+          if (values[key] === value) navigation.delete(key);
+        }
         for (const [key, value] of Object.entries(view.navigation ?? {})) navigation.set(key, value);
       } catch (error) { return Promise.resolve(pageError("INVALID_PARAMS", (error as Error).message)); }
       if (busy) return Promise.resolve(pageError("PAGE_BUSY", "This tab is already processing a page action."));

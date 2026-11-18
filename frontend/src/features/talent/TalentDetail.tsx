@@ -23,16 +23,9 @@ import { AvailabilityBadge, PageError } from "./shared";
 export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
   const {id,applicationId:pathApplicationId}=useParams();
   const applicationId=pathApplicationId??new URLSearchParams(window.location.search).get("applicationId")??undefined;
-  // Warm the selected application alongside the profile; the stage control
-  // shares this request/cache rather than adding a third network round trip.
-  useApi<Application>(applicationId ? "/api/applications/" + applicationId : null);
-  const applications = useApi<ApplicationSummary[]>(id ? "/api/applications?talentId=" + id : null);
+  const applications=useApi<ApplicationSummary[]>(id?"/api/applications?talentId="+id:null);
   const profile = useApi<TalentProfile>("/api/talent/" + encodeURIComponent(id ?? ""));
   const location=useLocation(),active=describePage(location.pathname,location.search);
-  const controls=usePageParams(candidatePage,"resume");
-  usePageObservation(candidatePage,"resume",controls,profile.data&&applications.data?{record:profile.data,application:null,applications:applications.data}:undefined,profile.error||applications.error,{
-    enabled:!applicationId&&active.view==="resume"&&!active.editor,
-  });
 
   return <div className="talent-content profile-content">
     {profile.error&&active.asset_path===candidatePage.asset_path&&<ViewFailure page={candidatePage} view={active.editor??active.view??"resume"} error={profile.error}/>}
@@ -49,6 +42,7 @@ export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
 
 function Profile({ person, applications, applicationId, currentUserId }: { person: TalentProfile; applications: ReturnType<typeof useApi<ApplicationSummary[]>>; applicationId?: string; currentUserId?: string }) {
   const selected = applications.data?.find((item) => item.id === applicationId);
+  const counts=useApi<import("../application/api").ActivityCounts>(applicationId?`/api/applications/${applicationId}/activity-counts`:null);
   const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();
   const tab=query.get("tab")??"resume";
   const minutesId=query.get("editor")==="minutes"?query.get("activityId"):null;
@@ -66,7 +60,7 @@ function Profile({ person, applications, applicationId, currentUserId }: { perso
     <Card className="profile-hero">
       <div className="profile-topline">
         <h1>{person.name}</h1>
-        <TalentApplicationControls talentId={person.id} applications={applications} selected={selected} person={person} />
+        <TalentApplicationControls talentId={person.id} applications={applications} selected={selected} person={person} activityCounts={counts.data} activityCountError={counts.error} />
       </div>
       <div className="profile-title">
         {(person.headline || person.company) && <p>{person.headline}{person.headline && person.company && <span> at </span>}{person.company}</p>}
@@ -88,12 +82,13 @@ function Profile({ person, applications, applicationId, currentUserId }: { perso
       </div>
     </Card>
     {applicationId && applications.data && !selected && <><ViewFailure page={candidatePage} view={active.editor??active.view??"resume"} error="This application could not be found for this candidate."/><p role="alert" className="workflow-error">This application could not be found for this candidate.</p></>}
+    {counts.error&&<PageError message="Activity counts could not be loaded." retry={counts.retry}/>}
     <div className="profile-tabs"><Tabs label="Candidate details" value={tab} onChange={selectTab} items={[
       {value:"resume",label:"Resume",content:tab==="resume"?<div className="profile-content">
         <div className="workflow-actions"><WorkflowLink to={"/talent/"+person.id+"/edit"}>Edit</WorkflowLink></div>
         <Resume person={person}/>
       </div>:null},
-      ...activityTabs.map(({value,label})=>({value,label,content:tab!==value?null:selected?<Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId}/>:<Card><CardContent className="workflow-muted">{applications.loading?"Loading applications…":"Select an application to view its activities."}</CardContent></Card>})),
+      ...activityTabs.map(({value,label})=>({value,ariaLabel:label,description:applicationId?(counts.error?"Activity count unavailable":counts.data?`${counts.data[value]} ${label.toLowerCase()} records`:"Loading activity count"):"Select an Application to see its activity count",label:<span className="activity-tab-label">{label}{applicationId&&<span className="activity-tab-count" aria-hidden="true" data-empty={counts.data?.[value]===0}>{counts.error?"?":counts.data?.[value]??"—"}</span>}</span>,content:tab!==value?null:selected?<Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} activityCounts={counts.data} activityCountError={counts.error}/>:<Card><CardContent className="workflow-muted">{applications.loading?"Loading applications…":"Select an application to view its activities."}</CardContent></Card>})),
       {value:"notes",label:"Notes",content:<TalentNotes talentId={person.id} applicationId={applicationId} active={tab==="notes"}/>},
     ]}/></div>
     {minutes&&applicationId&&<InterviewMinutes key={minutes.id} path={"/api/applications/"+applicationId+"/activities"} arrangement={minutes} onClose={closeMinutes} onSaved={minutesRecords.retry}/>}

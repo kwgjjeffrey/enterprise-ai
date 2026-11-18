@@ -1,4 +1,4 @@
-import {clearReadCache} from "@/lib/api";
+import {ApplicationMenu} from "./ApplicationMenu";
 import {channelSourceChoices,defaultChannelSource,type ChannelSources} from "@/components/omni/channel-source";
 import { useRef } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -6,27 +6,22 @@ import { Plus, BriefcaseBusiness } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectGroup, SelectTrigger, SelectValue } from "@/components/omni/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FormError, Status } from "@/components/workflow";
 import { PageFilters } from "@/components/page-filters";
-import { SemanticControl } from "@/components/semantic-control";
-import { SchemaFields, SchemaForm } from "@/components/schema-fields";
-import { ApiError, request, send, useApi } from "@/lib/api";
+import { SchemaForm } from "@/components/schema-fields";
+import { request, send, useApi } from "@/lib/api";
 import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
 import { usePageForm } from "@/lib/pages/use-form";
 import { useViewNavigation } from "@/lib/pages/navigation";
-import { describePage } from "../chat/page-bridge";
 import type { JobSummary } from "../job/api";
 import type { TalentDetail, TalentPage } from "../talent/api";
 import { CandidateCells } from "../talent/CandidateCells";
 import { Tabs } from "@/components/omni/navigation";
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { object } from "@/lib/pages/fields";
 import { PageError } from "../talent/shared";
 import { applicationPath, stageLabel, type Application, type ApplicationSummary, type ApplicationListItem, type JobPipeline, type PipelineCounts, totalPipeline, emptyPipeline, pipelineItems, applicationListPath, type Stage } from "./api";
 import { applicationListPage } from "./schema";
-import {archiveReasonsField} from "./record.schema";
 import {candidatePage} from "../talent/schema";
 import {jobDetailPage} from "../job/schema";
 function ApplicationTable({items}:{items:ApplicationListItem[]}){
@@ -94,27 +89,14 @@ function AddCandidate({jobId,existing,onCancel}:{jobId:string;existing:Applicati
   return <><FormError message={results.error??""}/>{results.loading&&<p role="status">Searching candidates…</p>}<SchemaForm controller={{...form,ready:form.ready&&!results.loading}} options={{candidates:options,channelSources:channelSourceChoices(sources.data)}} label="Create application" onCancel={onCancel}/></>;
 }
 const addApplication="add-application",talentProfile="talent-profile";
-export function TalentApplicationControls({talentId,applications,selected,person}:{
-  talentId:string;applications:ReturnType<typeof useApi<ApplicationSummary[]>>;selected?:ApplicationSummary;person?:TalentDetail;
+export function TalentApplicationControls({talentId,applications,selected,person,activityCounts,activityCountError}:{
+  talentId:string;applications:ReturnType<typeof useApi<ApplicationSummary[]>>;selected?:ApplicationSummary;person?:TalentDetail;activityCounts?:import("./api").ActivityCounts;activityCountError?:string;
 }){
   const trigger=useRef<HTMLButtonElement>(null),{search,hash,pathname}=useLocation(),navigate=useNavigate();
-  const [query]=useSearchParams();
-  const adding=query.get("panel")==="add_application",items=applications.data??[];
+  const [query]=useSearchParams();const adding=query.get("panel")==="add_application",items=applications.data??[];
   function setAdding(open:boolean){const next=new URLSearchParams(search);if(open)next.set("panel","add_application");else next.delete("panel");navigate({pathname,search:next.toString(),hash:window.location.hash});}
-  function select(id:string){if(id===addApplication){setAdding(true);return;}
-    const next=new URLSearchParams(search);next.delete("panel");next.delete("applicationId");
-    navigate({pathname:id===talentProfile?"/talent/"+talentId:applicationPath(talentId,id),search:next.toString(),hash});
-  }
-  return <div className="profile-application-controls"><div className="profile-selects">
-    <Select value={selected?.id??talentProfile} disabled={!applications.data} onValueChange={id=>{if(id)select(id);}}>
-      <SelectTrigger ref={trigger} aria-label="Application" className="profile-application-select"><SelectValue>{selected?.jobTitle??(applications.loading?"Loading applications…":"Talent profile")}</SelectValue></SelectTrigger>
-      <SelectContent align="end" className="profile-application-menu"><SelectGroup><SelectItem value={talentProfile}>Talent profile</SelectItem>{items.map(item=><SelectItem key={item.id} value={item.id} textValue={item.jobTitle} className="profile-application-option">
-        <span className="profile-application-choice"><span className="profile-application-job">{item.jobTitle}</span><Status value={item.status==="archived"?"archived":item.stage}>{item.status==="archived"?"Archived":stageLabel(item.stage)}</Status></span>
-      </SelectItem>)}</SelectGroup><SelectGroup><SelectItem value={addApplication}><span className="inline-flex items-center gap-2"><Plus aria-hidden="true"/>Add to job</span></SelectItem></SelectGroup></SelectContent>
-    </Select>
-    {selected&&<ApplicationStage key={selected.id} selected={selected} person={person} applications={items} onSourceSaved={saved=>applications.setData(items.map(item=>item.id===saved.id?saved:item))}/>}
-  </div>
-    {applications.error&&<FormError message={applications.error}/>}
+  function select(id:string,panel?:string){const next=new URLSearchParams(search);next.delete("panel");next.delete("applicationId");if(panel)next.set("panel",panel);navigate({pathname:id==="talent-profile"?"/talent/"+talentId:applicationPath(talentId,id),search:next.toString(),hash});}
+  return <div className="profile-application-controls"><ApplicationMenu trigger={trigger} items={items} selected={selected} person={person} activityCounts={activityCounts} activityCountError={activityCountError} loading={applications.loading} error={applications.error} retry={applications.retry} onSaved={saved=>applications.setData(items.map(a=>a.id===saved.id?saved:a))} onSelect={select} onAdd={()=>setAdding(true)}/>
     <Dialog open={adding} onOpenChange={setAdding}><DialogContent className="" finalFocus={trigger}><DialogHeader className=""><DialogTitle className="">Add to job</DialogTitle></DialogHeader>
       {adding&&<AddToJob talentId={talentId} sourceApplicationId={selected?.id} existing={items} onCancel={()=>setAdding(false)} onCreated={id=>{applications.retry();navigate(applicationPath(talentId,id)+window.location.hash);}}/>}
     </DialogContent></Dialog>
@@ -130,50 +112,4 @@ function AddToJob({talentId,sourceApplicationId,existing,onCancel,onCreated}:{ta
     onCreated(result.id);return {id:result.id};
   }}});
   return <>{jobs.loading&&<p role="status">Loading open jobs…</p>}<SchemaForm controller={form} options={{jobs:options,channelSources:channelSourceChoices(sources.data)}} label="Create application" onCancel={onCancel}/></>;
-}
-function ApplicationStage({selected,person,applications,onSourceSaved}:{selected:ApplicationSummary;person?:TalentDetail;applications:ApplicationSummary[];onSourceSaved:(saved:Application)=>void}){
-  const sourceControl=useRef<HTMLDivElement>(null);
-  const path="/api/applications/"+selected.id,current=useApi<Application>(path),location=useLocation(),navigate=useNavigate(),trigger=useRef<HTMLButtonElement>(null);
-  const sources=useApi<ChannelSources>("/api/config/channel-sources");
-  const active=describePage(location.pathname,location.search),archiving=new URLSearchParams(location.search).get("panel")==="archive_application";
-  function showArchive(open:boolean){const query=new URLSearchParams(location.search);if(open)query.set("panel","archive_application");else query.delete("panel");navigate({pathname:location.pathname,search:query.toString(),hash:window.location.hash},{replace:true});}
-  async function changeStatus(status:"active"|"archived",archiveReasons:unknown){
-    const before=current.data;if(!before)throw new Error("Load the application first.");
-    try{const saved=await send<Application>(path+"/status","PATCH",{status,archiveReasons,expectedStatus:before.status,expectedUpdatedAt:before.updatedAt});current.setData(saved);showArchive(false);return {id:saved.id};}
-    catch(error){if(error instanceof ApiError&&error.status===409)current.retry();throw error;}
-  }
-  const form=usePageForm({page:candidatePage,view:"resume",initial:{stage:current.data?.stage??selected.stage,channelSourceId:current.data?.channelSource?.id??null,archiveReasons:[]},options:()=>({channelSources:channelSourceChoices(sources.data)}),ready:Boolean(current.data&&person&&sources.data),error:current.error??sources.error,
-    enabled:active.asset_path===candidatePage.asset_path&&active.view==="resume"&&!active.editor,
-    loaded:current.data&&person?{record:person,application:current.data,applications}:undefined,
-    actions:{change_channel_source:async values=>{
-      const before=current.data!;
-      try{
-        // This response is the canonical updated Application. Keep the mounted
-        // editor, selection and focus while replacing its two loaded records;
-        // broad revalidation would unmount the entire Talent profile mid-save.
-        const saved=await request<Application>(path+"/channel-source",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({channelSourceId:values.channelSourceId,expectedUpdatedAt:before.updatedAt}),invalidate:false});
-        clearReadCache();current.setData(saved);onSourceSaved(saved);return {id:saved.id};
-      }
-      catch(error){form.change({channelSourceId:before.channelSource?.id??null});if(error instanceof ApiError&&error.status===409)current.retry();throw error;}
-    },change_stage:async values=>{
-      const before=current.data?.stage??selected.stage;
-      try{const saved=await send<Application>(path+"/stage","PATCH",{stage:values.stage,expectedStage:before});current.setData(saved);return {id:saved.id};}
-      catch(error){form.change({stage:before});if(error instanceof ApiError&&error.status===409)current.retry();throw error;}
-    },archive:values=>changeStatus("archived",values.archiveReasons),restore:()=>changeStatus("active",[])},
-  });
-  const record=current.data??selected,stage=String(form.values.stage??record.stage) as Stage,disabled=form.pending||!form.ready||current.loading||Boolean(current.error);
-  return <div className="application-state-controls"><div className="profile-stage-control" data-status={stage}><SemanticControl field={candidatePage.views.resume.params.properties.stage} value={stage} required disabled={disabled||record.status==="archived"} change={next=>{
-    if(next&&next!==stage)void form.run("change_stage",{stage:next}).catch(()=>{});
-  }}/></div>
-    <div ref={sourceControl} className="application-source-control"><SemanticControl field={candidatePage.views.resume.params.properties.channelSourceId} value={form.values.channelSourceId} required disabled={disabled} choices={channelSourceChoices(sources.data)} change={next=>{if(next&&next!==record.channelSource?.id)void form.run("change_channel_source",{channelSourceId:next}).catch(()=>{}).finally(()=>requestAnimationFrame(()=>sourceControl.current?.querySelector<HTMLElement>('[role="combobox"]')?.focus()));}}/></div>
-    {record.status==="active"?<Button ref={trigger} size="sm" variant="outline" disabled={disabled} onClick={()=>showArchive(true)}>Archive</Button>:<><Status value="archived">Archived</Status><Button size="sm" variant="outline" disabled={disabled} onClick={()=>void form.run("restore").catch(()=>{})}>Restore</Button></>}
-    {record.status==="archived"&&<p className="application-archive-reasons">{record.archiveReasons.join(" · ")}</p>}
-    <FormError message={form.error||current.error||""}/>
-    <Dialog open={archiving} onOpenChange={showArchive}><DialogContent className="" finalFocus={trigger}><DialogHeader className=""><DialogTitle className="">Archive application</DialogTitle></DialogHeader>
-      <form className="workflow-form" onSubmit={event=>{event.preventDefault();void form.run("archive").catch(()=>{});}}>
-        <SchemaFields schema={object("Archive application",{archiveReasons:archiveReasonsField})} values={form.values} change={form.change} disabled={disabled}/>
-        <FormError message={form.error}/><div className="workflow-actions"><Button type="submit" disabled={disabled}>{form.pending?"Archiving…":"Archive application"}</Button><Button type="button" variant="ghost" disabled={form.pending} onClick={()=>showArchive(false)}>Cancel</Button></div>
-      </form>
-    </DialogContent></Dialog>
-  </div>;
 }

@@ -1,0 +1,32 @@
+type: function
+description: Read counts of the visible activity cards for one authorized Application in one SQL snapshot. Resume evaluation includes results plus pending requests, excluding withdrawn/completed requests. Test includes every test record. Interview counts arrangements (including cancelled/completed), with linked feedback nested rather than counted twice. Offer includes drafts. Zero means no cards; this is not a stage or funnel conversion count.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Application UUID.
+  required: [id]
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    resume_evaluation:
+      type: integer
+    test:
+      type: integer
+    interview:
+      type: integer
+    offer:
+      type: integer
+  required: [resume_evaluation, test, interview, offer]
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/applications/{id}/activity-counts
+  path_params: [id]
+  query: []

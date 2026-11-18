@@ -70,7 +70,7 @@
     {
       "path": "navigation.tsx",
       "sourceSha256": "cc1ff6dce9839eb46613f0b488ed42faac140e29728a2d963ba929045b0d5621",
-      "consumerSha256": "cc1ff6dce9839eb46613f0b488ed42faac140e29728a2d963ba929045b0d5621"
+      "consumerSha256": "eabb2204acf92c13c6c700087c887934f2682c3652e4c98d3a000bb50d0008a7"
     },
     {
       "path": "ui/drawer.tsx",
@@ -83,7 +83,7 @@
     "auto.tsx: Omni dispatch preserved; date/time/month delegated to the shared host adapter; native temporal branches removed; English empty/clear labels and host constraints forwarded.",
     "field-controls.tsx: English labels and shared tag-length limit.",
     "ui/daterange.tsx: remove unscoped day-picker stylesheet that overrides the host Calendar theme.",
-    "schema.ts and navigation.tsx: unchanged mother source.",
+    "schema.ts: unchanged mother source. navigation.tsx: optional ariaLabel and description expose stable tab names and activity-count descriptions; selection, keyboard and panel state are unchanged.",
     "ui/drawer.tsx: English close label; nonmodal/push layout supplied by consumer, Radix manages focus/Escape.",
     "api.ts: ATS registered-people source delegates to people-source.ts using the existing authenticated /api/evaluators endpoint; other function routes unchanged.",
     "auto.tsx: PersonSelect search/remove/loading/empty labels and shared selector errors localized to English; original mother selection, search, keyboard and reference behavior retained.",

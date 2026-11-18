@@ -34,6 +34,12 @@ sections:
     description: Candidate resume and selected Application. Active stages run from Screening through
       Hired. Archive with preset or custom reasons; restore to resume the retained stage.
     params:
+      editApplicationId:
+        type: string
+        description: UUID of the Application whose open menu is being edited; read state.applications for
+          IDs. Defaults to the selected Application. Editing another menu item does not change the
+          selected page.
+        reference: recruitment/applications/detail
       channelSourceId:
         type: string
         description: Stable channel source ID. Read channel sources from
@@ -76,6 +82,27 @@ sections:
           type: string
           description: Archive reason.
     returns:
+      editingApplication.id: Application identifier used to open its recruiting process.
+      editingApplication.talentId: Candidate whose application this is.
+      editingApplication.talentName: Candidate name.
+      editingApplication.jobId: Job this candidate is being considered for.
+      editingApplication.jobTitle: Job title.
+      editingApplication.department: Current job department.
+      editingApplication.status: Application status.
+      editingApplication.channelSource.id: Stable channel source UUID.
+      editingApplication.channelSource.name: Channel source name.
+      editingApplication.channelSource.label: Full channel source path.
+      editingApplication.channelSource.fullPath[]: Channel source UUID.
+      editingApplication.archiveReasons[]: Preset and custom archive reasons stored together
+      editingApplication.updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
+      editingApplication.stage: Current recruiting stage.
+      activityCounts.resume_evaluation: Recorded evaluations plus pending requests; completed and withdrawn requests are excluded.
+      activityCounts.test: Test records including pending tests.
+      activityCounts.interview: Interview arrangements including cancelled/completed; linked feedback is
+        nested and never counted again.
+      activityCounts.offer: Offer records including drafts.
+      activityCountError: Visible activity-count API error; empty when no error. Null counts are
+        loading/unavailable and never imply zero.
       record.name: Name.
       record.phoneE164: Phone.
       record.email: Email.
@@ -101,6 +128,7 @@ sections:
       application.talentName: Candidate name.
       application.jobId: Job this candidate is being considered for.
       application.jobTitle: Job title.
+      application.department: Current job department.
       application.status: Application status.
       application.channelSource.id: Stable channel source UUID.
       application.channelSource.name: Channel source name.
@@ -112,22 +140,28 @@ sections:
       applications[].id: Application identifier used to open its recruiting process.
       applications[].jobId: Job this candidate is being considered for.
       applications[].jobTitle: Job title.
+      applications[].department: Current job department.
+      applications[].channelSource.id: Stable channel source UUID.
+      applications[].channelSource.name: Channel source name.
+      applications[].channelSource.label: Full channel source path.
+      applications[].channelSource.fullPath[]: Channel source UUID.
       applications[].stage: Current recruiting stage.
       applications[].status: Application status.
       applications[].archiveReasons[]: Preset and custom archive reasons stored together
+      applications[].updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
     actions:
       change_channel_source:
-        description: Update the selected Application channel source using a configured stable ID; optimistic
-          concurrency protects other edits.
+        description: Update the menu-target Application channel source using a configured stable ID;
+          optimistic concurrency protects other edits.
         requires:
-          - applicationId
+          - editApplicationId
           - channelSourceId
         returns:
           id: Persisted record identifier.
       change_stage:
-        description: Change the active application's stage with optimistic concurrency.
+        description: Change the menu-target application's stage with optimistic concurrency.
         requires:
-          - applicationId
+          - editApplicationId
           - stage
         returns:
           id: Persisted record identifier.
@@ -135,7 +169,7 @@ sections:
         description: Archive the selected application with at least one preset or custom reason. Retains the
           current stage.
         requires:
-          - applicationId
+          - editApplicationId
           - archiveReasons
         returns:
           id: Persisted record identifier.
@@ -143,12 +177,18 @@ sections:
         description: Restore the archived application to Active at its retained stage. Current archive
           reasons clear; archive history is retained.
         requires:
-          - applicationId
+          - editApplicationId
         returns:
           id: Persisted record identifier.
   resume_evaluation:
     description: Read actual resume evaluation records for the selected Application.
     returns:
+      activityCounts.resume_evaluation: Recorded evaluations plus pending requests; completed and withdrawn requests are excluded.
+      activityCounts.test: Test records including pending tests.
+      activityCounts.interview: Interview arrangements including cancelled/completed; linked feedback is
+        nested and never counted again.
+      activityCounts.offer: Offer records including drafts.
+      activityCountError: Visible activity-count API error; null counts are loading/unavailable, not zero.
       items[].id: Activity identifier.
       items[].title: Activity title.
       items[].notes: Notes.
@@ -175,6 +215,12 @@ sections:
   test:
     description: Read actual test records for the selected Application.
     returns:
+      activityCounts.resume_evaluation: Recorded evaluations plus pending requests; completed and withdrawn requests are excluded.
+      activityCounts.test: Test records including pending tests.
+      activityCounts.interview: Interview arrangements including cancelled/completed; linked feedback is
+        nested and never counted again.
+      activityCounts.offer: Offer records including drafts.
+      activityCountError: Visible activity-count API error; null counts are loading/unavailable, not zero.
       items[].id: Test record identifier; use it to reopen this record for editing.
       items[].title: Activity title.
       items[].notes: Notes.
@@ -193,6 +239,12 @@ sections:
         type: string
         description: Scheduled interview to cancel.
     returns:
+      activityCounts.resume_evaluation: Recorded evaluations plus pending requests; completed and withdrawn requests are excluded.
+      activityCounts.test: Test records including pending tests.
+      activityCounts.interview: Interview arrangements including cancelled/completed; linked feedback is
+        nested and never counted again.
+      activityCounts.offer: Offer records including drafts.
+      activityCountError: Visible activity-count API error; null counts are loading/unavailable, not zero.
       items[].id: Activity identifier.
       items[].kind: Activity kind.
       items[].title: Activity title.
@@ -239,6 +291,12 @@ sections:
   offer:
     description: Read actual offer records for the selected Application.
     returns:
+      activityCounts.resume_evaluation: Recorded evaluations plus pending requests; completed and withdrawn requests are excluded.
+      activityCounts.test: Test records including pending tests.
+      activityCounts.interview: Interview arrangements including cancelled/completed; linked feedback is
+        nested and never counted again.
+      activityCounts.offer: Offer records including drafts.
+      activityCountError: Visible activity-count API error; null counts are loading/unavailable, not zero.
       items[].id: Activity identifier.
       items[].title: Activity title.
       items[].notes: Notes.

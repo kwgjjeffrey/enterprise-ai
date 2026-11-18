@@ -1,3 +1,4 @@
+import {activityCountsRecord} from "@/features/application/record.schema";
 /** The live page/form contract; UI and Agent bindings consume this same declaration. */
 import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
@@ -27,6 +28,7 @@ export const surface = {
     }
   }, ["id", "applicationId"]),
   "returns": object("Loaded activity tab.", {
+    activityCounts:{...activityCountsRecord,type:["object","null"]},activityCountError:{type:"string",description:"Visible activity-count API error; null counts are loading/unavailable, not zero."},
     "items": {
       "type": "array",
       "description": "Test records displayed in this tab.",

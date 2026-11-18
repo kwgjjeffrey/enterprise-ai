@@ -64,13 +64,13 @@ test('explicit asset, action owner, real route and originating tab are checked i
  bridge.register(bindingKey(candidatePage.asset_path,'record_test',`/applications/${app}/talent/${id}`),message=>{seen=message;return{ok:true,asset_path:candidatePage.asset_path,view:'test',params:{},state:{values:{status:'passed',score:81}}};});
  const result=await bridge.invoke(request);assert(result.ok);assert.equal(result.asset_path,request.asset_path);assert.equal(seen.editor,'record_test');assert.equal((await bridge.invoke({...request,view:'offer'})).ok,false);assert.equal((await bridge.invoke({...request,asset_path:'recruitment/talent/detail'})).ok,false);assert.equal((await bridge.invoke({...request,target:{...request.target,origin:'https://foreign.example'}})).ok,false);
 });
-test('Talent public observations and context exclude selected-Application internals',async()=>{
+test('Talent observations expose explicit menu edits while keeping selected-Application identity private',async()=>{
  const bridge=createPageBridge(()=>{});
  const request:PageRequest={asset_path:candidatePage.asset_path,view:'resume',method:'get_state',params:{id,applicationId:''},target:{origin:'https://app.example',route:'/talent/:id',handler:candidatePage.invocation.handler}};
  const record={name:'Candidate',phoneE164:'+15550000000',email:null,location:'London',availability:'open',tags:[],headline:'Engineer',company:'Company',experienceYears:8,resume:{summary:'',skills:[],experience:[],education:[]}};
- bridge.register(bindingKey(candidatePage.asset_path,'resume',`/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'screening'},state:{record,application:null,applications:[]}}));
- const result=await bridge.invoke(request);assert(result.ok);assert.deepEqual(result.params,{id});assert(!Object.hasOwn(result.state!,'application'));
- const current=describeAgentPage(`/talent/${id}`,'');assert(!Object.hasOwn(current.params,'stage'));assert(!Object.hasOwn(current.params,'applicationId'));
+ bridge.register(bindingKey(candidatePage.asset_path,'resume',`/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'screening'},state:{record,application:null,editingApplication:null,activityCounts:null,activityCountError:"",applications:[]}}));
+ const result=await bridge.invoke(request);assert(result.ok);assert.deepEqual(result.params,{id,stage:"screening"});assert(!Object.hasOwn(result.state!,'application'));assert.equal(result.state!.editingApplication,null);
+ const current=describeAgentPage(`/talent/${id}`,'');assert(!Object.hasOwn(current.params,'stage'));assert(!Object.hasOwn(current.params,'editApplicationId'));assert(!Object.hasOwn(current.params,'applicationId'));
 });
 
 test('optional hidden list filters are not published as required record locators',()=>{
@@ -109,4 +109,13 @@ test('asset search preserves folders and distinguishes files from same-name dire
  const filtered=resourceTree([{asset_path:'recruitment/api/user-tables/create',type:'function'}]);
  assert.equal(filtered[0].children?.[0].key,'dir:recruitment/api');
  assert.equal(filtered[0].children?.[0].children?.[0].key,'dir:recruitment/api/user-tables');
+});
+
+test('reading an existing Application alias preserves its mounted menu draft',async()=>{
+ const previous={...window.location};Object.assign(window.location,{pathname:`/applications/${app}/talent/${id}`,search:''});
+ const opened:string[]=[];const bridge=createPageBridge(path=>opened.push(path));let reads=0;
+ const request:PageRequest={asset_path:'recruitment/applications/detail',view:'resume',method:'get_state',params:{id,applicationId:app},target:{origin:'https://app.example',route:'/talent/:id',handler:candidatePage.invocation.handler}};
+ bridge.register(bindingKey(candidatePage.asset_path,'resume',window.location.pathname),()=>{reads++;return {ok:false,error:{code:'EXISTING_DRAFT',message:'The existing mounted controller handled this read.'}};});
+ try{const result=await bridge.invoke(request);assert.equal(result.error?.code,'EXISTING_DRAFT');assert.equal(reads,1);assert.deepEqual(opened,[]);}
+ finally{Object.assign(window.location,{pathname:previous.pathname,search:previous.search});}
 });

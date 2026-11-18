@@ -8,7 +8,7 @@ export const stages = [
 
 export type Stage = typeof stages[number]["value"];
 export type ApplicationSummary = {
-  id: string; talentId: string; talentName: string; jobId: string; jobTitle: string;
+  id: string; talentId: string; talentName: string; jobId: string; jobTitle: string; department:string;
   channelSource: import("@/components/omni/channel-source").ChannelSourceRef|null;
   stage: Stage; status: "active" | "archived"; archiveReasons: string[]; updatedAt: number;
 };
@@ -34,3 +34,5 @@ export function applicationListPath(jobId: string, filter = "all_active") {
   else if (filter !== "all_active") query.set("stage",filter);
   return "/applications?" + query;
 }
+
+export type ActivityCounts=Record<import("../activity/api").ActivityTab,number>;

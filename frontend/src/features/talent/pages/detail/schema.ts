@@ -19,7 +19,7 @@ import {surface as save_minutesForm} from "@/features/application/pages/detail/f
 export const talentDetailPage:PageSchema = {
   asset_path:"recruitment/talent/detail", display_name:"Candidate profile", description:"Candidate profile.", default_view:"resume",
   semanticPages:[
-    {asset_path:"recruitment/talent/detail",description:"Read a person's resume and shared communication history; list their applications to continue a recruiting process.",sections:["resume","notes"],defaultSection:"resume",forms:["add_to_job"],excludeParams:["applicationId","stage","archiveReasons","channelSourceId"],excludeActions:["change_stage","archive","restore","change_channel_source"],excludeReturns:["application"],sectionDescriptions:{resume:"Candidate resume, contacts and available applications. Open an Application to inspect its stage and recruiting activities."}},
+    {asset_path:"recruitment/talent/detail",description:"Read a person's resume and shared communication history; list their applications to continue a recruiting process.",sections:["resume","notes"],defaultSection:"resume",forms:["add_to_job"],excludeParams:["applicationId"],excludeReturns:["application","activityCounts"],sectionDescriptions:{resume:"Candidate resume, contacts and available applications. Open an Application to inspect its stage and recruiting activities."}},
     applicationDetailSchema,
   ],
   screen:"talent-profile",
