@@ -1,6 +1,6 @@
 {
   "date": "2026-11-18",
-  "status": "passed",
+  "status": "invalidated_by_user_report",
   "release": "chat-wheel-d0959b0",
   "frontendSourceCommit": "d0959b0388de70d8bb6ff2011b8e52591c33b612",
   "originalRollbackRelease": "chat-motion-92e6b44",
@@ -92,5 +92,6 @@
     "New live generation/tool/attachment events",
     "Production network failure and first-ever empty history",
     "Generation-time disabled state; the existing native disabled fieldset is retained inside the scroll viewport"
-  ]
+  ],
+  "acceptanceCorrection": "The user reports the same failure for a continuous two-finger trackpad gesture over history rows. The recorded discrete wheel actions do not establish continuity within that gesture. Prior passed status was too broad."
 }

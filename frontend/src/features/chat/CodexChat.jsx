@@ -389,6 +389,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       </header>
       <CollapsibleContent className="chat-history-panel">
         <section className="chat-history" aria-label="Conversations" onWheel={browseAfterWheel}
+          onFocusCapture={(event) => {
+            const item = event.target.closest('[data-slot="aui_thread-list-item-trigger"]');
+            if (item && item.getBoundingClientRect().bottom > switcherRef.current.getBoundingClientRect().bottom) expandHistoryForBrowsing();
+          }}
           onScrollCapture={(event) => { if (event.target.scrollTop > 0) expandHistoryForBrowsing(); }}>
           {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
