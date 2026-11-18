@@ -1,0 +1,75 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Configure shared channel-sources and read their stable IDs and materialized ancestor paths.
+params:
+  id:
+    type: string
+    description: Stable channel source ID. Read channel sources from
+      recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name. Null
+      clears the selection. A list filter includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.channelSources. Each choice has value and label; assign value to this parameter.
+  name:
+    type: string
+    description: Channel source name.
+  parentId:
+    type: string
+    description: Stable channel source ID. Read channel sources from
+      recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name. Null
+      clears the selection. A list filter includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.channelSources. Each choice has value and label; assign value to this parameter.
+returns:
+  values.id: Stable channel source ID. Read channel sources from recruitment/settings/channel-sources;
+    use configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+    includes every descendant via the stored fullPath IDs.
+  values.name: Channel source name.
+  values.parentId: Stable channel source ID. Read channel sources from
+    recruitment/settings/channel-sources; use configuration.nodes[].id, never a display name. Null
+    clears the selection. A list filter includes every descendant via the stored fullPath IDs.
+  options.channelSources[].value: Value to assign.
+  options.channelSources[].label: Label shown by the page.
+  configuration.revision: Optimistic concurrency revision.
+  configuration.nodes[].id: Stable channel source UUID.
+  configuration.nodes[].name: Display name, unique within its parent.
+  configuration.nodes[].parentId: Parent UUID or null for root.
+  configuration.nodes[].fullPath[]: Channel source UUID.
+  configuration.nodes[].label: Full channel source path.
+  configuration.nodes[].systemKey: Protected default identity talent_pool or other_job; null for custom nodes.
+actions:
+  save:
+    description: Create or update the visible channel source. Empty id creates a node; parentId null
+      makes a root. The current loaded revision is checked; stale editors must reload.
+    requires:
+      - name
+    returns:
+      id: Saved channel source UUID.
+      configuration.revision: Optimistic concurrency revision.
+      configuration.nodes[].id: Stable channel source UUID.
+      configuration.nodes[].name: Display name, unique within its parent.
+      configuration.nodes[].parentId: Parent UUID or null for root.
+      configuration.nodes[].fullPath[]: Channel source UUID.
+      configuration.nodes[].label: Full channel source path.
+      configuration.nodes[].systemKey: Protected default identity talent_pool or other_job; null for custom nodes.
+  remove:
+    description: Delete the selected node only if it has no children and no Applications reference it.
+      Uses the loaded revision.
+    returns:
+      configuration.revision: Optimistic concurrency revision.
+      configuration.nodes[].id: Stable channel source UUID.
+      configuration.nodes[].name: Display name, unique within its parent.
+      configuration.nodes[].parentId: Parent UUID or null for root.
+      configuration.nodes[].fullPath[]: Channel source UUID.
+      configuration.nodes[].label: Full channel source path.
+      configuration.nodes[].systemKey: Protected default identity talent_pool or other_job; null for custom nodes.
+invocation:
+  kind: page
+  target: recruitment
+  route: /settings/channel-sources
+  handler: recruitment/settings/channel-sources
+  default_section: main
+  surface: main
+  navigation: {}

@@ -79,6 +79,20 @@ columns:
   type: text
   nullable: true
   description: Relative authenticated ATS Application detail link
+- name: channel_source_id
+  type: text
+  nullable: true
+  description: Current Application channel source UUID; NULL is unknown historical attribution.
+- name: channel_source_label
+  type: text
+  nullable: true
+  description: Current full channel source breadcrumb. Configuration changes and manual corrections restate
+    report attribution.
+- name: channel_source_path
+  type: jsonb
+  nullable: true
+  description: Current root-to-self channel source UUID array including self. Filter parent membership
+    with JSONB @>, no read-time recursion.
 invocation:
   kind: sql
   target: recruitment

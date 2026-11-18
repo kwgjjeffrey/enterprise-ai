@@ -56,6 +56,11 @@ impl TalentService {
                 "Add existing Talent to a job from its profile.".into(),
             ));
         }
+        let source_config = if job_id.is_some() {
+            Some(crate::channel_source::dao::lock(&mut tx, false).await?)
+        } else {
+            None
+        };
         if let Some(job_id) = job_id {
             let status = crate::application::dao::job_status(&mut tx, job_id)
                 .await?
@@ -83,7 +88,20 @@ impl TalentService {
                 crate::application::model::ApplicationInput {
                     talent_id: saved,
                     job_id,
+                    channel_source_id: None,
+                    source_application_id: None,
                 },
+                crate::channel_source::dao::snapshot(
+                    source_config
+                        .as_ref()
+                        .unwrap()
+                        .nodes
+                        .iter()
+                        .find(|n| n.system_key.as_deref() == Some("talent_pool"))
+                        .ok_or_else(|| {
+                            ApiError::Invalid("Default channel source is missing.".into())
+                        })?,
+                ),
             )
             .await?
             .ok_or(ApiError::Conflict(

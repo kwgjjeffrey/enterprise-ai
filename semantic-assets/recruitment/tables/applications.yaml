@@ -1,39 +1,52 @@
 type: table
-description: >-
-  One candidate recruiting process for a job. status independently tracks
-  active/archived; stage retains Screening through Hired even while archived.
-  This table contains current state, not historical stage entries. Use
-  recruitment/tables/application_stage_changes for stage-entry history and
-  recruitment/tables/application_status_changes for archive and restore history.
+description: One candidate recruiting process for a job. status independently tracks active/archived;
+  stage retains Screening through Hired even while archived. This table contains current state, not historical
+  stage entries. Use recruitment/tables/application_stage_changes for stage-entry history and recruitment/tables/application_status_changes
+  for archive and restore history.
 columns:
-  - name: id
-    type: uuid
-    description: Application identifier
-  - name: talent_id
-    type: uuid
-    description: Candidate identifier
-  - name: job_id
-    type: uuid
-    description: Job identifier
-  - name: stage
-    type: text
-    description: "Current or retained stage: screening, assessment, interview, offer, hired"
-  - name: created_at
-    type: timestamp with time zone
-    description: Created at
-  - name: updated_at
-    type: timestamp with time zone
-    description: Updated at
-  - name: status
-    type: text
-    description: active or archived. Hired is an active stage until explicitly archived.
-  - name: archive_reasons
-    type: text[]
-    description: Preset and user-defined archive reasons stored together; empty while active.
+- name: id
+  type: uuid
+  nullable: false
+  description: Application identifier
+- name: talent_id
+  type: uuid
+  nullable: false
+  description: Candidate identifier
+- name: job_id
+  type: uuid
+  nullable: false
+  description: Job identifier
+- name: stage
+  type: text
+  nullable: false
+  description: 'Current or retained stage: screening, assessment, interview, offer, hired'
+- name: created_at
+  type: timestamp with time zone
+  nullable: false
+  description: Created at
+- name: updated_at
+  type: timestamp with time zone
+  nullable: false
+  description: Updated at
+- name: status
+  type: text
+  nullable: false
+  description: active or archived. Hired is an active stage until explicitly archived.
+- name: archive_reasons
+  type: text[]
+  nullable: false
+  description: Preset and user-defined archive reasons stored together; empty while active.
+- name: channel_source
+  type: jsonb
+  nullable: true
+  description: Current channel source snapshot {id,name,label,fullPath}. UUID ancestor path includes self;
+    filter with JSONB containment, never recursive queries or names. Config moves update references atomically.
+    Existing unknown history is NULL; new defaults depend on explicit sourceApplicationId context, not
+    existing application count.
 keywords:
-  - 应聘
-  - 流程
-  - 进度
+- 应聘
+- 流程
+- 进度
 invocation:
   kind: sql
   target: recruitment

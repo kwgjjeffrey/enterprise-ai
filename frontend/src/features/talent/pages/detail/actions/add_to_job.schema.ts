@@ -1,12 +1,14 @@
 /** The live page/form contract; UI and Agent bindings consume this same declaration. */
 import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
+import {channelSourceField} from "@/features/settings/channel-source.schema";
 export const surface = {
   "description": "Add the Talent to an open Job, excluding existing applications.",
   "route": "/talent/:id",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {
+    channelSourceId:channelSourceField(),
     "id": {
       "type": "string",
       "description": "Talent identifier.",
@@ -38,6 +40,7 @@ export const surface = {
   "aliases": ["/applications/:applicationId/talent/:id", "/talent/:id/applications/:applicationId"],
   "returns": object("Current form values.", {
     "values": object("Current visible draft, not yet saved.", {
+      channelSourceId:channelSourceField(),
       "id": {
         "type": "string",
         "description": "Talent identifier.",

@@ -1,4 +1,5 @@
 import {choice,identifier,object,text,selectFields,strings,integer,list} from "@/lib/pages/fields";
+import {channelSourceSnapshot} from "@/features/settings/channel-source.schema";
 import {stages} from "./api";
 export const applicationColumns = [
   {field:"talentName",label:"Candidate"},{field:"jobTitle",label:"Job"},{field:"stage",label:"Stage"},
@@ -8,6 +9,7 @@ export const applicationRecord=object("The candidate, job and current recruiting
   talentId:identifier("Candidate whose application this is","recruitment/talent/detail"),talentName:text("Candidate name"),
   jobId:identifier("Job this candidate is being considered for","recruitment/jobs/detail"),jobTitle:text("Job title"),
   status:choice("Application status",{active:"Active",archived:"Archived"},"active"),
+  channelSource:channelSourceSnapshot,
   archiveReasons:strings("Preset and custom archive reasons stored together"),
   updatedAt:integer("Last modification timestamp in epoch milliseconds; required for concurrent status changes."),
   stage:choice("Current recruiting stage",Object.fromEntries(stages.map(item=>[item.value,item.label])),"screening"),

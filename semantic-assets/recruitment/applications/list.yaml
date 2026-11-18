@@ -44,6 +44,10 @@ returns:
   items[].jobId: Job this candidate is being considered for.
   items[].jobTitle: Job title.
   items[].status: Application status.
+  items[].channelSource.id: Stable channel source UUID.
+  items[].channelSource.name: Channel source name.
+  items[].channelSource.label: Full channel source path.
+  items[].channelSource.fullPath[]: Channel source UUID.
   items[].archiveReasons[]: Preset and custom archive reasons stored together
   items[].updatedAt: Last modification timestamp in epoch milliseconds; required for concurrent status changes.
   items[].stage: Current recruiting stage.

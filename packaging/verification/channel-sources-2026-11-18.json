@@ -1,0 +1,47 @@
+{
+  "scope": "Application channel source hierarchy and funnel dimension",
+  "isolated": {
+    "runId": "20261118T094154Z-22e65e5e",
+    "cases": {
+      "ats.pages.application-funnel": {
+        "roundId": "20261118T094154Z-22e65e5e",
+        "status": "passed",
+        "assertions": 77,
+        "failedAssertions": 0
+      },
+      "ats.query.application-funnel": {
+        "roundId": "20261118T094154Z-22e65e5e",
+        "status": "passed",
+        "assertions": 86,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.channel-sources.gui": {
+        "roundId": "20261118T095405Z-783822f1",
+        "status": "passed",
+        "assertions": 41,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.channel-sources.integration": {
+        "roundId": "20261118T094625Z-bf210003",
+        "status": "passed",
+        "assertions": 14,
+        "failedAssertions": 0
+      },
+      "ats.recruiting.departments.gui": {
+        "roundId": "20261118T095405Z-783822f1",
+        "status": "passed",
+        "assertions": 35,
+        "failedAssertions": 0
+      }
+    },
+    "originalFailuresPreserved": true
+  },
+  "production": {
+    "status": "pending"
+  },
+  "skillRelease": {
+    "bundle": "0.2.38",
+    "skill": "0.2.37",
+    "runtime": "0.2.16"
+  }
+}

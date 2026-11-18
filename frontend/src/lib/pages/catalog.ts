@@ -19,9 +19,10 @@ import {leadsDetailPage} from "@/features/lead/pages/detail/schema";
 import {talentDetailPage} from "@/features/talent/pages/detail/schema";
 import {tasksListPage} from "@/features/tasks/pages/list/schema";
 import {settingsOfficesPage} from "@/features/settings/pages/offices/schema";
+import {settingsChannelSourcesPage} from "@/features/settings/pages/channel-sources/schema";
 import {settingsDepartmentsPage} from "@/features/settings/pages/departments/schema";
 import {videoPage} from "../../features/video/schema";
-export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,settingsDepartmentsPage,videoPage,semanticsPage,customPagesPage];
+export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,settingsDepartmentsPage,settingsChannelSourcesPage,videoPage,semanticsPage,customPagesPage];
 
 export function collectPageRoutes(catalog:readonly PageSchema[]){
  const routes=new Map<string,ScreenId>();

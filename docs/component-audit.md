@@ -461,3 +461,11 @@ Production final acceptance: `chat-header-6a8f87f`, source `6a8f87fda6db31259fef
 ## Session history browsing refinements — 2026-11-18
 
 Reuses the previously inspected assistant-ui ThreadList and Base UI Collapsible; no shared mother or protocol changed. CodexChat remains the only ThreadList consumer. Selected rows now use an entire-row fill and light surface shadow. The scrolling fieldset is separated from the search region in the existing flex composition. Downward wheel intent or actual list scroll expands the in-flow history to the assistant bottom; the Thread remains mounted with zero layout height. Closing resets browsing. Mouse exit closes immediately without a height transition; opening keeps its 180ms transition. The source decision manifest records this transient state. Build gates and production acceptance are recorded after publication; no new local GUI acceptance is claimed.
+
+## Application channel source — 2026-11-18
+
+The installed Omni Builder mother `development/omni-runtime/page/templates/pages/_shared/auto.tsx` was inspected before implementation. Channel source reuses its existing `f.tree` / `AutoInput.TreeSelect` through the authenticated hierarchy adapter and scalar UUID field; schema, GUI drafts and Agent accept/provide share that one value. Settings, Add to job from both profile contexts, Job Add candidate and current Application editing are the affected consumers. Source hashes and inventory are build gates.
+
+The shared tree now hides stale roots/search hits while a new search is debouncing or loading. A fast keyboard selection otherwise chose the first old root after typing a filter. Application source editing replaces the canonical API response in its mounted records and returns focus after save, without unmounting the profile. An Escape event boundary closes only the nested tree, leaving Add to job open. Department consumers are included in regression because they share the mother. New controls use the existing overlay and selection behavior; no browser date/select replacement or new generic field implementation is introduced.
+
+Acceptance is recorded with the scoped Dev Suite Run and production receipt in `packaging/verification/channel-sources-2026-11-18.json`. That receipt, rather than this selection rationale, determines which interactions have passed.

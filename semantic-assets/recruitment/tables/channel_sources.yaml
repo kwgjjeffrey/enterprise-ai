@@ -1,0 +1,39 @@
+type: table
+description: Shared channel source hierarchy configured in Settings. Stable UUIDs, parent nodes and stored
+  ancestor paths. Referenced by Application.channel_source; configuration changes repair current Application
+  snapshots atomically. Includes protected Talent pool and Other job defaults; old unattributed Applications
+  remain NULL.
+columns:
+- name: id
+  type: uuid
+  nullable: true
+  description: Stable channel source UUID. Use as Application channelSourceId; names are mutable.
+- name: name
+  type: text
+  nullable: true
+  description: Node display name, case-insensitively unique within its parent.
+- name: parent_id
+  type: uuid
+  nullable: true
+  description: Parent UUID; NULL marks a root.
+- name: full_path
+  type: jsonb
+  nullable: true
+  description: Materialized root-to-self UUID array including self. JSONB containment includes descendants
+    without recursive queries.
+- name: label
+  type: text
+  nullable: true
+  description: Full current display breadcrumb, for unambiguous presentation only.
+- name: system_key
+  type: text
+  nullable: true
+  description: 'Protected default identity: talent_pool or other_job. NULL for custom nodes. Defaults
+    resolve by this code even after a rename or move.'
+invocation:
+  kind: sql
+  target: recruitment
+  source: recruitment
+  endpoint: /api/sql/query
+  schema: ats_visible
+  table: channel_sources

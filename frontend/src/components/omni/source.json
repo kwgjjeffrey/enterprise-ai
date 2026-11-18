@@ -5,12 +5,12 @@
     {
       "path": "api.ts",
       "sourceSha256": "4087be8f54731e2c6b182d70c61c3e22896085ed83de571dc1c9dabcffae6610",
-      "consumerSha256": "fe96f0941d8bde4794914c25d2f9d1401522302f8d474bc2059367a18b01f492"
+      "consumerSha256": "2cbba8de181f22afade19b32e8fda48752bc3df46d45b87e40d9d773ec5e9741"
     },
     {
       "path": "auto.tsx",
       "sourceSha256": "5c137a05f877f30c7962901e8b4e0bffb96452e1760c2b1052d6196a84a27ee7",
-      "consumerSha256": "179a30927100d35762e08fbdceda5a72925a110a025f161ea1f39c74607f66e2"
+      "consumerSha256": "d83aa8f735632bcb1e06410fbe167e6c510b9f0969f76b404d78c483bf107c47"
     },
     {
       "path": "field-controls.tsx",
@@ -90,7 +90,10 @@
     "field-controls.tsx: optional inline TagsInput presentation reuses mother chips, draft, Enter/IME and deduplication; chips/input share the host control border and Add is omitted. Legacy tags presentation is retained.",
     "api.ts: ats-departments source delegates to the shared authenticated department-source adapter; no new picker implementation.",
     "auto.tsx: TreeSelect uses English labels, seeded full-path presentation labels and existing mother whole-tree/search/keyboard selection behavior. SemanticControl remounts the tree when available labels change so renamed/moved/deleted choices do not stay cached.",
-    "auto.tsx: TreeSelect restores trigger focus after a mouse/keyboard choice. Existing SelectShell remains responsible for Escape/navigation/overlay behavior."
+    "auto.tsx: TreeSelect restores trigger focus after a mouse/keyboard choice. Existing SelectShell remains responsible for Escape/navigation/overlay behavior.",
+    "api.ts / auto.tsx: Channel source uses the same Omni whole-tree/search/keyboard control as Department. Shared authenticated hierarchy adapter supplies UUID nodes; labels are generic English. No independent field or Agent state.",
+    "auto.tsx TreeSelect: hide stale roots/search hits while the current search term is debouncing or loading, so immediate keyboard navigation cannot commit an unrelated earlier option. Search-term tracking is presentation-only; the canonical field value is unchanged.",
+    "auto.tsx TreeSelect opts into an Escape event boundary: Escape closes its own open tree and restores focus without also closing an enclosing Add to job dialog. Other SelectShell consumers retain their prior behavior."
   ],
   "adapters": [
     {
@@ -106,7 +109,12 @@
     {
       "path": "department-source.ts",
       "description": "Authenticated ATS department JSONB tree into the actual Omni TreeSelect options; canonical values remain department UUIDs, labels derive from stored fullPath IDs.",
-      "consumerSha256": "261c435bffe9618dfa7e315c60a66c373f8b98827b4e1614e1822f67846a0b7d"
+      "consumerSha256": "c7fe68cf97a96877bffb2e404f7a88c986eaf55d0338a6475d96045bfbca6ae0"
+    },
+    {
+      "path": "channel-source.ts",
+      "description": "Channel source API binding, system-key defaults and presentation choices for the existing Omni TreeSelect. Canonical values remain node UUIDs.",
+      "consumerSha256": "1c69ead3ec613a3dd8036a7c47f89fadf7eb2be3921c26dcd29d9e17abbb20f3"
     }
   ]
 }

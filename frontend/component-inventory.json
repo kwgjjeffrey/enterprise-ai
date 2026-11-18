@@ -1245,6 +1245,7 @@
       "../talent/schema",
       "./record.schema",
       "./schema",
+      "@/components/omni/channel-source",
       "@/components/omni/navigation",
       "@/components/omni/ui/select",
       "@/components/page-filters",
@@ -1648,6 +1649,24 @@
       "@/components/ui/table"
     ]
   },
+  "src/features/settings/ChannelSources.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "SchemaForm",
+      "SettingsTabs",
+      "div",
+      "h1",
+      "h2",
+      "p"
+    ],
+    "imports": [
+      "./pages/channel-sources/schema",
+      "@/components/omni/channel-source",
+      "@/components/schema-fields",
+      "@/components/ui/button"
+    ]
+  },
   "src/features/settings/Departments.tsx": {
     "source": "business composition",
     "controls": [
@@ -1896,6 +1915,7 @@
       "AuthGate",
       "BrowserRouter",
       "Button",
+      "ChannelSources",
       "ChatDraftContext.Provider",
       "ChevronRight",
       "CreateMenu",

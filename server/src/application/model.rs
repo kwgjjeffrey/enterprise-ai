@@ -42,6 +42,8 @@ pub struct ApplicationQuery {
 pub struct ApplicationInput {
     pub talent_id: Uuid,
     pub job_id: Uuid,
+    pub channel_source_id: Option<Uuid>,
+    pub source_application_id: Option<Uuid>,
 }
 
 #[derive(Deserialize)]
@@ -67,6 +69,7 @@ pub struct ApplicationSummary {
     pub stage: String,
     pub status: String,
     pub archive_reasons: Vec<String>,
+    pub channel_source: Option<Json<serde_json::Value>>,
     pub updated_at: i64,
 }
 
@@ -139,5 +142,13 @@ pub struct LockedApplication {
     pub stage: String,
     pub status: String,
     pub archive_reasons: Vec<String>,
+    pub channel_source: Option<Json<serde_json::Value>>,
     pub updated_at: i64,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ChannelSourceInput {
+    pub channel_source_id: Uuid,
+    pub expected_updated_at: i64,
 }

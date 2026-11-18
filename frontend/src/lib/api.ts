@@ -79,8 +79,10 @@ function remember(path: string, data: unknown) {
   if (cache.size >= 64) cache.delete(cache.keys().next().value!);
   cache.set(path, { data, expires: Date.now() + 10000 });
 }
+/** Evict future reads when a mutation already returned the affected canonical records. */
+export function clearReadCache() { cache.clear(); }
 export function invalidateReads() {
-  cache.clear();
+  clearReadCache();
   // Discard reads started before a write; a stale response must not repopulate
   // the cache or overwrite data observed after the mutation.
   for (const [path, flight] of flights) {

@@ -1,6 +1,7 @@
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { Settings } from "./features/settings/Settings";
+import {ChannelSources} from "./features/settings/ChannelSources";
 import {Departments} from "./features/settings/Departments";
 import { initializePerformance, observePageCommit } from "./lib/performance";
 import { pageRoutes } from "./lib/pages/catalog";
@@ -134,6 +135,7 @@ function Workspace({ session }: { session?: SessionControls }) {
     "semantics":<Semantics userId={session?.user.id}/>,
     "settings":<Settings/>,
     "settings-departments":<Departments/>,
+    "settings-channel-sources":<ChannelSources/>,
     "video-interview":<VideoEntry/>,
     "tasks":<MyTasks/>,"talent-list":<TalentList/>,"talent-profile":<TalentDetail currentUserId={session?.user.id}/>,
     "talent-editor":<EditTalent/>,"application-list":<ApplicationList/>,
