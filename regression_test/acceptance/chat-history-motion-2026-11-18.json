@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-18",
+  "status": "passed",
+  "release": "chat-motion-92e6b44",
+  "frontendSourceCommit": "92e6b44c7bad4c1a79976dc294672c65acae4197",
+  "rollbackRelease": "chat-browsing-9ec579f",
+  "implementation": {
+    "primitive": "Existing Base UI Collapsible; host Web Animations max-height interpolation",
+    "configuredDurationMs": 240,
+    "easing": "cubic-bezier(0.22,1,0.36,1)",
+    "cancelOnDismiss": true,
+    "reducedMotionBypass": true,
+    "hoverEntryUnchanged": true
+  },
+  "productionBrowser": {
+    "surface": "Signed-in Chrome/CUA, real API and installed Codex daemon history",
+    "desktopHeightSamples": [
+      188,
+      299.7,
+      574,
+      740.8,
+      835.8,
+      883.2,
+      907.1,
+      915.3,
+      923.1,
+      924.7,
+      925,
+      925,
+      925
+    ],
+    "desktopMaxHeightAfterFinish": "none",
+    "searchTopThroughout": 63,
+    "pointerExit": {
+      "heightBeforeExit": 300.9609375,
+      "heightAfterExit": 55,
+      "openAfterExit": false,
+      "browsingAfterExit": false,
+      "maxHeightAfterExit": "none"
+    },
+    "narrowViewportWidth": 390,
+    "narrowDocumentWidthThroughout": 390,
+    "narrowHeightSamples": [
+      188,
+      379.3,
+      526.9,
+      681.9,
+      743,
+      781.9,
+      806.9,
+      822.5,
+      832.3,
+      838,
+      841.3,
+      843.4
+    ],
+    "keyboardSelectionKeepsExpanded": true,
+    "realSelectedHistoryRestored": true,
+    "escapeReturnsFocusToTitle": true,
+    "newAgentTurns": 0,
+    "recruitingWrites": 0,
+    "screenshot": "/Users/yuzhiyuan/.codex/visualizations/2026/11/18/01a1ee01-96ab-7f02-90d2-3e08c2f920d4/chat-history-motion-production.jpg",
+    "limits": [
+      "Reduced-motion system setting was not changed or exercised",
+      "No transport protocol change; new live generation/tool/attachment events were not replayed",
+      "An attempted rAF/getAnimations observation was unavailable in the read-only browser scope; sequential DOM geometry reads captured the actual intermediate frames instead"
+    ]
+  },
+  "validation": {
+    "typecheck": true,
+    "requiredBuildGates": true,
+    "componentTests": 8,
+    "promptTests": 3,
+    "verifiedFrontendFiles": 13,
+    "productionHttpsIndexMatches": true,
+    "freshDatabasePreflight": true,
+    "databaseBackup": "/opt/recruitment/backups/chat-motion-92e6b44.dump",
+    "serverRunnerAndSemanticsUnchanged": true
+  }
+}
