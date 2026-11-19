@@ -8,7 +8,7 @@ export const META = {
   "surface": "gui",
   "priority": "critical",
   "origin": "requirement",
-  "status": "trial",
+  "status": "active",
   "effects": "isolated-write",
   "locks": [
     "write:chat-fixture"
@@ -22,7 +22,7 @@ export const META = {
     "skill/recruitment-superpower/local-runtime/src/broker.rs",
     "skill/recruitment-superpower/local-runtime/src/items.rs"
   ],
-  "statusReason": "Migrated the live read to the explicit get_page_state command; verify the named entry against the installed artifact before maturity promotion."
+  "statusReason": "Reviewed Run 20261119T103009Z-0e7b935a: 25 real native assertions passed with the named get_page_state CLI, no read display XML, one applied page card, SQL/history/replay, unsaved draft observation and closed-target rejection without writes."
 };
 export const REQUIREMENTS = {api:{state:'ready'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx) {

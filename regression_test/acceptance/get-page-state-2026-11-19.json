@@ -1,0 +1,99 @@
+{
+  "date": "2026-11-19",
+  "status": "passed",
+  "sourceCommit": "c56ac4fc21644d48b8a20ac3d333ddac51c8c75d",
+  "previousCommit": "1d839d5bd08af3e8e8d4771ae4f3cb1af5a99741",
+  "commands": {
+    "read": "action/get_page_state.py ASSET_PATH [--instance INSTANCE]",
+    "readFields": "No page parameter, section or open options; observe only the mounted page.",
+    "invoke": "Requires --open or a nonempty --params patch; a no-operation CLI or Python call fails before runtime dispatch.",
+    "wire": "Existing action.page with params:null resolves get_state. No new daemon or browser protocol."
+  },
+  "workingDirectory": {
+    "source": "skill/recruitment-superpower/local-runtime/src/codex.rs:349,565",
+    "configured": "runtime home/data/artifacts",
+    "purpose": "Chat output workspace and sandbox writable root; scoped file previews resolve relative output files there. Skill command paths are absolute and page reads are independent of cwd.",
+    "provenance": "The cwd assignments exist in the initial tracked 4fb482b baseline dated 2026-11-10.",
+    "changed": false
+  },
+  "release": {
+    "bundle": "0.2.49",
+    "skill": "0.2.48",
+    "runtime": "0.2.21",
+    "runtimeRebuilt": false,
+    "runtimeSourceCommit": "3bff2afd4949e35bdc8f10249512ddadda9708bb",
+    "runtimeArchiveSha256Unchanged": "aa33d4626f07cf9439f94b98654397d92f990871ac64c2acdbf23b639b82fe18",
+    "signedConsumerAcceptance": "passed",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.49",
+    "distributionCommit": "8f65d381472d7508e96d7d9e960011761d51e4c3",
+    "installedVersionsVerified": true,
+    "webReleaseRetained": "page-read-3bff2af",
+    "backendSha256Retained": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "semanticsReleaseRetained": "metadata-bb56db8ef0878956c51f64213af6261fb64e9572-e8f7f7997172"
+  },
+  "checks": {
+    "packagingTests": 63,
+    "readBoundary": "Read flags reject fields/section/open; Python get_page_state retains explicit standalone instance without patch; empty invoke fails before dispatch."
+  },
+  "regression": {
+    "id": "ats.chat.display-to-user",
+    "runId": "20261119T103009Z-0e7b935a",
+    "status": "passed",
+    "assertions": 25,
+    "checks": [
+      "Getting current state and applying filters produces only one page card",
+      "Named state read returns actual state without display XML",
+      "Real scripts produce one page card and two SQL cards",
+      "XML escapes round-trip into visible cells",
+      "SQL integer survives JavaScript numeric precision limits",
+      "Duplicate SQL labels retain both columns",
+      "Empty SQL preserves its column and explicit empty result",
+      "Malformed display XML has a visible fallback",
+      "Live transport retains XML without daemon parsing",
+      "Expanded table displays the recorded exact result",
+      "Grid keyboard moves selection to the second column",
+      "Escape restores Expand button focus",
+      "Expanded results fit narrow viewport",
+      "Page replay restores final availability",
+      "Page card does not send a daemon invocation or new turn",
+      "History renders the same three cards",
+      "History preserves exact SQL values",
+      "Historical expansion retains XML-sensitive text",
+      "Actual session history was read",
+      "Current form read observes its unsaved draft",
+      "Current form read never executes an action",
+      "Current draft stays visible after reading",
+      "Reading a closed page fails explicitly",
+      "A read cannot navigate away from the current draft",
+      "Reading never saves a candidate"
+    ]
+  },
+  "productionBrowser": {
+    "surface": "Signed-in native Chrome, real Codex App Server and updated installed Skill",
+    "threadId": "01a1f35c-f798-7f20-806c-2f8746bd7296",
+    "command": "get_page_state.py recruitment/talent/list",
+    "cwdObserved": "/Users/yuzhiyuan/.local/share/recruitment-superpower/data/artifacts",
+    "actualQ": "get-page-state-production",
+    "phase": "observed",
+    "displayXml": false,
+    "livePageCards": 0,
+    "historyPageCardsAfterFullReload": 0,
+    "filtersAndRouteRetained": true,
+    "businessRecordsWritten": false,
+    "screenshots": [
+      "/tmp/get-page-state-production-command.jpg",
+      "/tmp/get-page-state-production-history.jpg"
+    ]
+  },
+  "cleanup": {
+    "fixturePortsClosed": [
+      4650,
+      4651,
+      4652,
+      4654
+    ],
+    "productionRuntimeRetained": 4184,
+    "primaryCheckoutOnly": true,
+    "additionalWorktreesCreated": false
+  }
+}
