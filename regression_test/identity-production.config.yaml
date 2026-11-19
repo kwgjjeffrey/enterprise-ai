@@ -1,0 +1,13 @@
+schemaVersion: 1
+caseDirectories: [cases]
+regressionDirectory: .runs
+baseUrl: about:blank
+readySelector: body
+browser:
+  mode: headless
+  executable: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+environment:
+  default: production-acceptance
+  adapter: support/department_production_environment.mjs
+  profiles:
+    production-acceptance: environments/identity-production.yaml

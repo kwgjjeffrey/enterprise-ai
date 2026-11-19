@@ -1,0 +1,2 @@
+parameters:
+  privateDirectory: /tmp/ats-readable-ids-production
