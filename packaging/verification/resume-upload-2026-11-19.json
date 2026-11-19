@@ -1,0 +1,43 @@
+{
+  "server_alias": "tengxunyun-4c-4g",
+  "parser_image": "sha256:ab2f54e7025b18d8683f70101baf8c3660109db27c53a6e5b7a35a8b217e60e0",
+  "parser_url": "https://resume-parsing.zhiyuanwangluo.online",
+  "ats_url": "https://recruitment.zhiyuanwangluo.online/talent/new",
+  "ats_release": "resume-upload-d6d36f1",
+  "frontend_source": "d6d36f1c2d6a3be5001f2b051f102da6c6275518",
+  "backend_source": "cb3d79108aa608c779009f8883e7f4f0f93e7966",
+  "preserved_concurrent_source": "9f632d27254949865cc17b680d58e1a823788dde",
+  "health": {
+    "parser_ready": 200,
+    "parser_docs": 200,
+    "ats_health": 200,
+    "ats_upload_signed_out": 401,
+    "local_api": 200,
+    "local_frontend": 200
+  },
+  "native_checks": {
+    "rust_tests": 16,
+    "frontend_page_contract_tests": 12,
+    "clippy": true,
+    "frontend_typecheck_build_component_gates": true
+  },
+  "real_workflow": {
+    "prefill": true,
+    "save": true,
+    "full_reload": true,
+    "education": 2,
+    "projects": 5,
+    "narrow_viewport_width": 500,
+    "popup_height_fix_verified": true,
+    "test_fixture_removed": true
+  },
+  "scope": "Browser key events verified library keyboard selection/Escape/focus; native OS keystrokes were unavailable. Shared accept/provide checked using the actual saved result; no new Agent-auth flow was tested.",
+  "evidence": {
+    "browser_save_reload_cleanup": true,
+    "shared_observation_contract": true,
+    "native_agent_authorization": "not tested",
+    "raw_private_directory": "../ocr/.trial/runs/0010-tencent-deployment/",
+    "failed_popup_check_retained": true,
+    "successful_popup_fix_retained": true
+  }
+}
