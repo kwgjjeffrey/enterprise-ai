@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import secrets
+import re
 import subprocess
 import uuid
 
@@ -27,7 +28,8 @@ print(json.dumps({'id':uid}))
 """%(repr(marker),repr(digest))
     result=json.loads(remote(code));file.write_text(json.dumps({**result,'token':token,'marker':marker,'origin':'https://recruitment.zhiyuanwangluo.online'}));file.chmod(0o600);print(json.dumps({'ready':True}))
 else:
-    data=json.loads(file.read_text());uid=str(uuid.UUID(data['id']))
+    data=json.loads(file.read_text());uid=data['id']
+    assert re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,47}',uid),'Invalid immutable account ID'
     code="""import subprocess
 sql="DELETE FROM jobs WHERE owner_id='%s' AND title LIKE 'Department acceptance %%';"
 %s

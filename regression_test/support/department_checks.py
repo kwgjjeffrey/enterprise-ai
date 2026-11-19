@@ -63,9 +63,9 @@ try:
     # Representative data lives only inside this rolled-back transaction.
     plan_sql="""BEGIN;
 INSERT INTO jobs(title,status,owner_id,department_ref)
-SELECT 'index fixture','open',%s::uuid,jsonb_build_object('id',%s,'name','Same name','fullPath',jsonb_build_array(CASE WHEN i<=100 THEN %s ELSE %s END,%s)) FROM generate_series(1,50000) i;
+SELECT 'index fixture','open',%s::text,jsonb_build_object('id',%s,'name','Same name','fullPath',jsonb_build_array(CASE WHEN i<=100 THEN %s ELSE %s END,%s)) FROM generate_series(1,50000) i;
 ANALYZE jobs;
-EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT * FROM jobs WHERE (department_ref->'fullPath') @> %s::jsonb AND (owner_id=%s::uuid OR hiring_manager_id=%s::uuid OR %s::uuid=ANY(collaborator_ids)) ORDER BY created_at DESC,id;
+EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) SELECT * FROM jobs WHERE (department_ref->'fullPath') @> %s::jsonb AND (owner_id=%s::text OR hiring_manager_id=%s::text OR %s::text=ANY(collaborator_ids)) ORDER BY created_at DESC,id;
 ROLLBACK;""" % tuple(f.literal(x) for x in [j['ownerId'],leaf,root,other,leaf,json.dumps([root]),j['ownerId'],j['ownerId'],j['ownerId']])
     raw=sql(plan_sql);plan=json.loads(raw[raw.index('['):raw.rindex(']')+1])[0]
     text=json.dumps(plan)

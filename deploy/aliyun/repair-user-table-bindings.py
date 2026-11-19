@@ -3,7 +3,7 @@
 Update only known owned runtime definitions. Semantics rebuilds projections from
 the canonical store on its next restart. No user data or logical address changes.
 """
-import base64,json,subprocess,uuid
+import base64,json,re,subprocess,uuid
 
 def sql(database,statement):
     return subprocess.run(['runuser','-u','postgres','--','psql',database,'-XAtq','-v','ON_ERROR_STOP=1'],input=statement,text=True,capture_output=True,check=True).stdout.strip()
@@ -12,8 +12,11 @@ def literal(value):return "'"+str(value).replace("'","''")+"'"
 tables=json.loads(sql('recruitment',"SELECT COALESCE(json_agg(json_build_object('id',id,'owner',owner_id,'path',asset_path,'schema',physical_schema,'table',physical_table)),'[]') FROM user_tables WHERE NOT importing AND pending_source IS NULL"))
 changes=[];verified=[]
 for table in tables:
-    identifier=uuid.UUID(table['id']);owner=uuid.UUID(table['owner'])
-    assert table['schema']=='u_'+owner.hex
+    identifier=uuid.UUID(table['id']);owner=table['owner']
+    assert re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,47}',owner)
+    try: legacy=uuid.UUID(owner).hex
+    except ValueError: legacy=None
+    assert table['schema']=='u_'+(legacy or owner)
     assert table['path']==f"users/{owner}/tables/{table['table']}"
     rows=sql('semantics',"SELECT source FROM asset_definitions WHERE origin='runtime' AND owner_subject="+literal(owner)+" AND asset_path="+literal(table['path']))
     if not rows:raise RuntimeError('Ready table is missing its canonical semantic definition: '+table['path'])

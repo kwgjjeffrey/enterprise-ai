@@ -58,6 +58,25 @@ class TableImportTests(unittest.TestCase):
             with self.assertRaises(ConnectionError):module.upload_file(path,'mine',receipt=receipt)
             result=module.upload_file(path,'mine',receipt=receipt)
         self.assertEqual(result['importedRows'],2);self.assertEqual(len(batches),1)
+
+    def test_legacy_receipt_requires_current_owner_table_before_resuming(self):
+        path=self.csv('id\n1\n2\n');receipt=self.root/'receipt.json'
+        owner=['49730002-8f0a-495c-99ee-90d2db50b1d0'];visible=[True];writes=[]
+        def api(name,params):
+            if name=='namespace':return {'ownerId':owner[0]}
+            if name=='list':return {'tables':[{'id':'same-table','assetPath':f'users/{owner[0]}/tables/mine'}] if visible[0] else []}
+            writes.append(name)
+            return {'id':'same-table','assetPath':f'users/{owner[0]}/tables/mine','status':'ready','importedRows':2}
+        with patch.object(module,'function',side_effect=api):
+            module.upload_file(path,'mine',receipt=receipt)
+            owner[0]='alice';visible[0]=False;writes.clear()
+            with self.assertRaisesRegex(ValueError,'another account'):module.upload_file(path,'mine',receipt=receipt)
+            self.assertEqual(writes,[])
+            visible[0]=True
+            result=module.upload_file(path,'mine',receipt=receipt)
+        self.assertEqual(result['assetPath'],'users/alice/tables/mine')
+        self.assertEqual(json.loads(receipt.read_text())['ownerId'],'alice')
+        self.assertNotIn('import-batch',writes)
         self.assertEqual(json.loads(receipt.read_text())['status'],'complete')
     def test_xlsx_sheet_selection(self):
         from openpyxl import Workbook

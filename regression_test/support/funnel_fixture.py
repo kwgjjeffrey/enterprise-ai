@@ -15,7 +15,7 @@ def create():
     try:
         b=f.Fixture('application-funnel-other');receipt['secondary']=b.data
         # Let the owner read a Job actually owned by the collaborator.
-        f.sql('UPDATE jobs SET owner_id='+f.literal(f.bindings()['people']['collaborator']['id'])+',collaborator_ids=ARRAY['+f.literal(f.bindings()['people']['owner']['id'])+'::uuid] WHERE id='+f.literal(b.data['jobId']))
+        f.sql('UPDATE jobs SET owner_id='+f.literal(f.bindings()['people']['collaborator']['id'])+',collaborator_ids=ARRAY['+f.literal(f.bindings()['people']['owner']['id'])+'::text] WHERE id='+f.literal(b.data['jobId']))
         zone=timezone(timedelta(hours=8));today=datetime.now(zone);month=today.replace(day=1,hour=0,minute=0,second=0,microsecond=0)
         prior=(month-timedelta(days=1)).replace(day=1)
         iso=lambda dt:f.literal(dt.isoformat())+'::timestamptz'
