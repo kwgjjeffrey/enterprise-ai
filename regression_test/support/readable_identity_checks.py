@@ -29,6 +29,14 @@ try:
     check('Rejected migration leaves account types and data unchanged',sql(database,"SELECT data_type FROM information_schema.columns WHERE table_name='auth_users' AND column_name='id'"),'uuid')
     sql(database,'UPDATE user_tables SET physical_schema='+lit(schema)+' WHERE id='+lit(tableid))
     document={'x-input-schema':{'properties':{'legacy_paths':{'type':'string'}}},'type':'table','description':'Owned migration probe','columns':[{'name':'amount','type':'numeric'}],'invocation':{'kind':'sql','target':'recruitment','source':'recruitment','endpoint':'/api/sql/query','schema':schema,'table':'identity_probe'}}
+    document['x-probe']=schema+'_suffix'
+    pending={'type':'table','display_name':'identity_probe','description':'Owned migration probe','columns':[{'name':'amount','type':'numeric','description':schema+'_suffix','nullable':True}],'invocation':document['invocation'].copy(),'provenance':{'kind':'file_import','name':'fixture.csv','sha256':'a'*64,'row_count':1,'table_id':tableid}}
+    import_key=str(uuid.uuid4());original_source=json.dumps(pending,sort_keys=True,separators=(',',':'),ensure_ascii=False)
+    fingerprint=hashlib.sha256((original_source+'|1|'+'a'*64+'|fixture.csv').encode()).hexdigest()
+    sql(database,'UPDATE user_tables SET pending_source='+lit(original_source)+',import_key='+lit(import_key)+',import_fingerprint='+lit(fingerprint)+",source_name='fixture.csv',source_sha256="+lit('a'*64)+',expected_rows=1,imported_rows=1 WHERE id='+lit(tableid))
+    manual_id=str(uuid.uuid4());manual={k:v for k,v in pending.items() if k!='provenance'};manual['display_name']='identity_manual'
+    manual['invocation']={**pending['invocation'],'table':'identity_manual'}
+    sql(database,'CREATE TABLE '+schema+'.identity_manual(amount numeric); INSERT INTO '+schema+'.identity_manual VALUES(19); ALTER TABLE '+schema+'.identity_manual ENABLE ROW LEVEL SECURITY; ALTER TABLE '+schema+'.identity_manual FORCE ROW LEVEL SECURITY; CREATE POLICY personal_owner ON '+schema+'.identity_manual USING(current_setting(\'ats.actor\',true)='+lit(old)+'); GRANT SELECT ON '+schema+'.identity_manual TO ats_sql_reader; INSERT INTO user_tables(id,owner_id,name,asset_path,pending_source,physical_schema,physical_table) VALUES('+lit(manual_id)+','+lit(old)+",'identity_manual',"+lit('users/'+old+'/tables/identity_manual')+','+lit(json.dumps(manual,sort_keys=True,separators=(',',':')))+','+lit(schema)+",'identity_manual')")
     port=free_port();origin='http://127.0.0.1:'+str(port);mport=free_port();mockorigin='http://127.0.0.1:'+str(mport);sport=free_port();semorigin='http://127.0.0.1:'+str(sport)
     sql(semdb,"INSERT INTO asset_definitions VALUES("+lit(oldpath)+','+lit(json.dumps(document))+",'runtime',"+lit(origin)+','+lit(old)+",now())")
     migrated=subprocess.run([str(ROOT/'target/debug/ats-server'),'--migrate-only'],env={**os.environ,'DATABASE_URL':'postgresql://127.0.0.1/'+database},stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
@@ -38,6 +46,8 @@ try:
     check('Historical session foreign keys follow the same account',sql(database,"SELECT count(*)>0 FROM auth_sessions WHERE user_id='owner'"),'t')
     check('Build ownership and build identity survive',sql(database,'SELECT owner_id FROM user_page_builds WHERE id='+lit(buildid)),'owner')
     check('Personal table registry and schema are canonical',sql(database,'SELECT asset_path||\'|\'||physical_schema FROM user_tables WHERE id='+lit(tableid)),'users/owner/tables/identity_probe|u_owner')
+    check('Pending definitions follow the canonical schema',sql(database,"SELECT pending_source::jsonb->'invocation'->>'schema' FROM user_tables WHERE id="+lit(tableid)),'u_owner')
+    check('Schema migration preserves unrelated user-authored strings',sql(database,"SELECT pending_source::jsonb->'columns'->0->>'description' FROM user_tables WHERE id="+lit(tableid)),schema+'_suffix')
     check('Personal table bytes survive migration',sql(database,"BEGIN; SET LOCAL ROLE ats_sql_reader; SELECT set_config('ats.actor','owner',true); SELECT amount FROM u_owner.identity_probe; ROLLBACK;").splitlines()[-1],'87.125')
     check('Another account still cannot see personal rows',sql(database,"BEGIN; SET LOCAL ROLE ats_sql_reader; SELECT set_config('ats.actor','unrelated',true); SELECT count(*) FROM u_owner.identity_probe; ROLLBACK;").splitlines()[-1],'0')
     check('Identity updates are rejected',subprocess.run(['psql',database,'-Xq','-v','ON_ERROR_STOP=1','-c',"UPDATE auth_users SET id='renamed' WHERE id='owner'"],capture_output=True).returncode!=0)
@@ -99,6 +109,12 @@ try:
     check('Configured verified SSO claim supplies the ID',user['id'],'engineer.one')
     login({'sub':'enterprise-one','email':'person@enterprise.test','name':'Person','employee_login':'different'},'enterprise')
     check('SSO claim changes do not rename an existing account',sql(database,"SELECT id FROM auth_users WHERE subject='enterprise-one'"),'engineer.one')
+    _,user=login({'sub':'enterprise-one','email':'person@enterprise.test','name':'Person'},'enterprise')
+    check('An existing SSO identity no longer depends on the initial ID seed claim',user['id'],'engineer.one')
+    try:login({'sub':'enterprise-missing','email':'person@enterprise.test','name':'Missing claim'},'enterprise');rejected=False
+    except urllib.error.HTTPError:rejected=True
+    check('A first SSO registration without its configured account claim is rejected',rejected)
+    check('Rejected first registration creates no account',sql(database,"SELECT count(*) FROM auth_users WHERE subject='enterprise-missing'"),'0')
     gate.touch()
     try:
         try:enterprise.open(origin+'/api/auth/enterprise/login',timeout=5);blocked=False
@@ -117,6 +133,15 @@ try:
     def call(path,data=None):
         r=urllib.request.Request(origin+path,data=json.dumps(data).encode() if data is not None else None,headers={'Cookie':'ats-session='+cookie,'Origin':origin,'Content-Type':'application/json'})
         return json.load(urllib.request.urlopen(r,timeout=10))
+    body={'name':'identity_probe','description':'Owned migration probe','columns':pending['columns'],'importKey':import_key,'expectedRows':1,'sourceName':'fixture.csv','sourceSha256':'a'*64}
+    check('A pending file import resumes using its original receipt',call('/api/user-tables/imports',body)['status'],'pending_registration')
+    check('A pending registration resumes under the migrated owner',call('/api/user-tables/imports/'+tableid+'/complete',{})['status'],'ready')
+    check('A repeated receipt stays ready without reimporting rows',call('/api/user-tables/imports',body)['importedRows'],1)
+    try:call('/api/user-tables/imports',{**body,'sourceSha256':'b'*64});conflict=False
+    except urllib.error.HTTPError as error:conflict=error.code==409
+    check('Legacy receipt compatibility still rejects different files',conflict)
+    check('A non-file pending definition also retries after canonical JSON migration',call('/api/user-tables',{'name':'identity_manual','description':manual['description'],'columns':manual['columns']})['status'],'ready')
+    check('Republishing preserves the historical semantic path',sql(semdb,"SELECT source::jsonb->'legacy_paths'->>0 FROM asset_definitions WHERE asset_path='users/owner/tables/identity_probe'"),oldpath)
     check('Canonical personal SQL executes with migrated RLS',call('/api/sql/query',{'query':'SELECT amount FROM "users/owner/tables/identity_probe"'})['rows'],[[87.125]])
     check('Historical SQL references resolve to the same protected binding',call('/api/sql/query',{'query':'SELECT amount FROM "'+oldpath+'"'})['rows'],[[87.125]])
     check('Old page URL resolves to its unchanged build',call('/api/pages/open?asset_path='+urllib.parse.quote(oldpage))['buildId'],buildid)

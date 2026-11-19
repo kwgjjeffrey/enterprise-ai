@@ -22,7 +22,7 @@ pub struct User {
 pub struct Profile<'a> {
     pub issuer: &'a str,
     pub subject: &'a str,
-    pub id_seed: &'a str,
+    pub id_seed: Option<&'a str>,
     pub email: &'a str,
     pub display_name: &'a str,
     pub avatar_url: Option<&'a str>,

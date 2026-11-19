@@ -116,6 +116,19 @@ pub(super) fn owned_storage(
     Ok(())
 }
 
+fn import_digest(source: &str, start: &super::imports::ImportStart) -> String {
+    format!(
+        "{:x}",
+        Sha256::digest(
+            format!(
+                "{source}|{}|{}|{}",
+                start.expected_rows, start.source_sha256, start.source_name
+            )
+            .as_bytes()
+        )
+    )
+}
+
 pub async fn create(
     state: &Assets,
     actor: crate::auth::UserId,
@@ -196,18 +209,10 @@ pub async fn create(
         document["provenance"] = json!({"kind":"file_import","name":start.source_name,"sha256":start.source_sha256,"row_count":start.expected_rows,"table_id":id});
     }
     let source = document.to_string();
-    let import_fingerprint = input.import.as_ref().map(|start| {
-        format!(
-            "{:x}",
-            Sha256::digest(
-                format!(
-                    "{source}|{}|{}|{}",
-                    start.expected_rows, start.source_sha256, start.source_name
-                )
-                .as_bytes()
-            )
-        )
-    });
+    let import_fingerprint = input
+        .import
+        .as_ref()
+        .map(|start| import_digest(&source, start));
     if source.len() > 256 * 1024 {
         return Err(ApiError::Invalid(
             "The table definition is too large. Shorten its column descriptions.".into(),
@@ -215,7 +220,31 @@ pub async fn create(
     }
     if let Some((_, pending, importing, key, fingerprint, imported)) = prior {
         if let Some(start) = &input.import {
-            if key != Some(start.key) || fingerprint != import_fingerprint {
+            let mut matches = key == Some(start.key) && fingerprint == import_fingerprint;
+            if key == Some(start.key) && !matches {
+                // Old receipts hash the original physical namespace. Reconstruct
+                // that exact definition; only a proven namespace-only migration
+                // may update the fingerprint. File/schema changes still conflict.
+                let legacy: Option<String> =
+                    sqlx::query_scalar("SELECT old_id FROM auth_user_id_history WHERE user_id=$1")
+                        .bind(actor)
+                        .fetch_optional(&mut *tx)
+                        .await?;
+                if let Some(old) = legacy {
+                    let mut previous = document.clone();
+                    previous["invocation"]["schema"] = json!(format!("u_{}", old.replace('-', "")));
+                    matches = fingerprint.as_deref()
+                        == Some(import_digest(&previous.to_string(), start).as_str());
+                    if matches {
+                        sqlx::query("UPDATE user_tables SET import_fingerprint=$1 WHERE id=$2")
+                            .bind(&import_fingerprint)
+                            .bind(id)
+                            .execute(&mut *tx)
+                            .await?;
+                    }
+                }
+            }
+            if !matches {
                 return Err(ApiError::Conflict(
                     "A different import or table already uses this name.",
                 ));
@@ -225,7 +254,13 @@ pub async fn create(
                 json!({"id":id,"assetPath":path,"status":if importing {"importing"} else if pending.is_some(){"pending_registration"}else{"ready"},"importedRows":imported,"expectedRows":start.expected_rows}),
             );
         }
-        if importing || pending.as_deref() != Some(&source) {
+        if importing
+            || pending
+                .as_deref()
+                .and_then(|value| serde_json::from_str::<Value>(value).ok())
+                .as_ref()
+                != Some(&document)
+        {
             return Err(ApiError::Conflict(
                 "A table with this name already exists. Choose another name.",
             ));

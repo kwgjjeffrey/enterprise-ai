@@ -98,7 +98,6 @@ CREATE FUNCTION ats_migrate_identity_text(value text) RETURNS text LANGUAGE plpg
 DECLARE item record; BEGIN
  FOR item IN SELECT old_id,user_id FROM auth_user_id_history LOOP
   value := replace(value,'users/'||item.old_id||'/','users/'||item.user_id||'/');
-  value := replace(value,'u_'||replace(item.old_id,'-',''),'u_'||item.user_id);
  END LOOP;
  RETURN value;
 END $$;
@@ -112,7 +111,7 @@ DO $$ DECLARE item record; next_schema text; previous_schema text; BEGIN
    EXECUTE format('ALTER SCHEMA %I RENAME TO %I',previous_schema,next_schema);
   END IF;
   EXECUTE format('ALTER POLICY personal_owner ON %I.%I USING (current_setting(''ats.actor'',true)=%L) WITH CHECK (current_setting(''ats.actor'',true)=%L)',next_schema,item.physical_table,item.user_id,item.user_id);
-  UPDATE user_tables SET physical_schema=next_schema WHERE owner_id=item.user_id AND physical_schema=previous_schema;
+  UPDATE user_tables SET physical_schema=next_schema,pending_source=CASE WHEN pending_source IS NULL THEN NULL ELSE jsonb_set(pending_source::jsonb,'{invocation,schema}',to_jsonb(next_schema))::text END WHERE owner_id=item.user_id AND physical_schema=previous_schema;
  END LOOP;
 END $$;
 
@@ -148,6 +147,7 @@ DECLARE existing text; BEGIN
  PERFORM pg_advisory_xact_lock(91836041);
  SELECT id INTO existing FROM auth_users WHERE issuer=issuer_value AND subject=subject_value;
  IF FOUND THEN RETURN existing; END IF;
+ IF seed IS NULL OR btrim(seed)='' THEN RAISE EXCEPTION 'Verified account claim required for first registration'; END IF;
  RETURN ats_choose_user_id(seed,issuer_value,subject_value);
 END $$;
 CREATE FUNCTION ats_account_identity() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
