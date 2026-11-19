@@ -111,7 +111,7 @@ export function Resume({ person }: { person: Pick<TalentProfile, "resume"> }) {
             <div>
               <div className="timeline-heading"><h3>{work.role}</h3><span>{work.start} – {work.end ?? "Present"}</span></div>
               <p className="timeline-company">{work.company}</p>
-              {work.description && <p className="profile-copy">{work.description}</p>}
+              {work.description && <p className="profile-copy whitespace-pre-line">{work.description}</p>}
             </div>
           </li>)}
         </ol> : <p className="profile-copy">No work experience listed.</p>}
@@ -120,9 +120,10 @@ export function Resume({ person }: { person: Pick<TalentProfile, "resume"> }) {
     {Boolean(person.resume.projects?.length)&&<Card>
       <CardHeader><CardTitle><h2>Projects</h2></CardTitle></CardHeader>
       <CardContent><ol className="timeline">{person.resume.projects?.map((project,index)=><li key={index}>
+        <span className="timeline-mark" aria-hidden="true"><BriefcaseBusiness size={16}/></span>
         <div><div className="timeline-heading"><h3>{project.name}</h3>{(project.start||project.end)&&<span>{project.start??""}{project.end?` – ${project.end}`:""}</span>}</div>
-          {project.description&&<p className="profile-copy">{project.description}</p>}
-          {project.achievements&&<p className="profile-copy">{project.achievements}</p>}
+          {project.description&&<p className="profile-copy whitespace-pre-line">{project.description}</p>}
+          {project.achievements&&<p className="profile-copy whitespace-pre-line">{project.achievements}</p>}
         </div>
       </li>)}</ol></CardContent>
     </Card>}
