@@ -23,8 +23,11 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
             let parts = item["content"]
                 .as_array()?
                 .iter()
-                .filter(|part| part["type"] == "text")
-                .cloned()
+                .filter_map(|part| match part["type"].as_str() {
+                    Some("text") => Some(json!({"type":"text","text":part["text"]})),
+                    Some("image") => Some(json!({"type":"image","image":part["url"],"filename":"Pasted image"})),
+                    _ => None,
+                })
                 .collect::<Vec<_>>();
             return Some(json!({"id":id,"role":"user","content":parts}));
         }
@@ -137,4 +140,17 @@ pub fn bounded(value: &Value) -> String {
         }
     });
     text.chars().take(12_000).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[tokio::test]
+    async fn user_history_keeps_native_images_and_text() {
+        let url="data:image/png;base64,iVBORw0KGgo=";
+        let item=json!({"id":"history-image","type":"userMessage","content":[{"type":"text","text":"Look"},{"type":"image","url":url}]});
+        let message=message(&item,true).await.unwrap();
+        assert_eq!(message["content"][0]["text"],"Look");
+        assert_eq!(message["content"][1]["image"],url);
+    }
 }

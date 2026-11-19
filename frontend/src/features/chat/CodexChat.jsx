@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
@@ -10,8 +10,12 @@ import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 import { invalidateReads } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
 import { LocalPathContext, useChatDraft } from "./draft-context";
+import { groupToolMessages, imageInput } from './message-content';
+import { ChatImageAttachmentAdapter } from './image-attachments';
+import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
 
-const threadComponents = { ComposerInput: StructuredPromptInput };
+const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment };
+const imageAdapter=new ChatImageAttachmentAdapter();
 
 function toThreadMessage({ id, role, content }) {
   return { id, role, content };
@@ -102,6 +106,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const activeTurn = useRef(false);
   const selectedRef = useRef(selected);
   const [pathPickerAvailable,setPathPickerAvailable]=useState(false);
+  const [imageInputAvailable,setImageInputAvailable]=useState(false);
   const pathRequests=useRef(new Map());
 
   function pickLocalPath(kind) {
@@ -161,6 +166,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "ready") {
+          setImageInputAvailable(event.imageInput===true);
           setPathPickerAvailable(event.localPaths===true);
           setConnection(event.authenticated ? "ready" : "login");
           if (event.authenticated) setFeedback("");
@@ -231,6 +237,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       };
 
       socket.onclose = () => {
+        setImageInputAvailable(false);
         setPathPickerAvailable(false);
         for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
         pathRequests.current.clear();
@@ -302,10 +309,15 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   async function send(message) {
     const text = message.content.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
     const socket = socketRef.current;
-    if (!text || activeTurn.current || loadingHistory || connection !== "ready" || socket?.readyState !== WebSocket.OPEN) return;
-
-    const entry = { id: crypto.randomUUID(), role: "user", content: [{ type: "text", text }] };
-    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text,
+    let images;
+    try {
+      images=imageInput(message);
+      if(images.length&&!imageInputAvailable)throw new Error('Update Recruitment Superpower to send images.');
+      if ((!text&&!images.length)||activeTurn.current||loadingHistory||connection!=="ready"||socket?.readyState!==WebSocket.OPEN)
+        throw new Error('Wait until the conversation is connected and ready to send.');
+    } catch(error){setFeedback(error.message);throw error;}
+    const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
+    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text, images,
       pageContext: describeAgentPage(window.location.pathname, window.location.search), userId,
     }));
     activeTurn.current = true;
@@ -320,8 +332,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     setRun("stopping");
   }
 
+  const displayMessages=useMemo(()=>groupToolMessages(messages),[messages]);
   const runtime = useExternalStoreRuntime({
-    messages,
+    messages:displayMessages,
     convertMessage: toThreadMessage,
     isLoading: loadingHistory,
     isRunning: Boolean(run),
@@ -329,6 +342,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     onNew: send,
     onCancel: stop,
     adapters: {
+      attachments:imageAdapter,
       threadList: {
         threadId: selected || undefined,
         threads: threads.map(({ id, title }) => ({ id, title, status: "regular" })),

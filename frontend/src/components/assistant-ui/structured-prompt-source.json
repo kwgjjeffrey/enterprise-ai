@@ -13,5 +13,18 @@
     "source": "https://docs.rs/rfd/0.18.0/rfd/",
     "reason": "Native macOS file/folder dialog runs in a short-lived signed helper on its main thread. Only the explicitly selected absolute path is returned over the origin-checked chat connection; no file bytes or recursive directory reads."
   },
-  "referenceCapsule": "Read-only text uses the same atomic promptField node and serialization. Its actual semantic path/URL is projected to the Agent; user instruction remains an Input in that same document."
+  "referenceCapsule": "Read-only text uses the same atomic promptField node and serialization. Its actual semantic path/URL is projected to the Agent; user instruction remains an Input in that same document.",
+  "semanticMentions": {
+    "omniEvaluation": "Omni scalar selects and company entity selectors do not provide inline chat mentions. Reuse the Tiptap atom and the real authorized Semantics catalog.",
+    "library": "Installed Base UI 1.9.0 Combobox + Popover",
+    "behavior": "Typing @ at a word boundary opens the searchable catalog. Library owns keyboard selection, dismissal and focus. Selection replaces @ with an atom whose plain-text projection is its exact asset_path. This is not a native Codex filesystem mention. No Agent-only draft."
+  },
+  "imageAttachments": {
+    "library": "Installed assistant-ui SimpleImageAttachmentAdapter, ComposerAttachments and preview dialog",
+    "behavior": "ProseMirror paste/drop forwards image Files to the same composer attachment adapter. Preview/remove/send errors stay in composer state. Daemon maps bounded data URLs to native Codex image inputs; App Server owns history. No browser persistence or application-server upload."
+  },
+  "toolDisclosure": {
+    "library": "Existing assistant-ui ToolGroup + Base UI Collapsible",
+    "behavior": "Adjacent tool-only transport items share one projected message and collapsed group. Raw item IDs, results/errors and history remain intact; user messages, commentary and media break the group."
+  }
 }

@@ -1,0 +1,7 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4650
+  fixtureOrigin: http://127.0.0.1:4651
+  databaseUrl: postgresql://127.0.0.1/ats_domain_mf
+  fixtureDirectory: /tmp/ats-mf-regression
+  semanticsOrigin: http://127.0.0.1:4652
+  chatImageFixture: /tmp/ats-chat-image-fixture.png

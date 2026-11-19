@@ -35,6 +35,8 @@ enum Action {
     Send {
         thread_id: Option<String>,
         text: String,
+        #[serde(default)]
+        images: Vec<crate::chat_input::Image>,
         page_context: Option<Value>,
         user_id: Option<String>,
     },
@@ -58,7 +60,7 @@ struct Session {
     ready: bool,
     thread_id: Option<String>,
     turn_id: Option<String>,
-    pending_text: Option<String>,
+    pending_input: Option<Vec<Value>>,
     busy: bool,
     stopping: bool,
     listing: Option<Vec<Value>>,
@@ -285,7 +287,7 @@ impl Session {
     ) -> Result<()> {
         match action {
             Action::Send {
-                thread_id, text, ..
+                thread_id, text, images, ..
             } => {
                 if self.busy {
                     return emit(
@@ -294,13 +296,17 @@ impl Session {
                     )
                     .await;
                 }
-                if !self.ready || text.trim().is_empty() {
+                if !self.ready {
                     return emit(
                         socket,
                         json!({"type":"error","message":"Codex is not ready or the message is empty."}),
                     )
                     .await;
                 }
+                let content = match crate::chat_input::input(&text, &images) {
+                    Ok(content) => content,
+                    Err(error) => return emit(socket,json!({"type":"error","message":error.to_string()})).await,
+                };
                 if thread_id
                     .as_ref()
                     .is_some_and(|id| !self.listed_threads.contains(id))
@@ -313,9 +319,9 @@ impl Session {
                 }
                 self.busy = true;
                 if thread_id.is_some() && self.thread_id == thread_id {
-                    return self.start_turn(input, text).await;
+                    return self.start_turn(input, content).await;
                 }
-                self.pending_text = Some(text);
+                self.pending_input = Some(content);
                 let skill_path = runtime::skill_dir();
                 let skill = tokio::fs::read_to_string(skill_path.join("SKILL.md"))
                     .await
@@ -462,7 +468,7 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","authenticated":self.ready,"model":MODEL,"pageBridge":true,"localPaths":cfg!(target_os="macos")}),
+                    json!({"type":"ready","authenticated":self.ready,"model":MODEL,"pageBridge":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }
@@ -480,8 +486,8 @@ impl Session {
                 if self.stopping {
                     self.reset_turn();
                     emit(socket, json!({"type":"done","status":"interrupted"})).await?;
-                } else if let Some(text) = self.pending_text.take() {
-                    self.start_turn(input, text).await?;
+                } else if let Some(content) = self.pending_input.take() {
+                    self.start_turn(input, content).await?;
                 }
             }
             START if self.busy && self.turn_id.is_none() => {
@@ -542,7 +548,7 @@ impl Session {
         Ok(())
     }
 
-    async fn start_turn(&self, input: &mut ChildStdin, text: String) -> Result<()> {
+    async fn start_turn(&self, input: &mut ChildStdin, content: Vec<Value>) -> Result<()> {
         rpc(
             input,
             START,
@@ -553,7 +559,7 @@ impl Session {
                 "cwd":artifacts::output_dir(),
                 "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir(), self.page_dir.clone()],
                   "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
-                "input": [{"type":"text","text":text,"text_elements":[]}]
+                "input": content
             }),
         )
         .await
@@ -574,7 +580,7 @@ impl Session {
 
     fn reset_turn(&mut self) {
         self.turn_id = None;
-        self.pending_text = None;
+        self.pending_input = None;
         self.busy = false;
         self.stopping = false;
         self.raw_tools.clear();

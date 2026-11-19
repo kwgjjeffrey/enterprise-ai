@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { promptText } from "@/features/chat/prompt-document";
 import { LocalPathContext, useChatDraft } from "@/features/chat/draft-context";
+import {SemanticMentionPicker} from './semantic-mention';
+import {assertImageFile,IMAGE_COUNT,IMAGE_TOTAL_BYTES} from '@/features/chat/message-content';
 
 const plainDocument = (value: string): JSONContent => ({ type: "doc", content: value.split("\n").map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] })) });
 const PromptEditorState = createContext({ disabled: false });
@@ -29,7 +31,7 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
     finally { returnFocus.current = true; setBusy(false); }
   }
   return <NodeViewWrapper as="span" className="prompt-field" contentEditable={false} data-kind={kind} data-filled={Boolean(value)}>
-    {kind === "reference" ? <span className="prompt-reference" title={value} aria-label={label || undefined}>{value}</span> : kind === "input" ? <Input aria-label={label || placeholder} placeholder={placeholder} value={value} disabled={disabled}
+    {kind === "reference" || kind === "semantic" ? <span className="prompt-reference" title={value} aria-label={kind==='semantic'?`Semantic asset: ${value}`:label||undefined}>{kind==='semantic'?`@${label||value}`:value}</span> : kind === "input" ? <Input aria-label={label || placeholder} placeholder={placeholder} value={value} disabled={disabled}
       style={{ width: `${Math.min(36, Math.max(14, String(value || placeholder).length + 1))}ch` }}
       onChange={event => updateAttributes({ value: event.target.value })}
       onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
@@ -57,11 +59,40 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
   const text = useAuiState(state => state.composer.text);
   const disabled = useAuiState(state => state.thread.isDisabled || state.thread.isRunning);
   const draft = useChatDraft();
+  const [attachmentError,setAttachmentError]=useState('');
+  const [mention,setMention]=useState<{from:number;to:number}|null>(null);
+  async function addImages(files:File[]){
+    if(disabled)return;
+    try{
+      const current=aui.composer().getState().attachments;
+      if(current.length+files.length>IMAGE_COUNT)throw new Error('Send up to 4 images at a time.');
+      files.forEach(assertImageFile);
+      if(files.reduce((total,file)=>total+file.size,0)+current.reduce((total,item)=>total+(item.file?.size??0),0)>IMAGE_TOTAL_BYTES)throw new Error('Images must total 20 MB or less.');
+      for(const file of files)await aui.composer().addAttachment(file);
+      setAttachmentError('');
+    }catch(error){setAttachmentError(error instanceof Error?error.message:'Could not attach this image.');}
+  }
   const projected = useRef(text);
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: false, bulletList: false, orderedList: false, listItem: false, blockquote: false, codeBlock: false, horizontalRule: false, bold: false, italic: false, strike: false, code: false, link: false, underline: false }), Placeholder.configure({ placeholder: "Send a message…" }), PromptFieldNode],
     content: plainDocument(text), autofocus: autoFocus ? "end" : false,
-    editorProps: { attributes: { role: "textbox", "aria-label": "Message input", "aria-multiline": "true", class: "structured-prompt-editor" } },
+    editorProps: {
+      attributes: { role: "textbox", "aria-label": "Message input", "aria-multiline": "true", class: "structured-prompt-editor" },
+      handleTextInput(view,from,_to,text){
+        if(text==='@'&&(!from||/\s|^$/.test(view.state.doc.textBetween(Math.max(0,from-1),from))))setMention({from,to:from+1});
+        return false;
+      },
+      handlePaste(_view,event){
+        const files=Array.from(event.clipboardData?.files??[]);
+        if(!files.length)return false;
+        event.preventDefault();void addImages(files);return true;
+      },
+      handleDrop(_view,event){
+        const files=Array.from(event.dataTransfer?.files??[]);
+        if(!files.length)return false;
+        event.preventDefault();void addImages(files);return true;
+      },
+    },
     onUpdate: ({ editor }) => { const next = promptText(editor.getJSON()); projected.current = next; aui.composer().setText(next); },
   });
   useEffect(() => { editor?.setEditable(!disabled); }, [editor, disabled]);
@@ -82,5 +113,11 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.target instanceof HTMLElement && event.target.isContentEditable) {
       event.preventDefault(); if (!disabled && aui.composer().getState().canSend) aui.composer().send();
     }
-  }}><EditorContent editor={editor} /></div></PromptEditorState.Provider>;
+  }}><EditorContent editor={editor} />
+    {attachmentError&&<p role="alert" className="px-2 text-sm text-destructive">{attachmentError}</p>}
+    {mention&&editor&&!disabled&&<SemanticMentionPicker anchor={editor.view.dom} onClose={()=>setMention(null)} onSelect={asset=>{
+      editor.chain().focus().insertContentAt(mention,[{type:'promptField',attrs:{id:crypto.randomUUID(),kind:'semantic',placeholder:asset.asset_path,label:asset.display_name||asset.asset_path.split('/').at(-1),value:asset.asset_path}},{type:'text',text:' '}]).run();
+      setMention(null);
+    }}/>}
+  </div></PromptEditorState.Provider>;
 }

@@ -15,6 +15,7 @@ mod broker;
 mod builder;
 mod channel;
 mod codex;
+mod chat_input;
 mod items;
 mod local_paths;
 mod network;
@@ -173,7 +174,8 @@ async fn chat(
         .cloned()
         .unwrap_or_else(|| broker::random().expect("random"));
     upgrade
-        .max_message_size(64 * 1024)
+        .max_message_size(chat_input::MAX_MESSAGE_BYTES)
+        .max_frame_size(chat_input::MAX_MESSAGE_BYTES)
         .on_upgrade(move |socket| session(socket, state.broker, tab_id))
 }
 

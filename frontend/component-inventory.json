@@ -291,6 +291,7 @@
       "ChevronRightIcon",
       "Composer",
       "ComposerAction",
+      "ComposerAttachments",
       "ComposerExtra",
       "ComposerInput",
       "ComposerPrimitive.Cancel",
@@ -452,6 +453,28 @@
       "@/components/ui/tooltip"
     ]
   },
+  "src/components/assistant-ui/semantic-mention.tsx": {
+    "source": "assistant-ui media/chat integration",
+    "controls": [
+      "Button",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "Popover.Popup",
+      "Popover.Portal",
+      "Popover.Positioner",
+      "Popover.Root",
+      "div",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@base-ui/react/combobox",
+      "@base-ui/react/popover"
+    ]
+  },
   "src/components/assistant-ui/structured-prompt.tsx": {
     "source": "assistant-ui media/chat integration",
     "controls": [
@@ -462,8 +485,10 @@
       "Input",
       "NodeViewWrapper",
       "PromptEditorState.Provider",
+      "SemanticMentionPicker",
       "X",
       "div",
+      "p",
       "span"
     ],
     "imports": [
@@ -1389,6 +1414,7 @@
       "span"
     ],
     "imports": [
+      "@/components/assistant-ui/elements/attachment.aui",
       "@/components/assistant-ui/elements/collapsible-root",
       "@/components/assistant-ui/elements/thread-list.aui",
       "@/components/assistant-ui/elements/thread.aui",
