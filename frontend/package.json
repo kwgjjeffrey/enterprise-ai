@@ -14,7 +14,7 @@
     "check:components": "tsx scripts/audit-components.ts",
     "audit:components": "tsx scripts/audit-components.ts --record",
     "test:components": "tsx --test scripts/component-contract.test.ts scripts/interview-time.test.ts",
-    "test:prompts": "tsx --test scripts/structured-prompt.test.ts scripts/page-actions.test.ts scripts/chat-interactions.test.ts",
+    "test:prompts": "tsx --test scripts/structured-prompt.test.ts scripts/page-actions.test.ts scripts/chat-interactions.test.ts scripts/page-replay.test.ts",
     "pack:page-sources": "tsx scripts/pack-page-sources.ts"
   },
   "dependencies": {

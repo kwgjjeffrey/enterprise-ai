@@ -520,6 +520,7 @@ const AssistantMessage = () => {
     ToolGroup,
     ReasoningGroup,
     TaskGroup: TaskGroupComponent,
+    ResultContent,
   } = useContext(ThreadComponentsContext);
   const groupBy = TaskGroupComponent ? taskAwareGroupBy : messageGroupBy;
 
@@ -608,6 +609,7 @@ const AssistantMessage = () => {
             }
           }}
         </MessagePrimitive.GroupedParts>
+        {ResultContent && <ResultContent />}
         <MessageError />
       </div>
 

@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw, Plus, FileText, BookOpen, Braces } from "lucide-react";
 import Tree from "@rc-component/tree";
 import "@rc-component/tree/assets/index.css";
-import { DataGrid, type Column } from "react-data-grid";
-import "react-data-grid/lib/styles.css";
+import { SqlResultGrid } from '@/components/sql-result-grid';
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -32,15 +31,7 @@ function AssetIcon({ type }: { type: string }) {
 }
 
 function PreviewGrid({ data }: { data: Preview }) {
-  const columns: Column<Record<string, string>>[] = data.columns.map((column, index) => ({
-    key: String(index), name: column.name, width: 200, resizable: true,
-    renderHeaderCell: () => <span title={column.name + " · " + column.type}>{column.name}<small>{column.type}</small></span>,
-    renderCell: ({ row }) => <span title={row[String(index)]} className={row[String(index)] === "NULL" ? "semantic-null" : undefined}>{row[String(index)]}</span>,
-  }));
-  const rows = data.rows.map(values => Object.fromEntries(values.map((value, index) => [String(index), cell(value)])));
-  return <><div className="semantic-grid"><DataGrid aria-label="Table data preview" columns={columns} rows={rows}
-    className="rdg-light" rowHeight={34} headerRowHeight={48} style={{ height: Math.min(510, 50 + rows.length * 34), minHeight: 130 }}
-    renderers={{ noRowsFallback: <div className="semantic-grid-empty">No rows are visible to your account.</div> }}/></div>
+  return <><SqlResultGrid data={data} label="Table data preview" emptyText="No rows are visible to your account." />
     <p className="semantic-preview-note">{data.rowCount} preview {data.rowCount === 1 ? "row" : "rows"} · Up to 200 rows. This is a preview, not the total table size.</p></>;
 }
 

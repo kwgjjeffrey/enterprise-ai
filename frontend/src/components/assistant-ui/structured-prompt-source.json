@@ -26,5 +26,15 @@
   "toolDisclosure": {
     "library": "Existing assistant-ui ToolGroup + Base UI Collapsible",
     "behavior": "Adjacent tool-only transport items share one projected message and collapsed group. Raw item IDs, results/errors and history remain intact; user messages, commentary and media break the group."
+  },
+  "displayToUser": {
+    "transport": "XML text in tool stdout, preserved by the session and parsed only in the frontend. No separate history or result store.",
+    "components": [
+      "Existing react-data-grid positional SQL preview adapter, extracted into SqlResultGrid",
+      "Installed shadcn/Base UI Dialog",
+      "Existing schema/accept/provide page bridge"
+    ],
+    "omniEvaluation": "Omni QueryTable requires business row schemas; runtime SQL columns and duplicate labels use the existing DataGrid. Omni Dialog is restricted to the business canvas and excludes chat; the host Dialog supplies viewport expansion and focus return.",
+    "assistantUiPatch": "Optional ResultContent extension slot after GroupedParts, outside collapsed tool logs; no changes to source transport items."
   }
 }

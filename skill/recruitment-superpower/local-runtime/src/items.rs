@@ -25,7 +25,9 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
                 .iter()
                 .filter_map(|part| match part["type"].as_str() {
                     Some("text") => Some(json!({"type":"text","text":part["text"]})),
-                    Some("image") => Some(json!({"type":"image","image":part["url"],"filename":"Pasted image"})),
+                    Some("image") => {
+                        Some(json!({"type":"image","image":part["url"],"filename":"Pasted image"}))
+                    }
                     _ => None,
                 })
                 .collect::<Vec<_>>();
@@ -40,7 +42,7 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
         "commandExecution" => (
             "Terminal command",
             json!({"command":item["command"],"cwd":item["cwd"]}),
-            json!({"output": bounded(&item["aggregatedOutput"]), "exitCode":item["exitCode"]}),
+            json!({"output":item["aggregatedOutput"], "exitCode":item["exitCode"]}),
         ),
         "fileChange" => (
             "File changes",
@@ -64,7 +66,7 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
             } else {
                 json!({"arguments":item["arguments"]})
             },
-            json!({"status":item["status"],"output":bounded(&item["result"]),"error":item["error"]}),
+            json!({"status":item["status"],"output":item["result"],"error":item["error"]}),
         ),
         "webSearch" => (
             "Web search",
@@ -146,11 +148,23 @@ pub fn bounded(value: &Value) -> String {
 mod tests {
     use super::*;
     #[tokio::test]
+    async fn tool_output_is_preserved_for_live_and_historical_rendering() {
+        let output = format!("{}\n<display_to_user version=\"1\" />", "x".repeat(20_000));
+        let item = json!({"id":"command","type":"commandExecution","aggregatedOutput":output});
+        let message = message(&item, true).await.unwrap();
+        assert_eq!(message["content"][0]["result"]["output"], output);
+        let result = json!({"content":[{"type":"text","text":output}]});
+        let item =
+            json!({"id":"tool","type":"mcpToolCall","tool":"read","arguments":{},"result":result});
+        let message = super::message(&item, true).await.unwrap();
+        assert_eq!(message["content"][0]["result"]["output"], result);
+    }
+    #[tokio::test]
     async fn user_history_keeps_native_images_and_text() {
-        let url="data:image/png;base64,iVBORw0KGgo=";
-        let item=json!({"id":"history-image","type":"userMessage","content":[{"type":"text","text":"Look"},{"type":"image","url":url}]});
-        let message=message(&item,true).await.unwrap();
-        assert_eq!(message["content"][0]["text"],"Look");
-        assert_eq!(message["content"][1]["image"],url);
+        let url = "data:image/png;base64,iVBORw0KGgo=";
+        let item = json!({"id":"history-image","type":"userMessage","content":[{"type":"text","text":"Look"},{"type":"image","url":url}]});
+        let message = message(&item, true).await.unwrap();
+        assert_eq!(message["content"][0]["text"], "Look");
+        assert_eq!(message["content"][1]["image"], url);
     }
 }

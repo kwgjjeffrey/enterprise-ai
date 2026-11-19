@@ -2,14 +2,15 @@ export type Preview = { columns: { name: string; type: string }[]; rows: unknown
 class SqlNumber { constructor(readonly text: string) {} }
 
 /** Read numeric tokens before JavaScript's Number conversion can lose SQL precision. */
-export function parsePreview(text: string): Preview {
+export function parsePreview(text: string, select: (value: unknown) => unknown = value => value): Preview {
   const parse = JSON.parse as (text: string, reviver: (key: string, value: unknown, context?: { source?: string }) => unknown) => Preview;
-  const result = parse(text, (_key, value, context) => {
+  const decoded = parse(text, (_key, value, context) => {
     if (typeof value !== "number") return value;
     if (context?.source) return new SqlNumber(context.source);
     if (!Number.isSafeInteger(value)) throw new Error("This browser cannot display the query's numeric values accurately.");
     return new SqlNumber(String(value));
   });
+  const result = select(decoded) as Preview;
   const count = (value: unknown) => Number(value instanceof SqlNumber ? value.text : value);
   return { ...result, rowCount: count(result.rowCount), limit: count(result.limit) };
 }

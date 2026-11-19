@@ -13,8 +13,9 @@ import { LocalPathContext, useChatDraft } from "./draft-context";
 import { groupToolMessages, imageInput } from './message-content';
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
+import { DisplayToUserCards } from './DisplayToUserCards';
 
-const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment };
+const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
 
 function toThreadMessage({ id, role, content }) {

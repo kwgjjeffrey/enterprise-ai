@@ -328,6 +328,7 @@
       "ReasoningText",
       "ReasoningTrigger",
       "RefreshCwIcon",
+      "ResultContent",
       "Skeleton",
       "SpokenActionBar",
       "SpokenMessage",
@@ -815,6 +816,16 @@
       "@/lib/pages/omni-fields",
       "@/lib/pages/schema"
     ]
+  },
+  "src/components/sql-result-grid.tsx": {
+    "source": "business composition",
+    "controls": [
+      "DataGrid",
+      "div",
+      "small",
+      "span"
+    ],
+    "imports": []
   },
   "src/components/ui/avatar.tsx": {
     "source": "installed shadcn primitive",
@@ -1423,6 +1434,34 @@
       "@assistant-ui/react"
     ]
   },
+  "src/features/chat/DisplayToUserCards.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Database",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "DialogTrigger",
+      "ExternalLink",
+      "Maximize2",
+      "ResultCard",
+      "SqlResultGrid",
+      "div",
+      "p",
+      "pre",
+      "section",
+      "strong"
+    ],
+    "imports": [
+      "@/components/sql-result-grid",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@assistant-ui/react"
+    ]
+  },
   "src/features/chat/draft-context.tsx": {
     "source": "business composition",
     "controls": [],
@@ -1663,7 +1702,6 @@
       "Card",
       "ChevronRight",
       "Contract",
-      "DataGrid",
       "Database",
       "DropdownMenu",
       "DropdownMenuContent",
@@ -1677,6 +1715,7 @@
       "PreviewGrid",
       "RefreshCw",
       "Search",
+      "SqlResultGrid",
       "Table",
       "TableBody",
       "TableCell",
@@ -1693,7 +1732,6 @@
       "p",
       "pre",
       "section",
-      "small",
       "span",
       "strong",
       "ul"
@@ -1702,6 +1740,7 @@
       "./schema",
       "@/components/omni/navigation",
       "@/components/page-filters",
+      "@/components/sql-result-grid",
       "@/components/ui/badge",
       "@/components/ui/button",
       "@/components/ui/card",

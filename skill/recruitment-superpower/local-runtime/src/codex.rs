@@ -287,7 +287,10 @@ impl Session {
     ) -> Result<()> {
         match action {
             Action::Send {
-                thread_id, text, images, ..
+                thread_id,
+                text,
+                images,
+                ..
             } => {
                 if self.busy {
                     return emit(
@@ -305,7 +308,10 @@ impl Session {
                 }
                 let content = match crate::chat_input::input(&text, &images) {
                     Ok(content) => content,
-                    Err(error) => return emit(socket,json!({"type":"error","message":error.to_string()})).await,
+                    Err(error) => {
+                        return emit(socket, json!({"type":"error","message":error.to_string()}))
+                            .await;
+                    }
                 };
                 if thread_id
                     .as_ref()
@@ -602,21 +608,7 @@ impl Session {
                 let Some((name, args)) = self.raw_tools.remove(id) else {
                     return Ok(());
                 };
-                let output = if let Some(parts) = item["output"].as_array() {
-                    parts
-                        .iter()
-                        .filter_map(|part| part["text"].as_str())
-                        .filter(|text| !text.contains("data:image/"))
-                        .collect::<Vec<_>>()
-                        .join("\n")
-                } else {
-                    items::bounded(&item["output"])
-                };
-                (
-                    name,
-                    args,
-                    Some(json!({"output":output.chars().take(12_000).collect::<String>()})),
-                )
+                (name, args, Some(json!({"output":item["output"]})))
             }
             _ => return Ok(()),
         };
