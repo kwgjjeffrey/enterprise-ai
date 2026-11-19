@@ -2,7 +2,26 @@ export const USECASE = {
  name: 'Display page invocations and SQL results from recorded tool XML',
  description: 'Use a real Codex App Server session, installed Skill, authenticated API and Semantics. Invoke a page with final filters and execute read-only SQL with XML-sensitive text, duplicate labels and an exact integer. Verify inline and expanded tables, empty and malformed results, keyboard/Escape/focus, narrow layout, direct page restoration without a daemon round trip, and the same cards after history reload. No recruiting writes.',
 };
-export const META = {id:'ats.chat.display-to-user',module:'chat/display-to-user',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'isolated-write',locks:['write:chat-fixture'],cost:'slow',affectedPaths:['frontend/src/features/chat','frontend/src/components/sql-result-grid.tsx','skill/recruitment-superpower/utils','skill/recruitment-superpower/local-runtime/src/items.rs']};
+export const META = {
+  "id": "ats.chat.display-to-user",
+  "module": "chat/display-to-user",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [
+    "write:chat-fixture"
+  ],
+  "cost": "slow",
+  "affectedPaths": [
+    "frontend/src/features/chat",
+    "frontend/src/components/sql-result-grid.tsx",
+    "skill/recruitment-superpower/utils",
+    "skill/recruitment-superpower/local-runtime/src/items.rs"
+  ],
+  "statusReason": "Reviewed Run 20261119T084324Z-52b51ba5: 17 actual API/native session assertions and desktop/narrow screenshots; direct page restoration, XML data, empty/error states and history verified."
+};
 export const REQUIREMENTS = {api:{state:'ready'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx) {
  const p=ctx.page,frames=[],received=[];

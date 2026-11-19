@@ -5,3 +5,4 @@ parameters:
   fixtureDirectory: /tmp/ats-mf-regression
   semanticsOrigin: http://127.0.0.1:4652
   chatImageFixture: /tmp/ats-chat-image-fixture.png
+  displayRuntimeHome: /tmp/display-to-user-local-runtime

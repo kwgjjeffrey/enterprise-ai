@@ -49,3 +49,10 @@ For HTTPS production acceptance, the browser must allow this site's connection t
 ## Chat interactions
 
 `chat.config.yaml` selects the isolated 4650 API / 4651 login helper / 4652 Semantics fixture and a source daemon on 4654. Build the frontend with `VITE_ATS_DAEMON_URL=ws://127.0.0.1:4654/api/chat` into the fixture web directory, and start it with the existing `support/prepare.py` environment overrides. Start the daemon with a separate `RECRUITMENT_HOME`, the same loopback origins and the fixture PKCE browser command; never point this case at production. Create its harmless image with `python3 regression_test/support/create_chat_image.py /tmp/ats-chat-image-fixture.png`. Use `plan` then `run` with `--index regression_test/chat.config.yaml --modules chat/interactions --selectedOnly true --timeoutMs 360000`. The case uses real Codex turns to verify vision and semantic metadata reads. It does not mutate recruiting data. The image padding intentionally exceeds the former 64 KiB chat message limit; history and tool assertions use actual native responses, not fabricated events.
+
+
+### Chat display records
+
+The display-to-user cases use the same chat-local API/fixture/Semantics profile and an isolated runtime on 4654. Install the signed candidate into an external immutable version store with its own registered entry; bind that store as displayRuntimeHome (default /tmp/display-to-user-local-runtime). Keep the normal production runtime on 4184. Set ATS_SEMANTICS_ORIGIN to the fixture service and RECRUITMENT_BROWSER_COMMAND to support/authorize_mf_fixture.py. Never register the source checkout as an installed Skill.
+
+Plan/run ats.chat.display-to-user first, then ats.chat.display-compatibility. The second case reads only the owned runtime's operation metadata to identify the first case's session. It verifies the recorded long output and the shared catalog grid. Both use actual Codex App Server and authenticated read-only SQL; malformed XML is an explicitly printed protocol error fixture. No business fixture records are created. Stop only the owned runtime and prepare.py helpers afterwards.

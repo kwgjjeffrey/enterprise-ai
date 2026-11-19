@@ -1,0 +1,100 @@
+{
+  "date": "2026-11-19",
+  "status": "passed",
+  "checkpointCommit": "de17acf8c70c917f91259b33f3651ff6cc2817a6",
+  "sourceCommit": "b3dfb29858a504cdb7baec479ffab8c48a38dc9f",
+  "protocol": "XML display_to_user containing escaped JSON in ordinary tool stdout; frontend parses live/history, daemon preserves the recorded output",
+  "release": {
+    "web": "display-to-user-b3dfb29",
+    "previousWeb": "chat-input-9bcb879",
+    "webFilesVerified": 14,
+    "bundle": "0.2.46",
+    "skill": "0.2.45",
+    "runtime": "0.2.20",
+    "signedConsumerAcceptance": "passed",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.46",
+    "distributionCommit": "43ac32c7eca25d21ae4f9ccbccb4aed1ad15ab9b",
+    "installedVersionsVerified": true,
+    "backendSha256Unchanged": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "semanticsReleaseUnchanged": "metadata-bb56db8ef0878956c51f64213af6261fb64e9572-e8f7f7997172"
+  },
+  "checks": {
+    "typecheck": "passed",
+    "frontendBuildAndComponentGates": "passed",
+    "pageContractTests": 12,
+    "promptAndInteractionTests": 13,
+    "packagingTests": 56,
+    "nativeUnitTests": {
+      "passed": 16,
+      "ignored": 1
+    },
+    "cargoFmt": "passed",
+    "workspaceClippy": "passed"
+  },
+  "regressions": [
+    {
+      "id": "ats.chat.display-to-user",
+      "runId": "20261119T084324Z-52b51ba5",
+      "assertions": 17,
+      "status": "passed",
+      "checks": [
+        "Real scripts produce one page card and two SQL cards",
+        "XML escapes round-trip into visible cells",
+        "SQL integer survives JavaScript numeric precision limits",
+        "Duplicate SQL labels retain both columns",
+        "Empty SQL preserves its column and explicit empty result",
+        "Malformed display XML has a visible fallback",
+        "Live transport retains XML without daemon parsing",
+        "Expanded table displays the recorded exact result",
+        "Grid keyboard moves selection to the second column",
+        "Escape restores Expand button focus",
+        "Expanded results fit narrow viewport",
+        "Page replay restores final availability",
+        "Page card does not send a daemon invocation or new turn",
+        "History renders the same three cards",
+        "History preserves exact SQL values",
+        "Historical expansion retains XML-sensitive text",
+        "Actual session history was read"
+      ]
+    },
+    {
+      "id": "ats.chat.display-compatibility",
+      "runId": "20261119T084827Z-640d2dd6",
+      "assertions": 8,
+      "status": "passed",
+      "checks": [
+        "Long output produces an additional live SQL card",
+        "The complete XML record crosses the old daemon cutoff",
+        "Long result still renders its actual count",
+        "Existing grid keyboard resizes the result column",
+        "Long record is also complete in actual session history",
+        "Catalog still renders the shared SQL column metadata",
+        "Catalog retains column resizing",
+        "Shared catalog grid fits the narrow screen"
+      ]
+    }
+  ],
+  "productionBrowser": {
+    "surface": "Signed-in native Google Chrome, normal trusted public HTTPS, installed runtime and real Codex App Server",
+    "threadId": "01a1f300-e2ca-74e2-9782-f051a6635ef8",
+    "route": "/talent?q=display-card-production&availability=open",
+    "pageShortcut": "Navigated to Jobs, clicked Open page, returned to Talent with exact recorded search and availability",
+    "sql": "Actual authenticated read-only aggregate with WHERE false; duplicate labels, 9007199254740993, XML-sensitive quoted text and NULL retained",
+    "history": "Full reload restored one page card and one SQL card; expanded historical SQL without another query",
+    "expanded": "Desktop and 390x844 verified; horizontal scroll reveals NULL; Escape restores Expand focus; viewport override reset",
+    "nativeReadRetry": "The prompt sentence period was initially passed as SQL punctuation; executor rejected it. Agent removed that period and the read succeeded. No business writes occurred.",
+    "screenshots": [
+      "/tmp/display-to-user-production-expanded.jpg",
+      "/tmp/display-to-user-production-narrow.jpg",
+      "/tmp/display-to-user-production-cards.jpg"
+    ]
+  },
+  "repository": {
+    "primaryCheckoutOnly": true,
+    "additionalWorktreesCreated": false
+  },
+  "cleanup": {
+    "businessRecordsWritten": false,
+    "fixtureProcesses": "stopped before handoff; installed production runtime retained"
+  }
+}
