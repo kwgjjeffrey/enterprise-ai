@@ -50,7 +50,7 @@
     {
       "path": "ui/select.tsx",
       "sourceSha256": "dcb38750e727006ce0820df0c85d4e2e3081eb86174adb56c3a4f1bb262886d3",
-      "consumerSha256": "dcb38750e727006ce0820df0c85d4e2e3081eb86174adb56c3a4f1bb262886d3"
+      "consumerSha256": "5f85bf2eb32594041b29ec3acdf1a4c01cd8087bf7c1accd20b60b32dea9e073"
     },
     {
       "path": "ui.tsx",
@@ -93,7 +93,8 @@
     "auto.tsx: TreeSelect restores trigger focus after a mouse/keyboard choice. Existing SelectShell remains responsible for Escape/navigation/overlay behavior.",
     "api.ts / auto.tsx: Channel source uses the same Omni whole-tree/search/keyboard control as Department. Shared authenticated hierarchy adapter supplies UUID nodes; labels are generic English. No independent field or Agent state.",
     "auto.tsx TreeSelect: hide stale roots/search hits while the current search term is debouncing or loading, so immediate keyboard navigation cannot commit an unrelated earlier option. Search-term tracking is presentation-only; the canonical field value is unchanged.",
-    "auto.tsx TreeSelect opts into an Escape event boundary: Escape closes its own open tree and restores focus without also closing an enclosing Add to job dialog. Other SelectShell consumers retain their prior behavior."
+    "auto.tsx TreeSelect opts into an Escape event boundary: Escape closes its own open tree and restores focus without also closing an enclosing Add to job dialog. Other SelectShell consumers retain their prior behavior.",
+    "ui/select.tsx: bound the existing Radix Select popup by its reported available viewport height as well as 24rem. Selection, keyboard, focus and portal ownership stay with Radix; this fixes clipping on short/narrow resume forms for shared enum and temporal selectors."
   ],
   "adapters": [
     {

@@ -48,7 +48,7 @@ export const SelectContent = React.forwardRef<
         // body 的 none 会级联进 .app-root 子树 → 连弹层自己都失去命中能力,
         // 表现为「点一下筛选下拉,整页卡死、选项点不动」(dev02 testapp-a/b/c 实栽)。
         // 这里显式恢复本弹层的命中能力,切断那条级联。
-        'pointer-events-auto relative max-h-96 min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-[var(--shadow-float)]',
+        'pointer-events-auto relative max-h-[min(24rem,var(--radix-select-content-available-height))] min-w-[8rem] overflow-hidden rounded-md border border-border bg-popover text-popover-foreground shadow-[var(--shadow-float)]',
         position === 'popper' && 'data-[side=bottom]:translate-y-1',
         className,
       )}
