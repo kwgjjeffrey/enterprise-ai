@@ -60,7 +60,7 @@ class InstallationTests(unittest.TestCase):
 
     def release(self, skill_version, runtime_version, runtime_files=None):
         files = {name: "" for name in (
-            "SKILL.md", "setup.sh", "action/invoke_a_page.py",
+            "SKILL.md", "setup.sh", "action/invoke_a_page.py", "action/get_page_state.py",
             "setup/scripts/manage_skill_installation.py", "utils/runtime_client.py", "action/call_a_function.py", "action/run_sql.py")}
         files["skill-project.json"] = json.dumps({"name": self.client.NAME, "version": skill_version})
         skill = self.entry(skill_version, "skill.tgz", archive(files))

@@ -1,6 +1,6 @@
 export const USECASE = {
  name: 'Display page invocations and SQL results from recorded tool XML',
- description: 'Use a real Codex App Server session, installed Skill, authenticated API and Semantics. Read page state without parameters and with empty parameters before applying filters; only the filtered page produces a card. Execute read-only SQL with XML-sensitive text, duplicate labels and an exact integer. Verify inline and expanded tables, empty and malformed results, keyboard/Escape/focus, narrow layout, direct page restoration without a daemon round trip, and the same cards after history reload. No recruiting writes.',
+ description: 'Use a real Codex App Server session, installed Skill, authenticated API and Semantics. Read current page state through get_page_state before applying filters; only the filtered page produces a card. Execute read-only SQL with XML-sensitive text, duplicate labels and an exact integer. Verify inline and expanded tables, empty and malformed results, keyboard/Escape/focus, narrow layout, direct page restoration without a daemon round trip, and the same cards after history reload. No recruiting writes.',
 };
 export const META = {
   "id": "ats.chat.display-to-user",
@@ -8,7 +8,7 @@ export const META = {
   "surface": "gui",
   "priority": "critical",
   "origin": "requirement",
-  "status": "active",
+  "status": "trial",
   "effects": "isolated-write",
   "locks": [
     "write:chat-fixture"
@@ -22,7 +22,7 @@ export const META = {
     "skill/recruitment-superpower/local-runtime/src/broker.rs",
     "skill/recruitment-superpower/local-runtime/src/items.rs"
   ],
-  "statusReason": "Reviewed Run 20261119T093934Z-b0e42afb: 25 assertions verified native no-parameter/empty-parameter reads without XML, one applied page card, SQL/history/replay, unsaved form observation, and closed-page rejection without navigation or writes."
+  "statusReason": "Migrated the live read to the explicit get_page_state command; verify the named entry against the installed artifact before maturity promotion."
 };
 export const REQUIREMENTS = {api:{state:'ready'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx) {
@@ -38,15 +38,15 @@ export async function run(ctx) {
  const editor=p.getByRole('textbox',{name:'Message input',exact:true});await editor.waitFor();
  await p.getByRole('button',{name:'Send message',exact:true}).waitFor({state:'visible'});
  const sql=`SELECT COUNT(*) AS value, 9007199254740993::bigint AS value, 'Display <result> & "quoted"' AS label, NULL::text AS empty FROM "recruitment/tables/talent" WHERE false`;
- const text='Use the registered Recruitment Superpower scripts, executing each command with enough output capacity to retain the full result (at least 16000 output tokens). Run these three page calls sequentially in separate terminal tool calls: first invoke_a_page.py recruitment/talent/list without --params to read state; then invoke_a_page.py recruitment/talent/list --params \'{}\' to read state; then invoke recruitment/talent/list with exactly these params: '+JSON.stringify({q:'display-card-fixture',availability:'open',location:'',minExperience:null,page:1})+'. Then run_sql.py with this exact read-only SQL, without sentence punctuation after false: '+sql+'\nThen run_sql.py with SELECT name FROM "recruitment/tables/talent" WHERE false\nFinally run Python print of this exact protocol error fixture: '+JSON.stringify('<display_to_user version="1" type="page" id="invalid-display-fixture"><bad/></display_to_user>')+'. Do not write business data. Do not manually fabricate or summarize the successful script outputs. Reply DISPLAY_RESULTS_DONE after the commands finish.';
+ const text='Use the registered Recruitment Superpower scripts, executing each command with enough output capacity to retain the full result (at least 16000 output tokens). Read the current mounted page with get_page_state.py recruitment/talent/list and no page parameters, then use invoke_a_page.py recruitment/talent/list with exactly these params in a separate terminal tool call: '+JSON.stringify({q:'display-card-fixture',availability:'open',location:'',minExperience:null,page:1})+'. Then run_sql.py with this exact read-only SQL, without sentence punctuation after false: '+sql+'\nThen run_sql.py with SELECT name FROM "recruitment/tables/talent" WHERE false\nFinally run Python print of this exact protocol error fixture: '+JSON.stringify('<display_to_user version="1" type="page" id="invalid-display-fixture"><bad/></display_to_user>')+'. Do not write business data. Do not manually fabricate or summarize the successful script outputs. Reply DISPLAY_RESULTS_DONE after the commands finish.';
  await editor.fill(text);await p.getByRole('button',{name:'Send message',exact:true}).click();
  const pageCard=p.locator('[data-display-to-user="page"]').first();
  await pageCard.waitFor({timeout:240000});
  const cards=p.locator('[data-display-to-user="sql"]');await cards.nth(1).waitFor({timeout:240000});
  await p.getByRole('button',{name:'Stop generating',exact:true}).waitFor({state:'hidden',timeout:240000});
- ctx.assert('Reading state twice and applying filters produces only one page card',await p.locator('[data-display-to-user="page"]').count(),1);
- const pageReads=received.flatMap(frame=>frame.type==='message'?frame.message.content:[]).filter(part=>part.type==='tool-call'&&part.toolName==='Terminal command'&&part.result&&part.args?.command?.includes('invoke_a_page.py')&&!String(part.result.output).includes('<display_to_user')&&String(part.result.output).includes('"phase": "observed"'));
- ctx.assert('Both pure reads return actual state without display XML',pageReads.length>=2,true);
+ ctx.assert('Getting current state and applying filters produces only one page card',await p.locator('[data-display-to-user="page"]').count(),1);
+ const pageReads=received.flatMap(frame=>frame.type==='message'?frame.message.content:[]).filter(part=>part.type==='tool-call'&&part.toolName==='Terminal command'&&part.result&&part.args?.command?.includes('get_page_state.py')&&!String(part.result.output).includes('<display_to_user')&&String(part.result.output).includes('"phase": "observed"'));
+ ctx.assert('Named state read returns actual state without display XML',pageReads.length>=1,true);
  ctx.assert('Real scripts produce one page card and two SQL cards',await p.locator('[data-display-to-user]').count(),3);
  ctx.assert('XML escapes round-trip into visible cells',await cards.first().getByRole('gridcell',{name:'Display <result> & "quoted"',exact:true}).count(),1);
  ctx.assert('SQL integer survives JavaScript numeric precision limits',await cards.first().getByRole('gridcell',{name:'9007199254740993',exact:true}).count(),1);
