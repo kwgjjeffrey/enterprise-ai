@@ -25,7 +25,7 @@ export function useViewBinding({ page, view:name, params, patch, apply, loaded, 
     if (pending.current) return pageError("PAGE_BUSY", "This view is processing another request.");
     if (message.asset_path !== page.asset_path || (message.editor??message.view) !== name) return pageError("UNKNOWN_VIEW", "The request does not match the active view.");
     const { action:requestedAction, submit, ...values } = message.params;
-    const action=message.editor?(submit===false?undefined:"save"):requestedAction;
+    const action=message.method==='get_state'?undefined:message.editor?(submit===false?undefined:"save"):requestedAction;
     let next: Record<string, unknown>;
     try {
       if (action !== undefined && (typeof action !== "string" || !view.actions?.[action] || !run)) throw new Error("This action is unavailable.");

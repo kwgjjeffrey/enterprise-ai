@@ -140,7 +140,7 @@ impl Broker {
         )
         .await?;
         let status = response.status();
-        let result: Value = response.json().await?;
+        let mut result: Value = response.json().await?;
         ensure!(
             status.is_success(),
             "{}",
@@ -148,6 +148,9 @@ impl Broker {
                 .as_str()
                 .unwrap_or("The published page is unavailable")
         );
+        if action["open"] == true {
+            result["method"] = json!("apply_params");
+        }
         Ok(result)
     }
     async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
@@ -485,6 +488,7 @@ impl Broker {
             }
             let tx=sender.ok_or_else(||anyhow::anyhow!("The originating browser tab is disconnected. Reconnect that tab before retrying."))?;
             let public = prepared.get("public").cloned();
+            let reading = prepared["method"] == "get_state";
             let (reply, response) = oneshot::channel();
             tx.send(PageCommand {
                 request_id: random()?,
@@ -502,12 +506,16 @@ impl Broker {
                 })
                 .await?;
             if let Some(public) = public {
+                let observed_section = reading
+                    .then(|| result["view"].clone())
+                    .filter(Value::is_string);
                 if let Some(object) = result.as_object_mut() {
                     object.remove("view");
                     object.remove("action");
                 }
                 if !public["section"].is_null() {
-                    result["section"] = public["section"].clone();
+                    result["section"] =
+                        observed_section.unwrap_or_else(|| public["section"].clone());
                 }
                 if public["form"].is_string() && result["phase"] == "executed" {
                     result["action"] = json!("save");
@@ -571,7 +579,7 @@ fn resolution_request(action: &Value, operation: &str) -> Result<Value> {
     let mut params = action["params"].as_object().cloned().unwrap_or_default();
     let view = if page { params.remove("view") } else { None };
     Ok(
-        json!({"asset_path":action["asset_path"],"params":params,"view":view,"operation":if page && action["params"].is_null(){"get_state"}else{"apply_params"}}),
+        json!({"asset_path":action["asset_path"],"params":params,"view":view,"operation":if page && action["params"].is_null() && action["open"] != true {"get_state"}else{"apply_params"}}),
     )
 }
 #[cfg(test)]

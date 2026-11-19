@@ -28,5 +28,9 @@ class PageCliTest(unittest.TestCase):
         self.assertEqual(cli.parse_request(['recruitment/talent/list']),{
             'operation':'action.page','asset_path':'recruitment/talent/list','params':None})
 
+    def test_open_is_explicit_and_needs_no_fabricated_page_fields(self):
+        self.assertEqual(cli.parse_request(['recruitment/talent/create','--open']),{
+            'operation':'action.page','asset_path':'recruitment/talent/create','params':None,'open':True})
+
 if __name__=='__main__':
     unittest.main()

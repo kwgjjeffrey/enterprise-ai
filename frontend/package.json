@@ -8,7 +8,7 @@
     "typecheck": "tsc --noEmit",
     "derive": "tsx scripts/derive-pages.ts",
     "check:semantics": "tsx scripts/derive-pages.ts --check && tsx scripts/audit-page-semantics.ts",
-    "test:pages": "tsx --test scripts/page-contract.test.ts",
+    "test:pages": "tsx --test scripts/page-contract.test.ts scripts/page-read.test.ts",
     "predev": "npm run derive",
     "prebuild": "node scripts/check-checkout.mjs && npm run check:components && npm run test:components && npm run check:semantics && npm run test:prompts",
     "check:components": "tsx scripts/audit-components.ts",

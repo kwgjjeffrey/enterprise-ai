@@ -33,6 +33,48 @@ export function createPageBridge(open: (url: string) => void) {
   const handlers = new Map<string, Handler>();
   let pending: { key: string; pathname: string; run: (handler: Handler) => void; cancel: () => void } | undefined;
   let busy = false;
+  /** Observation uses only the active controller, never route filling or navigation. */
+  function readCurrent(request: PageRequest): Promise<PageResult> {
+    if (request.target?.origin !== window.location.origin) return Promise.resolve(pageError('INVALID_TARGET', 'The page belongs to a different application.'));
+    const pathname = window.location.pathname;
+    let key: string;
+    let project = (result: PageResult): PageResult => result;
+    if (request.target.handler === 'mf-page') {
+      if (!request.asset_path.startsWith('users/') || request.target.route !== '/mf/' + request.asset_path || request.view !== 'main') return Promise.resolve(pageError('INVALID_TARGET', 'Invalid portable page target.'));
+      if (pathname !== request.target.route) return Promise.resolve(pageError('PAGE_NOT_ACTIVE', 'Open this page before reading its current state.'));
+      key = bindingKey(request.asset_path, 'main', pathname);
+      request = { ...request, params: {} };
+    } else {
+      const mapped = publicPageTarget(request.asset_path);
+      if (!mapped || mapped.page.browser_only || request.target.handler !== mapped.page.invocation.handler) return Promise.resolve(pageError('INVALID_TARGET', 'Unknown page target.'));
+      const names = mapped.target.form ? [mapped.target.form] : mapped.target.sections;
+      if (!names.some(name => viewRoute(mapped.page, name) === request.target.route)) return Promise.resolve(pageError('INVALID_TARGET', 'The page route is not registered.'));
+      const active = describePage(pathname, window.location.search);
+      if (describeAgentPage(pathname, window.location.search).asset_path !== request.asset_path || !active.view) return Promise.resolve(pageError('PAGE_NOT_ACTIVE', 'Open this page before reading its current state.'));
+      const name = active.editor ?? active.view;
+      const definition = surface(mapped.page, name);
+      key = bindingKey(mapped.page.asset_path, name, bindingRoute(definition, pathname, window.location.search));
+      const asset = request.asset_path;
+      project = result => {
+        if (!result.ok) return result;
+        if (result.phase === 'executed') return pageError('INVALID_READ', 'The page did not return an observation.');
+        return { ...result, asset_path: asset, phase: 'observed', params: publicParameters(mapped.page, mapped.target, name, result.params),
+          state: provide({ ...definition, returns: publicObservationSchema(mapped.page, mapped.target, name) }, result.state) };
+      };
+      request = { ...request, asset_path: mapped.page.asset_path, view: active.view, editor: active.editor, params: {} };
+    }
+    if (busy) return Promise.resolve(pageError('PAGE_BUSY', 'This tab is already processing a page action.'));
+    busy = true;
+    return new Promise(resolve => {
+      let settled = false;
+      const finish = (result: PageResult) => { if (settled) return; settled = true; window.clearTimeout(timeout); pending = undefined; busy = false; try { resolve(project(result)); } catch (error) { resolve(pageError('INVALID_OUTPUT', String(error))); } };
+      const timeout = window.setTimeout(() => finish(pageError('PAGE_TIMEOUT', 'The current page did not finish loading.')), 11000);
+      const run = (handler: Handler) => { Promise.resolve().then(() => handler(request)).then(finish, error => finish(pageError('PAGE_ERROR', String(error)))); };
+      const handler = handlers.get(key);
+      if (handler) run(handler);
+      else pending = { key, pathname, run, cancel: () => finish(pageError('PAGE_CHANGED', 'The page changed during the read.')) };
+    });
+  }
   return {
     routeChanged(pathname: string) { if (pending && pending.pathname !== pathname) pending.cancel(); },
     register(key: string, handler: Handler) {
@@ -41,6 +83,7 @@ export function createPageBridge(open: (url: string) => void) {
       return () => { if (handlers.get(key) === handler) handlers.delete(key); };
     },
     invoke(request: PageRequest) {
+      if (request.method === 'get_state') return readCurrent(request);
       if(request.target?.handler==='mf-page'){
         const pathname='/mf/'+request.asset_path;
         if(!request.asset_path.startsWith('users/')||request.view!=='main'||request.target.origin!==window.location.origin||request.target.route!==pathname)return Promise.resolve(pageError('INVALID_TARGET','Invalid portable page target.'));

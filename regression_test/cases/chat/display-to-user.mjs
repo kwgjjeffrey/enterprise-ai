@@ -24,8 +24,10 @@ export const META = {
 };
 export const REQUIREMENTS = {api:{state:'ready'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx) {
- const p=ctx.page,frames=[],received=[];
+ const p=ctx.page,frames=[],received=[];let tabId='',businessWrites=0;
+ p.on('request',request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/talent')businessWrites++;});
  p.on('websocket',ws=>{if(ws.url().includes('/api/chat')){
+  tabId=new URL(ws.url()).searchParams.get('tabId');
   ws.on('framesent',e=>{try{frames.push(JSON.parse(String(e.payload)));}catch{}});
   ws.on('framereceived',e=>{try{received.push(JSON.parse(String(e.payload)));}catch{}});
  }});
@@ -74,4 +76,10 @@ export async function run(ctx) {
  ctx.assert('Historical expansion retains XML-sensitive text',await dialog.getByRole('gridcell',{name:'Display <result> & "quoted"',exact:true}).count(),1);await p.keyboard.press('Escape');
  ctx.assert('Actual session history was read',received.some(frame=>frame.type==='historyDone'),true);
  await ctx.screenshot('Native page and SQL cards restored from session history');
+ await p.goto(ctx.parameters.apiOrigin+'/talent/new'+threadHash);const name=p.getByRole('textbox',{name:'Name',exact:true});await name.waitFor();await name.fill('Current draft read fixture');await editor.waitFor();
+ const read=await ctx.command('Observe current form without field or record parameters','python3',['regression_test/support/read_current_page.py',ctx.parameters.displayRuntimeHome,ctx.parameters.fixtureDirectory,tabId,'recruitment/talent/create']);
+ const observed=JSON.parse(read.stdout);ctx.assert('Current form read observes its unsaved draft',observed.state.values.name,'Current draft read fixture');ctx.assert('Current form read never executes an action',observed.phase,'observed');
+ ctx.assert('Current draft stays visible after reading',await name.inputValue(),'Current draft read fixture');
+ const closed=await ctx.command('Read a closed page without opening it','python3',['regression_test/support/read_current_page.py',ctx.parameters.displayRuntimeHome,ctx.parameters.fixtureDirectory,tabId,'recruitment/jobs/list']);
+ ctx.assert('Reading a closed page fails explicitly',JSON.parse(closed.stdout).error.code,'PAGE_NOT_ACTIVE');ctx.assert('A read cannot navigate away from the current draft',new URL(p.url()).pathname,'/talent/new');ctx.assert('Reading never saves a candidate',businessWrites,0);
 }

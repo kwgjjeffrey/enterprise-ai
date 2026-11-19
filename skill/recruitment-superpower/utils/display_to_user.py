@@ -30,7 +30,7 @@ def display_result(action, result):
     elif operation == 'action.page':
         # Reading current state returns complete params too. Only the request
         # identifies whether fields/navigation were supplied for display.
-        if not action.get('params'):
+        if not action.get('params') and not action.get('open'):
             return
         record = {'type': 'page', 'data': {key: result[key] for key in ('asset_path', 'section', 'params') if key in result}}
         if 'asset_path' not in record['data'] or not isinstance(record['data'].get('params'), dict):

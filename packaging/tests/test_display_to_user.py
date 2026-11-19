@@ -45,8 +45,9 @@ class DisplayToUserTests(unittest.TestCase):
         reply = {'ok': True, 'asset_path': 'recruitment/talent/list', 'section': 'main', 'phase': 'observed', 'params': {'q': 'old-search', 'location': '', 'availability': 'open', 'page': 1}, 'state': {'items': []}}
         for params in (None, {}):
             action = {'operation': 'action.page', 'asset_path': reply['asset_path'], 'params': params}
-            with self.subTest(params=params), patch.object(runtime_client, '_request', return_value=reply), patch.dict(os.environ, {'ATS_PAGE_BRIDGE': '/chat-channel'}), contextlib.redirect_stdout(io.StringIO()) as output:
+            with self.subTest(params=params), patch.object(runtime_client, '_request', return_value=reply) as transport, patch.dict(os.environ, {'ATS_PAGE_BRIDGE': '/chat-channel'}), contextlib.redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(runtime_client.display(action), 0)
+                self.assertIsNone(transport.call_args.args[0]['params'])
             self.assertEqual(json.loads(output.getvalue()), reply)
             self.assertNotIn('<display_to_user', output.getvalue())
 
@@ -68,6 +69,12 @@ class DisplayToUserTests(unittest.TestCase):
         with patch.dict(os.environ, {'ATS_PAGE_BRIDGE': '/chat-channel'}), contextlib.redirect_stdout(io.StringIO()) as output:
             display_result({'operation': 'action.sql'}, {'ok': False, 'error': {'message': 'Denied'}})
         self.assertEqual(output.getvalue(), '')
+
+    def test_explicit_open_displays_a_page_without_field_parameters(self):
+        reply = {'ok': True, 'asset_path': 'recruitment/talent/create', 'params': {'name': ''}}
+        with patch.dict(os.environ, {'ATS_PAGE_BRIDGE': '/chat-channel'}), contextlib.redirect_stdout(io.StringIO()) as output:
+            display_result({'operation': 'action.page', 'params': None, 'open': True}, reply)
+        self.assertEqual(ET.fromstring(output.getvalue()).attrib['type'], 'page')
 
 
 if __name__ == '__main__':
