@@ -1,0 +1,213 @@
+{
+  "date": "2026-11-19",
+  "status": "passed",
+  "identity": {
+    "newAccountId": "yuzhyuan",
+    "oldAccountId": "49730002-8f0a-495c-99ee-90d2db50b1d0",
+    "extraUsernameField": false,
+    "immutableAfterRegistration": true,
+    "googleSeed": "verified initial email prefix",
+    "enterpriseSeed": "configured verified user_id_claim",
+    "collision": "transaction-serialized stable suffix",
+    "personalSchema": "u_yuzhyuan",
+    "personalAssetPrefix": "users/yuzhyuan/",
+    "loginIdentity": "issuer and subject",
+    "historicalPathCompatibility": true
+  },
+  "source": {
+    "backendCommit": "472a8d3f2cfd1b5f4b9dbcf4141623ec88b59a1f",
+    "platformPackageCommit": "2f8d29b453af8f2caaf82b76a658862289cf625b",
+    "skillCommit": "3cc13cf34adcb6616825c8da2196e63021d1dca1",
+    "backendFrontendRunnerDiffBetweenThosePlatformCommits": true
+  },
+  "production": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "release": "readable-ids-2f8d29b",
+    "serverSha256": "a42202eb5e53215f13b275ac71227b9b4bac63c906f602b6fc058b2e2f47562f",
+    "semanticsSha256": "33b2bbee48730ddc8f53abbb8c90e398aad01c43a9bcfba4e628b5158c9da933",
+    "freshDatabasePreflight": true,
+    "realSnapshotMigrationRehearsal": true,
+    "quiescentBackups": "/opt/recruitment/backups/readable-ids-2f8d29b",
+    "privateDataHashes": "/opt/recruitment/verification/readable-ids-472a8d3",
+    "businessTablesPreserved": 21,
+    "personalTableRowsPreserved": 2,
+    "pageAndSourceFilesByteIdentical": 242,
+    "activePageBuildsPreserved": 4,
+    "canonicalRuntimeDefinitionsWithHistoricalPaths": 5,
+    "viewOwnersGrantsSecurityOptionsAndCommentsUnchanged": true,
+    "sqlReaderNotSuperuserOrBypassRls": true,
+    "productionOwnerRows": 2,
+    "productionUnrelatedRows": 0,
+    "servicesHealthy": true,
+    "upgradeGuardCleared": true,
+    "semanticsBrowserByteIdentical": true,
+    "selectedOfficialAssetsUpdated": 11,
+    "unrelatedOfficialMetadataPreserved": true
+  },
+  "checks": {
+    "workspaceUnitTests": {
+      "passed": 54,
+      "ignored": 1
+    },
+    "workspaceClippyAllTargets": true,
+    "packagingTests": 53,
+    "frontendTypecheckBuildAndComponentGates": true,
+    "runnerBuild": true,
+    "initialAffectedWorkflowRun": "20261119T034846Z-9ee3a964",
+    "initialAffectedWorkflowCases": [
+      {
+        "id": "ats.pages.mf.formal",
+        "status": "passed",
+        "assertions": 23
+      },
+      {
+        "id": "ats.query.assets.integration",
+        "status": "passed",
+        "assertions": 39
+      },
+      {
+        "id": "ats.query.assets.recovery",
+        "status": "passed",
+        "assertions": 15
+      },
+      {
+        "id": "ats.query.sql.integration",
+        "status": "passed",
+        "assertions": 69
+      },
+      {
+        "id": "ats.query.assets.import",
+        "status": "passed",
+        "assertions": 22
+      },
+      {
+        "id": "ats.recruiting.access.integration",
+        "status": "passed",
+        "assertions": 19
+      },
+      {
+        "id": "ats.recruiting.application.pipeline.integration",
+        "status": "passed",
+        "assertions": 19
+      },
+      {
+        "id": "ats.recruiting.assessment.integration",
+        "status": "passed",
+        "assertions": 5
+      },
+      {
+        "id": "ats.recruiting.interview_arrangement.gui",
+        "status": "passed",
+        "assertions": 19
+      },
+      {
+        "id": "ats.recruiting.interview_arrangement.integration",
+        "status": "passed",
+        "assertions": 11
+      },
+      {
+        "id": "ats.recruiting.interview_feedback.gui",
+        "status": "passed",
+        "assertions": 21
+      },
+      {
+        "id": "ats.recruiting.interview_feedback.integration",
+        "status": "passed",
+        "assertions": 10
+      },
+      {
+        "id": "ats.recruiting.offer.integration",
+        "status": "passed",
+        "assertions": 9
+      },
+      {
+        "id": "ats.recruiting.people.gui",
+        "status": "passed",
+        "assertions": 30
+      },
+      {
+        "id": "ats.recruiting.resume_evaluation.gui",
+        "status": "passed",
+        "assertions": 15
+      },
+      {
+        "id": "ats.recruiting.resume_evaluation.integration",
+        "status": "passed",
+        "assertions": 11
+      }
+    ],
+    "finalIdentityAndSqlRound": "20261119T042438Z-422d9625",
+    "finalIdentityAndSqlCases": [
+      {
+        "id": "ats.query.sql.integration",
+        "status": "passed",
+        "assertions": 69
+      },
+      {
+        "id": "ats.auth.readable-user-id",
+        "status": "passed",
+        "assertions": 40
+      }
+    ],
+    "finalEvaluationBrowserRound": "20261119T042627Z-f8c75f38",
+    "finalEvaluationBrowserCases": [
+      {
+        "id": "ats.recruiting.resume_evaluation.gui",
+        "status": "passed",
+        "assertions": 15
+      }
+    ],
+    "productionRun": "20261119T043742Z-6dfd327c",
+    "productionFinalRound": "20261119T043915Z-79b45ae5",
+    "productionCases": [
+      {
+        "id": "ats.auth.readable-user-id.production",
+        "status": "passed",
+        "assertions": 15
+      }
+    ],
+    "liveCodexAppServerReadyWithReadableAccount": true,
+    "legacyWorkspaceAndStandaloneRedirects": true
+  },
+  "browser": {
+    "mode": "headless owned acceptance profile",
+    "authentication": "short-lived isolated acceptance identity; ordinary signed mock OIDC/PKCE covered separately",
+    "transport": "Explicit SSH forwarding to production nginx; original origin/SNI/certificate verification and actual request/response bytes retained after local direct HTTPS handshake resets",
+    "personalTreeAndSqlPreview": true,
+    "expandedTypeFilterTabs": true,
+    "sharedSystemTableUpdateAbsent": true,
+    "personalUpdateCanonicalPrompt": true,
+    "canonicalPagePromptCapsuleAndInstruction": true,
+    "sourceSnapshotRetrievable": true,
+    "reloadAnd390PixelWidth": true
+  },
+  "distribution": {
+    "bundle": "0.2.44",
+    "skill": "0.2.43",
+    "runtime": "0.2.18",
+    "nativeBytesReused": true,
+    "signedChannelConsumerVerifiedAndPromoted": true,
+    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.44",
+    "distributionCommit": "fca7aa9c14c3d1f717307eb8555c248b40bba5d2",
+    "installedFilesMatched": 111,
+    "builderEntryMatched": true,
+    "managedRuntimeRestartedAndStatusHealthy": true
+  },
+  "repairsRetained": [
+    "Earlier pending import/source registration repair rounds retained in the local identity Run.",
+    "Production first round used the wrong lowercase field label; corrected to the existing User instruction label.",
+    "Production second round asserted before the selected tab committed; now waits for the observable selected state."
+  ],
+  "cleanup": {
+    "productionAcceptanceAccountTablePageDefinitionsCompiledAndSourceFilesRemoved": true,
+    "productionBusinessAndPageFileHashesRecheckedAfterCleanup": true,
+    "ownedLocalApiSemanticsAndLoginHelperStopped": true,
+    "primaryGitCheckoutOnly": true,
+    "legacyFixtureWipDatabasesPreservedOutsideGit": true
+  },
+  "scope": [
+    "Existing web sessions follow migrated foreign keys. Old native grants are revoked; reconnect through the regular browser/PKCE flow with the same-account identity check retained.",
+    "Actual first-time Google UI registration was not performed; verified signed OIDC/PKCE registration and live production migration/asset workflows were exercised.",
+    "No new business-control implementation was introduced. Existing controls, public-page behavior and compiled user source were preserved."
+  ]
+}

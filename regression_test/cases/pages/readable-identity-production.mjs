@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {authorize} from '../../support/identity_production_environment.mjs';
 export const USECASE={name:'Readable personal namespaces in production',description:'Use temporary assets owned by a short-lived acceptance account. Verify real API namespace, semantic tree and SQL preview, protected shared data, canonical page prompt capsules, source snapshot retrieval, reload and narrow width. No real user asset is modified.'};
-export const META={id:'ats.auth.readable-user-id.production',module:'auth/identity',suite:'production',surface:'gui',priority:'critical',origin:'requirement',status:'trial',effects:'read-only',locks:[],cost:'normal',affectedPaths:['server/src/auth','frontend/src/features/semantics','frontend/src/features/pages']};
+export const META={id:'ats.auth.readable-user-id.production',module:'auth/identity',suite:'production',surface:'gui',priority:'critical',origin:'requirement',status:'active',statusReason:'Reviewed Run 20261119T043742Z-6dfd327c final round 20261119T043915Z-79b45ae5: 15 production browser assertions, verified HTTPS tunnel transport, actual personal SQL preview and source API, live Codex ready event, old workspace/standalone redirects and complete owned fixture cleanup.',effects:'read-only',locks:[],cost:'normal',affectedPaths:['server/src/auth','frontend/src/features/semantics','frontend/src/features/pages']};
 export const REQUIREMENTS={production:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,r=ctx.resources.production,v=JSON.parse(fs.readFileSync(path.join(r.privateDirectory,'assets.json'),'utf8'));
