@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 export const USECASE={name:'Embedded page parameter updates preserve route and runner',description:'Use the real published funnel and SQL API. Exercise sort, filtering and clearing inside ATS, verify host query/hash synchronization with no document navigation or runner replacement, then reload the accepted query. No recruiting data is written.'};
-export const META={id:'ats.pages.mf.parameter-sync',module:'pages/mf',surface:'gui',priority:'critical',origin:'bug',status:'trial',effects:'read-only',locks:[],cost:'normal',affectedPaths:['frontend/src/features/pages/PortablePage.tsx','page-runtime/runner']};
+export const META={id:'ats.pages.mf.parameter-sync',module:'pages/mf',surface:'gui',priority:'critical',origin:'bug',status:'active',statusReason:'Reviewed Run 20261119T053338Z-2484b01c: exact former broken URL retained, repair round 20261119T053515Z-05c84a09 passed 24 real-API checks; production Chrome sort/filter/reset/reload passed with stable asset identity and no business writes.',effects:'read-only',locks:[],cost:'normal',affectedPaths:['frontend/src/features/pages/PortablePage.tsx','page-runtime/runner']};
 export const REQUIREMENTS={api:{state:'ready'},database:{state:'migrated'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx){
  const p=ctx.page,publication=JSON.parse(fs.readFileSync(ctx.parameters.funnelPublicationFile,'utf8'));

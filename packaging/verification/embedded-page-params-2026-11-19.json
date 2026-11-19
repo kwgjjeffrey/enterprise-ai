@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-19",
+  "sourceCommit": "9f632d27254949865cc17b680d58e1a823788dde",
+  "scope": "Shared ATS host adapter for embedded page parameter synchronization",
+  "cause": "Runner query string was incorrectly assigned to router pathname, changing the asset and reloading its iframe under an invalid address.",
+  "change": "Update search while retaining pathname, conversation hash and iframe source. No Runner, Builder, Semantics or user-page build change.",
+  "regression": {
+    "runId": "20261119T053338Z-2484b01c",
+    "oldBehaviorRound": "20261119T053422Z-9b98010f",
+    "oldActual": "/mf/users/owner/pages/application-funnel/sortMetric=new_application",
+    "oldExpected": "/mf/users/owner/pages/application-funnel",
+    "passedRound": "20261119T053515Z-05c84a09",
+    "caseId": "ats.pages.mf.parameter-sync",
+    "assertions": 24,
+    "documentRequestsDuringControls": 0,
+    "assetOpenRequestsDuringControls": 0,
+    "stableRunnerInstance": true,
+    "explicitReloadAndNarrowWidth": "passed",
+    "businessWrites": false,
+    "previousFailedRoundsRetained": true
+  },
+  "checks": {
+    "frontendTypecheck": "passed",
+    "buildComponentAndSemanticsGates": "passed",
+    "pageContractTests": 12
+  },
+  "production": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "sortCycles": [
+      {
+        "sort": "descending",
+        "url": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel?sortMetric=new_application",
+        "frameSource": "/pages/users/yuzhyuan/pages/application-funnel",
+        "heading": true
+      },
+      {
+        "sort": "ascending",
+        "url": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel?sortDirection=asc&sortMetric=new_application",
+        "frameSource": "/pages/users/yuzhyuan/pages/application-funnel",
+        "heading": true
+      },
+      {
+        "sort": "none",
+        "url": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel",
+        "frameSource": "/pages/users/yuzhyuan/pages/application-funnel",
+        "heading": true
+      }
+    ],
+    "filter": {
+      "url": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel?period=last_month",
+      "heading": true,
+      "frameSource": "/pages/users/yuzhyuan/pages/application-funnel"
+    },
+    "reset": {
+      "url": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel",
+      "heading": true
+    },
+    "reload": {
+      "before": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel?sortMetric=new_application",
+      "after": "https://recruitment.zhiyuanwangluo.online/mf/users/yuzhyuan/pages/application-funnel?sortMetric=new_application",
+      "sort": "descending"
+    },
+    "loadedEntry": "/assets/index-Dh-qlCF8.js",
+    "mode": "user Chrome through CUA",
+    "businessWrites": false
+  },
+  "activation": {
+    "status": "activated",
+    "release": "/opt/recruitment/releases/page-params-9f632d2",
+    "previous": "/opt/recruitment/releases/resume-upload-bb56db8",
+    "serverSha256": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "serverBinaryReused": true,
+    "runnerFilesReused": 2,
+    "semanticsPidUnchanged": true,
+    "freshDatabasePreflight": true,
+    "sourceCommit": "9f632d27254949865cc17b680d58e1a823788dde"
+  },
+  "servedFileVerification": {
+    "status": "verified",
+    "servedFiles": 13,
+    "release": "/opt/recruitment/releases/page-params-9f632d2",
+    "sourceCommit": "9f632d27254949865cc17b680d58e1a823788dde",
+    "transport": "production loopback HTTP; public HTTPS browser verified separately"
+  },
+  "cleanup": {
+    "ownedLocalApiSemanticsFixture": "stopped",
+    "newGitWorktrees": 0,
+    "businessRowsModified": false
+  }
+}
