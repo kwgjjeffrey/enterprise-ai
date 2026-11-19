@@ -1,11 +1,21 @@
 """Own temporary production assets under an isolated acceptance account only."""
-import argparse,base64,json,shlex,subprocess,sys,urllib.request,uuid
+import argparse,base64,http.client,json,os,shlex,socket,ssl,subprocess,sys,urllib.parse,urllib.request,uuid
 from pathlib import Path
 
 p=argparse.ArgumentParser();p.add_argument('operation',choices=['prepare','cleanup']);p.add_argument('--directory',required=True);a=p.parse_args()
 directory=Path(a.directory);auth=json.loads((directory/'bindings.json').read_text());receipt=directory/'assets.json'
 assert auth['origin']=='https://recruitment.zhiyuanwangluo.online'
 def request(path,body=None,expected=200):
+    if os.environ.get('ATS_ACCEPTANCE_HTTPS_TUNNEL_PORT'):
+        host=urllib.parse.urlsplit(auth['origin']).hostname
+        connection=http.client.HTTPSConnection(host,timeout=30)
+        def connect():connection.sock=ssl.create_default_context().wrap_socket(socket.create_connection(('127.0.0.1',int(os.environ['ATS_ACCEPTANCE_HTTPS_TUNNEL_PORT'])),timeout=30),server_hostname=host)
+        connection.connect=connect
+        try:
+            connection.request('GET' if body is None else 'POST',path,body=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json','Origin':auth['origin'],'Cookie':'__Host-ats-session='+auth['token']})
+            response=connection.getresponse();assert response.status==expected,(response.status,response.read())
+            return json.loads(response.read())
+        finally:connection.close()
     req=urllib.request.Request(auth['origin']+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json','Origin':auth['origin'],'Cookie':'__Host-ats-session='+auth['token']})
     with urllib.request.urlopen(req,timeout=30) as response:
         assert response.status==expected

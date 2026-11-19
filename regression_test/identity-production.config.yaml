@@ -8,6 +8,6 @@ browser:
   executable: /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 environment:
   default: production-acceptance
-  adapter: support/department_production_environment.mjs
+  adapter: support/identity_production_environment.mjs
   profiles:
     production-acceptance: environments/identity-production.yaml
