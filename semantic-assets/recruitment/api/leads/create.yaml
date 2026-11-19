@@ -1,6 +1,6 @@
 type: function
-description: Create or update a lead with optional contact details and a
-  complete structured resume. Converted lead notes remain read only.
+description: Create or update a lead with optional contact details and a complete structured resume. Converted
+  lead notes remain read only.
 effect: write
 inputSchema:
   type: object
@@ -25,67 +25,65 @@ inputSchema:
       maxLength: 180
     phoneE164:
       type:
-        - string
-        - "null"
+      - string
+      - 'null'
       description: Phone as entered; no format restriction
     resume:
       type: object
       properties:
-        summary: &a1
+        summary: &id001
           type: string
         skills:
           type: array
-          items: *a1
+          items: *id001
         experience:
           type: array
           items:
             type: object
             properties:
-              role: *a1
-              company: *a1
-              start: *a1
+              role: *id001
+              company: *id001
+              start: *id001
               end:
                 type:
-                  - string
-                  - "null"
-              description: *a1
+                - string
+                - 'null'
+              description: *id001
             required:
-              - role
-              - company
-              - start
-              - description
+            - role
+            - company
+            - start
+            - description
             additionalProperties: true
         education:
           type: array
           items:
             type: object
             properties:
-              school: *a1
-              degree: *a1
-              field: *a1
+              school: *id001
+              degree: *id001
+              field: *id001
               graduationYear:
                 type: integer
             required:
-              - school
-              - degree
-              - field
-              - graduationYear
+            - school
+            - degree
+            - field
+            - graduationYear
             additionalProperties: true
       required:
-        - summary
-        - skills
-        - experience
-        - education
+      - summary
+      - skills
+      - experience
+      - education
       additionalProperties: true
     ownerId:
       type:
-        - string
-        - "null"
-      format: uuid
-      description: Account responsible for the Lead. Creation defaults to the
-        signed-in user.
+      - string
+      - 'null'
+      description: Account responsible for the Lead. Creation defaults to the signed-in user.
   required:
-    - name
+  - name
   additionalProperties: false
 outputSchema:
   type: object

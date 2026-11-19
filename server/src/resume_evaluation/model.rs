@@ -19,7 +19,7 @@ pub struct Record {
     pub notes: String,
     pub created_at: i64,
     pub updated_at: i64,
-    pub reviewer_id: Uuid,
+    pub reviewer_id: crate::auth::UserId,
     pub reviewer: String,
     pub outcome: String,
     pub reasons: Vec<String>,
@@ -40,16 +40,16 @@ pub struct EvaluationTask {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct Evaluator {
-    pub id: Uuid,
+    pub id: crate::auth::UserId,
     pub display_name: String,
     pub email: String,
 }
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct PendingEvaluation {
-    pub assigned_by_id: Uuid,
+    pub assigned_by_id: crate::auth::UserId,
     pub id: Uuid,
-    pub assignee_id: Uuid,
+    pub assignee_id: crate::auth::UserId,
     pub assignee: String,
     pub assigned_by: String,
     pub created_at: i64,
@@ -60,27 +60,27 @@ pub struct PendingEvaluation {
 pub struct EvaluationTaskChange {
     #[serde(default)]
     pub save_to_job: bool,
-    pub expected_assignee_id: Uuid,
-    pub assignee_id: Uuid,
+    pub expected_assignee_id: crate::auth::UserId,
+    pub assignee_id: crate::auth::UserId,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EvaluationTaskWithdrawal {
-    pub expected_assignee_id: Uuid,
+    pub expected_assignee_id: crate::auth::UserId,
 }
 #[derive(sqlx::FromRow)]
 pub struct ManagedEvaluation {
-    pub assignee_id: Uuid,
-    pub assigned_by: Uuid,
+    pub assignee_id: crate::auth::UserId,
+    pub assigned_by: crate::auth::UserId,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EvaluationBatch {
     pub application_id: Uuid,
-    pub assignee_id: Option<Uuid>,
+    pub assignee_id: Option<crate::auth::UserId>,
     #[serde(default)]
-    pub assignee_ids: Vec<Uuid>,
+    pub assignee_ids: Vec<crate::auth::UserId>,
     #[serde(default)]
     pub save_to_job: bool,
 }

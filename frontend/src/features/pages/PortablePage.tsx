@@ -1,10 +1,19 @@
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
+import {request} from '@/lib/api';
 import {bindingKey,usePageBridge,type PageResult} from '../chat/page-bridge';
 export function PortablePage(){
  const {pathname}=useLocation(),asset=decodeURIComponent(pathname.replace(/^\/mf\//,''));
  const frame=useRef<HTMLIFrameElement>(null),bridge=usePageBridge(),[ready,setReady]=useState(false);
  const navigate=useNavigate(),source=useMemo(()=>'/pages/'+asset+window.location.search,[asset]);
+ useEffect(()=>{
+  if(!/^users\/[0-9a-f]{8}-[0-9a-f-]{27}\//.test(asset))return;
+  let disposed=false;
+  request<{assetPath:string}>('/api/pages/open?asset_path='+encodeURIComponent(asset)).then(page=>{
+   if(!disposed&&page.assetPath!==asset)navigate('/mf/'+page.assetPath+window.location.search+window.location.hash,{replace:true});
+  }).catch(()=>{});
+  return()=>{disposed=true};
+ },[asset,navigate]);
  useEffect(()=>{
   setReady(false);const pending=new Map<string,(result:PageResult)=>void>();let unregister:(()=>void)|undefined;
   const listener=(event:MessageEvent)=>{

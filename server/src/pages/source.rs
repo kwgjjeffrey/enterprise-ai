@@ -62,7 +62,7 @@ pub(super) struct ReadRequest {
 
 pub(super) async fn begin(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
     Json(input): Json<Begin>,
@@ -114,7 +114,7 @@ pub(super) async fn begin(
 }
 pub(super) async fn upload(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
     Json(input): Json<Chunk>,
@@ -188,7 +188,7 @@ pub(super) async fn upload(
 }
 pub(super) async fn complete(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Value>, ApiError> {
@@ -220,8 +220,9 @@ pub(super) async fn complete(
 pub(super) async fn read(
     State(s): State<Assets>,
     Extension(access): Extension<AssetAccess>,
-    Json(input): Json<ReadRequest>,
+    Json(mut input): Json<ReadRequest>,
 ) -> Result<Json<Value>, ApiError> {
+    input.asset_path = crate::auth::canonical_asset(&s.pool, &input.asset_path).await?;
     // Published MF code is shared through the existing page URL; data access stays actor-scoped.
     if !access.can_query
         || (!input.asset_path.starts_with("users/")

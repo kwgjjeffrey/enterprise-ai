@@ -37,7 +37,7 @@ pub(super) struct Batch {
 
 pub(super) async fn begin(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     headers: HeaderMap,
     Json(input): Json<Begin>,
@@ -75,7 +75,7 @@ pub(super) async fn begin(
 }
 pub(super) async fn batch(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
     Json(input): Json<Batch>,
@@ -171,7 +171,7 @@ pub(super) async fn batch(
 }
 pub(super) async fn complete(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     headers: HeaderMap,
     Path(id): Path<Uuid>,
@@ -203,7 +203,7 @@ pub(super) async fn complete(
 }
 pub(super) async fn cancel(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<Value>, ApiError> {

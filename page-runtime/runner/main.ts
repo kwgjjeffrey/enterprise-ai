@@ -21,6 +21,7 @@ async function json(path: string, init?: RequestInit) {
 
 async function start() {
   const config = await json('/api/pages/open?asset_path=' + encodeURIComponent(asset));
+  if(config.assetPath!==asset){location.replace('/pages/'+config.assetPath+location.search+location.hash);return;}
   const page = config.page as PageSchema & {runtime?: {protocol: string; version: number; remote: string}};
   if (page.runtime && (page.runtime.protocol !== PAGE_PROTOCOL.name || page.runtime.version !== PAGE_PROTOCOL.version))
     throw new Error('This page requires an unsupported runner protocol.');

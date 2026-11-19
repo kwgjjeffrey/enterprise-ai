@@ -28,7 +28,7 @@ impl Stage {
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationQuery {
     #[serde(skip)]
-    pub actor_id: Option<Uuid>,
+    pub actor_id: Option<crate::auth::UserId>,
     pub talent_id: Option<Uuid>,
     pub job_id: Option<Uuid>,
     pub stage: Option<Stage>,

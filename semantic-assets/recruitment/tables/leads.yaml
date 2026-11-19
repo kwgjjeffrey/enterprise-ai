@@ -1,52 +1,65 @@
 type: table
 description: Talent leads that may not have a phone number
 columns:
-  - name: id
-    type: uuid
-    description: Lead identifier
-  - name: name
-    type: text
-    description: Lead name
-  - name: email
-    type: text
-    description: Email
-  - name: phone_e164
-    type: text
-    description: Phone e164
-  - name: headline
-    type: text
-    description: Headline
-  - name: company
-    type: text
-    description: Company
-  - name: location
-    type: text
-    description: Location
-  - name: source
-    type: text
-    description: Lead source
-  - name: converted_talent_id
-    type: uuid
-    description: Converted candidate, if any
-  - name: converted_at
-    type: timestamp with time zone
-    description: Converted at
-  - name: created_at
-    type: timestamp with time zone
-    description: Created at
-  - name: resume
-    type: jsonb
-    description: "Complete structured resume: summary, skills, experience and education"
-  - name: owner_id
-    type: uuid
-    description: Account responsible for this Lead.
+- name: id
+  type: uuid
+  nullable: false
+  description: Lead identifier
+- name: name
+  type: text
+  nullable: false
+  description: Lead name
+- name: email
+  type: text
+  nullable: false
+  description: Email
+- name: phone_e164
+  type: text
+  nullable: true
+  description: Phone e164
+- name: headline
+  type: text
+  nullable: false
+  description: Headline
+- name: company
+  type: text
+  nullable: false
+  description: Company
+- name: location
+  type: text
+  nullable: false
+  description: Location
+- name: source
+  type: text
+  nullable: false
+  description: Lead source
+- name: converted_talent_id
+  type: uuid
+  nullable: true
+  description: Converted candidate, if any
+- name: converted_at
+  type: timestamp with time zone
+  nullable: true
+  description: Converted at
+- name: created_at
+  type: timestamp with time zone
+  nullable: false
+  description: Created at
+- name: resume
+  type: jsonb
+  nullable: false
+  description: 'Complete structured resume: summary, skills, experience and education'
+- name: owner_id
+  type: text
+  nullable: true
+  description: Account responsible for this Lead.
 keywords:
-  - 线索
-  - 寻访
+- 线索
+- 寻访
 invocation:
   kind: sql
   target: recruitment
   source: recruitment
   endpoint: /api/sql/query
-  schema: public
+  schema: ats_visible
   table: leads

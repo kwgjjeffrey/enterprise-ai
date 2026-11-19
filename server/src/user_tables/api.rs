@@ -29,14 +29,14 @@ pub fn routes(state: Assets) -> Router {
         .route("/imports/{id}/cancel", post(super::imports::cancel))
         .with_state(state)
 }
-async fn namespace(Extension(actor): Extension<Uuid>) -> Json<Value> {
+async fn namespace(Extension(actor): Extension<crate::auth::UserId>) -> Json<Value> {
     Json(
         json!({"ownerId":actor,"physicalSchema":super::service::namespace(actor),"assetDirectory":format!("users/{actor}/tables")}),
     )
 }
 async fn list(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
 ) -> Result<Json<Value>, ApiError> {
     let rows: Vec<TableRow> = sqlx::query_as("SELECT id,name,asset_path,pending_source IS NULL,importing,physical_schema,physical_table,imported_rows,expected_rows FROM user_tables WHERE owner_id=$1 ORDER BY name")
@@ -47,7 +47,7 @@ async fn list(
 }
 async fn create(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     headers: HeaderMap,
     Json(input): Json<super::service::Create>,
@@ -64,7 +64,7 @@ async fn create(
 }
 async fn append(
     State(state): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
     Json(input): Json<super::service::Append>,

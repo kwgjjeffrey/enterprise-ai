@@ -57,10 +57,14 @@ fn slug(value: &str) -> bool {
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"_-".contains(&b))
 }
-fn asset(actor: Uuid, name: &str) -> String {
+fn asset(actor: crate::auth::UserId, name: &str) -> String {
     format!("users/{actor}/pages/{name}")
 }
-pub(super) fn permit(access: &AssetAccess, actor: Uuid, name: &str) -> Result<(), ApiError> {
+pub(super) fn permit(
+    access: &AssetAccess,
+    actor: crate::auth::UserId,
+    name: &str,
+) -> Result<(), ApiError> {
     if access.permits(&[asset(actor, name)]) {
         Ok(())
     } else {
@@ -71,12 +75,16 @@ pub(super) fn permit(access: &AssetAccess, actor: Uuid, name: &str) -> Result<()
 }
 type Build = (String, String, Value, Value, bool);
 type ExistingVersion = (Uuid, Value, Value, bool);
-pub(super) async fn build(s: &Assets, actor: Uuid, id: Uuid) -> Result<Build, ApiError> {
+pub(super) async fn build(
+    s: &Assets,
+    actor: crate::auth::UserId,
+    id: Uuid,
+) -> Result<Build, ApiError> {
     sqlx::query_as("SELECT name,version,page_schema,files,ready FROM user_page_builds WHERE id=$1 AND owner_id=$2").bind(id).bind(actor).fetch_optional(&s.pool).await?.ok_or(ApiError::NotFound("Build not found."))
 }
 pub async fn begin(
     s: &Assets,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     access: &AssetAccess,
     input: Begin,
 ) -> Result<Value, ApiError> {
@@ -142,7 +150,7 @@ pub async fn begin(
 }
 pub async fn upload(
     s: &Assets,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     access: &AssetAccess,
     id: Uuid,
     input: Chunk,
@@ -217,7 +225,7 @@ pub async fn upload(
 }
 pub async fn activate(
     s: &Assets,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     access: &AssetAccess,
     headers: &HeaderMap,
     id: Uuid,
@@ -339,6 +347,8 @@ fn is_source(path: &str) -> bool {
         .any(|extension| path.to_ascii_lowercase().ends_with(extension))
 }
 pub async fn open(s: &Assets, path: &str) -> Result<Value, ApiError> {
+    let path = crate::auth::canonical_asset(&s.pool, path).await?;
+    let path = path.as_str();
     let row:Option<(Uuid,String,Value)>=sqlx::query_as("SELECT b.id,b.version,b.page_schema FROM user_pages p JOIN user_page_builds b ON b.id=p.build_id WHERE p.asset_path=$1 AND b.ready").bind(path).fetch_optional(&s.pool).await?;
     let (id, version, mut page) = row.ok_or(ApiError::NotFound("Published page not found."))?;
     page["asset_path"] = json!(path);

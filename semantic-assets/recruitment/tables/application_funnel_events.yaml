@@ -29,7 +29,7 @@ columns:
   nullable: true
   description: Current Job title
 - name: owner_id
-  type: uuid
+  type: text
   nullable: true
   description: Current Job owner ID, nullable if unassigned
 - name: owner_name

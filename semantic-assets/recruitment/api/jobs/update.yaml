@@ -1,6 +1,6 @@
 type: function
-description: Replace job fields. Read the current job first and retain fields the
-  user did not ask to change.
+description: Replace job fields. Read the current job first and retain fields the user did not ask to
+  change.
 effect: write
 inputSchema:
   type: object
@@ -14,8 +14,8 @@ inputSchema:
     department:
       type: string
       maxLength: 120
-      description: 'Legacy compatibility name: must exactly match one configured node.
-        Prefer departmentId; unknown or ambiguous names are rejected.'
+      description: 'Legacy compatibility name: must exactly match one configured node. Prefer departmentId;
+        unknown or ambiguous names are rejected.'
     location:
       type: string
       maxLength: 120
@@ -38,7 +38,6 @@ inputSchema:
       type: &id001
       - string
       - 'null'
-      format: uuid
       description: Job owner. Grants access to this job and its applications.
     collaboratorIds:
       type: array
@@ -46,11 +45,9 @@ inputSchema:
       maxItems: 100
       items: &id002
         type: string
-        format: uuid
       description: Collaborating accounts. Grants access to this job and its applications.
     hiringManagerId:
       type: *id001
-      format: uuid
       description: Hiring manager. Grants access to this job and its applications.
     resumeEvaluatorIds:
       type: array
@@ -69,9 +66,9 @@ inputSchema:
       - string
       - 'null'
       format: uuid
-      description: Selected stable department UUID from recruitment/api/config/departments.
-        Null clears assignment; server resolves the current stored fullPath. Takes
-        precedence over legacy department text.
+      description: Selected stable department UUID from recruitment/api/config/departments. Null clears
+        assignment; server resolves the current stored fullPath. Takes precedence over legacy department
+        text.
   required:
   - title
   - status

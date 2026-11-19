@@ -8,7 +8,7 @@ pub async fn list(pool: &PgPool, query: JobQuery) -> sqlx::Result<Vec<JobSummary
         "SELECT jobs.*, (department_ref->>'id')::uuid AS department_id FROM jobs
          WHERE ($1 = '' OR strpos(lower(concat_ws(' ', title, department, location)), lower($1)) > 0)
            AND ($2::text IS NULL OR status = $2)
-           AND ($3::uuid IS NULL OR $3 IN (owner_id,hiring_manager_id) OR $3=ANY(collaborator_ids))
+           AND ($3::text IS NULL OR $3 IN (owner_id,hiring_manager_id) OR $3=ANY(collaborator_ids))
          ");
     // Keep containment as a concrete predicate when selected: the GIN expression
     // remains eligible even for generic prepared plans (no optional-OR filter).
@@ -84,7 +84,7 @@ pub async fn application_people(
 pub async fn add_interviewer_default(
     conn: &mut sqlx::PgConnection,
     app: Uuid,
-    interviewer: Uuid,
+    interviewer: crate::auth::UserId,
 ) -> sqlx::Result<()> {
     sqlx::query("UPDATE jobs SET interviewer_ids=CASE WHEN $2=ANY(interviewer_ids) THEN interviewer_ids ELSE array_append(interviewer_ids,$2) END,updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)").bind(app).bind(interviewer).execute(conn).await?;
     Ok(())
@@ -92,15 +92,15 @@ pub async fn add_interviewer_default(
 pub async fn add_evaluator_defaults(
     conn: &mut sqlx::PgConnection,
     app: Uuid,
-    evaluators: &[Uuid],
+    evaluators: &[crate::auth::UserId],
 ) -> sqlx::Result<()> {
-    sqlx::query("UPDATE jobs SET resume_evaluator_ids=resume_evaluator_ids || ARRAY(SELECT x FROM unnest($2::uuid[]) x WHERE NOT x=ANY(resume_evaluator_ids)),updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)").bind(app).bind(evaluators).execute(conn).await?;
+    sqlx::query("UPDATE jobs SET resume_evaluator_ids=resume_evaluator_ids || ARRAY(SELECT x FROM unnest($2::text[]) x WHERE NOT x=ANY(resume_evaluator_ids)),updated_at=now() WHERE id=(SELECT job_id FROM applications WHERE id=$1)").bind(app).bind(evaluators).execute(conn).await?;
     Ok(())
 }
 pub async fn add_task_evaluator_default(
     conn: &mut sqlx::PgConnection,
     task: Uuid,
-    evaluator: Uuid,
+    evaluator: crate::auth::UserId,
 ) -> sqlx::Result<()> {
     sqlx::query("UPDATE jobs SET resume_evaluator_ids=CASE WHEN $2=ANY(resume_evaluator_ids) THEN resume_evaluator_ids ELSE array_append(resume_evaluator_ids,$2) END,updated_at=now() WHERE id=(SELECT a.job_id FROM applications a JOIN resume_evaluation_tasks t ON t.application_id=a.id WHERE t.id=$1)").bind(task).bind(evaluator).execute(conn).await?;
     Ok(())

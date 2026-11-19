@@ -66,7 +66,7 @@ async fn invoke(
 }
 async fn begin(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Json(input): Json<super::service::Begin>,
 ) -> Result<Json<Value>, ApiError> {
@@ -76,7 +76,7 @@ async fn begin(
 }
 async fn upload(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
     Json(input): Json<super::service::Chunk>,
@@ -87,7 +87,7 @@ async fn upload(
 }
 async fn activate(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Extension(access): Extension<AssetAccess>,
     Path(id): Path<Uuid>,
     headers: HeaderMap,
@@ -98,7 +98,7 @@ async fn activate(
 }
 async fn list(
     State(s): State<Assets>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
 ) -> Result<Json<Value>, ApiError> {
     type BuildRow = (Uuid, String, String, bool, Value, bool);
     let rows: Vec<BuildRow> = sqlx::query_as("SELECT b.id,b.name,b.version,b.ready,b.files,p.build_id IS NOT NULL FROM user_page_builds b LEFT JOIN user_pages p ON p.build_id=b.id AND p.owner_id=b.owner_id WHERE b.owner_id=$1 ORDER BY b.created_at DESC").bind(actor).fetch_all(&s.pool).await?;
@@ -122,6 +122,9 @@ async fn resolve(
         .as_str()
         .ok_or_else(|| ApiError::Invalid("Page asset missing.".into()))?;
     let page = super::service::open(&s, path).await?;
+    let path = page["assetPath"]
+        .as_str()
+        .ok_or(ApiError::NotFound("Page not found."))?;
     let params = input
         .get("params")
         .filter(|v| v.is_object())

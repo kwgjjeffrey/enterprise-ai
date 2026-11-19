@@ -25,6 +25,32 @@ mod telemetry;
 mod user_tables;
 mod video;
 
+// An operator-owned flag closes the cross-database cutover until both services
+// pass readiness. Unauthenticated GET probes remain available; writes never do.
+async fn upgrade_guard(
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    let health = matches!(request.uri().path(), "/api/health" | "/health");
+    let probe = request.method() == axum::http::Method::GET
+        && matches!(
+            request.uri().path(),
+            "/api/talent" | "/v1/search" | "/" | "/ui/api/view"
+        )
+        && !request.headers().contains_key("cookie")
+        && !request.headers().contains_key("authorization");
+    if !health
+        && !probe
+        && std::env::var_os("SERVICE_UPGRADE_GUARD")
+            .is_some_and(|path| std::path::Path::new(&path).exists())
+    {
+        return axum::response::IntoResponse::into_response(
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+        );
+    }
+    next.run(request).await
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     let telemetry = telemetry::Telemetry::initialize()?;
@@ -34,6 +60,9 @@ async fn main() -> anyhow::Result<()> {
         .connect(&database_url)
         .await?;
     sqlx::migrate!().run(&pool).await?;
+    if std::env::args().any(|arg| arg == "--migrate-only") {
+        return Ok(());
+    }
     if std::env::args().any(|arg| arg == "--seed") {
         talent::dao::seed(&pool).await?;
         job::dao::seed(&pool).await?;
@@ -112,6 +141,7 @@ async fn main() -> anyhow::Result<()> {
         .layer(tower_http::compression::CompressionLayer::new())
         .layer(axum::middleware::from_fn(telemetry::static_cache))
         .layer(axum::middleware::from_fn(telemetry::http_trace));
+    app = app.layer(axum::middleware::from_fn(upgrade_guard));
     let address: SocketAddr = std::env::var("ATS_SERVER_ADDR")
         .unwrap_or_else(|_| "127.0.0.1:4182".to_owned())
         .parse()?;

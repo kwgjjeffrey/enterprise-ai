@@ -22,7 +22,7 @@ impl JobStatus {
 #[derive(Deserialize)]
 pub struct JobQuery {
     #[serde(skip)]
-    pub actor_id: Option<Uuid>,
+    pub actor_id: Option<crate::auth::UserId>,
     #[serde(default)]
     pub q: String,
     pub status: Option<JobStatus>,
@@ -41,15 +41,15 @@ fn department_selection<'de, D: serde::Deserializer<'de>>(
 #[serde(rename_all = "camelCase")]
 pub struct JobInput {
     #[serde(default)]
-    pub owner_id: Option<Uuid>,
+    pub owner_id: Option<crate::auth::UserId>,
     #[serde(default)]
-    pub hiring_manager_id: Option<Uuid>,
+    pub hiring_manager_id: Option<crate::auth::UserId>,
     #[serde(default)]
-    pub collaborator_ids: Vec<Uuid>,
+    pub collaborator_ids: Vec<crate::auth::UserId>,
     #[serde(default)]
-    pub resume_evaluator_ids: Vec<Uuid>,
+    pub resume_evaluator_ids: Vec<crate::auth::UserId>,
     #[serde(default)]
-    pub interviewer_ids: Vec<Uuid>,
+    pub interviewer_ids: Vec<crate::auth::UserId>,
     pub title: String,
     #[serde(default)]
     pub department: Option<String>,
@@ -69,11 +69,11 @@ pub struct JobInput {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct JobSummary {
-    pub owner_id: Option<Uuid>,
-    pub hiring_manager_id: Option<Uuid>,
-    pub collaborator_ids: Vec<Uuid>,
-    pub resume_evaluator_ids: Vec<Uuid>,
-    pub interviewer_ids: Vec<Uuid>,
+    pub owner_id: Option<crate::auth::UserId>,
+    pub hiring_manager_id: Option<crate::auth::UserId>,
+    pub collaborator_ids: Vec<crate::auth::UserId>,
+    pub resume_evaluator_ids: Vec<crate::auth::UserId>,
+    pub interviewer_ids: Vec<crate::auth::UserId>,
     pub id: Uuid,
     pub title: String,
     pub department: String,

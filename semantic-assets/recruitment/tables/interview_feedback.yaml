@@ -1,39 +1,50 @@
 type: table
-description: "Interview recommendations and feedback linked to a scheduled interview"
+description: Interview recommendations and feedback linked to a scheduled interview
 columns:
 - name: id
   type: uuid
-  description: "Record identifier"
+  nullable: false
+  description: Record identifier
 - name: application_id
   type: uuid
-  description: "Related application"
-- name: title
-  type: text
-  description: "Record title"
-- name: notes
-  type: text
-  description: "Record notes"
+  nullable: false
+  description: Related application
 - name: arrangement_id
   type: uuid
-  description: "Related interview_arrangements record for the same application"
+  nullable: false
+  description: Related interview_arrangements record for the same application
+- name: title
+  type: text
+  nullable: false
+  description: Record title
+- name: notes
+  type: text
+  nullable: false
+  description: Record notes
 - name: interviewer_id
-  type: uuid
-  description: "Registered interviewer account"
+  type: text
+  nullable: false
+  description: Registered interviewer account
 - name: interviewer
   type: text
-  description: "Interviewer name"
+  nullable: false
+  description: Interviewer name
 - name: occurred_at
   type: timestamp with time zone
-  description: "Actual interview instant"
+  nullable: false
+  description: Actual interview instant
 - name: outcome
   type: text
-  description: "Recommendation: strong_yes, yes, mixed or no"
+  nullable: false
+  description: 'Recommendation: strong_yes, yes, mixed or no'
 - name: created_at
   type: timestamp with time zone
-  description: "Created at"
+  nullable: false
+  description: Created at
 - name: updated_at
   type: timestamp with time zone
-  description: "Last updated at"
+  nullable: false
+  description: Last updated at
 invocation:
   kind: sql
   target: recruitment

@@ -15,6 +15,8 @@ use std::{
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Table {
+    #[serde(default)]
+    pub asset_path: Option<String>,
     pub schema: String,
     pub table: String,
     pub columns: Vec<String>,
@@ -122,7 +124,12 @@ impl Visitor for Check<'_> {
             && id.quote_style == Some('"')
             && self.catalog.contains_key(&id.value)
         {
-            self.assets.insert(id.value.clone());
+            self.assets.insert(
+                self.catalog[&id.value]
+                    .asset_path
+                    .clone()
+                    .unwrap_or_else(|| id.value.clone()),
+            );
             return ControlFlow::Continue(());
         }
         ControlFlow::Break("Reference an accessible quoted table asset path; physical relations are not permitted.".into())
@@ -328,11 +335,32 @@ mod tests {
         BTreeMap::from([(
             "app/tables/jobs".into(),
             Table {
+                asset_path: None,
                 schema: "scoped".into(),
                 table: "jobs".into(),
                 columns: vec!["id".into(), "title".into()],
             },
         )])
+    }
+    #[test]
+    fn historical_asset_references_authorize_the_canonical_identity() {
+        let canonical = "users/alice/tables/metrics";
+        let catalog = Catalog::from([(
+            "users/legacy-id/tables/metrics".into(),
+            Table {
+                asset_path: Some(canonical.into()),
+                schema: "u_alice".into(),
+                table: "metrics".into(),
+                columns: vec!["amount".into()],
+            },
+        )]);
+        let result = compile(
+            "SELECT amount FROM \"users/legacy-id/tables/metrics\"",
+            &catalog,
+        )
+        .unwrap();
+        assert_eq!(result.assets, vec![canonical.to_string()]);
+        assert!(result.sql.contains("\"u_alice\".\"metrics\""));
     }
     #[test]
     fn projects_trusted_columns_in_every_relation_and_preserves_aliases() {

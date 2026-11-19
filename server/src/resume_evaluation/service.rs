@@ -25,7 +25,10 @@ pub async fn list(pool: &PgPool, app: Uuid) -> Result<Vec<Record>, ApiError> {
     crate::application::require_exists(pool, app).await?;
     Ok(dao::list(pool, app).await?)
 }
-pub async fn reviewer(pool: &PgPool, actor: Option<Uuid>) -> Result<(Uuid, String), ApiError> {
+pub async fn reviewer(
+    pool: &PgPool,
+    actor: Option<crate::auth::UserId>,
+) -> Result<(crate::auth::UserId, String), ApiError> {
     let actor = actor.ok_or(ApiError::Invalid("Sign in to record an evaluation.".into()))?;
     let name = dao::reviewer_name(pool, actor).await?;
     Ok((actor, name))
@@ -33,7 +36,7 @@ pub async fn reviewer(pool: &PgPool, actor: Option<Uuid>) -> Result<(Uuid, Strin
 pub async fn create(
     pool: &PgPool,
     app: Uuid,
-    actor: Option<Uuid>,
+    actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
@@ -48,7 +51,7 @@ pub async fn update(
     pool: &PgPool,
     app: Uuid,
     id: Uuid,
-    actor: Option<Uuid>,
+    actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
@@ -70,7 +73,7 @@ pub async fn update(
 const APP_MISSING: ApiError = ApiError::NotFound("Application not found.");
 pub async fn assign_tasks(
     pool: &PgPool,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     mut input: super::model::EvaluationBatch,
 ) -> Result<Vec<Uuid>, ApiError> {
     crate::auth::access::application(pool, actor, input.application_id).await?;
@@ -98,7 +101,7 @@ pub async fn assign_tasks(
 }
 pub async fn complete_task(
     pool: &PgPool,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     id: Uuid,
     mut input: Input,
 ) -> Result<Record, ApiError> {
@@ -147,10 +150,10 @@ pub async fn pending_evaluations(
 
 pub async fn manage_evaluation(
     pool: &PgPool,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     id: Uuid,
-    expected_assignee: Uuid,
-    new_assignee: Option<Uuid>,
+    expected_assignee: crate::auth::UserId,
+    new_assignee: Option<crate::auth::UserId>,
     save_to_job: bool,
 ) -> Result<(), ApiError> {
     let mut tx = pool.begin().await?;

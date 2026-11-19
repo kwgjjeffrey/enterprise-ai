@@ -25,7 +25,7 @@ async fn list(
 async fn create(
     State(pool): State<PgPool>,
     Path(app): Path<Uuid>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Input>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     Ok((
@@ -36,7 +36,7 @@ async fn create(
 async fn update(
     State(pool): State<PgPool>,
     Path((app, id)): Path<(Uuid, Uuid)>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Input>,
 ) -> Result<Json<Value>, ApiError> {
     Ok(Json(

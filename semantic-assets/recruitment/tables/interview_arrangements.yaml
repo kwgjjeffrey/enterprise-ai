@@ -1,60 +1,78 @@
 type: table
-description: "Interview scheduling, assigned accounts, venue and meeting minutes"
+description: Interview scheduling, assigned accounts, venue and meeting minutes
 columns:
 - name: id
   type: uuid
-  description: "Record identifier"
+  nullable: false
+  description: Record identifier
 - name: application_id
   type: uuid
-  description: "Related application"
+  nullable: false
+  description: Related application
 - name: title
   type: text
-  description: "Record title"
+  nullable: false
+  description: Record title
 - name: notes
   type: text
-  description: "Record notes"
+  nullable: false
+  description: Record notes
 - name: interviewer_id
-  type: uuid
-  description: "Assigned registered interviewer account"
+  type: text
+  nullable: false
+  description: Assigned registered interviewer account
 - name: interviewer
   type: text
-  description: "Interviewer name"
+  nullable: false
+  description: Interviewer name
 - name: scheduled_at
   type: timestamp with time zone
-  description: "Scheduled interview start instant"
+  nullable: false
+  description: Scheduled interview start instant
 - name: ends_at
   type: timestamp with time zone
-  description: "Scheduled interview end instant"
+  nullable: true
+  description: Scheduled interview end instant
 - name: time_zone
   type: text
-  description: "Display time zone"
+  nullable: false
+  description: Display time zone
 - name: mode
   type: text
-  description: "Interview format: on_site or remote"
+  nullable: false
+  description: 'Interview format: on_site or remote'
 - name: location
   type: text
-  description: "Interview venue"
+  nullable: false
+  description: Interview venue
 - name: building
   type: text
-  description: "Building"
+  nullable: false
+  description: Building
 - name: floor
   type: text
-  description: "Floor"
+  nullable: false
+  description: Floor
 - name: meeting_room
   type: text
-  description: "Meeting room"
+  nullable: false
+  description: Meeting room
 - name: minutes
   type: text
-  description: "Interview minutes"
+  nullable: false
+  description: Interview minutes
 - name: status
   type: text
-  description: "Arrangement status: scheduled, completed or cancelled"
+  nullable: false
+  description: 'Arrangement status: scheduled, completed or cancelled'
 - name: created_at
   type: timestamp with time zone
-  description: "Created at"
+  nullable: false
+  description: Created at
 - name: updated_at
   type: timestamp with time zone
-  description: "Last updated at"
+  nullable: false
+  description: Last updated at
 invocation:
   kind: sql
   target: recruitment

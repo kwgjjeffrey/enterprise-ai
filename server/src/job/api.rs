@@ -21,7 +21,7 @@ pub fn routes(pool: PgPool) -> Router {
 
 async fn list(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Query(mut query): Query<JobQuery>,
 ) -> Result<Json<Vec<JobSummary>>, ApiError> {
     query.actor_id = actor.map(|a| a.0);
@@ -34,7 +34,7 @@ async fn detail(State(pool): State<PgPool>, Path(id): Path<Uuid>) -> Result<Json
 
 async fn create(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(mut input): Json<JobInput>,
 ) -> Result<(StatusCode, Json<Job>), ApiError> {
     input.owner_id = input.owner_id.or(actor.map(|a| a.0));
@@ -50,7 +50,7 @@ async fn create(
 async fn update(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<JobInput>,
 ) -> Result<Json<Job>, ApiError> {
     if actor.is_some() && input.owner_id.is_none() {

@@ -42,7 +42,7 @@ pub async fn list(pool: &PgPool, app: Uuid) -> Result<Vec<Value>, ApiError> {
 pub async fn create(
     pool: &PgPool,
     app: Uuid,
-    actor: Option<Uuid>,
+    actor: Option<crate::auth::UserId>,
     input: Input,
 ) -> Result<Value, ApiError> {
     match input.kind {
@@ -72,7 +72,7 @@ pub async fn update(
     pool: &PgPool,
     app: Uuid,
     id: Uuid,
-    actor: Option<Uuid>,
+    actor: Option<crate::auth::UserId>,
     input: Input,
 ) -> Result<Value, ApiError> {
     match input.kind {

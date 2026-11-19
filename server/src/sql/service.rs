@@ -55,7 +55,7 @@ pub async fn query(
     pool: &PgPool,
     catalog: &Catalog,
     input: &str,
-    actor: Option<uuid::Uuid>,
+    actor: Option<crate::auth::UserId>,
     access: &crate::auth::AssetAccess,
 ) -> Result<Value, ApiError> {
     let actor = actor.ok_or(ApiError::Unauthorized("Sign in to execute SQL."))?;
@@ -130,6 +130,7 @@ mod tests {
         let catalog = Catalog::from([(
             "recruitment/tables/jobs".into(),
             semantic_query::Table {
+                asset_path: None,
                 schema: "ats_visible".into(),
                 table: "jobs".into(),
                 columns: vec!["owner_id".into()],

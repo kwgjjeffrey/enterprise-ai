@@ -14,7 +14,7 @@ pub fn routes(state: crate::assets::Assets) -> Router {
 async fn query(
     State(state): State<crate::assets::Assets>,
     headers: HeaderMap,
-    actor: Option<Extension<uuid::Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     assets: Option<Extension<crate::auth::AssetAccess>>,
     Json(input): Json<Query>,
 ) -> Result<Json<Value>, ApiError> {

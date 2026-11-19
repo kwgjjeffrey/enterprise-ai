@@ -145,6 +145,7 @@ async fn callback(
             store::Profile {
                 issuer: &provider.issuer,
                 subject: &identity.sub,
+                id_seed: identity.user_id_seed(provider)?,
                 email: &identity.email,
                 display_name: identity
                     .name

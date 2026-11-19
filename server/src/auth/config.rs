@@ -35,6 +35,9 @@ pub(crate) struct Provider {
     pub client_id: String,
     pub client_secret: String,
     pub allowed_emails: Vec<String>,
+    /// Verified OIDC claim used only to seed a new immutable platform ID.
+    #[serde(default)]
+    pub user_id_claim: Option<String>,
     // An optional egress relay is configured per provider and used only server-side.
     pub relay_bearer: Option<String>,
 }

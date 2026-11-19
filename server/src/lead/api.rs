@@ -44,7 +44,7 @@ async fn detail(State(pool): State<PgPool>, Path(id): Path<Uuid>) -> Result<Json
 
 async fn create(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(mut input): Json<LeadInput>,
 ) -> Result<(StatusCode, Json<Lead>), ApiError> {
     input.owner_id = input.owner_id.or(actor.map(|a| a.0));
@@ -65,7 +65,7 @@ async fn update(
 async fn add_note(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<NoteInput>,
 ) -> Result<(StatusCode, Json<LeadNote>), ApiError> {
     Ok((
@@ -77,7 +77,7 @@ async fn add_note(
 async fn update_note(
     State(pool): State<PgPool>,
     Path((id, note_id)): Path<(Uuid, Uuid)>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<NoteInput>,
 ) -> Result<Json<LeadNote>, ApiError> {
     Ok(Json(
@@ -103,7 +103,7 @@ async fn talent_notes(
 async fn add_talent_note(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<NoteInput>,
 ) -> Result<(StatusCode, Json<TalentNote>), ApiError> {
     Ok((

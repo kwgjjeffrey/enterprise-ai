@@ -57,7 +57,8 @@ export function Semantics({ userId }: { userId?: string }) {
   const assets = catalog.data?.assets ?? [];
   const assetTypeByPath = new Map(assets.map(asset => [asset.asset_path, asset.type]));
   const selectedPath = String(controls.params.asset ?? "");
-  const selected = assets.find(asset => asset.asset_path === selectedPath);
+  const selected = assets.find(asset => asset.asset_path === selectedPath || Array.isArray(asset.legacy_paths) && asset.legacy_paths.includes(selectedPath));
+  useEffect(()=>{if(selected && selected.asset_path!==selectedPath)controls.change({asset:selected.asset_path});},[selected?.asset_path,selectedPath]);
   const canUpdateData = selected?.type === "table" && personal.data?.tables.some(table => table.status === "ready" && table.assetPath === selectedPath);
   const assetType = String(controls.params.type ?? "");
   const query = String(controls.params.q ?? "").toLocaleLowerCase();

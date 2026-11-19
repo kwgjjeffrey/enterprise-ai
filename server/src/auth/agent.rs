@@ -259,7 +259,7 @@ pub struct TokenRequest {
 }
 #[derive(sqlx::FromRow)]
 struct Code {
-    user_id: Uuid,
+    user_id: crate::auth::UserId,
     provider_id: String,
     challenge: String,
     redirect_uri: String,
@@ -267,12 +267,12 @@ struct Code {
 #[derive(sqlx::FromRow)]
 struct Grant {
     id: Uuid,
-    user_id: Uuid,
+    user_id: crate::auth::UserId,
     provider_id: String,
 }
 async fn profile<'e, E: sqlx::Executor<'e, Database = sqlx::Postgres>>(
     auth: &Auth,
-    id: Uuid,
+    id: super::UserId,
     provider: String,
     executor: E,
 ) -> anyhow::Result<store::User> {
@@ -356,7 +356,7 @@ pub async fn authenticate_context(
         c.scope.split_whitespace().any(|s| s == "recruitment:api"),
         "scope missing"
     );
-    let id = Uuid::parse_str(&c.sub)?;
+    let id: super::UserId = c.sub.parse().map_err(anyhow::Error::msg)?;
     let user = if let Some(hash) = c.sid.strip_prefix("browser:") {
         let user = store::session(&auth.0.pool, hash)
             .await?

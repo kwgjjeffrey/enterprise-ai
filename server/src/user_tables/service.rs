@@ -86,8 +86,8 @@ pub(super) fn rows_valid(rows: &[Value], names: &[String]) -> Result<(), ApiErro
     }
     Ok(())
 }
-pub(super) fn namespace(actor: Uuid) -> String {
-    format!("u_{}", actor.simple())
+pub(super) fn namespace(actor: crate::auth::UserId) -> String {
+    format!("u_{actor}")
 }
 pub(super) fn physical(schema: &str, name: &str) -> String {
     format!(
@@ -100,7 +100,7 @@ pub(super) fn physical(schema: &str, name: &str) -> String {
 // Generic data writes may target only the authenticated owner's canonical storage.
 // Recheck registry bindings before composing SQL, even if metadata is inconsistent.
 pub(super) fn owned_storage(
-    actor: Uuid,
+    actor: crate::auth::UserId,
     path: &str,
     schema: &str,
     table: &str,
@@ -118,7 +118,7 @@ pub(super) fn owned_storage(
 
 pub async fn create(
     state: &Assets,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     access: &AssetAccess,
     headers: &HeaderMap,
     input: Create,
@@ -295,7 +295,7 @@ pub async fn create(
 }
 pub(super) async fn register(
     state: &Assets,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     id: Uuid,
     headers: &HeaderMap,
 ) -> Result<Value, ApiError> {
@@ -340,7 +340,7 @@ pub(super) fn import_error(error: sqlx::Error) -> ApiError {
 }
 pub async fn append(
     pool: &PgPool,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     id: Uuid,
     access: &AssetAccess,
     input: Append,
@@ -386,13 +386,13 @@ mod tests {
     use super::*;
     #[test]
     fn writes_require_the_canonical_personal_storage_binding() {
-        let actor = Uuid::from_u128(1);
+        let actor = "owner".parse().unwrap();
         let table = "metrics";
         let path = format!("users/{actor}/tables/{table}");
         assert!(owned_storage(actor, &path, &namespace(actor), table).is_ok());
         assert!(owned_storage(actor, &path, "public", "jobs").is_err());
         assert!(owned_storage(actor, "recruitment/tables/jobs", &namespace(actor), table).is_err());
-        assert!(owned_storage(actor, &path, &namespace(Uuid::from_u128(2)), table).is_err());
+        assert!(owned_storage(actor, &path, &namespace("other".parse().unwrap()), table).is_err());
         assert!(owned_storage(actor, &path, &namespace(actor), "other").is_err());
     }
     #[test]

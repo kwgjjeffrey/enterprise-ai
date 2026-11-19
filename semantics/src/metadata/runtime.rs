@@ -46,7 +46,7 @@ pub struct Registration {
 pub async fn register(
     State(state): State<AppState>,
     Extension(p): Extension<Principal>,
-    Json(input): Json<Registration>,
+    Json(mut input): Json<Registration>,
 ) -> Result<Json<Value>, Error> {
     let prefix = format!("users/{}/", p.sub);
     if !p.scope.split_whitespace().any(|s| s == "assets:register")
@@ -58,6 +58,26 @@ pub async fn register(
     }
     if input.source.len() > 256 * 1024 {
         return Err(Error::invalid("Asset definition is too large."));
+    }
+    let prior:Option<String>=sqlx::query_scalar("SELECT source FROM asset_definitions WHERE asset_path=$1 AND origin='runtime' AND owner_issuer=$2 AND owner_subject=$3")
+        .bind(&input.asset_path).bind(&p.iss).bind(&p.sub).fetch_optional(&state.pool).await?;
+    let legacy = prior
+        .as_ref()
+        .and_then(|v| serde_yaml::from_str::<Value>(v).ok())
+        .and_then(|v| v.get("legacy_paths").cloned());
+    let mut document: Value = serde_yaml::from_str(&input.source)
+        .map_err(|_| Error::invalid("Invalid asset definition"))?;
+    if !document.is_object() {
+        return Err(Error::invalid("Asset definition must be an object"));
+    }
+    if document.get("legacy_paths").is_some() && document.get("legacy_paths") != legacy.as_ref() {
+        return Err(Error::invalid(
+            "Historical asset paths are migration-managed",
+        ));
+    }
+    if let Some(legacy) = legacy {
+        document["legacy_paths"] = legacy;
+        input.source = document.to_string();
     }
     // Validate the complete definition before touching persisted content.
     super::Catalog::from_sources(vec![(input.asset_path.clone(), input.source.clone())])

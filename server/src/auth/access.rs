@@ -2,7 +2,7 @@ use crate::http::ApiError;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-pub async fn job(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<(), ApiError> {
+pub async fn job(pool: &PgPool, actor: crate::auth::UserId, id: Uuid) -> Result<(), ApiError> {
     let allowed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM jobs WHERE id=$1 AND ($2 IN (owner_id,hiring_manager_id) OR $2=ANY(collaborator_ids)))")
         .bind(id).bind(actor).fetch_one(pool).await?;
     if allowed {
@@ -12,7 +12,11 @@ pub async fn job(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<(), ApiError> {
     }
 }
 
-pub async fn application(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<(), ApiError> {
+pub async fn application(
+    pool: &PgPool,
+    actor: crate::auth::UserId,
+    id: Uuid,
+) -> Result<(), ApiError> {
     let allowed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=$1 AND (
         $2 IN (j.owner_id,j.hiring_manager_id) OR $2=ANY(j.collaborator_ids)
         OR EXISTS(SELECT 1 FROM resume_evaluation_tasks t WHERE t.application_id=a.id AND t.assignee_id=$2 AND t.withdrawn_at IS NULL)
@@ -25,7 +29,7 @@ pub async fn application(pool: &PgPool, actor: Uuid, id: Uuid) -> Result<(), Api
     }
 }
 
-pub async fn users(pool: &PgPool, ids: &[Uuid]) -> Result<(), ApiError> {
+pub async fn users(pool: &PgPool, ids: &[super::UserId]) -> Result<(), ApiError> {
     if ids.len() > 100 {
         return Err(ApiError::Invalid("Select at most 100 people.".into()));
     }
@@ -43,10 +47,10 @@ pub async fn users(pool: &PgPool, ids: &[Uuid]) -> Result<(), ApiError> {
 /// Resolve an explicitly registered account; never guess between namesakes.
 pub async fn person(
     pool: &PgPool,
-    id: Option<Uuid>,
+    id: Option<super::UserId>,
     name: &str,
-) -> Result<(Uuid, String), ApiError> {
-    let matches: Vec<(Uuid, String)> = if let Some(id) = id {
+) -> Result<(super::UserId, String), ApiError> {
+    let matches: Vec<(super::UserId, String)> = if let Some(id) = id {
         sqlx::query_as("SELECT id,display_name FROM auth_users WHERE id=$1")
             .bind(id)
             .fetch_all(pool)

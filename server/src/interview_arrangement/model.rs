@@ -8,7 +8,7 @@ pub struct Input {
     pub notes: String,
     #[serde(default)]
     pub interviewer: String,
-    pub interviewer_id: Option<Uuid>,
+    pub interviewer_id: Option<crate::auth::UserId>,
     pub scheduled_at: i64,
     #[serde(default)]
     pub location: String,
@@ -42,7 +42,7 @@ pub struct Record {
     pub notes: String,
     pub created_at: i64,
     pub updated_at: i64,
-    pub interviewer_id: Uuid,
+    pub interviewer_id: crate::auth::UserId,
     pub interviewer: String,
     pub scheduled_at: i64,
     pub ends_at: Option<i64>,

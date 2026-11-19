@@ -75,6 +75,16 @@ class PageBuildTests(unittest.TestCase):
         project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':'users/u/pages/test'})
         with patch.object(cli,'call',return_value={'builds':[{'id':'build','active':False}]}),self.assertRaisesRegex(ValueError,'not the active build'):cli.verify(self.root)
 
+    def test_old_uuid_publication_receipt_follows_its_identical_active_build(self):
+        old='users/49730002-8f0a-495c-99ee-90d2db50b1d0/pages/test';new='users/alice/pages/test'
+        project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':old,'url':'https://example.test/pages/'+old})
+        active={'id':'build','active':True,'assetPath':new,'namespace':'users/alice','files':self.files}
+        with patch.dict(os.environ,{'ATS_PAGE_BRIDGE':'/private/sandbox-channel'}),patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli,'request',return_value={'ok':True,'verified':True}),contextlib.redirect_stdout(io.StringIO()):
+            cli.verify(self.root)
+        receipt=project.read(self.root/project.STATE/'publication.json')
+        self.assertEqual(receipt['assetPath'],new);self.assertEqual(receipt['url'],'https://example.test/pages/'+new)
+        self.assertEqual(project.read(self.root/project.STATE/'verification.json')['checkedFiles'],len(self.files))
+
     def test_chat_verification_uses_native_readback_and_stops_on_a_mismatch(self):
         asset='users/u/pages/test'
         project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':asset,'url':'https://example.test/pages/'+asset})

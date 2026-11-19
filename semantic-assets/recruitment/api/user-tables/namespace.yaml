@@ -12,7 +12,6 @@
     "properties": {
       "ownerId": {
         "type": "string",
-        "format": "uuid",
         "description": "Authenticated account identifier."
       },
       "physicalSchema": {

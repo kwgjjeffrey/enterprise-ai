@@ -4,12 +4,14 @@ pub mod api;
 mod config;
 mod oidc;
 mod store;
+mod user_id;
+pub use user_id::UserId;
 
 pub use agent::semantics_token;
 pub use config::Auth;
 pub use store::display_name;
 
-pub fn personal_prefix(id: uuid::Uuid) -> String {
+pub fn personal_prefix(id: UserId) -> String {
     format!("users/{id}")
 }
 
@@ -31,6 +33,31 @@ impl AssetAccess {
                 })
             })
     }
+}
+
+/// Read historical UUID links without making current readable namespaces depend
+/// on account-name resolution. New paths return immediately without a DB lookup.
+pub async fn canonical_asset(
+    pool: &sqlx::PgPool,
+    path: &str,
+) -> Result<String, crate::http::ApiError> {
+    let Some(rest) = path.strip_prefix("users/") else {
+        return Ok(path.into());
+    };
+    let Some((owner, suffix)) = rest.split_once('/') else {
+        return Ok(path.into());
+    };
+    if uuid::Uuid::parse_str(owner).is_err() {
+        return Ok(path.into());
+    }
+    let current: Option<String> =
+        sqlx::query_scalar("SELECT user_id FROM auth_user_id_history WHERE old_id=$1")
+            .bind(owner)
+            .fetch_optional(pool)
+            .await?;
+    Ok(current
+        .map(|id| format!("users/{id}/{suffix}"))
+        .unwrap_or_else(|| path.into()))
 }
 
 #[cfg(test)]

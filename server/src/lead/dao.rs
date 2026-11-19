@@ -19,7 +19,7 @@ pub async fn list(pool: &PgPool, query: LeadQuery) -> sqlx::Result<Vec<LeadSumma
     sqlx::query_as(&format!("SELECT {LEAD_FIELDS} FROM leads
         WHERE ($1 = '' OR strpos(lower(concat_ws(' ', name, email, headline, company, location, source, phone_e164)),lower($1)) > 0)
           AND ($2::boolean IS NULL OR (converted_talent_id IS NOT NULL)=$2)
-          AND ($3::uuid IS NULL OR converted_talent_id=$3)
+          AND ($3::text IS NULL OR converted_talent_id=$3)
         ORDER BY created_at DESC,id"))
         .bind(query.q).bind(query.status.as_ref().map(|status| status.converted())).bind(query.talent_id)
         .fetch_all(pool).await
@@ -164,8 +164,6 @@ pub async fn update_cell(
     // Column is selected exclusively by the typed service match, never by client text.
     let expression = if column == "resume" {
         "$2"
-    } else if column == "owner_id" {
-        "($2 #>> '{}')::uuid"
     } else {
         "$2 #>> '{}'"
     };

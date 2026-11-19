@@ -187,8 +187,9 @@ impl Assets {
                 (text(&binding["schema"])?, text(&binding["table"])?)
             };
             catalog.insert(
-                path,
+                path.clone(),
                 semantic_query::Table {
+                    asset_path: Some(path.clone()),
                     schema,
                     table,
                     columns: document["columns"]
@@ -199,6 +200,18 @@ impl Assets {
                         .collect::<Result<_, _>>()?,
                 },
             );
+            // One-time historical aliases come from authoritative metadata; data
+            // permissions and physical bindings remain the canonical owner's.
+            for alias in document["legacy_paths"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str())
+            {
+                if let Some(binding) = catalog.get(&path).cloned() {
+                    catalog.entry(alias.to_owned()).or_insert(binding);
+                }
+            }
         }
         Ok(catalog)
     }

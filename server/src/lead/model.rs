@@ -28,7 +28,7 @@ pub struct LeadQuery {
 #[serde(rename_all = "camelCase")]
 pub struct LeadInput {
     #[serde(default)]
-    pub owner_id: Option<Uuid>,
+    pub owner_id: Option<crate::auth::UserId>,
     pub resume: Option<crate::talent::model::Resume>,
     pub name: String,
     #[serde(default)]
@@ -47,7 +47,7 @@ pub struct LeadInput {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct LeadSummary {
-    pub owner_id: Option<Uuid>,
+    pub owner_id: Option<crate::auth::UserId>,
     pub email: String,
     pub phone_e164: Option<String>,
     pub resume: Json<crate::talent::model::Resume>,
@@ -124,7 +124,7 @@ pub struct TalentNote {
 #[derive(Deserialize)]
 #[serde(tag = "field", content = "value", rename_all = "camelCase")]
 pub enum LeadCellInput {
-    OwnerId(Option<Uuid>),
+    OwnerId(Option<crate::auth::UserId>),
     Name(String),
     Email(String),
     PhoneE164(String),

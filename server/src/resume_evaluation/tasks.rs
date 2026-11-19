@@ -40,7 +40,7 @@ pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
 }
 async fn list(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
 ) -> Result<Json<Vec<Task>>, ApiError> {
     let Some(Extension(actor)) = actor else {
         return Ok(Json(vec![]));
@@ -52,7 +52,7 @@ async fn evaluators(State(pool): State<PgPool>) -> Result<Json<Vec<Evaluator>>, 
 }
 async fn assign(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Assignment>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
     let actor = actor
@@ -68,7 +68,7 @@ async fn assign(
 }
 async fn complete(
     State(pool): State<PgPool>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Path(id): Path<Uuid>,
     Json(value): Json<serde_json::Value>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
@@ -96,7 +96,7 @@ async fn pending_evaluations(
 
 async fn change_evaluator(
     State(pool): State<PgPool>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Path(id): Path<Uuid>,
     Json(input): Json<super::model::EvaluationTaskChange>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
@@ -113,7 +113,7 @@ async fn change_evaluator(
 }
 async fn withdraw(
     State(pool): State<PgPool>,
-    Extension(actor): Extension<Uuid>,
+    Extension(actor): Extension<crate::auth::UserId>,
     Path(id): Path<Uuid>,
     Json(input): Json<super::model::EvaluationTaskWithdrawal>,
 ) -> Result<Json<serde_json::Value>, ApiError> {

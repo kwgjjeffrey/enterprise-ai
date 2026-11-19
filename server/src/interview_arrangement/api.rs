@@ -26,7 +26,7 @@ async fn list(
 async fn create(
     State(pool): State<PgPool>,
     Path(app): Path<Uuid>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Input>,
 ) -> Result<(StatusCode, Json<Record>), ApiError> {
     Ok((
@@ -37,7 +37,7 @@ async fn create(
 async fn update(
     State(pool): State<PgPool>,
     Path((app, id)): Path<(Uuid, Uuid)>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Input>,
 ) -> Result<Json<Record>, ApiError> {
     Ok(Json(
@@ -55,7 +55,7 @@ pub fn task_routes(pool: PgPool) -> Router {
 }
 async fn tasks(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
 ) -> Result<Json<Vec<super::model::Task>>, ApiError> {
     Ok(Json(match actor {
         Some(Extension(id)) => super::dao::tasks(&pool, id).await?,

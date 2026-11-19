@@ -179,7 +179,7 @@ pub fn resolve_sql(
     r: SqlRequest,
     bindings: &BTreeMap<String, Value>,
 ) -> Result<Value, Error> {
-    let tables: semantic_query::Catalog = bindings
+    let mut tables: semantic_query::Catalog = bindings
         .iter()
         .filter_map(|(path, binding)| {
             let asset = s.catalog.assets.get(path)?;
@@ -189,6 +189,7 @@ pub fn resolve_sql(
             Some((
                 path.clone(),
                 semantic_query::Table {
+                    asset_path: Some(path.clone()),
                     schema: binding["schema"].as_str()?.into(),
                     table: binding["table"].as_str()?.into(),
                     columns: asset.document["columns"]
@@ -200,11 +201,33 @@ pub fn resolve_sql(
             ))
         })
         .collect();
+    for asset in s
+        .catalog
+        .assets
+        .values()
+        .filter(|a| p.can_invoke(&a.asset_path))
+    {
+        for alias in asset.document["legacy_paths"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str())
+        {
+            if let Some(binding) = tables.get(&asset.asset_path).cloned() {
+                tables.entry(alias.to_owned()).or_insert(binding);
+            }
+        }
+    }
     let compiled = semantic_query::compile(&r.sql, &tables).map_err(Error::invalid)?;
     // A scalar SELECT can use the sole authorized SQL destination. Multiple
     // destinations remain ambiguous without an asset reference.
     let candidates: Vec<_> = if compiled.assets.is_empty() {
-        tables.keys().cloned().collect()
+        tables
+            .iter()
+            .map(|(path, table)| table.asset_path.as_ref().unwrap_or(path).clone())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect()
     } else {
         compiled.assets.clone()
     };

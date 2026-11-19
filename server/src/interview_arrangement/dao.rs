@@ -37,7 +37,7 @@ pub async fn complete(conn: &mut PgConnection, app: Uuid, id: Uuid) -> sqlx::Res
 pub async fn save_minutes(pool: &PgPool, app: Uuid, id: Uuid, minutes: &str) -> sqlx::Result<bool> {
     Ok(sqlx::query("UPDATE interview_arrangements SET minutes=$3,updated_at=now() WHERE application_id=$1 AND id=$2").bind(app).bind(id).bind(minutes).execute(pool).await?.rows_affected()==1)
 }
-pub async fn tasks(pool: &PgPool, actor: Uuid) -> sqlx::Result<Vec<Task>> {
+pub async fn tasks(pool: &PgPool, actor: crate::auth::UserId) -> sqlx::Result<Vec<Task>> {
     sqlx::query_as("SELECT i.id,i.application_id,a.talent_id,p.name AS candidate,j.title AS job,u.display_name AS assignee,f.id AS feedback_id,
  (extract(epoch FROM i.scheduled_at)*1000)::bigint AS scheduled_at,(extract(epoch FROM i.ends_at)*1000)::bigint AS ends_at,i.time_zone,i.mode
  FROM interview_arrangements i JOIN applications a ON a.id=i.application_id JOIN talents p ON p.id=a.talent_id JOIN jobs j ON j.id=a.job_id

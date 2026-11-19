@@ -29,7 +29,7 @@ pub fn routes(pool: PgPool) -> Router {
 
 async fn list(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Query(mut query): Query<ApplicationQuery>,
 ) -> Result<Json<Vec<ApplicationListItem>>, ApiError> {
     query.actor_id = actor.map(|a| a.0);
@@ -45,7 +45,7 @@ async fn detail(
 
 async fn create(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<ApplicationInput>,
 ) -> Result<(StatusCode, Json<CreatedApplication>), ApiError> {
     if let Some(Extension(actor)) = actor {
@@ -70,7 +70,7 @@ async fn stage(
 
 async fn pipeline(
     State(pool): State<PgPool>,
-    actor: Option<Extension<Uuid>>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Query(mut query): Query<ApplicationQuery>,
 ) -> Result<Json<Vec<JobPipeline>>, ApiError> {
     query.actor_id = actor.map(|a| a.0);

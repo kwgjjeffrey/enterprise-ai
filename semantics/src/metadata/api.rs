@@ -35,7 +35,7 @@ pub async fn view(
         .asset_path
         .split_once('#')
         .map_or((q.asset_path.as_str(), None), |(a, b)| (a, Some(b)));
-    if let Some(asset) = state.catalog.assets.get(path).filter(|_| p.can_read(path)) {
+    if let Ok(asset) = state.catalog.get(path, &p) {
         if let Some(fragment) = fragment {
             let (field, name) = if asset.document["type"] == "page" {
                 ("views", "view")

@@ -1,6 +1,5 @@
 use serde::Serialize;
 use sqlx::PgPool;
-use uuid::Uuid;
 
 #[derive(sqlx::FromRow)]
 pub struct Attempt {
@@ -12,7 +11,7 @@ pub struct Attempt {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct User {
-    pub id: Uuid,
+    pub id: super::UserId,
     pub email: String,
     pub display_name: String,
     pub avatar_url: Option<String>,
@@ -23,13 +22,14 @@ pub struct User {
 pub struct Profile<'a> {
     pub issuer: &'a str,
     pub subject: &'a str,
+    pub id_seed: &'a str,
     pub email: &'a str,
     pub display_name: &'a str,
     pub avatar_url: Option<&'a str>,
 }
 
 /// Resolve a trusted actor label; clients cannot supply an attribution identity.
-pub async fn display_name(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<String>> {
+pub async fn display_name(pool: &PgPool, id: super::UserId) -> sqlx::Result<Option<String>> {
     sqlx::query_scalar(
         "SELECT COALESCE(NULLIF(btrim(display_name), ''), email) FROM auth_users WHERE id=$1",
     )
@@ -68,10 +68,10 @@ pub async fn create_session(
     profile: Profile<'_>,
 ) -> sqlx::Result<()> {
     let mut tx = pool.begin().await?;
-    let id: Uuid = sqlx::query_scalar("INSERT INTO auth_users (issuer,subject,email,display_name,avatar_url) VALUES ($1,$2,$3,$4,$5)
+    let id: super::UserId = sqlx::query_scalar("INSERT INTO auth_users (id,issuer,subject,email,display_name,avatar_url) VALUES (ats_allocate_user_id($6,$1,$2),$1,$2,$3,$4,$5)
         ON CONFLICT (issuer,subject) DO UPDATE SET email=EXCLUDED.email,display_name=EXCLUDED.display_name,avatar_url=EXCLUDED.avatar_url RETURNING id")
         .bind(profile.issuer).bind(profile.subject).bind(profile.email).bind(profile.display_name)
-        .bind(profile.avatar_url).fetch_one(&mut *tx).await?;
+        .bind(profile.avatar_url).bind(profile.id_seed).fetch_one(&mut *tx).await?;
     sqlx::query("DELETE FROM auth_sessions WHERE expires_at<=now()")
         .execute(&mut *tx)
         .await?;

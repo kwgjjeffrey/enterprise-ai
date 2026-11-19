@@ -45,7 +45,7 @@ pub async fn save_note(
     lead_id: Uuid,
     id: Option<Uuid>,
     mut input: NoteInput,
-    actor: Option<Uuid>,
+    actor: Option<crate::auth::UserId>,
 ) -> Result<LeadNote, ApiError> {
     validate_note(&mut input)?;
     // Resolve before acquiring the Lead transaction; a single-connection pool
@@ -131,7 +131,7 @@ pub async fn add_talent_note(
     pool: &PgPool,
     talent_id: Uuid,
     mut input: NoteInput,
-    actor: Option<Uuid>,
+    actor: Option<crate::auth::UserId>,
 ) -> Result<TalentNote, ApiError> {
     validate_note(&mut input)?;
     let author = note_author(pool, actor).await?;
@@ -144,7 +144,10 @@ fn validate_note(input: &mut NoteInput) -> Result<(), ApiError> {
     text(&mut input.body, "Note", 12_000, true)
 }
 
-async fn note_author(pool: &PgPool, actor: Option<Uuid>) -> Result<String, ApiError> {
+async fn note_author(
+    pool: &PgPool,
+    actor: Option<crate::auth::UserId>,
+) -> Result<String, ApiError> {
     match actor {
         Some(id) => crate::auth::display_name(pool, id)
             .await?

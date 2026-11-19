@@ -21,9 +21,24 @@ pub struct Identity {
     picture: Option<String>,
     nonce: String,
     azp: Option<String>,
+    #[serde(flatten)]
+    claims: std::collections::HashMap<String, serde_json::Value>,
 }
 
 impl Identity {
+    pub fn user_id_seed(&self, provider: &Provider) -> anyhow::Result<&str> {
+        if let Some(claim) = provider.user_id_claim.as_deref() {
+            return match claim {
+                "sub" => Some(self.sub.as_str()),
+                "email" => Some(self.email.as_str()),
+                _ => self.claims.get(claim).and_then(|v| v.as_str()),
+            }
+            .filter(|v| !v.trim().is_empty())
+            .context("Configured SSO account claim is absent or empty");
+        }
+        Ok(self.email.split('@').next().unwrap_or(&self.email))
+    }
+
     pub fn avatar_url(&self) -> Option<Url> {
         let url = Url::parse(self.picture.as_deref()?).ok()?;
         (url.scheme() == "https" && url.username().is_empty() && url.password().is_none())

@@ -203,7 +203,7 @@ async fn status(State(intake): State<Option<Intake>>) -> Json<serde_json::Value>
 }
 async fn ingest(
     State(intake): State<Option<Intake>>,
-    actor: Option<axum::Extension<uuid::Uuid>>,
+    actor: Option<axum::Extension<crate::auth::UserId>>,
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {

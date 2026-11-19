@@ -15,7 +15,7 @@ pub fn valid_path(value: &str) -> bool {
                 && p != "."
                 && p != ".."
                 && p.bytes()
-                    .all(|c| c.is_ascii_alphanumeric() || b"_-".contains(&c))
+                    .all(|c| c.is_ascii_alphanumeric() || b"._-".contains(&c))
         })
 }
 fn files(root: &Path, result: &mut Vec<PathBuf>) -> anyhow::Result<()> {
@@ -151,16 +151,54 @@ impl Catalog {
         })
     }
     pub fn get(&self, path: &str, p: &Principal) -> Result<&Asset, Error> {
-        self.assets
+        let asset = self
+            .assets
             .get(path)
-            .filter(|_| p.can_read(path))
-            .ok_or_else(Error::missing)
+            .or_else(|| {
+                self.assets.values().find(|asset| {
+                    asset.document["legacy_paths"]
+                        .as_array()
+                        .is_some_and(|paths| paths.iter().any(|v| v.as_str() == Some(path)))
+                })
+            })
+            .ok_or_else(Error::missing)?;
+        if !p.can_read(&asset.asset_path) {
+            return Err(Error::missing());
+        }
+        Ok(asset)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_paths_keep_canonical_permissions_and_do_not_duplicate_discovery() {
+        let catalog=Catalog::from_sources(vec![("users/alice/tables/metrics".into(),r#"{"type":"table","columns":[],"invocation":{"kind":"sql","schema":"u_alice","table":"metrics"},"legacy_paths":["users/legacy-id/tables/metrics"]}"#.into())]).unwrap();
+        let mut principal = Principal {
+            sub: "alice".into(),
+            iss: "test".into(),
+            aud: json!("test"),
+            exp: 9999999999,
+            scope: "assets:read assets:invoke".into(),
+            assets: vec!["users/alice".into()],
+        };
+        assert_eq!(
+            catalog
+                .get("users/legacy-id/tables/metrics", &principal)
+                .unwrap()
+                .asset_path,
+            "users/alice/tables/metrics"
+        );
+        assert_eq!(catalog.assets.len(), 1);
+        principal.sub = "other".into();
+        principal.assets = vec!["users".into()];
+        assert!(
+            catalog
+                .get("users/legacy-id/tables/metrics", &principal)
+                .is_err()
+        );
+    }
     #[test]
     fn one_metadata_file_defines_identity_contract_and_invocation() {
         let root = std::env::temp_dir().join(format!(

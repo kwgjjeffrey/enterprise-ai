@@ -1,7 +1,6 @@
 type: function
-description: Assign one or more registered accounts. Creates pending tasks
-  atomically; repeated assignments reuse pending tasks. Save to job appends
-  evaluators to the job defaults.
+description: Assign one or more registered accounts. Creates pending tasks atomically; repeated assignments
+  reuse pending tasks. Save to job appends evaluators to the job defaults.
 effect: write
 inputSchema:
   type: object
@@ -15,14 +14,13 @@ inputSchema:
       maxItems: 100
       items:
         type: string
-        format: uuid
     saveToJob:
       type: boolean
       default: false
       description: Append selected evaluators to job defaults without changing visibility.
   required:
-    - applicationId
-    - assigneeIds
+  - applicationId
+  - assigneeIds
   additionalProperties: false
 outputSchema:
   type: object
@@ -34,8 +32,8 @@ outputSchema:
       items:
         type: string
   required:
-    - id
-    - ids
+  - id
+  - ids
   additionalProperties: false
 invocation:
   kind: http

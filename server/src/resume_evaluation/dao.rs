@@ -9,7 +9,7 @@ pub async fn insert(
     conn: &mut PgConnection,
     app: Uuid,
     input: &Input,
-    reviewer: Uuid,
+    reviewer: crate::auth::UserId,
     name: &str,
 ) -> sqlx::Result<Record> {
     sqlx::query_as(&format!("INSERT INTO resume_evaluations(application_id,title,notes,reviewer_id,reviewer,outcome,reasons) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING {FIELDS}"))
@@ -34,7 +34,10 @@ pub async fn update(
  .bind(app).bind(id).bind(&input.title).bind(&input.notes).bind(&input.outcome).bind(&input.reasons).fetch_one(conn).await
 }
 
-pub async fn tasks(pool: &PgPool, actor: Uuid) -> sqlx::Result<Vec<super::model::EvaluationTask>> {
+pub async fn tasks(
+    pool: &PgPool,
+    actor: crate::auth::UserId,
+) -> sqlx::Result<Vec<super::model::EvaluationTask>> {
     sqlx::query_as("SELECT t.id,t.application_id,a.talent_id,p.name AS candidate,j.title AS job,u.display_name AS assignee,t.evaluation_id FROM resume_evaluation_tasks t JOIN applications a ON a.id=t.application_id JOIN talents p ON p.id=a.talent_id JOIN jobs j ON j.id=a.job_id JOIN auth_users u ON u.id=t.assignee_id WHERE t.assignee_id=$1 AND t.withdrawn_at IS NULL ORDER BY t.created_at DESC,t.id").bind(actor).fetch_all(pool).await
 }
 pub async fn evaluators(pool: &PgPool) -> sqlx::Result<Vec<super::model::Evaluator>> {
@@ -44,16 +47,16 @@ pub async fn evaluators(pool: &PgPool) -> sqlx::Result<Vec<super::model::Evaluat
 }
 pub async fn assign_task(
     conn: &mut PgConnection,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     application: Uuid,
-    assignee: Uuid,
+    assignee: crate::auth::UserId,
 ) -> sqlx::Result<Uuid> {
     sqlx::query_scalar("INSERT INTO resume_evaluation_tasks(application_id,assignee_id,assigned_by) VALUES($1,$2,$3) ON CONFLICT (application_id,assignee_id) WHERE completed_at IS NULL AND withdrawn_at IS NULL DO UPDATE SET assignee_id=excluded.assignee_id RETURNING id")
         .bind(application).bind(assignee).bind(actor).fetch_one(conn).await
 }
 pub async fn lock_task(
     conn: &mut PgConnection,
-    actor: Uuid,
+    actor: crate::auth::UserId,
     id: Uuid,
 ) -> sqlx::Result<Option<Uuid>> {
     sqlx::query_scalar("SELECT application_id FROM resume_evaluation_tasks WHERE id=$1 AND assignee_id=$2 AND completed_at IS NULL AND withdrawn_at IS NULL FOR UPDATE").bind(id).bind(actor).fetch_optional(conn).await
@@ -86,7 +89,7 @@ pub async fn lock_managed_evaluation(
 pub async fn change_evaluator(
     conn: &mut PgConnection,
     id: Uuid,
-    assignee: Uuid,
+    assignee: crate::auth::UserId,
 ) -> sqlx::Result<()> {
     sqlx::query("UPDATE resume_evaluation_tasks SET assignee_id=$2,updated_at=now() WHERE id=$1")
         .bind(id)
@@ -107,7 +110,7 @@ pub async fn withdraw_evaluation(conn: &mut PgConnection, id: Uuid) -> sqlx::Res
 
 pub use crate::application::dao::{exists as application_exists, lock as lock_application};
 
-pub async fn reviewer_name(pool: &PgPool, actor: Uuid) -> sqlx::Result<String> {
+pub async fn reviewer_name(pool: &PgPool, actor: crate::auth::UserId) -> sqlx::Result<String> {
     sqlx::query_scalar("SELECT display_name FROM auth_users WHERE id=$1")
         .bind(actor)
         .fetch_one(pool)

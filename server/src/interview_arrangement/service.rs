@@ -52,7 +52,7 @@ pub async fn list(pool: &PgPool, app: Uuid) -> Result<Vec<Record>, ApiError> {
 pub async fn create(
     pool: &PgPool,
     app: Uuid,
-    _actor: Option<Uuid>,
+    _actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
@@ -80,7 +80,7 @@ pub async fn update(
     pool: &PgPool,
     app: Uuid,
     id: Uuid,
-    _actor: Option<Uuid>,
+    _actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
@@ -119,7 +119,7 @@ pub async fn completed_for_feedback(
     conn: &mut PgConnection,
     app: Uuid,
     title: &str,
-    interviewer: Uuid,
+    interviewer: crate::auth::UserId,
     name: &str,
     occurred_at: i64,
 ) -> Result<Uuid, ApiError> {

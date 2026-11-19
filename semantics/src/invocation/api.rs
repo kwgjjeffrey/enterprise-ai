@@ -6,10 +6,10 @@ use serde_json::Value;
 pub async fn resolve(
     State(s): State<AppState>,
     Extension(p): Extension<Principal>,
-    Json(r): Json<Resolve>,
+    Json(mut r): Json<Resolve>,
 ) -> Result<Json<Value>, Error> {
     let s = s.snapshot_for(&p).await?;
-    s.catalog.get(&r.asset_path, &p)?;
+    r.asset_path = s.catalog.get(&r.asset_path, &p)?.asset_path.clone();
     if !p.can_invoke(&r.asset_path) {
         return Err(Error::missing());
     }
