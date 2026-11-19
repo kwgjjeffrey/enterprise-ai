@@ -41,6 +41,26 @@ class DisplayToUserTests(unittest.TestCase):
         self.assertEqual(record['data']['params'], reply['params'])
         self.assertNotIn('state', record['data'])
 
+    def test_page_state_reads_keep_the_business_reply_without_display_xml(self):
+        reply = {'ok': True, 'asset_path': 'recruitment/talent/list', 'section': 'main', 'phase': 'observed', 'params': {'q': 'old-search', 'location': '', 'availability': 'open', 'page': 1}, 'state': {'items': []}}
+        for params in (None, {}):
+            action = {'operation': 'action.page', 'asset_path': reply['asset_path'], 'params': params}
+            with self.subTest(params=params), patch.object(runtime_client, '_request', return_value=reply), patch.dict(os.environ, {'ATS_PAGE_BRIDGE': '/chat-channel'}), contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(runtime_client.display(action), 0)
+            self.assertEqual(json.loads(output.getvalue()), reply)
+            self.assertNotIn('<display_to_user', output.getvalue())
+
+    def test_read_then_filter_prints_only_the_filtered_page_card(self):
+        reply = {'ok': True, 'asset_path': 'recruitment/talent/list', 'section': 'main', 'phase': 'observed', 'params': {'q': '', 'location': 'London, UK', 'availability': 'open', 'minExperience': None, 'page': 1}}
+        for patch_value in ({'location': 'London, UK', 'q': ''}, {'location': None}, {'q': ''}):
+            with self.subTest(patch=patch_value), patch.dict(os.environ, {'ATS_PAGE_BRIDGE': '/chat-channel'}), contextlib.redirect_stdout(io.StringIO()) as output:
+                display_result({'operation': 'action.page', 'params': None}, reply)
+                display_result({'operation': 'action.page', 'params': {}}, reply)
+                display_result({'operation': 'action.page', 'params': patch_value}, reply)
+            records = output.getvalue().splitlines()
+            self.assertEqual(len(records), 1)
+            self.assertEqual(json.loads(ET.fromstring(records[0]).text)['data']['params'], reply['params'])
+
     def test_outside_chat_and_errors_do_not_change_stdout(self):
         with patch.dict(os.environ, {}, clear=True), contextlib.redirect_stdout(io.StringIO()) as output:
             display_result({'operation': 'action.page'}, {'ok': True, 'asset_path': 'page', 'params': {}})
