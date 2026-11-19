@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-19",
+  "status": "passed",
+  "sourceCommit": "9bcb879ebd65817040dcb15af960cd184ef32532",
+  "release": {
+    "ats": "chat-input-9bcb879",
+    "previous": "resume-upload-d6d36f1",
+    "bundle": "0.2.45",
+    "skill": "0.2.44",
+    "runtime": "0.2.19",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.45",
+    "distributionCommit": "93715c9d17a11ac64018100184cbdba9674c9ecc",
+    "signedConsumerAcceptance": "passed",
+    "installedRuntime": "0.2.19"
+  },
+  "checks": {
+    "frontendTypecheck": "passed",
+    "componentTests": 8,
+    "promptAndInteractionTests": 10,
+    "packagingTests": 53,
+    "nativeUnitTests": {
+      "passed": 15,
+      "ignored": 1
+    },
+    "frontendBuildGates": "passed",
+    "publicHttpsFilesVerified": 13,
+    "backendSha256Unchanged": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "runnerSourceUnchanged": "472a8d3f2cfd1b5f4b9dbcf4141623ec88b59a1f"
+  },
+  "isolatedRegression": {
+    "runId": "20261119T071358Z-44f414b3",
+    "roundId": "20261119T071521Z-a17511d0",
+    "assertions": 17,
+    "status": "passed",
+    "scope": [
+      "Real API and authorized Semantics catalog",
+      "Native Codex App Server vision with data above former 64 KiB socket limit",
+      "Mention failure/retry/empty/keyboard/Escape and narrow bounds",
+      "Composer image-only send availability, preview/removal/empty disabled state",
+      "Exact outbound asset identity",
+      "Real tools grouped and expandable",
+      "Image and tool history after reload"
+    ],
+    "initialFailure": "Copied preview tile center was covered by remove hit-target. Repaired without bypassing pointer checks; initial failed round retained.",
+    "cleanup": "Owned fixture daemon and API/Semantics helpers stopped; no recruiting mutations were made."
+  },
+  "productionBrowser": {
+    "surface": "Signed-in native Google Chrome, normal public HTTPS, actual installed daemon and Codex App Server",
+    "route": "/mf/users/yuzhyuan/pages/channel-funnel-analysis",
+    "legacyThread": "01a1f255-a501-7ea1-9b4c-c779c3e684b8",
+    "legacyGroups": "Former eight separate calls display one collapsed 8 tool calls group; expansion showed eight individual commands. Other adjacent tool runs were also grouped.",
+    "acceptanceThread": "01a1f2b3-903e-7422-8f4c-e9a5d6770aa4",
+    "semanticMention": "Typed @, searched the real catalog, selected application_funnel_events with keyboard, observed capsule with exact recruitment/tables/application_funnel_events identity",
+    "systemClipboard": "Opened the harmless generated PNG in macOS Preview, copied the image using native keyboard commands, pasted into the production composer with Cmd+V, opened preview and dismissed with Escape/focus return",
+    "nativeResponse": "Agent read only the referenced table definition and correctly identified red, green, blue panels. No SQL query or recruiting write was requested.",
+    "liveTools": "Two live tool events shared one collapsed disclosure.",
+    "history": "Full reload restored the image, exact semantic reference text, final reply and collapsed native tool history. Codex raw-event counts can differ from persisted item counts; no second history store was added."
+  },
+  "repository": {
+    "location": "/Users/yuzhiyuan/my_code/ATS",
+    "worktrees": 1,
+    "additionalWorktreesCreated": false,
+    "authoredSource": "Committed before release; acceptance record committed separately."
+  }
+}
