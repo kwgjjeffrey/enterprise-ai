@@ -8,12 +8,12 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(path: string, options?: RequestInit & { quietUnauthorized?: boolean; parseJson?: (text: string) => T; invalidate?: boolean }): Promise<T> {
-  const { quietUnauthorized, parseJson, invalidate = true, ...fetchOptions } = options ?? {};
+export async function request<T>(path: string, options?: RequestInit & { quietUnauthorized?: boolean; parseJson?: (text: string) => T; invalidate?: boolean; timeoutMs?: number }): Promise<T> {
+  const { quietUnauthorized, parseJson, invalidate = true, timeoutMs = 15000, ...fetchOptions } = options ?? {};
   const span = startRequest(path, options?.method ?? "GET");
   const headers = new Headers(options?.headers);
   for (const [key, value] of Object.entries(span?.headers ?? {})) headers.set(key, value);
-  const deadline = AbortSignal.timeout(15000);
+  const deadline = AbortSignal.timeout(timeoutMs);
   const signal = options?.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   let status = 0;
   try {

@@ -103,7 +103,7 @@ async fn main() -> anyhow::Result<()> {
         .nest("/leads", lead::api::routes(pool.clone()))
         .nest(
             "/talent",
-            talent::api::routes(pool.clone()).merge(lead::api::talent_note_routes(pool.clone())),
+            talent::api::routes(pool.clone())?.merge(lead::api::talent_note_routes(pool.clone())),
         )
         .route_layer(axum::middleware::from_fn_with_state(
             auth.clone(),

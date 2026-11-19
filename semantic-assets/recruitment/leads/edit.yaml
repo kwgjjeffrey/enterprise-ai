@@ -90,6 +90,45 @@ params:
             graduationYear:
               type: integer
               description: Graduation year.
+            start:
+              type: string
+              description: Education start date, if known.
+              nullable: true
+              format: YYYY-MM; null means Present.
+            end:
+              type: string
+              description: Education end date, if known.
+              nullable: true
+              format: YYYY-MM; null means Present.
+            description:
+              type: string
+              description: Description.
+      projects:
+        type: array
+        description: Projects and their original descriptions and achievements.
+        items:
+          type: object
+          description: Project.
+          fields:
+            name:
+              type: string
+              description: Project name.
+            description:
+              type: string
+              description: Description.
+            achievements:
+              type: string
+              description: Achievements.
+            start:
+              type: string
+              description: Project start date, if known.
+              nullable: true
+              format: YYYY-MM; null means Present.
+            end:
+              type: string
+              description: Project end date, if known.
+              nullable: true
+              format: YYYY-MM; null means Present.
 requires:
   - id
 returns:
@@ -112,6 +151,14 @@ returns:
   values.resume.education[].degree: Degree.
   values.resume.education[].field: Field.
   values.resume.education[].graduationYear: Graduation year.
+  values.resume.education[].start: Education start date, if known.
+  values.resume.education[].end: Education end date, if known.
+  values.resume.education[].description: Description.
+  values.resume.projects[].name: Project name.
+  values.resume.projects[].description: Description.
+  values.resume.projects[].achievements: Achievements.
+  values.resume.projects[].start: Project start date, if known.
+  values.resume.projects[].end: Project end date, if known.
   options.people[].value: Value to assign.
   options.people[].label: Label shown by the page.
 actions:

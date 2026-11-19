@@ -25,7 +25,8 @@ export interface TalentDetail extends TalentFields {
     summary: string;
     skills: string[];
     experience: { role: string; company: string; start: string; end: string | null; description: string }[];
-    education: { school: string; degree: string; field: string; graduationYear: number }[];
+    education: { school: string; degree: string; field: string; graduationYear: number; start?:string|null; end?:string|null; description?:string }[];
+    projects?: { name:string; description:string; achievements:string; start:string|null; end:string|null }[];
   };
 }
 

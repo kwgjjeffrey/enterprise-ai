@@ -1760,18 +1760,26 @@
   "src/features/talent/EditTalent.tsx": {
     "source": "business composition",
     "controls": [
+      "Button",
       "Card",
       "CardContent",
+      "Field",
+      "FieldLabel",
+      "Input",
       "PageError",
       "SchemaForm",
       "WorkflowHeader",
       "div",
+      "fieldset",
       "p"
     ],
     "imports": [
       "./schema",
       "@/components/schema-fields",
+      "@/components/ui/button",
       "@/components/ui/card",
+      "@/components/ui/field",
+      "@/components/ui/input",
       "@/components/workflow"
     ]
   },

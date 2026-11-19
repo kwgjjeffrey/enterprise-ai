@@ -120,6 +120,14 @@ sections:
       record.resume.education[].degree: Degree.
       record.resume.education[].field: Field.
       record.resume.education[].graduationYear: Graduation year.
+      record.resume.education[].start: Education start date, if known.
+      record.resume.education[].end: Education end date, if known.
+      record.resume.education[].description: Description.
+      record.resume.projects[].name: Project name.
+      record.resume.projects[].description: Description.
+      record.resume.projects[].achievements: Achievements.
+      record.resume.projects[].start: Project start date, if known.
+      record.resume.projects[].end: Project end date, if known.
       record.headline: Role derived from the latest work experience; current roles first, then end month
         and start month descending.
       record.company: Company from the same work experience as the derived role.

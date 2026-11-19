@@ -13,12 +13,13 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-pub fn routes(pool: PgPool) -> Router {
-    Router::new()
+pub fn routes(pool: PgPool) -> anyhow::Result<Router> {
+    Ok(Router::new()
         .route("/", get(list).post(create))
         .route("/facets", get(facets))
         .route("/{id}", get(detail).put(update))
         .with_state(TalentService::new(pool))
+        .merge(super::resume_parser::routes()?))
 }
 
 async fn list(

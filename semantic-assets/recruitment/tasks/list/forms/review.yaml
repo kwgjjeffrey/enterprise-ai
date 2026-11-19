@@ -66,6 +66,14 @@ returns:
   record.resume.education[].degree: Degree.
   record.resume.education[].field: Field.
   record.resume.education[].graduationYear: Graduation year.
+  record.resume.education[].start: Education start date, if known.
+  record.resume.education[].end: Education end date, if known.
+  record.resume.education[].description: Description.
+  record.resume.projects[].name: Project name.
+  record.resume.projects[].description: Description.
+  record.resume.projects[].achievements: Achievements.
+  record.resume.projects[].start: Project start date, if known.
+  record.resume.projects[].end: Project end date, if known.
 actions:
   save:
     description: Validate the current draft and persist it using the normal page submission. Returns the
