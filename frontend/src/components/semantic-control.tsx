@@ -20,7 +20,7 @@ export function SemanticControl({id,field,value,change,choices,disabled=false,re
     <span id={`${controlId}-label`} className="sr-only">{label}</span>
     {field.ui?.widget==="tabs"?<Tabs label={label} value={String(value)} onChange={next=>change(next)} items={options.map(option=>({...option,disabled,content:null}))}/>:
       field.ui?.widget==="multi-choice"?<div className="flex flex-col gap-2"><CheckboxGroup id={controlId} label={label} options={[...options]} value={(value??[])as string[]} onChange={change}/><TagsInput label={`Custom ${label.toLowerCase()}`} value={(value??[])as string[]} onChange={change} maxLength={field.items?.maxLength} inline={field.ui?.inlineTags}/></div>:
-      <AutoInput key={(field.ui?.widget==="department"||field.ui?.widget==="tree")?JSON.stringify(options):undefined} id={controlId} node={{...node,required}} value={field.ui?.widget==="person" ? personPresentation(field,value,options) : value} onChange={receive} ctx={{__allowPresent:types.includes("null")}}
+      <AutoInput key={(field.ui?.widget==="department"||field.ui?.widget==="tree")?JSON.stringify(options):undefined} id={controlId} node={{...node,required}} value={field.ui?.widget==="person" ? personPresentation(field,value,options) : value} onChange={receive} ctx={{__allowPresent:types.includes("null")&&field.ui?.allowPresent!==false}}
         inputProps={{autoFocus,type:field.ui?.inputType==="date"||field.ui?.inputType==="time"?undefined:field.ui?.inputType,disabled:blocked,required,min:field.minimum,max:field.maximum,maxLength:field.items?.maxLength??field.maxLength,step:types.includes("integer")?1:undefined}}/>}
   </fieldset>;
 }

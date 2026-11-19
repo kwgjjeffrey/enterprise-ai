@@ -13,7 +13,7 @@ export function omniNode(field:FieldSchema,choices:SemanticOptions=[]):Node {
   if(widget==="date"||field.ui?.inputType==="date")return f.date(field.description,base);
   if(widget==="time"||field.ui?.inputType==="time")return f.time(field.description,base);
   if(widget==="datetime")return f.datetime(field.description,base);
-  if(widget==="month")return {...f.date(field.description,base),widget:"month",format:["YYYY-MM; null means Present only for a nullable end month."]};
+  if(widget==="month")return {...f.date(field.description,base),widget:"month",format:[field.ui?.allowPresent===false?"YYYY-MM; null means an unknown date.":"YYYY-MM; null means Present only for a nullable end month."]};
   if(widget==="textarea")return f.textarea(field.description,base);
   if(widget==="checkbox"||types.includes("boolean"))return f.checkbox(field.description,base);
   if(widget==="checkbox-group")return f.checkboxGroup(field.description,{...base,fixed:choices.map(option=>option.value),labels});
