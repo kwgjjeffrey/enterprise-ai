@@ -133,8 +133,9 @@ export function Resume({ person }: { person: Pick<TalentProfile, "resume"> }) {
         {person.resume.education.length ? <ol className="timeline">
           {person.resume.education.map((education, index) => <li key={index}>
             <span className="timeline-mark" aria-hidden="true"><GraduationCap size={16} /></span>
-            <div><div className="timeline-heading"><h3>{education.school}</h3><span>{education.graduationYear}</span></div>
-            <p className="profile-copy">{education.degree} · {education.field}</p></div>
+            <div><div className="timeline-heading"><h3>{education.school}</h3><span>{education.start||education.end?`${education.start??""} – ${education.end??""}`:education.graduationYear||"Year not specified"}</span></div>
+            <p className="profile-copy">{education.degree} · {education.field}</p>
+            {education.description&&<p className="profile-copy whitespace-pre-line">{education.description}</p>}</div>
           </li>)}
         </ol> : <p className="profile-copy">No education listed.</p>}
       </CardContent>
