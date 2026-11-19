@@ -1,0 +1,128 @@
+{
+  "date": "2026-11-19",
+  "status": "passed",
+  "sourceCommit": "3bff2afd4949e35bdc8f10249512ddadda9708bb",
+  "precedingFixCommit": "389817088da9cf3e8cb98a7e2c58ada26a15e231",
+  "contract": {
+    "read": "Omitted/null or empty page params observe only the mounted target and actual visible section/editor; no navigation, patch, submit or display XML. Returned params are current output, including unsaved drafts.",
+    "apply": "Nonempty request params apply through the existing page path and print the final page display record.",
+    "open": "Explicit --open opens without inventing field values.",
+    "closedTarget": "PAGE_NOT_ACTIVE; no implicit navigation.",
+    "history": "Ordinary recorded stdout remains authoritative. Existing old session records are not rewritten."
+  },
+  "release": {
+    "web": "page-read-3bff2af",
+    "previousWeb": "display-to-user-b3dfb29",
+    "webFilesVerified": 14,
+    "bundle": "0.2.48",
+    "skill": "0.2.47",
+    "runtime": "0.2.21",
+    "signedConsumerAcceptance": "passed",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.48",
+    "distributionCommit": "f0867a951ac4ef9c1e66e74d4e0a353c7f5289d0",
+    "installedVersionsVerified": true,
+    "backendSha256Unchanged": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "semanticsReleaseUnchanged": "metadata-bb56db8ef0878956c51f64213af6261fb64e9572-e8f7f7997172",
+    "runnerUnchanged": true
+  },
+  "checks": {
+    "typecheck": "passed",
+    "pageContractTests": 15,
+    "packagingTests": 60,
+    "frontendBuildAndComponentGates": "passed",
+    "promptAndInteractionTests": 13,
+    "nativeUnitTests": {
+      "passed": 16,
+      "ignored": 1
+    },
+    "cargoFmt": "passed",
+    "workspaceClippy": "passed"
+  },
+  "regression": {
+    "id": "ats.chat.display-to-user",
+    "runId": "20261119T093934Z-b0e42afb",
+    "status": "passed",
+    "assertions": 25,
+    "checks": [
+      "Reading state twice and applying filters produces only one page card",
+      "Both pure reads return actual state without display XML",
+      "Real scripts produce one page card and two SQL cards",
+      "XML escapes round-trip into visible cells",
+      "SQL integer survives JavaScript numeric precision limits",
+      "Duplicate SQL labels retain both columns",
+      "Empty SQL preserves its column and explicit empty result",
+      "Malformed display XML has a visible fallback",
+      "Live transport retains XML without daemon parsing",
+      "Expanded table displays the recorded exact result",
+      "Grid keyboard moves selection to the second column",
+      "Escape restores Expand button focus",
+      "Expanded results fit narrow viewport",
+      "Page replay restores final availability",
+      "Page card does not send a daemon invocation or new turn",
+      "History renders the same three cards",
+      "History preserves exact SQL values",
+      "Historical expansion retains XML-sensitive text",
+      "Actual session history was read",
+      "Current form read observes its unsaved draft",
+      "Current form read never executes an action",
+      "Current draft stays visible after reading",
+      "Reading a closed page fails explicitly",
+      "A read cannot navigate away from the current draft",
+      "Reading never saves a candidate"
+    ],
+    "realTransports": [
+      "Codex App Server",
+      "daemon WebSocket",
+      "authenticated API",
+      "independent Semantics"
+    ],
+    "businessWrites": 0
+  },
+  "productionBrowser": {
+    "surface": "Signed-in native Chrome on public HTTPS with installed Skill/runtime and real Codex App Server",
+    "threadId": "01a1f331-f9d4-7ee3-af86-6502b2451730",
+    "readCommands": [
+      "invoke_a_page.py recruitment/talent/list",
+      "invoke_a_page.py recruitment/talent/list --params '{}'"
+    ],
+    "reads": {
+      "actualQ": "display-read-fix-original",
+      "pageCards": 0,
+      "displayXmlInOutputs": false,
+      "routeUnchanged": true
+    },
+    "apply": {
+      "actualQ": "display-read-fix-filtered",
+      "pageCardsLive": 1,
+      "pageCardsAfterFullReload": 1
+    },
+    "draft": {
+      "command": "invoke_a_page.py recruitment/talent/create",
+      "actualUnsavedName": "Current draft read acceptance",
+      "phase": "observed",
+      "fieldOrRecordInputs": false,
+      "displayXml": false,
+      "pageCardsStill": 1,
+      "routeStayed": "/talent/new",
+      "cleanup": "Cleared the unsaved name without submitting. Historical card restored the filtered Talent list."
+    },
+    "screenshots": [
+      "/tmp/page-read-production-pure.jpg",
+      "/tmp/page-read-production-live.jpg",
+      "/tmp/page-read-production-draft.jpg",
+      "/tmp/page-read-production-history.jpg"
+    ]
+  },
+  "cleanup": {
+    "primaryCheckoutOnly": true,
+    "additionalWorktreesCreated": false,
+    "fixturePortsClosed": [
+      4650,
+      4651,
+      4652,
+      4654
+    ],
+    "productionRuntimePortRetained": 4184,
+    "businessRecordsWritten": false
+  }
+}

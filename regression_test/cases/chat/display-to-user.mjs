@@ -8,7 +8,7 @@ export const META = {
   "surface": "gui",
   "priority": "critical",
   "origin": "requirement",
-  "status": "trial",
+  "status": "active",
   "effects": "isolated-write",
   "locks": [
     "write:chat-fixture"
@@ -16,11 +16,13 @@ export const META = {
   "cost": "slow",
   "affectedPaths": [
     "frontend/src/features/chat",
+    "frontend/src/lib/pages/use-binding.ts",
     "frontend/src/components/sql-result-grid.tsx",
     "skill/recruitment-superpower/utils",
+    "skill/recruitment-superpower/local-runtime/src/broker.rs",
     "skill/recruitment-superpower/local-runtime/src/items.rs"
   ],
-  "statusReason": "Extended with separate no-parameter and empty-parameter state reads before filtering; verify neither read prints display XML or creates an extra card."
+  "statusReason": "Reviewed Run 20261119T093934Z-b0e42afb: 25 assertions verified native no-parameter/empty-parameter reads without XML, one applied page card, SQL/history/replay, unsaved form observation, and closed-page rejection without navigation or writes."
 };
 export const REQUIREMENTS = {api:{state:'ready'},fixtures:{state:'ready'},semantics:{state:'ready'}};
 export async function run(ctx) {
