@@ -1,33 +1,37 @@
 """Own temporary production assets under an isolated acceptance account only."""
-import argparse,base64,json,shlex,subprocess,sys,uuid
+import argparse,base64,json,shlex,subprocess,sys,urllib.request,uuid
 from pathlib import Path
-import fixture as f
 
 p=argparse.ArgumentParser();p.add_argument('operation',choices=['prepare','cleanup']);p.add_argument('--directory',required=True);a=p.parse_args()
 directory=Path(a.directory);auth=json.loads((directory/'bindings.json').read_text());receipt=directory/'assets.json'
-f.ORIGIN=auth['origin'];f.bindings=lambda:{'people':{'owner':{'id':auth['id'],'session':auth['token']}}}
+assert auth['origin']=='https://recruitment.zhiyuanwangluo.online'
+def request(path,body=None,expected=200):
+    req=urllib.request.Request(auth['origin']+path,data=None if body is None else json.dumps(body).encode(),headers={'Content-Type':'application/json','Origin':auth['origin'],'Cookie':'__Host-ats-session='+auth['token']})
+    with urllib.request.urlopen(req,timeout=30) as response:
+        assert response.status==expected
+        return json.load(response)
 if a.operation=='prepare':
     assert not receipt.exists(),'Clean the owned assets first'
     name='identity_probe_'+uuid.uuid4().hex[:8];state={'name':name,'actor':auth['id'],'builds':[],'tables':[],'assets':[]}
     def remember():receipt.write_text(json.dumps(state));receipt.chmod(0o600)
     remember()
-    table=f.request('/api/user-tables',{'name':name,'columns':[{'name':'amount','type':'numeric'}],'rows':[{'amount':87.125}]},expected=201)
+    table=request('/api/user-tables',{'name':name,'columns':[{'name':'amount','type':'numeric'}],'rows':[{'amount':87.125}]},expected=201)
     state['tables'].append(table['id']);state['assets'].append(table['assetPath']);state['table']=table;remember()
     sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'skill/recruitment-superpower/builder/page'))
     from page_project import validate_dist,source_files,source_digest
     project=Path('/tmp/ats-mf-formal-project');files,page,_=validate_dist(project)
-    build=f.request('/api/pages/builds',{'name':name,'version':'identity-check','page':page,'files':files})
+    build=request('/api/pages/builds',{'name':name,'version':'identity-check','page':page,'files':files})
     state['builds'].append(build['id']);state['assets'].append(build['assetPath']);remember()
     def upload(items,root,endpoint):
         for item in items:
             raw=(root/item['path']).read_bytes()
-            for offset in range(0,max(1,len(raw)),48*1024):f.request(endpoint,{'path':item['path'],'offset':offset,'content':base64.b64encode(raw[offset:offset+48*1024]).decode()})
+            for offset in range(0,max(1,len(raw)),48*1024):request(endpoint,{'path':item['path'],'offset':offset,'content':base64.b64encode(raw[offset:offset+48*1024]).decode()})
     upload(files,project/'dist','/api/pages/builds/'+build['id']+'/files')
     source=source_files(project)
-    f.request('/api/pages/builds/'+build['id']+'/source',{'sourceSha256':source_digest(project),'files':source,'compiledFiles':files})
+    request('/api/pages/builds/'+build['id']+'/source',{'sourceSha256':source_digest(project),'files':source,'compiledFiles':files})
     upload(source,project,'/api/pages/builds/'+build['id']+'/source/files')
-    f.request('/api/pages/builds/'+build['id']+'/source/complete',{})
-    state['page']=f.request('/api/pages/builds/'+build['id']+'/activate',{});remember();print(json.dumps({'prepared':True}))
+    request('/api/pages/builds/'+build['id']+'/source/complete',{})
+    state['page']=request('/api/pages/builds/'+build['id']+'/activate',{});remember();print(json.dumps({'prepared':True}))
 else:
     state=json.loads(receipt.read_text());assert state['actor']==auth['id']
     remote=r'''import json,re,shutil,subprocess,sys,uuid
