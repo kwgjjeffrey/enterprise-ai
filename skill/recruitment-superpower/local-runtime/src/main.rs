@@ -14,6 +14,7 @@ mod artifacts;
 mod broker;
 mod builder;
 mod channel;
+mod chat;
 mod chat_input;
 mod codex;
 mod items;
@@ -173,18 +174,30 @@ async fn chat(
         .filter(|v| v.len() == 36 && v.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-'))
         .cloned()
         .unwrap_or_else(|| broker::random().expect("random"));
+    let agent = query
+        .get("agent")
+        .cloned()
+        .unwrap_or_else(|| "codex".into());
+    if !matches!(agent.as_str(), "codex" | "myflicker" | "workbuddy") {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
     upgrade
         .max_message_size(chat_input::MAX_MESSAGE_BYTES)
         .max_frame_size(chat_input::MAX_MESSAGE_BYTES)
-        .on_upgrade(move |socket| session(socket, state.broker, tab_id))
+        .on_upgrade(move |socket| session(socket, state.broker, tab_id, agent))
 }
 
 fn accepts_origin(headers: &HeaderMap, origin: &str) -> bool {
     headers.get("origin").and_then(|value| value.to_str().ok()) == Some(origin)
 }
 
-async fn session(mut socket: WebSocket, broker: std::sync::Arc<broker::Broker>, tab_id: String) {
-    if let Err(error) = codex::run(&mut socket, broker, tab_id).await {
+async fn session(
+    mut socket: WebSocket,
+    broker: std::sync::Arc<broker::Broker>,
+    tab_id: String,
+    agent: String,
+) {
+    if let Err(error) = chat::run(&mut socket, broker, tab_id, &agent).await {
         eprintln!("{error:#}");
         let _ = socket
             .send(Message::Text(

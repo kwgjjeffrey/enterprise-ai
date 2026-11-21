@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 pub const MAX_MESSAGE_BYTES: usize = 32 * 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES: usize = 20 * 1024 * 1024;
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 pub struct Image {
     pub url: String,
 }

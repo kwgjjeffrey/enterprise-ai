@@ -1,0 +1,92 @@
+"""Adapter contract tests: isolation, loss handling and native message mapping."""
+import asyncio
+import contextlib
+import importlib.util
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import AsyncMock, patch
+
+SOURCE = Path(__file__).resolve().parents[2] / "utils/agent_harness.py"
+spec = importlib.util.spec_from_file_location("agent_harness", SOURCE)
+harness = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(harness)
+
+
+class HarnessContracts(unittest.IsolatedAsyncioTestCase):
+    async def test_workbuddy_scopes_list_and_rejects_unknown_session_before_load(self):
+        provider = harness.WorkBuddy(Path("/owned/ats/workbuddy"))
+        provider.http = AsyncMock(return_value={"data": {"sessions": [
+            {"id": "owned", "cwd": "/owned/ats/workbuddy", "name": "ATS"},
+            {"id": "unrelated", "cwd": "/private/another-project", "name": "Private"},
+        ]}})
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            await provider.list()
+        self.assertEqual([t["id"] for t in json.loads(out.getvalue())["threads"]], ["owned"])
+        provider.rpc = AsyncMock()
+        with self.assertRaises(ValueError):
+            await provider.read("unrelated")
+        provider.rpc.assert_not_called()
+        self.assertIn("cwd=%2Fowned%2Fats%2Fworkbuddy", provider.http.call_args.args[0])
+
+    async def test_flick_complete_pagination_and_repeated_cursor_failure(self):
+        provider = harness.MyFlicker(Path("/owned/ats/myflicker"))
+        provider.cli_json = AsyncMock(side_effect=[
+            {"messages": [{"id": "1"}], "hasMore": True, "nextPageCursor": "next"},
+            {"messages": [{"id": "2"}], "hasMore": False},
+        ])
+        self.assertEqual([m["id"] async for m in provider.snapshots("owned")], ["1", "2"])
+        self.assertIn("--oldest", provider.cli_json.call_args.args)
+        self.assertIn("next", provider.cli_json.call_args.args)
+        provider.cli_json = AsyncMock(return_value={"messages": [], "hasMore": True, "nextPageCursor": "same"})
+        with self.assertRaises(RuntimeError):
+            [m async for m in provider.snapshots("owned")]
+        self.assertEqual(provider.cli_json.await_count, 2)
+
+    async def test_flick_ambiguous_send_is_not_replayed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            provider = harness.MyFlicker(Path(directory))
+            provider.project = "123"
+            provider.cli_json = AsyncMock(side_effect=TimeoutError())
+            with patch.object(harness, "instructions", return_value="ATS instructions"):
+                with self.assertRaises(TimeoutError):
+                    await provider.send({"text": "User request", "images": []})
+            self.assertEqual(provider.cli_json.await_count, 1)
+            self.assertEqual(provider.cli_json.call_args.args[:3], ("session", "send", "User request"))
+            self.assertEqual((Path(directory) / "AGENTS.md").read_text(), "ATS instructions")
+
+    async def test_provider_errors_do_not_return_sensitive_stderr(self):
+        with self.assertRaises(RuntimeError) as caught:
+            await harness.command(["/bin/sh", "-c", "echo private-gateway-password >&2; exit 1"])
+        self.assertNotIn("private-gateway-password", str(caught.exception))
+
+    def test_workbuddy_replay_and_live_tools_preserve_native_ids_and_results(self):
+        provider = harness.WorkBuddy(Path("/owned"))
+        provider.current = provider.history = "session"
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            provider.update({"sessionUpdate": "user_message_chunk", "content": {"type": "text", "text": "Hello"}})
+            provider.update({"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Hi"}})
+            provider.history = None
+            provider.update({"sessionUpdate": "tool_call", "toolCallId": "tool-1", "title": "ATS query", "rawInput": {"sql": "SELECT 1"}, "status": "in_progress"})
+            provider.update({"sessionUpdate": "tool_call_update", "toolCallId": "tool-1", "status": "completed", "rawOutput": {"rows": [[1]]}})
+        events = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual(events[0]["type"], "historyItem")
+        self.assertEqual(events[0]["message"]["role"], "user")
+        tool = events[-1]["message"]["content"][0]
+        self.assertEqual(tool["toolCallId"], "tool-1")
+        self.assertEqual(tool["args"], {"sql": "SELECT 1"})
+        self.assertEqual(tool["result"], {"output": {"rows": [[1]]}})
+
+    def test_flick_editor_payload_and_turn_status(self):
+        entry = harness.flick_message({"id": "m", "role": "user", "content": json.dumps({"schemaVersion": 1, "plainText": "Hello", "editorDocument": {}})})
+        self.assertEqual(entry["content"], [{"type": "text", "text": "Hello"}])
+        self.assertEqual(harness.flick_turn_status({"session": {"lastRunTurn": {"turnId": "t", "status": "completed"}}}, "t"), "completed")
+        self.assertEqual(harness.flick_turn_status({"session": {"lastRunTurn": {"turnId": "other", "status": "completed"}}}, "t"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

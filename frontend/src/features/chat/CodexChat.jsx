@@ -14,6 +14,9 @@ import { groupToolMessages, imageInput } from './message-content';
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
 import { DisplayToUserCards } from './DisplayToUserCards';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/omni/ui/select';
+
+const agents = [{ id: 'codex', name: 'Codex' }, { id: 'myflicker', name: 'MyFlicker' }, { id: 'workbuddy', name: 'WorkBuddy' }];
 
 const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
@@ -32,6 +35,14 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const navigate = useNavigate();
   const pageBridge = usePageBridge();
   const draft = useChatDraft();
+  const [agent, setAgent] = useState(() => {
+    const value = new URLSearchParams(location.hash.slice(1)).get('agent');
+    return agents.some(({ id }) => id === value) ? value : 'codex';
+  });
+  const [agentSwitchingAvailable, setAgentSwitchingAvailable] = useState(false);
+  const [authenticating, setAuthenticating] = useState(false);
+  const [canSend, setCanSend] = useState(true);
+  const agentName = agents.find(({ id }) => id === agent).name;
   const [selected, setSelected] = useState(() => new URLSearchParams(location.hash.slice(1)).get("thread") ?? "");
   const [threads, setThreads] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -120,12 +131,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     });
   }
 
-  function setThread(id) {
+  function setThread(id, selectedAgent = agent) {
     selectedRef.current = id;
     setSelected(id);
-    // The URL holds only the selected ID. Codex owns and serves all history.
+    // The URL holds only provider identity and the selected native ID.
     const { pathname, search } = window.location;
-    const hash = id ? new URLSearchParams({ thread: id }).toString() : "";
+    const hash = new URLSearchParams({ ...(selectedAgent !== 'codex' ? { agent: selectedAgent } : {}), ...(id ? { thread: id } : {}) }).toString();
     navigate({ pathname, search, hash }, { replace: true });
   }
 
@@ -136,6 +147,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     function connect() {
       const address = new URL(daemonUrl);
       address.searchParams.set("tabId",tabId.current);
+      address.searchParams.set('agent', agent);
       const socket = new WebSocket(address);
       socketRef.current = socket;
       let reachedDaemon = false;
@@ -148,6 +160,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
       socket.onmessage = ({ data }) => {
         const event = JSON.parse(data);
+        if (event.type === 'agents') { setAgentSwitchingAvailable(true); return; }
+        if (event.type === 'authenticating') { setAuthenticating(true); setFeedback('Complete sign-in in the opened browser window.'); return; }
         if(event.type==='local.path'){
           const pending=pathRequests.current.get(event.requestId);
           pathRequests.current.delete(event.requestId);
@@ -167,6 +181,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "ready") {
+          setAuthenticating(false);
+          setCanSend(event.canSend !== false);
           setImageInputAvailable(event.imageInput===true);
           setPathPickerAvailable(event.localPaths===true);
           setConnection(event.authenticated ? "ready" : "login");
@@ -228,7 +244,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           setRun("");
           if (event.type === "done") { socket.send(JSON.stringify({ type: "list" })); invalidateReads(); }
           if (event.type === "error" || event.status === "failed") {
-            setFeedback(event.message || "Codex could not finish this response.");
+            setFeedback(event.message || `${agentName} could not finish this response.`);
           } else if (event.status === "interrupted") {
             setFeedback("Response stopped.");
           } else if (event.status === "completed") {
@@ -243,6 +259,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
         pathRequests.current.clear();
         if (disposed) return;
+        setAuthenticating(false);
         if (activeTurn.current) setFeedback("Connection lost. The response was interrupted.");
         activeTurn.current = false;
         setRun("");
@@ -262,10 +279,28 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       if (socket) {
         socket.onmessage = null;
         socket.onopen = null;
+        socket.onclose = null;
         socket.close();
       }
     };
-  }, [daemonUrl, pageBridge, reconnect]);
+  }, [daemonUrl, pageBridge, reconnect, agent]);
+
+  function selectAgent(id) {
+    if (id === agent || activeTurn.current || loadingHistory) return;
+    runtime.thread.composer.reset();
+    setThread('', id);
+    setAgent(id);
+    setThreads([]);
+    setMessages([]);
+    setFeedback('');
+    setConnection('connecting');
+    setImageInputAvailable(false);
+    setPathPickerAvailable(false);
+    setCanSend(false);
+    setAuthenticating(false);
+    setHistoryOpen(false);
+    setHistoryBrowsing(false);
+  }
 
   function selectChat(id) {
     if (activeTurn.current || loadingHistory) return;
@@ -313,8 +348,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     let images;
     try {
       images=imageInput(message);
-      if(images.length&&!imageInputAvailable)throw new Error('Update Recruitment Superpower to send images.');
-      if ((!text&&!images.length)||activeTurn.current||loadingHistory||connection!=="ready"||socket?.readyState!==WebSocket.OPEN)
+      if(images.length&&!imageInputAvailable)throw new Error(`${agentName} does not support images through this connection.`);
+      if ((!text&&!images.length)||!canSend||activeTurn.current||loadingHistory||connection!=="ready"||socket?.readyState!==WebSocket.OPEN)
         throw new Error('Wait until the conversation is connected and ready to send.');
     } catch(error){setFeedback(error.message);throw error;}
     const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
@@ -339,7 +374,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     convertMessage: toThreadMessage,
     isLoading: loadingHistory,
     isRunning: Boolean(run),
-    isDisabled: connection !== "ready" || loadingHistory,
+    isDisabled: connection !== "ready" || !canSend || loadingHistory,
     onNew: send,
     onCancel: stop,
     adapters: {
@@ -357,7 +392,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     connecting: "Connecting",
     offline: "Local daemon offline",
     login: "Sign in required",
-    ready: "Local Codex connected",
+    ready: `${agentName} connected`,
   }[connection];
 
   const ready = connection === "ready";
@@ -391,6 +426,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           </CollapsibleTrigger>
         </h2>
         <div className="chat-heading-actions">
+          <Select value={agent} onValueChange={selectAgent} disabled={switchingDisabled}>
+            <SelectTrigger className="chat-agent-select" aria-label="Agent"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {agents.map(({ id, name }) => <SelectItem key={id} value={id} disabled={id !== 'codex' && !agentSwitchingAvailable}>{name}</SelectItem>)}
+            </SelectContent>
+          </Select>
           {ready && (
             <ThreadListPrimitive.New render={
               <Button type="button" size="icon-sm" variant="ghost" title="New chat" aria-label="New chat"
@@ -418,25 +459,29 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       {!ready && <span className="sr-only" role="status">{connectionLabel}</span>}
       {ready ? (<>
         <div className="chat-thread">
-          <Thread key={selected} autoFocus={false} components={threadComponents} />
+          <Thread key={`${agent}:${selected}`} autoFocus={false} composerEnabled={canSend} components={threadComponents} />
+          {!canSend && <Button type="button" variant="outline" size="sm" onClick={() => setReconnect((value) => value + 1)}>Reconnect {agentName}</Button>}
         </div>
       </>) : (
-        <section className="chat-connect" aria-label="Connect local Codex">
+        <section className="chat-connect" aria-label={`Connect ${agentName}`}>
           {connection === "connecting" && <p className="chat-help">Checking for the local daemon…</p>}
           {connection === "offline" && (
             <>
-              <h2>Connect local Codex</h2>
-              <p className="chat-help">Start the local daemon to chat with Codex.</p>
+              <h2>Connect {agentName}</h2>
+              <p className="chat-help">Start the local daemon to chat with your Agent.</p>
               {setup}
             </>
           )}
           {connection === "login" && (
             <>
-              <h2>Sign in to Codex</h2>
-              <p className="chat-help">Run <code>codex login</code> in your terminal, then reconnect.</p>
+              <h2>Sign in to {agentName}</h2>
+              {agent === 'codex' ? <p className="chat-help">Run <code>codex login</code> in your terminal, then reconnect.</p> : <Button type="button" variant="outline" size="sm" disabled={authenticating}
+                onClick={() => { setAuthenticating(true); socketRef.current?.send(JSON.stringify({ type: 'authenticate' })); }}>
+                {authenticating ? 'Waiting for sign-in…' : `Sign in to ${agentName}`}
+              </Button>}
             </>
           )}
-          {(connection === "offline" || connection === "login") && (
+          {(connection === "offline" || connection === "login") && !authenticating && (
             <Button type="button" variant="outline" size="sm" onClick={() => {
               setFeedback("");
               setConnection("connecting");

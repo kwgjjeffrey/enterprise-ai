@@ -35,5 +35,15 @@
   },
   "state": "Daemon/App Server history and the existing selected thread URL remain authoritative. Disclosure and scroll-intent browsing are transient UI state. Downward wheel or actual list scroll expands the history to the assistant bottom until dismissal; the existing Thread stays mounted. Search stays outside the scrolling fieldset. No chat/browser persistence or alternate Agent state.",
   "motion": "The outer clip interpolates max-height for 240ms with the existing decelerating curve. The inner section and native scroll viewport keep their geometry during that animation. Available height is measured from the host; content measurement preserves compact search-result sizing. Dismissal cancels the reveal immediately; reduced-motion bypasses it.",
-  "scrollInput": "The same native div scroll viewport stays mounted with its final available height throughout compact and full browsing. All history ancestors retain their display/flex layout; expansion changes only non-scrolling overflow:clip reveal boxes. Actual native scrolling triggers the reveal. There is no wheel forwarding, listener rebinding, default prevention, delta replay or scrollTop assignment."
+  "scrollInput": "The same native div scroll viewport stays mounted with its final available height throughout compact and full browsing. All history ancestors retain their display/flex layout; expansion changes only non-scrolling overflow:clip reveal boxes. Actual native scrolling triggers the reveal. There is no wheel forwarding, listener rebinding, default prevention, delta replay or scrollTop assignment.",
+  "agentSelector": {
+    "source": "frontend/src/components/omni/ui/select.tsx",
+    "mother": "omni-builder/development/omni-runtime/page/templates/pages/_shared/ui/select.tsx",
+    "library": "@radix-ui/react-select",
+    "reason": "The existing Omni Select supports a controlled native-provider ID, keyboard selection, Escape, focus return and the existing portal/theme adapter. Reused without source modifications.",
+    "consumers": [
+      "features/chat/CodexChat.jsx"
+    ],
+    "state": "The selected provider and its native conversation ID are URL state only. Switching closes the prior connection and clears in-memory messages, draft and history before reconnecting. Provider-specific history remains authoritative."
+  }
 }

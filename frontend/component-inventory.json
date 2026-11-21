@@ -1412,6 +1412,11 @@
       "CollapsibleRoot",
       "CollapsibleTrigger",
       "LocalPathContext.Provider",
+      "Select",
+      "SelectContent",
+      "SelectItem",
+      "SelectTrigger",
+      "SelectValue",
       "SquarePenIcon",
       "Thread",
       "ThreadList",
@@ -1430,6 +1435,7 @@
       "@/components/assistant-ui/elements/thread-list.aui",
       "@/components/assistant-ui/elements/thread.aui",
       "@/components/assistant-ui/structured-prompt",
+      "@/components/omni/ui/select",
       "@/components/ui/button",
       "@assistant-ui/react"
     ]

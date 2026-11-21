@@ -1,12 +1,11 @@
-use crate::{artifacts, channel::SkillChannel, items, runtime};
+use crate::{artifacts, chat::Action, items, runtime};
 use anyhow::{Context, Result, bail};
 use axum::extract::ws::{Message, WebSocket};
-use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 use std::process::Stdio;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    io::AsyncWriteExt,
     process::{ChildStdin, Command},
 };
 
@@ -20,71 +19,22 @@ const HISTORY: u64 = 7;
 const MODEL: &str = "gpt-6-sol";
 const CLIENT: &str = "ats_workspace";
 
-#[derive(Deserialize)]
-#[serde(
-    tag = "type",
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase"
-)]
-enum Action {
-    #[serde(rename = "local.pickPath")]
-    PickPath {
-        request_id: String,
-        kind: crate::local_paths::PathKind,
-    },
-    Send {
-        thread_id: Option<String>,
-        text: String,
-        #[serde(default)]
-        images: Vec<crate::chat_input::Image>,
-        page_context: Option<Value>,
-        user_id: Option<String>,
-    },
-    Stop,
-    List,
-    Read {
-        thread_id: String,
-    },
-    #[serde(rename = "page.ready")]
-    PageReady,
-    #[serde(rename = "page.result")]
-    PageResult {
-        request_id: String,
-        result: Value,
-    },
-}
-
 #[derive(Default)]
-struct Session {
-    page_dir: std::path::PathBuf,
-    ready: bool,
-    thread_id: Option<String>,
+pub struct Session {
+    pub page_dir: std::path::PathBuf,
+    pub ready: bool,
+    pub thread_id: Option<String>,
     turn_id: Option<String>,
     pending_input: Option<Vec<Value>>,
-    busy: bool,
-    stopping: bool,
+    pub busy: bool,
+    pub stopping: bool,
     listing: Option<Vec<Value>>,
     listed_threads: HashSet<String>,
     reading: Option<String>,
     raw_tools: HashMap<String, (String, Value)>,
 }
 
-pub async fn run(
-    socket: &mut WebSocket,
-    broker: std::sync::Arc<crate::broker::Broker>,
-    tab_id: String,
-) -> Result<()> {
-    let mut pages = SkillChannel::new()?;
-    let mut context = crate::broker::Context {
-        tab: Some(tab_id.clone()),
-        ..Default::default()
-    };
-    let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
-    let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
-    let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
-    let python = std::env::var("RECRUITMENT_PYTHON").context(
-        "Start the installed runtime through setup.sh so its Python interpreter is configured",
-    )?;
+pub async fn spawn(page_dir: &std::path::Path, python: &str) -> Result<tokio::process::Child> {
     let mut command = Command::new("codex");
     command
         .args(["app-server", "--listen", "stdio://", "-c"])
@@ -92,7 +42,7 @@ pub async fn run(
         .arg("-c")
         .arg(format!(
             "shell_environment_policy.set.ATS_PAGE_BRIDGE={}",
-            json!(pages.directory())
+            json!(page_dir)
         ))
         .arg("-c")
         .arg(format!(
@@ -114,108 +64,10 @@ pub async fn run(
         .kill_on_drop(true);
     #[cfg(target_os = "macos")]
     configure_macos_proxy(&mut command).await;
-    let mut child = command
+    let child = command
         .spawn()
         .context("Could not start local Codex. Run codex --version in the terminal that launched the daemon.")?;
-    let mut input = child.stdin.take().context("Codex stdin unavailable")?;
-    let mut output =
-        BufReader::new(child.stdout.take().context("Codex stdout unavailable")?).lines();
-    rpc(
-        &mut input,
-        INITIALIZE,
-        "initialize",
-        json!({
-            "clientInfo":{"name":CLIENT,"title":"ATS Workspace","version":"0.1.0"},
-            "capabilities":{"experimentalApi":true,"requestAttestation":false}
-        }),
-    )
-    .await?;
-
-    let (tab_id, lease, mut browser_commands) = broker.register(tab_id).await?;
-    let mut shutdown = broker.shutdown.subscribe();
-    let mut session = Session {
-        page_dir: pages.directory().to_owned(),
-        ..Session::default()
-    };
-    let mut page_poll = tokio::time::interval(std::time::Duration::from_millis(60));
-    page_poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-    let outcome = async { loop {
-        tokio::select! {
-            _ = shutdown.recv() => return Ok(()),
-            message = socket.recv() => match message {
-                Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
-                    Ok(Action::PageReady) => pages.ready = true,
-                    Ok(Action::PickPath { request_id, kind }) => {
-                        if !session.ready || request_id.len()>64 || picker.is_some() {
-                            emit(socket,json!({"type":"local.path","requestId":request_id,"error":"A path picker is already open or the connection is not ready."})).await?;
-                        } else { picker=Some(tokio::spawn(async move {(request_id,crate::local_paths::pick(kind).await)})); }
-                    },
-                    Ok(Action::PageResult { request_id, result }) => { if let Some(reply)=browser_replies.remove(&request_id) { let _=reply.send(result); } },
-                    Ok(Action::Stop) => {
-                        if let Some(job)=job.take(){job.abort();}
-                        browser_replies.clear();
-                        pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?;
-                        session.action(socket, &mut input, Action::Stop).await?;
-                    }
-                    Ok(action @ Action::Send { .. }) if !session.busy => {
-                        if let Action::Send { page_context, user_id, .. } = &action {
-                            context.user=user_id.clone();
-                            let mut snapshot=page_context.clone().unwrap_or_else(||json!({}));
-                            snapshot["tab_id"]=json!(tab_id);
-                            snapshot["user_id"]=json!(context.user);
-                            pages.begin_turn(&snapshot).await?;
-                        }
-                        session.action(socket, &mut input, action).await?;
-                    }
-                    Ok(action) => session.action(socket, &mut input, action).await?,
-                    Err(_) => emit(socket, json!({"type":"notice","message":"Unrecognized chat request."})).await?,
-                },
-                Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
-                _ => {}
-            },
-            line = output.next_line() => {
-                let Some(line) = line? else { bail!("The local Codex process exited.") };
-                let event = serde_json::from_str::<Value>(&line).context("Codex returned an invalid message")?;
-                session.codex_event(socket, &mut input, event).await?;
-                if !session.busy { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
-            }
-            result = async { picker.as_mut().expect("picker").await }, if picker.is_some() => {
-                picker=None;
-                match result {
-                    Ok((id,Ok(value))) => emit(socket,json!({"type":"local.path","requestId":id,"path":value["path"]})).await?,
-                    Ok((id,Err(error))) => emit(socket,json!({"type":"local.path","requestId":id,"error":error.to_string()})).await?,
-                    Err(_) => emit(socket,json!({"type":"notice","message":"Local path selection was interrupted."})).await?,
-                }
-            }
-            Some(command) = browser_commands.recv() => {
-                browser_replies.retain(|_, reply| !reply.is_closed());
-                browser_replies.insert(command.request_id.clone(), command.reply);
-                emit(socket,json!({"type":"page.invoke","requestId":command.request_id,"request":command.request})).await?;
-            }
-            result = async { job.as_mut().expect("job").await }, if job.is_some() => {
-                job = None;
-                match result { Ok((id,result)) => pages.complete(&id,result).await?, Err(_) => pages.fail("OPERATION_FAILED","The Skill operation was interrupted.").await? }
-            }
-            _ = page_poll.tick(), if session.busy && !session.stopping && job.is_none() => {
-                if let Some(request) = pages.poll().await? {
-                    let broker=broker.clone(); let mut context=context.clone();
-                    context.thread=session.thread_id.clone();
-                    job=Some(tokio::spawn(async move {
-                        let result=broker.execute(request["action"].clone(),context).await;
-                        (request["id"].as_str().unwrap_or("").to_owned(),result)
-                    }));
-                }
-            }
-        }
-    }}.await;
-    if let Some(job) = job {
-        job.abort();
-    }
-    if let Some(picker) = picker {
-        picker.abort();
-    }
-    broker.unregister(&tab_id, &lease).await;
-    outcome
+    Ok(child)
 }
 
 #[cfg(target_os = "macos")]
@@ -279,7 +131,13 @@ async fn configure_macos_proxy(command: &mut Command) {
 }
 
 impl Session {
-    async fn action(
+    pub fn new(page_dir: std::path::PathBuf) -> Self {
+        Self {
+            page_dir,
+            ..Default::default()
+        }
+    }
+    pub async fn action(
         &mut self,
         socket: &mut WebSocket,
         input: &mut ChildStdin,
@@ -374,7 +232,7 @@ impl Session {
         }
     }
 
-    async fn codex_event(
+    pub async fn event(
         &mut self,
         socket: &mut WebSocket,
         input: &mut ChildStdin,
@@ -474,7 +332,7 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","authenticated":self.ready,"model":MODEL,"pageBridge":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
+                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }

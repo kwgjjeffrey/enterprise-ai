@@ -1,0 +1,346 @@
+//! Provider-neutral browser connection and Skill operation lifecycle.
+use crate::channel::SkillChannel;
+use anyhow::{Context, Result, bail};
+use axum::extract::ws::{Message, WebSocket};
+use serde_json::{Value, json};
+use std::collections::HashMap;
+use tokio::{
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
+    process::{Child, ChildStdin, Command},
+};
+
+#[derive(serde::Deserialize, serde::Serialize)]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum Action {
+    #[serde(rename = "local.pickPath")]
+    PickPath {
+        request_id: String,
+        kind: crate::local_paths::PathKind,
+    },
+    Send {
+        thread_id: Option<String>,
+        text: String,
+        #[serde(default)]
+        images: Vec<crate::chat_input::Image>,
+        page_context: Option<Value>,
+        user_id: Option<String>,
+    },
+    Stop,
+    Authenticate,
+    List,
+    Read {
+        thread_id: String,
+    },
+    #[serde(rename = "page.ready")]
+    PageReady,
+    #[serde(rename = "page.result")]
+    PageResult {
+        request_id: String,
+        result: Value,
+    },
+}
+
+enum Driver {
+    Codex(crate::codex::Session),
+    Harness {
+        ready: bool,
+        can_send: bool,
+        busy: bool,
+        stopping: bool,
+        thread: Option<String>,
+    },
+}
+
+impl Driver {
+    async fn spawn(agent: &str, page_dir: &std::path::Path, python: &str) -> Result<(Self, Child)> {
+        if agent == "codex" {
+            let mut child = crate::codex::spawn(page_dir, python).await?;
+            let input = child.stdin.as_mut().context("Agent stdin unavailable")?;
+            write(input, json!({"id":1,"method":"initialize","params":{
+                "clientInfo":{"name":"ats_workspace","title":"ATS Workspace","version":env!("CARGO_PKG_VERSION")},
+                "capabilities":{"experimentalApi":true,"requestAttestation":false}
+            }})).await?;
+            return Ok((
+                Self::Codex(crate::codex::Session::new(page_dir.to_owned())),
+                child,
+            ));
+        }
+        let child = Command::new(python)
+            .arg(crate::runtime::skill_dir().join("utils/agent_harness.py"))
+            .arg(agent)
+            .env("ATS_PAGE_BRIDGE", page_dir)
+            .env("RECRUITMENT_SKILL_DIR", crate::runtime::skill_dir())
+            .env("RECRUITMENT_HOME", crate::runtime::home())
+            .env(
+                "ATS_AGENT_WORKSPACE",
+                crate::artifacts::output_dir().join(agent),
+            )
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .context("Update Recruitment Superpower to install the Agent adapters")?;
+        Ok((
+            Self::Harness {
+                ready: false,
+                can_send: false,
+                busy: false,
+                stopping: false,
+                thread: None,
+            },
+            child,
+        ))
+    }
+    fn ready(&self) -> bool {
+        match self {
+            Self::Codex(s) => s.ready,
+            Self::Harness { ready, .. } => *ready,
+        }
+    }
+    fn busy(&self) -> bool {
+        match self {
+            Self::Codex(s) => s.busy,
+            Self::Harness { busy, .. } => *busy,
+        }
+    }
+    fn stopping(&self) -> bool {
+        match self {
+            Self::Codex(s) => s.stopping,
+            Self::Harness { stopping, .. } => *stopping,
+        }
+    }
+    fn thread_id(&self) -> Option<String> {
+        match self {
+            Self::Codex(s) => s.thread_id.clone(),
+            Self::Harness { thread, .. } => thread.clone(),
+        }
+    }
+    async fn action(
+        &mut self,
+        socket: &mut WebSocket,
+        input: &mut ChildStdin,
+        action: Action,
+    ) -> Result<()> {
+        if let Self::Codex(s) = self {
+            return s.action(socket, input, action).await;
+        }
+        if let Self::Harness {
+            ready,
+            can_send,
+            busy,
+            stopping,
+            ..
+        } = self
+        {
+            match &action {
+                Action::Send { text, images, .. } => {
+                    if !*ready || !*can_send || *busy {
+                        return emit(socket,json!({"type":"error","message":"Wait until the Agent is connected and ready."})).await;
+                    }
+                    if let Err(error) = crate::chat_input::input(text, images) {
+                        return emit(socket, json!({"type":"error","message":error.to_string()}))
+                            .await;
+                    }
+                    *busy = true;
+                }
+                Action::Stop if *busy => *stopping = true,
+                Action::Authenticate if !*busy => {}
+                Action::List => {}
+                Action::Read { .. } if !*busy => {}
+                _ => return Ok(()),
+            }
+        }
+        write(input, serde_json::to_value(action)?).await
+    }
+    async fn event(
+        &mut self,
+        socket: &mut WebSocket,
+        input: &mut ChildStdin,
+        mut event: Value,
+    ) -> Result<()> {
+        if let Self::Codex(s) = self {
+            return s.event(socket, input, event).await;
+        }
+        if let Self::Harness {
+            ready,
+            can_send,
+            busy,
+            stopping,
+            thread,
+        } = self
+        {
+            match event["type"].as_str() {
+                Some("ready") => {
+                    *ready = event["authenticated"] == true;
+                    *can_send = event["canSend"] != false;
+                    event["localPaths"] = json!(cfg!(target_os = "macos"));
+                }
+                Some("thread") => *thread = event["id"].as_str().map(str::to_owned),
+                Some("done" | "error") => {
+                    *busy = false;
+                    *stopping = false;
+                }
+                Some("stopFailed") => *stopping = false,
+                Some("message" | "historyItem") => {
+                    // Reuse the scoped artifact renderer for every provider. Text is
+                    // never a reason to read an arbitrary local path.
+                    if let Some(content) = event["message"]["content"].as_array_mut() {
+                        let mut parts = Vec::new();
+                        for part in content.drain(..) {
+                            if part["type"] == "text" {
+                                parts.extend(
+                                    crate::items::text_parts(
+                                        part["text"].as_str().unwrap_or_default(),
+                                    )
+                                    .await,
+                                );
+                            } else {
+                                parts.push(part);
+                            }
+                        }
+                        *content = parts;
+                    }
+                }
+                Some(
+                    "delta" | "threads" | "listError" | "historyDone" | "historyError" | "notice"
+                    | "authenticating",
+                ) => {}
+                _ => return Ok(()),
+            }
+        }
+        emit(socket, event).await
+    }
+}
+
+async fn write(input: &mut ChildStdin, payload: Value) -> Result<()> {
+    input.write_all(payload.to_string().as_bytes()).await?;
+    input.write_all(b"\n").await?;
+    input.flush().await?;
+    Ok(())
+}
+async fn emit(socket: &mut WebSocket, payload: Value) -> Result<()> {
+    socket
+        .send(Message::Text(payload.to_string().into()))
+        .await?;
+    Ok(())
+}
+
+pub async fn run(
+    socket: &mut WebSocket,
+    broker: std::sync::Arc<crate::broker::Broker>,
+    tab_id: String,
+    agent: &str,
+) -> Result<()> {
+    let mut pages = SkillChannel::new()?;
+    let mut context = crate::broker::Context {
+        tab: Some(tab_id.clone()),
+        ..Default::default()
+    };
+    let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
+    let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
+    let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
+    let python = std::env::var("RECRUITMENT_PYTHON").context(
+        "Start the installed runtime through setup.sh so its Python interpreter is configured",
+    )?;
+    emit(socket, json!({"type":"agents","agents":[
+        {"id":"codex","name":"Codex"},{"id":"myflicker","name":"MyFlicker"},{"id":"workbuddy","name":"WorkBuddy"}
+    ]})).await?;
+    let (mut driver, mut child) = Driver::spawn(agent, pages.directory(), &python).await?;
+    let mut input = child.stdin.take().context("Agent stdin unavailable")?;
+    let mut output =
+        BufReader::new(child.stdout.take().context("Agent stdout unavailable")?).lines();
+    let (tab_id, lease, mut browser_commands) = broker.register(tab_id).await?;
+    let mut shutdown = broker.shutdown.subscribe();
+    let mut page_poll = tokio::time::interval(std::time::Duration::from_millis(60));
+    page_poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    let outcome = async { loop {
+        tokio::select! {
+            _ = shutdown.recv() => return Ok(()),
+            message = socket.recv() => match message {
+                Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
+                    Ok(Action::PageReady) => pages.ready = true,
+                    Ok(Action::PickPath { request_id, kind }) => {
+                        if !driver.ready() || request_id.len()>64 || picker.is_some() {
+                            emit(socket,json!({"type":"local.path","requestId":request_id,"error":"A path picker is already open or the connection is not ready."})).await?;
+                        } else { picker=Some(tokio::spawn(async move {(request_id,crate::local_paths::pick(kind).await)})); }
+                    },
+                    Ok(Action::PageResult { request_id, result }) => { if let Some(reply)=browser_replies.remove(&request_id) { let _=reply.send(result); } },
+                    Ok(Action::Stop) => {
+                        if let Some(job)=job.take(){job.abort();}
+                        browser_replies.clear();
+                        pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?;
+                        driver.action(socket, &mut input, Action::Stop).await?;
+                    }
+                    Ok(action @ Action::Send { .. }) if !driver.busy() => {
+                        if let Action::Send { page_context, user_id, .. } = &action {
+                            context.user=user_id.clone();
+                            let mut snapshot=page_context.clone().unwrap_or_else(||json!({}));
+                            snapshot["tab_id"]=json!(tab_id);
+                            snapshot["user_id"]=json!(context.user);
+                            pages.begin_turn(&snapshot).await?;
+                        }
+                        driver.action(socket, &mut input, action).await?;
+                    }
+                    Ok(action) => driver.action(socket, &mut input, action).await?,
+                    Err(_) => emit(socket, json!({"type":"notice","message":"Unrecognized chat request."})).await?,
+                },
+                Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
+                _ => {}
+            },
+            line = output.next_line() => {
+                let Some(line) = line? else { bail!("The selected Agent process exited.") };
+                let event = serde_json::from_str::<Value>(&line).context("The Agent returned an invalid message")?;
+                driver.event(socket, &mut input, event).await?;
+                if !driver.busy() { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+            }
+            result = async { picker.as_mut().expect("picker").await }, if picker.is_some() => {
+                picker=None;
+                match result {
+                    Ok((id,Ok(value))) => emit(socket,json!({"type":"local.path","requestId":id,"path":value["path"]})).await?,
+                    Ok((id,Err(error))) => emit(socket,json!({"type":"local.path","requestId":id,"error":error.to_string()})).await?,
+                    Err(_) => emit(socket,json!({"type":"notice","message":"Local path selection was interrupted."})).await?,
+                }
+            }
+            Some(command) = browser_commands.recv() => {
+                browser_replies.retain(|_, reply| !reply.is_closed());
+                browser_replies.insert(command.request_id.clone(), command.reply);
+                emit(socket,json!({"type":"page.invoke","requestId":command.request_id,"request":command.request})).await?;
+            }
+            result = async { job.as_mut().expect("job").await }, if job.is_some() => {
+                job = None;
+                match result { Ok((id,result)) => pages.complete(&id,result).await?, Err(_) => pages.fail("OPERATION_FAILED","The Skill operation was interrupted.").await? }
+            }
+            _ = page_poll.tick(), if driver.busy() && !driver.stopping() && job.is_none() => {
+                if let Some(request) = pages.poll().await? {
+                    let broker=broker.clone(); let mut context=context.clone();
+                    context.thread=driver.thread_id();
+                    job=Some(tokio::spawn(async move {
+                        let result=broker.execute(request["action"].clone(),context).await;
+                        (request["id"].as_str().unwrap_or("").to_owned(),result)
+                    }));
+                }
+            }
+        }
+    }}.await;
+    if let Some(job) = job {
+        job.abort();
+    }
+    if let Some(picker) = picker {
+        picker.abort();
+    }
+    broker.unregister(&tab_id, &lease).await;
+    // Let adapters close their owned ACP/MCP process groups before killing the
+    // direct child. Dropping a Python child first would orphan its runtime.
+    drop(input);
+    if tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
+        .await
+        .is_err()
+    {
+        let _ = child.kill().await;
+    }
+    outcome
+}

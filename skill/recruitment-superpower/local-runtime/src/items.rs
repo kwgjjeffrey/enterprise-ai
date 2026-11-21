@@ -101,7 +101,7 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
     Some(assistant(id, parts))
 }
 
-async fn text_parts(text: &str) -> Vec<Value> {
+pub async fn text_parts(text: &str) -> Vec<Value> {
     static LOCAL_LINK: LazyLock<regex::Regex> = LazyLock::new(|| {
         regex::Regex::new(r"!?\[[^\]\r\n]*\]\((?:<([^>\r\n]+)>|([^\s)]+))\)").unwrap()
     });

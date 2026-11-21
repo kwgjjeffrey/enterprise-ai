@@ -1,5 +1,9 @@
 # Chat input and tools
 
+The assistant also supports MyFlicker and WorkBuddy through the provider-neutral
+daemon connection. See [Local Agent providers](agent-harnesses.md) for native
+session ownership, capabilities, authentication and scoped tool transport.
+
 The chat host explicitly sets Codex thread/start and turn/start `cwd` to the runtime's `data/artifacts` directory. Terminal commands inherit that working directory unless they specify another one. It is also a sandbox writable root for generated files; scoped file previews resolve relative output paths there. This is the chat's output workspace, not a required execution directory for page/SQL commands. Skill scripts are addressed through the absolute registered `RECRUITMENT_SKILL_DIR` entry and use the same private channel regardless of cwd. Page reads use `action/get_page_state.py ASSET_PATH`; `invoke_a_page.py` opens, fills or executes a page with explicit intent.
 
 The daemon's browser protocol remains distinct from Codex App Server. `send` accepts text plus optional `images: [{url,name}]`. Images must be PNG/JPEG/GIF/WebP data URLs, up to four images, 8 MiB each and 20 MiB combined. The daemon validates encoding, file signatures and decoded sizes before starting a turn. Its 32 MiB chat WebSocket limit includes base64 overhead; page RPC limits are unchanged. Older text-only clients remain compatible. The ready event advertises `imageInput:true`; the frontend refuses image submission to an older runtime instead of silently losing attachments.

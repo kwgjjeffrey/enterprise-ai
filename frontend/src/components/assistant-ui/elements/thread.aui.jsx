@@ -147,12 +147,13 @@ const ThreadHistorySkeleton = () => (
 export const Thread = ({
   components = EMPTY_COMPONENTS,
   autoFocus = true,
+  composerEnabled = true,
 }) => {
   const isEmpty = useAuiState(isNewChatView);
 
   return (
     <ThreadComponentsContext.Provider value={components}>
-      <ThreadRoot isEmpty={isEmpty} autoFocus={autoFocus} />
+      <ThreadRoot isEmpty={isEmpty} autoFocus={autoFocus} composerEnabled={composerEnabled} />
     </ThreadComponentsContext.Provider>
   );
 };
@@ -160,6 +161,7 @@ export const Thread = ({
 const ThreadRoot = ({
   isEmpty,
   autoFocus,
+  composerEnabled,
 }) => {
   const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
 
@@ -211,9 +213,9 @@ const ThreadRoot = ({
             )}
           >
             <ThreadScrollToBottom />
-            <ThreadFollowupSuggestions />
-            <Composer autoFocus={autoFocus} />
-            <AuiIf condition={(s) => isNewChatView(s) && s.composer.isEmpty}>
+            {composerEnabled && <ThreadFollowupSuggestions />}
+            {composerEnabled && <Composer autoFocus={autoFocus} />}
+            <AuiIf condition={(s) => composerEnabled && isNewChatView(s) && s.composer.isEmpty}>
               <ThreadSuggestions />
             </AuiIf>
           </ThreadPrimitive.ViewportFooter>
