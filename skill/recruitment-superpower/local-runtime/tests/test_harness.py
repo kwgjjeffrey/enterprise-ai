@@ -64,6 +64,30 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
             await harness.command(["/bin/sh", "-c", "echo private-gateway-password >&2; exit 1"])
         self.assertNotIn("private-gateway-password", str(caught.exception))
 
+    async def test_flick_disconnection_disables_send_without_replaying_or_cancelling(self):
+        with tempfile.TemporaryDirectory() as directory:
+            provider = harness.MyFlicker(Path(directory))
+            provider.project = "123"
+            provider.cli_json = AsyncMock(side_effect=[
+                {"sessionId": "owned", "turnId": "turn"},
+                {"session": {"lastRunTurn": {"turnId": "turn", "status": "disconnected"}}},
+            ])
+            async def empty_snapshots(*args, **kwargs):
+                for row in []:
+                    yield row
+            provider.snapshots = empty_snapshots
+            out = io.StringIO()
+            with patch.object(harness, "instructions", return_value="ATS instructions"), contextlib.redirect_stdout(out):
+                with self.assertRaisesRegex(RuntimeError, "Reconnect and read"):
+                    await provider.send({"text": "User request", "images": []})
+            self.assertFalse(provider.active)
+            calls = [call.args[:2] for call in provider.cli_json.call_args_list]
+            self.assertEqual(calls, [("session", "send"), ("session", "meta")])
+            events = [json.loads(line) for line in out.getvalue().splitlines()]
+            self.assertFalse(events[-1]["canSend"])
+            self.assertTrue(events[-1]["authenticated"])
+            self.assertFalse(any(event["type"] == "done" for event in events))
+
     def test_workbuddy_replay_and_live_tools_preserve_native_ids_and_results(self):
         provider = harness.WorkBuddy(Path("/owned"))
         provider.current = provider.history = "session"

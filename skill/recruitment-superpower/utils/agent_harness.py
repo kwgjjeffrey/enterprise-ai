@@ -208,6 +208,13 @@ class MyFlicker:
                     emit("message", message=entry)
             meta = await self.cli_json("session", "meta", sid)
             status = flick_turn_status(meta, turn)
+            if status == "disconnected":
+                # A lost native execution is not a confirmed cancellation or a
+                # reason to replay the user's send. Keep history available and
+                # require a fresh health check before accepting another turn.
+                self.active = False
+                ready("myflicker", True, False, False)
+                raise RuntimeError("MyFlicker disconnected. Reconnect and read the conversation before sending again.")
             if status in {"completed", "failed", "cancelled", "canceled", "stopped", "interrupted"}:
                 # Materialized messages can land just after turn completion.
                 async for row in self.snapshots(sid):
