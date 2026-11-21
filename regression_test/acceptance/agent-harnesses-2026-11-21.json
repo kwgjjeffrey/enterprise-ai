@@ -1,27 +1,27 @@
 {
   "date": "2026-11-21",
-  "status": "delivered_with_workbuddy_account_confirmation_pending",
-  "sourceCommit": "2c6621b2280728e46282b04f8d7fd1f73e41978d",
+  "status": "deployed_with_pending_provider_acceptance",
+  "sourceCommit": "73234879fae07584063560bea5878313cae723f3",
   "baselineCommit": "6124b34bc55674fb672c499d3b53190376ee2dd5",
   "release": {
-    "bundle": "0.2.54",
-    "skill": "0.2.53",
+    "bundle": "0.2.55",
+    "skill": "0.2.54",
     "runtime": "0.2.22",
     "runtimeSourceCommit": "0d620c0bd0eef909d1bd9ee7c187c63ee1097370",
     "webSourceCommit": "f72219c04f8cd041275979e1226a33c004f76f9f",
     "webRelease": "agent-harness-f72219c",
     "previousWebRelease": "page-read-3bff2af",
     "preFeatureBundle": "0.2.49",
-    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.54",
-    "distributionCommit": "29e41822c9c0d23d0894ede78c144125a1d4f964",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.55",
     "signedConsumerAcceptance": "passed",
     "githubReadback": "published_and_verified",
-    "installedVersionsVerified": true
+    "installedVersionsVerified": true,
+    "distributionCommit": "73bedae56bcb6e8f2d27262d1cdec186144b0020"
   },
   "checks": {
     "nativeTestsPassed": 16,
     "nativeExternalNetworkTestIgnored": 1,
-    "harnessContractsPassed": 10,
+    "harnessContractsPassed": 11,
     "packagingTestsPassed": 63,
     "frontendBuild": "passed",
     "typecheck": "passed",
@@ -95,7 +95,17 @@
       "networkFailures": "Native execution intermittently becomes disconnected and daemon northbound responses fail with invalid_json. Official login and device binding plus an idle native restart recovered a real model reply, but later read-only tool probes disconnected again. These are retained failures, not successful tool checks. No send was automatically replayed.",
       "nativeDisconnectionNoLongerLeavesBusyComposer": true,
       "actualATSPageToolRead": "not accepted: native MyFlicker connection disconnected during read-only tool probes",
-      "nativeReasoningHiddenOnFinalHistoryReload": true
+      "nativeReasoningHiddenOnFinalHistoryReload": true,
+      "nativeRecordedTypedToolReplay": {
+        "callAndResultPaired": true,
+        "nativeToolNameAndArgumentsPreserved": true,
+        "emptyAssistantBubbleRemoved": true,
+        "pollingDoesNotRevertCompletedResult": true,
+        "actualATSReadSucceeded": false,
+        "productionBrowserCollapsedGroup": true,
+        "productionBrowserExpandedCommandAndStoppedResult": true,
+        "productionBrowserSingleToolRow": true
+      }
     },
     "workbuddy": {
       "nativeAccountStatusReceived": true,
@@ -104,7 +114,9 @@
       "unauthenticatedComposerHidden": true,
       "signInAvailable": true,
       "actualModelReply": "blocked: official WeChat scan confirmation pending",
-      "liveToolsAndImages": "not accepted without an authenticated model turn"
+      "liveToolsAndImages": "not accepted without an authenticated model turn",
+      "officialSignInStartedFromProduct": true,
+      "freshOfficialWeChatQrPresented": true
     },
     "businessRecordsWritten": false
   },
@@ -133,7 +145,12 @@
     "productionRuntimeRetained": 4184,
     "primaryCheckoutOnly": true,
     "additionalWorktreesCreated": false,
-    "pendingAccountFlow": "The first owned WorkBuddy sign-in expired without WeChat confirmation; the product offers a new official sign-in flow."
+    "pendingAccountFlow": "A fresh official WorkBuddy sign-in was started from the production ATS button after final installation; it waits for the user’s WeChat confirmation.",
+    "temporaryReleaseRoutePortsClosed": [
+      47651,
+      47652,
+      47653
+    ]
   },
   "completedLocalDate": "2026-11-22",
   "rollbackCommits": [
@@ -142,6 +159,7 @@
     "f72219c04f8cd041275979e1226a33c004f76f9f",
     "302a4b276891b3ce050bd76baa36bb90f800ec35",
     "d357c109fccaea635917a2836bccf7ace9620f92",
-    "2c6621b2280728e46282b04f8d7fd1f73e41978d"
+    "2c6621b2280728e46282b04f8d7fd1f73e41978d",
+    "73234879fae07584063560bea5878313cae723f3"
   ]
 }
