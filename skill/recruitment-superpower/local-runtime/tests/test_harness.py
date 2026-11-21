@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
 SOURCE = Path(__file__).resolve().parents[2] / "utils/agent_harness.py"
@@ -86,6 +87,19 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(entry["content"], [{"type": "text", "text": "Hello"}])
         self.assertEqual(harness.flick_turn_status({"session": {"lastRunTurn": {"turnId": "t", "status": "completed"}}}, "t"), "completed")
         self.assertEqual(harness.flick_turn_status({"session": {"lastRunTurn": {"turnId": "other", "status": "completed"}}}, "t"), "")
+
+    def test_typed_mcp_keeps_exact_sql_and_display_records(self):
+        spec = importlib.util.spec_from_file_location("harness_mcp", SOURCE.with_name("harness_mcp.py"))
+        mcp = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mcp)
+        result = {"ok": True, "data": {"columns": [{"name": "exact", "type": "NUMERIC"}], "rows": [[Decimal("9007199254740993.123456789")]]}}
+        with patch.dict("os.environ", {"ATS_PAGE_BRIDGE": "/owned/private-channel"}), patch.object(mcp, "_ipc", return_value=result) as call:
+            output = mcp.execute("execute", {"action": {"operation": "action.sql", "sql": "SELECT 1"}})
+        call.assert_called_once()
+        self.assertIn("9007199254740993.123456789", output["content"][0]["text"])
+        self.assertIn('<display_to_user version="1" type="sql"', output["content"][0]["text"])
+        with self.assertRaises(ValueError):
+            mcp.execute("execute", {"action": {"operation": "host.shell", "command": "arbitrary"}})
 
 
 if __name__ == "__main__":

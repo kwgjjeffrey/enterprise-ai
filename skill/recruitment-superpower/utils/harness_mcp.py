@@ -4,12 +4,15 @@ No shell, host file access, token forwarding or second application identity.
 The existing private Skill channel and broker validate every operation.
 """
 import json
+import contextlib
+import io
 import os
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from utils.runtime_client import _ipc
+from utils.display_to_user import display_result, encode
 
 TOOLS = [
     {"name": "search_assets", "description": "Search authorized ATS semantic assets.", "inputSchema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"], "additionalProperties": False}},
@@ -32,7 +35,13 @@ def execute(name, args):
         raise ValueError("Unsupported ATS operation")
     # Deliberately no runtime_client network fallback: a lost browser connection
     # cannot turn a scoped chat tool into an unscoped host invocation.
-    return _ipc(os.environ["ATS_PAGE_BRIDGE"], action)
+    result = _ipc(os.environ["ATS_PAGE_BRIDGE"], action)
+    records = io.StringIO()
+    with contextlib.redirect_stdout(records):
+        display_result(action, result)
+    # SQL decimals and display records use the same native encoder as the Skill;
+    # MCP JSON wraps text, so precise numeric tokens never pass through a float.
+    return {"content": [{"type": "text", "text": encode(result) + ("\n" + records.getvalue() if records.getvalue() else "")}], "isError": result.get("ok") is False}
 
 
 def main():
@@ -51,7 +60,6 @@ def main():
             elif method == "tools/call":
                 try:
                     result = execute(request["params"]["name"], request["params"].get("arguments", {}))
-                    result = {"content": [{"type": "text", "text": json.dumps(result, ensure_ascii=False)}], "isError": result.get("ok") is False}
                 except Exception as error:
                     result = {"content": [{"type": "text", "text": str(error)}], "isError": True}
             else:
