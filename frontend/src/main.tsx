@@ -63,7 +63,10 @@ function Workspace({ session }: { session?: SessionControls }) {
     const target = new URL(route, window.location.origin);
     navigateRef.current({ pathname: target.pathname, search: target.search, hash: window.location.hash });
   }));
-  const [assistantOpen, setAssistantOpen] = useState(() => new URLSearchParams(location.hash.slice(1)).has("thread"));
+  const [assistantOpen, setAssistantOpen] = useState(() => {
+    const chat = new URLSearchParams(location.hash.slice(1));
+    return chat.has("thread") || ['codex', 'myflicker', 'workbuddy'].includes(chat.get('agent') ?? '');
+  });
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [promptDraft, setPromptDraft] = useState<PromptDraft | null>(null);
   const [navCollapsed, setNavCollapsed] = useState(() => window.matchMedia("(max-width: 900px)").matches);
@@ -195,7 +198,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         </Routes>
       </main>
     </div>
-    <aside ref={assistantPanel} tabIndex={-1} className="workspace-assistant" id="workspace-assistant" hidden={!assistantOpen} aria-label="Codex assistant">
+    <aside ref={assistantPanel} tabIndex={-1} className="workspace-assistant" id="workspace-assistant" hidden={!assistantOpen} aria-label="Agent assistant">
       {assistantMounted && <Suspense fallback={<header className="chat-heading"><p role="status">Loading assistant…</p>{closeAssistant}</header>}>
         <AssistantPanel userId={session?.user.id} closeAction={closeAssistant} />
       </Suspense>}

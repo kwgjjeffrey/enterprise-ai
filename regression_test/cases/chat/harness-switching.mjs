@@ -4,7 +4,7 @@ export const USECASE = {
 };
 export const META = {
   id: 'ats.chat.harness-switching', module: 'chat/providers', surface: 'gui', priority: 'critical',
-  origin: 'requirement', status: 'trial', effects: 'read-only', cost: 'normal', locks: ['write:chat-fixture'],
+  origin: 'requirement', status: 'trial', effects: 'isolated-write', cost: 'slow', locks: ['write:chat-fixture'],
   affectedPaths: ['frontend/src/features/chat', 'skill/recruitment-superpower/local-runtime/src/chat.rs', 'skill/recruitment-superpower/utils/agent_harness.py'],
 };
 export const REQUIREMENTS = { api: { state: 'ready' }, fixtures: { state: 'ready' } };
@@ -41,10 +41,21 @@ export async function run(ctx) {
     await p.getByRole('button', { name: /^Conversations:/ }).click();
     await p.getByText('No conversations yet.', { exact: true }).waitFor();
     await p.keyboard.press('Escape');
+  } else if (mf?.authenticated && mf.canSend) {
+    await editor.fill('Protocol smoke test. Reply exactly ATS_MYFLICKER_CONNECTED. Do not call any tools or change any data.');
+    await p.getByRole('button', { name: 'Send message', exact: true }).click();
+    await p.getByRole('button', { name: 'Stop generating', exact: true }).waitFor({ state: 'hidden', timeout: 180000 });
+    await p.locator('[data-slot="aui_assistant-message-content"]').filter({ hasText: 'ATS_MYFLICKER_CONNECTED' }).waitFor();
+    ctx.assert('MyFlicker produces a real native model response', events.some(e => e.agent === 'myflicker' && e.type === 'done' && e.status === 'completed'), true);
   }
   await p.reload();
+  await selector.waitFor();
   await p.getByText('Checking for the local daemon…', { exact: true }).waitFor({ state: 'hidden', timeout: 60000 });
   ctx.assert('Reload preserves the native provider selection', await selector.textContent(), 'MyFlicker');
+  if (mf?.authenticated && mf.canSend) {
+    await p.locator('[data-slot="aui_assistant-message-content"]').filter({ hasText: 'ATS_MYFLICKER_CONNECTED' }).waitFor({ timeout: 60000 });
+    ctx.assert('MyFlicker restores history from its native session after reload', events.some(e => e.agent === 'myflicker' && e.type === 'historyDone'), true);
+  }
   await p.setViewportSize({ width: 390, height: 844 });
   await selector.click();
   const popup = p.getByRole('listbox'); await popup.waitFor();
