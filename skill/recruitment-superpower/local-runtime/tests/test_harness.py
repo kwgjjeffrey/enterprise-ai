@@ -132,6 +132,20 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
         row["context"]["content"].append({"type": "text", "text": "Visible answer"})
         self.assertEqual(harness.flick_message(row)["content"], [{"type": "text", "text": "Visible answer"}])
 
+    def test_flick_native_typed_tools_update_one_message_in_live_and_history(self):
+        tools = {}
+        call = {"id": "native-call-row", "role": "assistant", "content": "", "context": {"content": [{"type": "tool_call", "toolId": "tool-1", "name": "execute_command", "arguments": '{"command":"ATS read"}'}]}}
+        result = {"id": "native-result-row", "role": "assistant", "content": "flattened output", "context": {"content": [{"type": "tool_result", "toolId": "tool-1", "content": [{"type": "text", "text": "exact native output"}]}]}}
+        initial = harness.flick_message(call, tools)
+        complete = harness.flick_message(result, tools)
+        self.assertEqual(initial["id"], complete["id"])
+        part = complete["content"][0]
+        self.assertEqual(part["toolName"], "execute_command")
+        self.assertEqual(part["args"], {"command": "ATS read"})
+        self.assertEqual(part["result"], {"output": "exact native output"})
+        # Polling the materialized call again must not revert its completed state.
+        self.assertEqual(harness.flick_message(call, tools), complete)
+
     def test_typed_mcp_keeps_exact_sql_and_display_records(self):
         spec = importlib.util.spec_from_file_location("harness_mcp", SOURCE.with_name("harness_mcp.py"))
         mcp = importlib.util.module_from_spec(spec)

@@ -1,0 +1,147 @@
+{
+  "date": "2026-11-21",
+  "status": "delivered_with_workbuddy_account_confirmation_pending",
+  "sourceCommit": "2c6621b2280728e46282b04f8d7fd1f73e41978d",
+  "baselineCommit": "6124b34bc55674fb672c499d3b53190376ee2dd5",
+  "release": {
+    "bundle": "0.2.54",
+    "skill": "0.2.53",
+    "runtime": "0.2.22",
+    "runtimeSourceCommit": "0d620c0bd0eef909d1bd9ee7c187c63ee1097370",
+    "webSourceCommit": "f72219c04f8cd041275979e1226a33c004f76f9f",
+    "webRelease": "agent-harness-f72219c",
+    "previousWebRelease": "page-read-3bff2af",
+    "preFeatureBundle": "0.2.49",
+    "github": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.54",
+    "distributionCommit": "29e41822c9c0d23d0894ede78c144125a1d4f964",
+    "signedConsumerAcceptance": "passed",
+    "githubReadback": "published_and_verified",
+    "installedVersionsVerified": true
+  },
+  "checks": {
+    "nativeTestsPassed": 16,
+    "nativeExternalNetworkTestIgnored": 1,
+    "harnessContractsPassed": 10,
+    "packagingTestsPassed": 63,
+    "frontendBuild": "passed",
+    "typecheck": "passed",
+    "componentSourceInventoryAndForbiddenControlGates": "passed",
+    "jsxModules": 90,
+    "verifiedMotherFiles": 15
+  },
+  "regression": [
+    {
+      "id": "ats.chat.interactions",
+      "runId": "20261121T151921Z-a9a58c75",
+      "status": "passed",
+      "assertions": 17,
+      "checks": [
+        "Catalog failure remains visible",
+        "Escape restores editor focus",
+        "Image-only composer can send",
+        "Preview decodes the actual image",
+        "Remove restores the empty composer",
+        "Real Codex vision receives all three colors",
+        "Browser sends a native image attachment",
+        "Image turn exceeds the former 64 KiB limit",
+        "Codex history retains the user image",
+        "Mention popup fits a narrow screen",
+        "Mention projects the exact selected asset path",
+        "Agent handles the semantic reference",
+        "At least two real tools share one disclosure",
+        "Tool groups start collapsed",
+        "Expanded group preserves individual tools",
+        "Restored history uses the same collapsed group",
+        "Image survives later turns and reload"
+      ]
+    },
+    {
+      "id": "ats.chat.harness-switching",
+      "runId": "20261121T151921Z-a9a58c75",
+      "status": "passed",
+      "assertions": 14,
+      "checks": [
+        "Escape returns provider selector focus",
+        "MyFlicker replaces Codex identity in the URL",
+        "Switching clears the old native session",
+        "MyFlicker native readiness was received",
+        "MyFlicker produces a real native model response",
+        "Reload preserves the native provider selection",
+        "MyFlicker restores history from its native session after reload",
+        "Provider dropdown fits the narrow viewport",
+        "WorkBuddy native account status was received",
+        "WorkBuddy URL is isolated from the previous provider",
+        "Unauthenticated WorkBuddy does not render a composer",
+        "Native WorkBuddy sign-in is available",
+        "Returning to Codex clears the other provider URL",
+        "Codex composer is available after provider teardown"
+      ]
+    }
+  ],
+  "productionBrowser": {
+    "surface": "Signed-in native Chrome, real production API and installed signed runtime",
+    "codex": {
+      "threadId": "01a1fec0-16f7-79e2-8b83-10891de28e32",
+      "actualReply": "ATS_CODEX_PRODUCTION_CONNECTED",
+      "reloadedNativeHistory": true,
+      "selectorDisabledDuringTurn": true
+    },
+    "myflicker": {
+      "threadId": "034938b58a6f49e3be22ce2e83b2dd93",
+      "actualReply": "ATS_MYFLICKER_PRODUCTION_CONNECTED",
+      "reloadedNativeHistory": true,
+      "nativeSessionListVisible": true,
+      "freshOfficialLoginVerified": true,
+      "networkFailures": "Native execution intermittently becomes disconnected and daemon northbound responses fail with invalid_json. Official login and device binding plus an idle native restart recovered a real model reply, but later read-only tool probes disconnected again. These are retained failures, not successful tool checks. No send was automatically replayed.",
+      "nativeDisconnectionNoLongerLeavesBusyComposer": true,
+      "actualATSPageToolRead": "not accepted: native MyFlicker connection disconnected during read-only tool probes",
+      "nativeReasoningHiddenOnFinalHistoryReload": true
+    },
+    "workbuddy": {
+      "nativeAccountStatusReceived": true,
+      "providerSelectionAndReload": true,
+      "previousProviderMessagesCleared": true,
+      "unauthenticatedComposerHidden": true,
+      "signInAvailable": true,
+      "actualModelReply": "blocked: official WeChat scan confirmation pending",
+      "liveToolsAndImages": "not accepted without an authenticated model turn"
+    },
+    "businessRecordsWritten": false
+  },
+  "boundaries": {
+    "history": "Provider-owned; no new transcript database or browser storage",
+    "sessionList": "MyFlicker native project list; WorkBuddy authenticated native HTTP list plus cwd and session-ID checks",
+    "workspaces": "Dedicated ATS artifact directories only; unrelated desktop conversations excluded",
+    "workbuddyTools": "Only three typed ATS MCP tools; native filesystem, terminal and unrelated permission requests declined",
+    "myflickerImageInput": "unavailable; explicitly disabled"
+  },
+  "productionPreservation": {
+    "frontendFilesVerified": 14,
+    "backendSha256": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "runnerBytesPreserved": true,
+    "semanticsRelease": "metadata-bb56db8ef0878956c51f64213af6261fb64e9572-e8f7f7997172",
+    "health": 200
+  },
+  "releaseTransport": "Canonical HTTPS with normal certificate, pinned signature and SHA-256 checks. A temporary loopback CONNECT route over authenticated SSH avoided public download stalls during final publisher/consumer acceptance; no installer checks were bypassed.",
+  "cleanup": {
+    "fixturePortsClosed": [
+      4650,
+      4651,
+      4652,
+      4654
+    ],
+    "productionRuntimeRetained": 4184,
+    "primaryCheckoutOnly": true,
+    "additionalWorktreesCreated": false,
+    "pendingAccountFlow": "The first owned WorkBuddy sign-in expired without WeChat confirmation; the product offers a new official sign-in flow."
+  },
+  "completedLocalDate": "2026-11-22",
+  "rollbackCommits": [
+    "0d620c0bd0eef909d1bd9ee7c187c63ee1097370",
+    "302aefe15380387390a7d7b7d4dfa92be5b56be9",
+    "f72219c04f8cd041275979e1226a33c004f76f9f",
+    "302a4b276891b3ce050bd76baa36bb90f800ec35",
+    "d357c109fccaea635917a2836bccf7ace9620f92",
+    "2c6621b2280728e46282b04f8d7fd1f73e41978d"
+  ]
+}

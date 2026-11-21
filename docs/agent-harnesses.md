@@ -21,6 +21,7 @@ then uses native session listing, oldest-first cursor-paginated history, send,
 metadata and stop commands. It never reads the user's Workshop or other projects.
 Provider materialized messages are polled while a run is active, preserving native
 message IDs, tool results and final state; this is not token-level ACP streaming.
+Typed reasoning blocks are excluded from visible assistant answers and history.
 The current CLI's ACP bridge omits session listing and history replay and flattens
 tools, so it is not used. Images are explicitly unavailable through this adapter.
 
@@ -33,6 +34,10 @@ requires Chrome's permission for JavaScript from Apple Events and an open,
 authenticated MyFlicker tab. Other platforms use native CLI authentication.
 No mutation is retried when its outcome is unknown. A degraded native daemon
 keeps history accessible but disables the composer until the user reconnects.
+A native `disconnected` execution ends the local wait with an explicit error and
+disables further sends until reconnect; it is not reported as a cancellation.
+Sign-in follows a newly created official browser tab, so old code pages cannot
+provide a response for a fresh login attempt.
 
 Project `AGENTS.md` is generated from the installed registered Skill entry.
 `turnConfig.cliEnv` carries the private per-connection Skill channel and registered
@@ -77,3 +82,10 @@ channel receipt and immutable package directories, and install the downloaded
 artifact before production verification. ATS web rollback uses the previous
 immutable web release; local runtime rollback uses its retained installation.
 No provider's native conversation files or cloud sessions are removed on rollback.
+
+The 2026-11-21 acceptance receipt is
+`regression_test/acceptance/agent-harnesses-2026-11-21.json`. Codex and MyFlicker
+native replies/history were exercised in production. MyFlicker's intermittent
+native network loss prevented acceptance of its ATS tool read. WorkBuddy still
+requires the user's WeChat confirmation; its model, tools and images must not be
+reported as accepted before that authenticated verification completes.
