@@ -126,6 +126,12 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(harness.flick_turn_status({"session": {"lastRunTurn": {"turnId": "t", "status": "completed"}}}, "t"), "completed")
         self.assertEqual(harness.flick_turn_status({"session": {"lastRunTurn": {"turnId": "other", "status": "completed"}}}, "t"), "")
 
+    def test_flick_reasoning_is_never_flattened_into_visible_answers(self):
+        row = {"id": "m", "role": "assistant", "content": "private reasoning", "context": {"content": [{"type": "reasoning", "reasoning": "private reasoning"}]}}
+        self.assertIsNone(harness.flick_message(row))
+        row["context"]["content"].append({"type": "text", "text": "Visible answer"})
+        self.assertEqual(harness.flick_message(row)["content"], [{"type": "text", "text": "Visible answer"}])
+
     def test_typed_mcp_keeps_exact_sql_and_display_records(self):
         spec = importlib.util.spec_from_file_location("harness_mcp", SOURCE.with_name("harness_mcp.py"))
         mcp = importlib.util.module_from_spec(spec)
