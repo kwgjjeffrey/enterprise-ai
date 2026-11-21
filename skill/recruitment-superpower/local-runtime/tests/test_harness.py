@@ -64,6 +64,20 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
             await harness.command(["/bin/sh", "-c", "echo private-gateway-password >&2; exit 1"])
         self.assertNotIn("private-gateway-password", str(caught.exception))
 
+    async def test_flick_login_reads_only_its_fresh_official_tab(self):
+        provider = harness.MyFlicker(Path("/owned/ats/myflicker"))
+        provider.cli = "/installed/flick"
+        provider.connect = AsyncMock()
+        provider.list = AsyncMock()
+        native = AsyncMock(side_effect=["https://sso.corp.kuaishou.com/login?service=myflicker", "1890500001\n", ""])
+        browser = AsyncMock(return_value="CLI code: 123456")
+        with patch.object(harness, "command", native), patch.object(harness, "browser_js", browser), patch.object(harness.sys, "platform", "darwin"), contextlib.redirect_stdout(io.StringIO()):
+            await provider.authenticate()
+        self.assertIn("make new tab", native.call_args_list[1].args[0][-1])
+        self.assertEqual(browser.call_args.args[1], "1890500001")
+        self.assertEqual(native.call_args.args[0][-3:], ["login", "--code", "123456"])
+        provider.connect.assert_awaited_once()
+
     async def test_flick_disconnection_disables_send_without_replaying_or_cancelling(self):
         with tempfile.TemporaryDirectory() as directory:
             provider = harness.MyFlicker(Path(directory))
