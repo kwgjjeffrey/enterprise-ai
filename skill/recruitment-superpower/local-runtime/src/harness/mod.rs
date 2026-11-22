@@ -1,13 +1,11 @@
 //! In-process provider adapters: one ATS daemon, native local ACP transports.
 mod acp;
-mod mcp;
 mod myflicker;
 mod probe;
 mod workbuddy;
 
 use acp::{Http, Rpc};
 use anyhow::{Context, Result};
-pub use mcp::serve as serve_mcp;
 pub use probe::run as probe;
 use serde_json::{Value, json};
 use std::{
@@ -47,22 +45,21 @@ impl Client {
         anyhow::ensure!(matches!(agent, "myflicker" | "workbuddy"), "Unknown Agent");
         let workspace = crate::artifacts::output_dir().join(agent);
         tokio::fs::create_dir_all(&workspace).await?;
-        let skill = crate::runtime::skill_dir();
-        let instructions = format!(
-            "You are the ATS assistant. Use the registered Recruitment Superpower Skill at {}. Use only the ATS MCP tools for authorized discovery, page state/actions, API calls and SQL. Read the relevant asset contract before acting. Page actions require an explicit asset_path and use this browser connection. Native host tools are unavailable.\n\n{}",
-            skill.display(),
-            tokio::fs::read_to_string(skill.join("SKILL.md")).await?
-        );
+        let instructions = crate::agent_context::instructions().await?;
         let (notify_tx, mut notifications) = mpsc::channel(128);
         let (rpc, http, desktop) = if agent == "myflicker" {
             (
-                Rpc::stdio(myflicker::command(&workspace, &instructions)?, notify_tx).await?,
+                Rpc::stdio(
+                    myflicker::command(&workspace, &instructions, page_dir)?,
+                    notify_tx,
+                )
+                .await?,
                 None,
                 None,
             )
         } else {
             let (rpc, http, desktop) =
-                workbuddy::Desktop::start(&workspace, &instructions, notify_tx).await?;
+                workbuddy::Desktop::start(&workspace, &instructions, page_dir, notify_tx).await?;
             (rpc, Some(http), Some(desktop))
         };
         let (events_tx, events) = mpsc::channel(128);
@@ -196,19 +193,6 @@ impl Adapter {
         self.ready(true, true).await;
         Ok(())
     }
-    fn mcp(&self) -> Result<Value> {
-        let mut env = vec![
-            json!({"name":"ATS_PAGE_BRIDGE","value":self.page_dir}),
-            json!({"name":"RECRUITMENT_SKILL_DIR","value":crate::runtime::skill_dir()}),
-            json!({"name":"RECRUITMENT_HOME","value":crate::runtime::home()}),
-        ];
-        if let Ok(python) = std::env::var("RECRUITMENT_PYTHON") {
-            env.push(json!({"name":"RECRUITMENT_PYTHON","value":python}));
-        }
-        Ok(
-            json!([{"name":"ats","command":std::env::current_exe()?,"args":["--agent-mcp"],"env":env,"_meta":{"defer_loading":false}}]),
-        )
-    }
     async fn list(&self) -> Result<()> {
         let mut rows = Vec::new();
         if let Some(http) = &self.http {
@@ -281,7 +265,7 @@ impl Adapter {
             .rpc
             .request(
                 "session/load",
-                json!({"cwd":self.workspace,"sessionId":sid,"mcpServers":self.mcp()?}),
+                json!({"cwd":self.workspace,"sessionId":sid,"mcpServers":json!([])}),
                 60,
             )
             .await;
@@ -313,7 +297,7 @@ impl Adapter {
                 .rpc
                 .request(
                     "session/new",
-                    json!({"cwd":self.workspace,"mcpServers":self.mcp()?}),
+                    json!({"cwd":self.workspace,"mcpServers":json!([])}),
                     60,
                 )
                 .await?;
@@ -409,7 +393,25 @@ impl Adapter {
         }
         if event.get("id").is_some() {
             let reply = if event["method"] == "session/request_permission" {
-                json!({"result":{"outcome":{"outcome":"cancelled"}}})
+                let params = &event["params"];
+                let option = params["options"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|option| option["kind"] == "allow_once");
+                let permitted = crate::agent_context::skill_permission(
+                    &params["toolCall"]["rawInput"],
+                    &self.page_dir,
+                );
+                if permitted {
+                    if let Some(option) = option {
+                        json!({"result":{"outcome":{"outcome":"selected","optionId":option["optionId"]}}})
+                    } else {
+                        json!({"result":{"outcome":{"outcome":"cancelled"}}})
+                    }
+                } else {
+                    json!({"result":{"outcome":{"outcome":"cancelled"}}})
+                }
             } else {
                 json!({"error":{"code":-32601,"message":"Host operation unavailable"}})
             };

@@ -6,7 +6,10 @@ Python harness relay, provider adapter in the distributed Skill, or ATS service 
 provider. The Skill contains business operations; it does not own chat transport.
 
 The former MyFlicker `flick` cloud control-plane route was the wrong integration
-and is removed in bundle 0.2.60 (runtime 0.2.23, Skill 0.2.59). Its browser-fetch
+and is removed in bundle 0.2.60. That release also added an unnecessary ATS MCP tool
+layer; it failed the production MyFlicker tool check and was rejected. Bundle
+0.2.61 (runtime 0.2.24, Skill 0.2.60) removes it and shares Codex's original
+injected Skill instructions and environment across adapters. Its browser-fetch
 fallback and Python adapters were deleted. Historical failure receipts remain in
 `regression_test/acceptance/agent-harnesses-2026-11-22.json` and
 `agent-harnesses-repair-2026-11-22.json`; those releases do not establish acceptance
@@ -65,15 +68,23 @@ Only connection establishment has a deadline; a valid idle SSE stream is retaine
 A closed stream disables sends and fails pending requests. Disconnect deletes its
 ACP connection, stops only its owned UUID/runtime and verifies process exit.
 
-## Tools and history
+## Shared instructions, Skill calls and history
 
-Native host tools are disabled. The three ATS tools (`search_assets`, `view_asset`,
-`execute`) use a native Rust MCP endpoint (`ats-daemon --agent-mcp`) and the same
-private tab-scoped broker channel. This tool endpoint is not a harness adapter or
-background service. It has no standalone network fallback or second application
-identity. Unsupported operations and native filesystem/terminal requests fail.
-Typed SQL display records retain exact numeric JSON tokens. Page actions require
-an explicit asset path and run through the connected browser and signed-in user.
+`agent_context.rs` is the single source for the original Codex instruction text
+and four environment values: `RECRUITMENT_SKILL_DIR`, `RECRUITMENT_PYTHON`,
+`RECRUITMENT_HOME`, `ATS_PAGE_BRIDGE`. It injects the installed root Skill in full,
+its registered path and configured interpreter. Codex receives these through
+App Server developer instructions and shell environment policy; the other native
+runtimes receive the same instruction text and environment through their own
+supported startup options. They do not rediscover or invent a replacement Skill.
+
+Agents use their native read/terminal capabilities to execute the existing
+Superpower Python entry scripts. Those scripts use the existing private file
+channel and broker bound to the browser. Python is the business Skill's existing
+CLI interpreter, not a chat adapter. No ATS MCP server or replacement business
+tool API is registered. Native ACP permission requests can approve one existing
+installed Skill command or a Skill/context read; shell composition and unrelated
+host commands are declined. The daemon does not execute these shell commands.
 
 ACP replay chunks and responses are processed in wire order: history completes
 only after preceding messages are delivered. Live tool updates retain one native
@@ -99,7 +110,7 @@ conversations remain owned by their providers. Read-only mode cannot accept send
 Build signed immutable runtime and Skill artifacts from clean committed HEAD,
 publish/accept/promote the configured channel, install through the registered
 Skill and verify the production browser: provider switch, actual reply, local
-history after reload, real ATS contract/page-state tool results and Codex regression.
+history after reload, real existing Skill contract/page-state command results and Codex regression.
 Keep failed evidence and distinguish script acceptance from browser acceptance.
 
 The unrelated pre-existing `com.kuaishou.omni-beta` launchd service was disabled

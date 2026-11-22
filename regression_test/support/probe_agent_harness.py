@@ -9,6 +9,7 @@ import argparse
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('agent', choices=('myflicker', 'workbuddy'))
@@ -23,4 +24,5 @@ if args.send_hello:
     command.append('--send-hello')
 env = os.environ.copy()
 env['RECRUITMENT_HOME'] = str(home)
+env.setdefault('RECRUITMENT_PYTHON', str(Path(sys.executable).resolve()))
 raise SystemExit(subprocess.run(command, env=env).returncode)

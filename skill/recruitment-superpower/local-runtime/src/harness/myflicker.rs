@@ -3,7 +3,11 @@ use anyhow::{Context, Result, bail};
 use std::path::PathBuf;
 use tokio::process::Command;
 
-pub fn command(workspace: &std::path::Path, instructions: &str) -> Result<Command> {
+pub fn command(
+    workspace: &std::path::Path,
+    instructions: &str,
+    page_dir: &std::path::Path,
+) -> Result<Command> {
     let mut candidates = Vec::new();
     if let Some(path) = std::env::var_os("ATS_MYFLICKER_CLI") {
         candidates.push(PathBuf::from(path));
@@ -54,7 +58,7 @@ pub fn command(workspace: &std::path::Path, instructions: &str) -> Result<Comman
     } else {
         Command::new(executable)
     };
-    let tools = "AskUserQuestion CronCreate CronDelete CronList EnterPlanMode ExitPlanMode TriggerSlashCommand bash docs_edit docs_read docs_write edit fetch figma_read gitlab_mr glob google_search grep kill_task ls qingluan read skill takumi_call task task_output team_get_task todoWrite workflow workflow_status write";
+    let tools = "AskUserQuestion CronCreate CronDelete CronList EnterPlanMode ExitPlanMode TriggerSlashCommand docs_edit docs_read docs_write edit fetch figma_read gitlab_mr glob google_search grep kill_task ls qingluan skill takumi_call task task_output team_get_task todoWrite workflow workflow_status write";
     let disabled: serde_json::Map<String, serde_json::Value> = tools
         .split_whitespace()
         .map(|n| (n.to_owned(), false.into()))
@@ -66,9 +70,10 @@ pub fn command(workspace: &std::path::Path, instructions: &str) -> Result<Comman
         .arg("--append-system-prompt")
         .arg(instructions)
         .arg("--no-rules")
-        .args(["--approval-mode", "dontAsk", "--tools"])
+        .args(["--approval-mode", "default", "--tools"])
         .arg(serde_json::Value::Object(disabled).to_string())
         .current_dir(workspace)
         .env("CODEFLICKER_SELF_UPDATE", "none");
+    command.envs(crate::agent_context::environment(page_dir)?);
     Ok(command)
 }

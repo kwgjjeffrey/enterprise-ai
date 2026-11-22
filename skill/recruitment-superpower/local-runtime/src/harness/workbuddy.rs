@@ -85,6 +85,7 @@ impl Desktop {
     pub async fn start(
         workspace: &Path,
         instructions: &str,
+        page_dir: &Path,
         notifications: mpsc::Sender<Value>,
     ) -> Result<(Arc<Rpc>, Http, Arc<Self>)> {
         let home = PathBuf::from(std::env::var_os("HOME").context("HOME is unavailable")?);
@@ -112,7 +113,9 @@ impl Desktop {
             runtime: Mutex::new(None),
             pid: Mutex::new(None),
         });
-        let result = desktop.launch(workspace, instructions, notifications).await;
+        let result = desktop
+            .launch(workspace, instructions, page_dir, notifications)
+            .await;
         if result.is_err() {
             let _ = desktop.close().await;
         }
@@ -122,6 +125,7 @@ impl Desktop {
         &self,
         workspace: &Path,
         instructions: &str,
+        page_dir: &Path,
         notifications: mpsc::Sender<Value>,
     ) -> Result<(Arc<Rpc>, Http)> {
         let bundle =
@@ -133,9 +137,12 @@ impl Desktop {
         let config = PathBuf::from(std::env::var_os("HOME").context("HOME is unavailable")?)
             .join(".workbuddy");
         let secret = format!("{}{}", random_id(), random_id());
-        let env = json!({"ELECTRON_RUN_AS_NODE":"1","WORKBUDDY_CONFIG_DIR":config,"CODEBUDDY_CONFIG_DIR":config,
+        let mut env = json!({"ELECTRON_RUN_AS_NODE":"1","WORKBUDDY_CONFIG_DIR":config,"CODEBUDDY_CONFIG_DIR":config,
             "CODEBUDDY_GATEWAY_PASSWORD":secret,"CODEBUDDY_GATEWAY_AUTH":"password","CODEBUDDY_FORCE_LITE_WB_BUNDLE":"1",
             "ACC_PRODUCT_CONFIG_PATH":bundle.join("product.json"),"DISABLE_AUTOUPDATER":"1"});
+        for (key, value) in crate::agent_context::environment(page_dir)? {
+            env[key] = json!(value.to_string_lossy());
+        }
         let args = json!([
             bundle.join("bin/codebuddy"),
             "--serve",
@@ -145,14 +152,12 @@ impl Desktop {
             "--auth",
             "password",
             "--permission-mode",
-            "dontAsk",
+            "default",
             "--strict-mcp-config",
             "--mcp-config",
             "{\"mcpServers\":{}}",
             "--tools",
-            "",
-            "--allowedTools",
-            "mcp__ats__search_assets,mcp__ats__view_asset,mcp__ats__execute",
+            "Bash,Read",
             "--append-system-prompt",
             instructions
         ]);

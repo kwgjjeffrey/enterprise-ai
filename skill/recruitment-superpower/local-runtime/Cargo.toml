@@ -1,11 +1,12 @@
 [package]
 name = "ats-daemon"
-version = "0.2.23"
+version = "0.2.24"
 edition = "2024"
 
 [dependencies]
 anyhow = "1"
 libc = "0.2"
+shlex = "2"
 axum = { version = "0.8", features = ["ws"] }
 base64 = "0.22"
 regex = "1"

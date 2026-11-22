@@ -34,34 +34,20 @@ pub struct Session {
     raw_tools: HashMap<String, (String, Value)>,
 }
 
-pub async fn spawn(page_dir: &std::path::Path, python: &str) -> Result<tokio::process::Child> {
+pub async fn spawn(page_dir: &std::path::Path) -> Result<tokio::process::Child> {
     let mut command = Command::new("codex");
     command
         .args(["app-server", "--listen", "stdio://", "-c"])
         .arg(format!("model={MODEL:?}"))
-        .arg("-c")
-        .arg(format!(
-            "shell_environment_policy.set.ATS_PAGE_BRIDGE={}",
-            json!(page_dir)
-        ))
-        .arg("-c")
-        .arg(format!(
-            "shell_environment_policy.set.RECRUITMENT_SKILL_DIR={}",
-            json!(runtime::skill_dir())
-        ))
-        .arg("-c")
-        .arg(format!(
-            "shell_environment_policy.set.RECRUITMENT_PYTHON={}",
-            json!(python)
-        ))
-        .arg("-c")
-        .arg(format!(
-            "shell_environment_policy.set.RECRUITMENT_HOME={}",
-            json!(runtime::home())
-        ))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .kill_on_drop(true);
+    for (key, value) in crate::agent_context::environment(page_dir)? {
+        command.arg("-c").arg(format!(
+            "shell_environment_policy.set.{key}={}",
+            json!(value.to_string_lossy())
+        ));
+    }
     #[cfg(target_os = "macos")]
     configure_macos_proxy(&mut command).await;
     let child = command
@@ -186,15 +172,7 @@ impl Session {
                     return self.start_turn(input, content).await;
                 }
                 self.pending_input = Some(content);
-                let skill_path = runtime::skill_dir();
-                let skill = tokio::fs::read_to_string(skill_path.join("SKILL.md"))
-                    .await
-                    .context("The installed Recruitment Superpower Skill is unavailable")?;
-                let instructions = format!(
-                    "Registered Recruitment Superpower Skill entry: {}\nBundled CLI interpreter: {}.\nUse RECRUITMENT_SKILL_DIR for reading Skill modules and running its Python scripts. It points to the registered Skill entry. Never resolve that link or copy version-store paths from earlier history into commands. The root Skill instructions are already loaded below.\n\n{skill}",
-                    skill_path.display(),
-                    std::env::var("RECRUITMENT_PYTHON")?
-                );
+                let instructions = crate::agent_context::instructions().await?;
                 let mut settings = json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL,"developerInstructions":instructions});
                 match thread_id {
                     Some(thread_id) => {

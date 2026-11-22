@@ -10,6 +10,7 @@ use axum::{
 };
 use std::io::ErrorKind;
 
+mod agent_context;
 mod artifacts;
 mod broker;
 mod builder;
@@ -32,9 +33,6 @@ async fn main() -> anyhow::Result<()> {
             .nth(2)
             .ok_or_else(|| anyhow::anyhow!("Expected provider name"))?;
         return harness::probe(&agent, std::env::args().any(|a| a == "--send-hello")).await;
-    }
-    if std::env::args().nth(1).as_deref() == Some("--agent-mcp") {
-        return harness::serve_mcp().await;
     }
     if std::env::args().nth(1).as_deref() == Some("--pick-local-path") {
         return local_paths::helper(std::env::args().nth(2).as_deref());

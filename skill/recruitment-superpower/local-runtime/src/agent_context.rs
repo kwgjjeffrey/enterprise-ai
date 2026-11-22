@@ -1,0 +1,161 @@
+//! One instruction and connection contract for every native Agent adapter.
+use anyhow::{Context, Result};
+use std::{collections::BTreeMap, ffi::OsString, path::Path};
+pub async fn instructions() -> Result<String> {
+    let skill_path = crate::runtime::skill_dir();
+    let skill = tokio::fs::read_to_string(skill_path.join("SKILL.md"))
+        .await
+        .context("The installed Recruitment Superpower Skill is unavailable")?;
+    Ok(format!(
+        "Registered Recruitment Superpower Skill entry: {}\nBundled CLI interpreter: {}.\nUse RECRUITMENT_SKILL_DIR for reading Skill modules and running its Python scripts. It points to the registered Skill entry. Never resolve that link or copy version-store paths from earlier history into commands. The root Skill instructions are already loaded below.\n\n{skill}",
+        skill_path.display(),
+        std::env::var("RECRUITMENT_PYTHON")?
+    ))
+}
+pub fn environment(page_dir: &Path) -> Result<BTreeMap<&'static str, OsString>> {
+    Ok(BTreeMap::from([
+        ("ATS_PAGE_BRIDGE", page_dir.as_os_str().to_owned()),
+        (
+            "RECRUITMENT_SKILL_DIR",
+            crate::runtime::skill_dir().into_os_string(),
+        ),
+        (
+            "RECRUITMENT_HOME",
+            crate::runtime::home().as_os_str().to_owned(),
+        ),
+        (
+            "RECRUITMENT_PYTHON",
+            std::env::var_os("RECRUITMENT_PYTHON")
+                .context("Configured Skill interpreter is unavailable")?,
+        ),
+    ]))
+}
+
+/// ACP runtimes ask their client to approve native tools. Permit existing
+/// installed Skill scripts, not arbitrary shell or another tool vocabulary.
+/// Execution remains in the native harness; the daemon never executes commands.
+pub fn skill_permission(input: &serde_json::Value, page_dir: &Path) -> bool {
+    let skill = crate::runtime::skill_dir();
+    if let Some(path) = input["file_path"].as_str().or(input["path"].as_str()) {
+        let path = std::path::Path::new(path);
+        return (!path
+            .components()
+            .any(|p| matches!(p, std::path::Component::ParentDir)))
+            && (path.starts_with(&skill) || path == page_dir.join("context.json"));
+    }
+    let Some(raw) = input["command"].as_str() else {
+        return false;
+    };
+    // Never authorize shell composition, substitution, redirection or code.
+    if shell_composition(raw) {
+        return false;
+    }
+    let Ok(env) = environment(page_dir) else {
+        return false;
+    };
+    let mut command = raw.to_owned();
+    for (name, value) in env {
+        let value = value.to_string_lossy();
+        command = command
+            .replace(&format!("${{{name}}}"), &value)
+            .replace(&format!("${name}"), &value);
+        let fallback = match name {
+            "RECRUITMENT_PYTHON" => Some("python3".to_owned()),
+            "RECRUITMENT_SKILL_DIR" => {
+                Some("$HOME/.agents/skills/recruitment-superpower".to_owned())
+            }
+            _ => None,
+        };
+        if let Some(fallback) = fallback {
+            command = command.replace(&format!("${{{name}:-{fallback}}}"), &value);
+        }
+    }
+    let Some(args) = shlex::split(&command) else {
+        return false;
+    };
+    if args.len() < 2 {
+        return false;
+    }
+    let python = std::env::var("RECRUITMENT_PYTHON").unwrap_or_default();
+    if args[0] != python {
+        return false;
+    }
+    let script = std::path::Path::new(&args[1]);
+    let Ok(relative) = script.strip_prefix(&skill) else {
+        return false;
+    };
+    if relative
+        .components()
+        .any(|p| !matches!(p, std::path::Component::Normal(_)))
+    {
+        return false;
+    }
+    matches!(
+        relative
+            .components()
+            .next()
+            .and_then(|p| p.as_os_str().to_str()),
+        Some("action" | "semantics" | "builder")
+    ) && script.extension().is_some_and(|s| s == "py")
+        && script.is_file()
+}
+
+fn shell_composition(command: &str) -> bool {
+    let mut quote = None;
+    let mut escaped = false;
+    let mut chars = command.chars().peekable();
+    while let Some(c) = chars.next() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if quote == Some('\'') {
+            if c == '\'' {
+                quote = None;
+            }
+            continue;
+        }
+        if c == '\\' {
+            escaped = true;
+            continue;
+        }
+        if c == '`' || (c == '$' && chars.peek() == Some(&'(')) {
+            return true;
+        }
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '\'' | '"' => quote = Some(c),
+            ';' | '|' | '&' | '\n' | '\r' | '>' | '<' | '(' | ')' => return true,
+            _ => {}
+        }
+    }
+    quote.is_some() || escaped
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn native_permission_does_not_authorize_shell_composition_or_substitution() {
+        for command in [
+            "python skill.py && touch other",
+            "python skill.py; exit",
+            "python skill.py $(id)",
+            "python skill.py `id`",
+            "python skill.py > other",
+        ] {
+            assert!(shell_composition(command));
+        }
+        for command in [
+            "python skill.py --params '{\"q\":\"a & b\"}'",
+            "python skill.py --query 'SELECT a FROM t WHERE a > 1;'",
+        ] {
+            assert!(!shell_composition(command));
+        }
+    }
+}
