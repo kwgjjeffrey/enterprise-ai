@@ -17,6 +17,45 @@ spec.loader.exec_module(harness)
 
 
 class HarnessContracts(unittest.IsolatedAsyncioTestCase):
+    async def test_flick_read_recovers_without_replaying_mutations_or_leaking_stderr(self):
+        provider = harness.MyFlicker(Path("/owned/ats/myflicker"))
+        provider.cli = "/installed/flick"
+        native = AsyncMock(side_effect=[RuntimeError("private upstream details"), '{"messages": []}'])
+        with patch.object(harness, "command", native), patch.object(harness.asyncio, "sleep", AsyncMock()):
+            self.assertEqual(await provider.cli_json("session", "messages", "owned"), {"messages": []})
+        self.assertEqual(native.await_count, 2)
+        for args in [("session", "send", "hello"), ("session", "stop", "owned"), ("project", "add", "/owned")]:
+            native = AsyncMock(side_effect=RuntimeError("private upstream details"))
+            with patch.object(harness, "command", native):
+                with self.assertRaises(RuntimeError) as error:
+                    await provider.cli_json(*args)
+            self.assertEqual(native.await_count, 1)
+            self.assertNotIn("private upstream", str(error.exception))
+
+    async def test_flick_reads_stop_after_three_attempts_and_identify_history_stage(self):
+        provider = harness.MyFlicker(Path("/owned"))
+        provider.cli = "/installed/flick"
+        native = AsyncMock(side_effect=asyncio.TimeoutError())
+        with patch.object(harness, "command", native), patch.object(harness.asyncio, "sleep", AsyncMock()):
+            with self.assertRaisesRegex(RuntimeError, "load conversation history"):
+                await provider.cli_json("session", "messages", "owned")
+        self.assertEqual(native.await_count, 3)
+
+    async def test_flick_continuation_targets_native_session_without_project(self):
+        with tempfile.TemporaryDirectory() as directory:
+            provider = harness.MyFlicker(Path(directory))
+            provider.cli = "/installed/flick"
+            provider.project, provider.known, provider.available = "123", {"owned"}, True
+            native = AsyncMock(side_effect=RuntimeError("unavailable"))
+            with patch.object(harness, "command", native), patch.object(harness, "instructions", return_value="ATS"):
+                with self.assertRaises(RuntimeError):
+                    await provider.send({"text": "hello", "threadId": "owned"})
+            args = native.call_args.args[0]
+            self.assertIn("--session", args)
+            self.assertEqual(args[args.index("--session") + 1], "owned")
+            self.assertNotIn("--project", args)
+            self.assertEqual(native.await_count, 1)
+
     async def test_flick_html_empty_list_uses_browser_and_offline_daemon_blocks_send(self):
         provider = harness.MyFlicker(Path("/owned/ats/myflicker"))
         provider.cli_json = AsyncMock(side_effect=[[], {"loggedOut": True}, [],

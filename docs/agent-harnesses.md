@@ -1,18 +1,32 @@
 # Local Agent providers
 
-**Repair status (2026-11-22): WorkBuddy core workflow verified; MyFlicker
-sending blocked.** Signed bundle 0.2.58 (Skill 0.2.57, unchanged runtime 0.2.22)
-is published and installed. The production ATS page received a real WorkBuddy
+**Repair status (2026-11-22): MyFlicker native sending recovered; final packaged
+browser acceptance follows the 0.2.59 update.** Kit's existing company VPN was
+disconnected. Connecting it restored native API JSON and the existing daemon's
+authenticated WebSocket without another login or restart. The installed 0.2.58
+script received hello and restored the same exchange in a new process. Browser
+verification then found a transient native history-read failure after a completed
+send. The 0.2.59 candidate retries only explicitly allowed reads, never writes,
+and fixes continuation to pass session or project exclusively. Its source probe
+passed two hello turns in one native session and complete history after reconnect.
+The production ATS page received a real WorkBuddy
 hello after idle, restored the same exchange after reload/upgrade without login,
 and executed real ATS contract/state reads (`ok: true`). The installed script
 also confirms a completed reply and the same native history in a new process.
-MyFlicker lists three ATS sessions and restores old native history, but its
-execution node remains offline: native HTTP receives login HTML, WebSocket
-returns 302, and the desktop reports missing VPN connectivity. Sending stays
-disabled; MyFlicker is not accepted for new conversations. See
+Earlier MyFlicker HTTP login HTML / WebSocket 302 evidence remains in
 `regression_test/acceptance/agent-harnesses-repair-2026-11-22.json` for exact
 verification boundaries, retained failures and unverified UI checks. The earlier
 failed receipt remains in `agent-harnesses-2026-11-22.json`.
+
+ATS has one `ats-daemon`, listening on loopback 4184. Its provider driver selects
+the Codex adapter or an owned JSONL adapter process for MyFlicker / WorkBuddy.
+Those adapters connect to the vendors' native runtimes; they are not separately
+installed ATS services. MyFlicker's native daemon and WorkBuddy's task service
+belong to those products. The unrelated legacy `com.kuaishou.omni-beta` launchd
+service was disabled and booted out at the user's request. KeepAlive remains in
+its preserved plist, but launchd's disabled override prevents automatic relaunch.
+Recovery, if explicitly requested later: `launchctl enable gui/$(id -u)/com.kuaishou.omni-beta`,
+then bootstrap its original `~/Library/LaunchAgents/com.kuaishou.omni-beta.plist`.
 
 The assistant selects Codex, MyFlicker or WorkBuddy. The URL contains only the
 provider ID and its native conversation ID. Switching clears the in-memory draft,
@@ -50,6 +64,11 @@ No mutation is retried when its outcome is unknown. A degraded native daemon
 keeps history accessible but disables the composer until the user reconnects.
 A native `disconnected` execution ends the local wait with an explicit error and
 disables further sends until reconnect; it is not reported as a cancellation.
+Native history/status reads can fail after a successful send. Only the exact
+allowlist of read commands is retried (three attempts, same transport, bounded
+command deadlines). Persistent errors identify the read stage and direct a
+reconnect; no send, stop, registration or authentication request is replayed.
+New sends use `--project`; continuation uses only `--session`.
 Sign-in follows a newly created official browser tab, so old code pages cannot
 provide a response for a fresh login attempt.
 
@@ -132,6 +151,10 @@ Run the installed adapter directly, in its existing dedicated ATS workspace:
 python3 regression_test/support/probe_agent_harness.py myflicker --send-hello
 python3 regression_test/support/probe_agent_harness.py workbuddy --send-hello
 ```
+
+For MyFlicker continuation coverage, add `--follow-up-hello`. It sends a second
+hello only after verifying the first completed exchange, then requires two
+persisted user hello messages and their replies after reconnect.
 
 Each invocation sends only once. A nonzero exit means acceptance failed. A zero
 exit requires a completed native assistant reply, the hello and reply in native

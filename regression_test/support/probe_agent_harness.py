@@ -63,6 +63,7 @@ async def probe(args):
         complete = any(e["type"] == "historyDone" and e.get("threadId") == sid for e in events[start:])
         result[label] = {"complete": complete, "messageCount": len(rows),
                          "containsHello": "hello" in texts(rows.values(), "user"),
+                         "helloCount": texts(rows.values(), "user").count("hello"),
                          "assistantTextCount": len(texts(rows.values(), "assistant"))}
         return texts(rows.values(), "assistant") if complete else []
 
@@ -101,6 +102,21 @@ async def probe(args):
             return result
         result["sessionId"] = sid
         restored = await history(client, sid, "history")
+        if args.follow_up_hello:
+            # This is a new explicitly requested turn, after confirming the
+            # first completed exchange. Never replay a failed/uncertain send.
+            if not (replies and result["reply"]["completed"] and result["history"]["containsHello"]):
+                result["followUpError"] = "Initial exchange was not verified; no follow-up was sent."
+                return result
+            start = len(events)
+            await attempt("followUp", client.send({"text": "hello", "threadId": sid, "images": []}), args.timeout)
+            messages = {e["message"]["id"]: e["message"] for e in events[start:] if e["type"] == "message"}
+            follow_replies = texts(messages.values(), "assistant")
+            result["followUp"] = {"sameSession": client.current == sid,
+                                  "received": bool(follow_replies),
+                                  "completed": any(e["type"] == "done" and e.get("status") == "completed" for e in events[start:])}
+            replies.extend(follow_replies)
+            restored = await history(client, sid, "history")
         await client.close()
         client = cls(workspace)
         await attempt("reconnect", client.connect(), 60)
@@ -113,6 +129,9 @@ async def probe(args):
                                   and result["history"]["containsHello"]
                                   and result.get("reconnectedHistory", {}).get("containsHello")
                                   and all(reply in restored and reply in again for reply in replies)
+                                  and (not args.follow_up_hello or (result["followUp"]["sameSession"]
+                                       and result["followUp"]["received"] and result["followUp"]["completed"]
+                                       and result["reconnectedHistory"]["helloCount"] == 2))
                                   and not any(key.endswith("Error") for key in result))
         return result
     finally:
@@ -125,9 +144,12 @@ def main():
     parser.add_argument("--skill", type=Path, default=Path.home() / ".agents/skills/recruitment-superpower")
     parser.add_argument("--home", type=Path, default=Path.home() / ".local/share/recruitment-superpower")
     parser.add_argument("--send-hello", action="store_true", help="Send once; never retry an uncertain or failed send")
+    parser.add_argument("--follow-up-hello", action="store_true", help="After verifying hello, send a second hello to the same native session")
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--idle-seconds", type=float, default=0, help="Leave the native connection idle before sending hello")
     args = parser.parse_args()
+    if args.follow_up_hello and not args.send_hello:
+        parser.error("--follow-up-hello requires --send-hello")
     if not 0 <= args.idle_seconds <= 300:
         parser.error("--idle-seconds must be between 0 and 300")
     try:
