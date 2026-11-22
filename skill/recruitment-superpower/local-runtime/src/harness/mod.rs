@@ -399,10 +399,14 @@ impl Adapter {
                     .into_iter()
                     .flatten()
                     .find(|option| option["kind"] == "allow_once");
-                let permitted = crate::agent_context::skill_permission(
-                    &params["toolCall"]["rawInput"],
-                    &self.page_dir,
-                );
+                // MyFlicker sends the arguments in tool_call, then requests
+                // permission using only that call's ID. Resolve the original
+                // arguments within the current session before authorizing it.
+                let state = self.state.lock().await;
+                let permitted = state.permission_input(params).is_some_and(|input| {
+                    crate::agent_context::skill_permission(input, &self.page_dir)
+                });
+                drop(state);
                 if permitted {
                     if let Some(option) = option {
                         json!({"result":{"outcome":{"outcome":"selected","optionId":option["optionId"]}}})
@@ -440,6 +444,16 @@ impl Adapter {
     }
 }
 impl State {
+    fn permission_input<'a>(&'a self, params: &'a Value) -> Option<&'a Value> {
+        if params["sessionId"].as_str() != self.current.as_deref() {
+            return None;
+        }
+        let call = &params["toolCall"];
+        self.tools
+            .get(call["toolCallId"].as_str()?)
+            .and_then(|tool| tool.get("rawInput"))
+            .or_else(|| call.get("rawInput"))
+    }
     fn update(&mut self, update: &Value) -> Option<Value> {
         match update["sessionUpdate"].as_str()? {
             "user_message_chunk" | "agent_message_chunk" => {
@@ -504,6 +518,29 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn permission_uses_announced_arguments_and_rejects_other_sessions() {
+        let mut state = State {
+            current: Some("native-session".into()),
+            ..Default::default()
+        };
+        state.update(&json!({"sessionUpdate":"tool_call","toolCallId":"call-1","rawInput":{"command":"original"},"status":"in_progress"}));
+        let mut params = json!({"sessionId":"native-session","toolCall":{"toolCallId":"call-1"}});
+        assert_eq!(
+            state.permission_input(&params).unwrap()["command"],
+            "original"
+        );
+        params["toolCall"]["rawInput"] = json!({"command":"replacement"});
+        assert_eq!(
+            state.permission_input(&params).unwrap()["command"],
+            "original"
+        );
+        params["sessionId"] = json!("other-session");
+        assert!(state.permission_input(&params).is_none());
+        state.reset();
+        params = json!({"sessionId":"native-session","toolCall":{"toolCallId":"call-1"}});
+        assert!(state.permission_input(&params).is_none());
+    }
     #[test]
     fn native_replay_merges_text_and_tool_updates_without_exposing_thoughts() {
         let mut state = State {
