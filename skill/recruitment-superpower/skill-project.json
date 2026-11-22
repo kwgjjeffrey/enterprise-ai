@@ -17,8 +17,8 @@
     "requirements-analysis.txt"
   ],
   "componentVersions": {
-    "skill": "0.2.60",
-    "runtime": "0.2.24"
+    "skill": "0.2.61",
+    "runtime": "0.2.25"
   },
   "sourceRepository": "https://github.com/kwgjjeffrey/recruitment-superpower"
 }
