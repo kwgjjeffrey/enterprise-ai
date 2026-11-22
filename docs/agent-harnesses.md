@@ -80,6 +80,9 @@ an existing sign-in.
 Each owned core process binds loopback with a fresh random gateway password. The
 adapter never extracts the existing desktop process's gateway secret. Native host
 tools are disabled; only three explicitly allowed ATS MCP tools are configured.
+The ATS MCP server declares `defer_loading: false` so those tools are directly
+visible without a host ToolSearch tool. A polite text promise to use tools is
+not acceptance: verify actual tool calls and broker results.
 They use the same private Skill channel and authenticated broker for discovery,
 page reads/actions, API calls and SQL. Browser disconnects cannot fall back to an
 unscoped host operation. ACP filesystem/terminal requests and unexpected permission

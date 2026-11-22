@@ -73,6 +73,14 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
             await provider.write({"jsonrpc": "2.0", "method": "session/prompt"})
         provider.http.assert_not_awaited()
 
+    def test_workbuddy_broker_tools_are_inline_without_host_tool_search(self):
+        provider = harness.WorkBuddy(Path("/owned"))
+        with patch.dict("os.environ", {"ATS_PAGE_BRIDGE": "/owned/private-channel"}):
+            config = provider.mcp()
+        self.assertEqual([entry["name"] for entry in config], ["ats"])
+        self.assertEqual(config[0]["_meta"], {"defer_loading": False})
+        self.assertIn({"name": "ATS_PAGE_BRIDGE", "value": "/owned/private-channel"}, config[0]["env"])
+
     async def test_workbuddy_scopes_list_and_rejects_unknown_session_before_load(self):
         provider = harness.WorkBuddy(Path("/owned/ats/workbuddy"))
         provider.http = AsyncMock(return_value={"data": {"sessions": [

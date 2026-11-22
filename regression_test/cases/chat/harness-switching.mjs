@@ -38,7 +38,8 @@ export async function run(ctx) {
   if (mf?.authenticated && !mf.canSend) {
     ctx.assert('Offline native runtime does not render a composer', await editor.count(), 0);
     await p.getByText(/MyFlicker runtime is offline/).waitFor();
-    await p.getByRole('button', { name: /^Conversations:/ }).click();
+    const historyTrigger = p.getByRole('button', { name: /^Conversations:/ });
+    await historyTrigger.focus(); await p.keyboard.press('Enter');
     const nativeThreads = events.findLast(e => e.agent === 'myflicker' && e.type === 'threads')?.threads;
     ctx.assert('Offline MyFlicker still returns its native conversation list', Array.isArray(nativeThreads), true);
     if (!nativeThreads.length) await p.getByText('No conversations yet.', { exact: true }).waitFor();
