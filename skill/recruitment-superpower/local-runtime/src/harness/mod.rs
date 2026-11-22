@@ -101,12 +101,15 @@ impl Client {
                 while operations.join_next().await.is_some() {}
             }
             updater.abort();
-            adapter.rpc.close().await;
+            // Stop the owned native worker before deleting its ACP connection.
+            // WorkBuddy can hold DELETE open while its SSE streams are alive;
+            // doing that first lets a short-lived probe exit before session.kill.
             if let Some(desktop) = &adapter.desktop {
                 if let Err(error) = desktop.close().await {
                     eprintln!("ATS owned WorkBuddy cleanup: {error}");
                 }
             }
+            adapter.rpc.close().await;
         });
         Ok(Self {
             commands,

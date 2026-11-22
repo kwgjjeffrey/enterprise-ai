@@ -128,3 +128,19 @@ Keep failed evidence and distinguish script acceptance from browser acceptance.
 The unrelated pre-existing `com.kuaishou.omni-beta` launchd service was disabled
 and booted out at the user's request. Its disabled override defeats KeepAlive;
 ATS does not connect to it. Its original plist is retained for explicit recovery.
+
+Bundle 0.2.63 was installed and verified against the production browser on
+2026-11-22. Both providers returned real hello replies, listed native sessions and
+restored conversations after reconnect/reload. Both existing contract/page-state
+commands succeeded with q=""; the published binary resumed these histories and
+returned another hello without logging in again. Codex App Server hello and
+reload history also passed. The business Skill root/action/semantics/builder
+sources are unchanged from before provider integration. The exact native IDs,
+failed attempts, release checksums and test scope are recorded in
+`regression_test/acceptance/agent-harnesses-rust-2026-11-22.json`.
+
+The final 0.2.63 cleanup audit found stale owned WorkBuddy workers. Bundle
+0.2.64 (runtime 0.2.27, Skill 0.2.63) stops the exact owned native worker before
+closing ACP, preventing a pending DELETE from outliving a short diagnostic.
+A source diagnostic verified no additional worker remained; stale ATS workers
+were stopped without changing native desktop sessions.

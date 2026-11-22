@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "recruitment-superpower",
-  "version": "0.2.63",
+  "version": "0.2.64",
   "kind": "local",
   "channel": "stable",
   "source": {
@@ -15,8 +15,8 @@
     "baseUrl": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower"
   },
   "components": {
-    "skill": "0.2.62",
-    "runtime": "0.2.26"
+    "skill": "0.2.63",
+    "runtime": "0.2.27"
   },
   "targets": {
     "darwin-arm64": "aarch64-apple-darwin",
