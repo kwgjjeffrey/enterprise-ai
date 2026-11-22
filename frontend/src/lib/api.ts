@@ -91,7 +91,7 @@ export function invalidateReads() {
   }
   window.dispatchEvent(new Event("ats:reads-invalidated"));
 }
-window.addEventListener("focus", invalidateReads);
+// Window focus is not a data mutation: keep the mounted page and draft intact.
 window.addEventListener("ats:session-expired", () => { cache.clear(); });
 function acquire(path: string, quietUnauthorized = false) {
   let flight = flights.get(path);
