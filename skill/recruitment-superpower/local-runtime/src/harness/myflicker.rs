@@ -3,6 +3,35 @@ use anyhow::{Context, Result, bail};
 use std::path::PathBuf;
 use tokio::process::Command;
 
+/// This CLI's initial ACP event omits rawInput: bash carries the exact
+/// command in title and read carries its path in locations. Completed events
+/// supply rawInput later, after permission has already been requested.
+pub fn tool_input(tool: &serde_json::Value) -> Option<serde_json::Value> {
+    match tool["kind"].as_str()? {
+        "execute" => Some(serde_json::json!({"command":tool["title"].as_str()?})),
+        "read" => Some(serde_json::json!({"file_path":tool["locations"][0]["path"].as_str()?})),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn initial_native_events_preserve_arguments_before_permission() {
+        let bash = serde_json::json!({"sessionUpdate":"tool_call","toolCallId":"native-call","kind":"execute","title":"\"${RECRUITMENT_PYTHON:-python3}\" \"${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/get_page_state.py\" recruitment/talent/list","status":"pending"});
+        assert_eq!(tool_input(&bash).unwrap()["command"], bash["title"]);
+        assert_eq!(
+            tool_input(
+                &serde_json::json!({"kind":"read","locations":[{"path":"/registered/Skill.md"}]})
+            )
+            .unwrap()["file_path"],
+            "/registered/Skill.md"
+        );
+        assert!(tool_input(&serde_json::json!({"kind":"edit","title":"anything"})).is_none());
+    }
+}
+
 pub fn command(
     workspace: &std::path::Path,
     instructions: &str,

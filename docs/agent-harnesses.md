@@ -8,8 +8,14 @@ provider. The Skill contains business operations; it does not own chat transport
 The former MyFlicker `flick` cloud control-plane route was the wrong integration
 and is removed in bundle 0.2.60. That release also added an unnecessary ATS MCP tool
 layer; it failed the production MyFlicker tool check and was rejected. Bundle
-0.2.61 (runtime 0.2.24, Skill 0.2.60) removes it and shares Codex's original
-injected Skill instructions and environment across adapters. Its browser-fetch
+0.2.61 removes it and shares Codex's original
+injected Skill instructions and environment across adapters. Its first browser
+Skill check exposed a native permission request that omitted raw arguments;
+0.2.62 resolves the current session's preceding tool-call event, but that CLI also
+omits raw arguments from the initial event. Bundle 0.2.63 (runtime 0.2.26,
+Skill 0.2.62) maps its native execute title/read locations before permission and
+consumes WorkBuddy POST event streams live, so tool approval cannot wait for the
+turn to finish. Its browser-fetch
 fallback and Python adapters were deleted. Historical failure receipts remain in
 `regression_test/acceptance/agent-harnesses-2026-11-22.json` and
 `agent-harnesses-repair-2026-11-22.json`; those releases do not establish acceptance
@@ -82,9 +88,13 @@ Agents use their native read/terminal capabilities to execute the existing
 Superpower Python entry scripts. Those scripts use the existing private file
 channel and broker bound to the browser. Python is the business Skill's existing
 CLI interpreter, not a chat adapter. No ATS MCP server or replacement business
-tool API is registered. Native ACP permission requests can approve one existing
-installed Skill command or a Skill/context read; shell composition and unrelated
-host commands are declined. The daemon does not execute these shell commands.
+tool API is registered. Native ACP permission requests are matched to the current
+session and native call ID, including MyFlicker's argument-free permission request.
+They can approve one existing
+installed Skill command or a Skill/context read. An `&&` chain checks every
+invocation separately; other shell composition and unrelated host commands are
+declined. `python3` is accepted only when PATH resolves it to
+the configured Skill interpreter. The daemon does not execute these shell commands.
 
 ACP replay chunks and responses are processed in wire order: history completes
 only after preceding messages are delivered. Live tool updates retain one native
@@ -97,11 +107,13 @@ Run `cargo test -p ats-daemon --locked` and the component-source audit. Probe th
 installed native adapters using:
 
 ```sh
-python3 regression_test/support/probe_agent_harness.py myflicker --send-hello
-python3 regression_test/support/probe_agent_harness.py workbuddy --send-hello
+"$HOME/.local/share/recruitment-superpower/current/skill/local-runtime/bin/ats-daemon" --probe-agent myflicker --send-hello
+"$HOME/.local/share/recruitment-superpower/current/skill/local-runtime/bin/ats-daemon" --probe-agent workbuddy --send-hello
 ```
 
-The script only launches `ats-daemon --probe-agent`; it implements no adapter.
+Set `RECRUITMENT_PYTHON` to the configured business Skill interpreter when invoking
+the binary directly. The optional `regression_test/support/probe_agent_harness.py`
+wrapper only launches this Rust diagnostic; it implements no adapter.
 Explicit hello mode sends two turns in one owned conversation, then starts a new
 native connection and requires the same session plus two persisted user/assistant
 exchanges. WorkBuddy includes a 40-second idle before sending. Diagnostic native

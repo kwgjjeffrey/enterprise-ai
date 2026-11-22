@@ -334,7 +334,7 @@ impl Adapter {
         anyhow::ensure!(
             result["stopReason"] != "refusal"
                 && result["_meta"]["codebuddy.ai/errorMessage"].is_null(),
-            "Native Agent declined this request. Check its saved sign-in and conversation."
+            "Native Agent could not complete this turn. Check the conversation and tool results before retrying."
         );
         self.emit(json!({"type":"done","status":if result["stopReason"]=="cancelled"{"interrupted"}else{"completed"}})).await;
         Ok(())
@@ -432,7 +432,16 @@ impl Adapter {
         if event["params"]["sessionId"].as_str() != s.current.as_deref() {
             return;
         }
-        if let Some(message) = s.update(&event["params"]["update"]) {
+        let mut update = event["params"]["update"].clone();
+        if self.agent == "myflicker"
+            && update["sessionUpdate"] == "tool_call"
+            && update.get("rawInput").is_none()
+        {
+            if let Some(input) = myflicker::tool_input(&update) {
+                update["rawInput"] = input;
+            }
+        }
+        if let Some(message) = s.update(&update) {
             let output = if let Some(sid) = &s.history {
                 json!({"type":"historyItem","threadId":sid,"message":message})
             } else {

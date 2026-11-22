@@ -46,6 +46,15 @@ pub fn skill_permission(input: &serde_json::Value, page_dir: &Path) -> bool {
     let Some(raw) = input["command"].as_str() else {
         return false;
     };
+    let Some(commands) = conjunctions(raw) else {
+        return false;
+    };
+    commands
+        .into_iter()
+        .all(|command| skill_command(command, page_dir, &skill))
+}
+
+fn skill_command(raw: &str, page_dir: &Path, skill: &Path) -> bool {
     // Never authorize shell composition, substitution, redirection or code.
     if shell_composition(raw) {
         return false;
@@ -70,6 +79,10 @@ pub fn skill_permission(input: &serde_json::Value, page_dir: &Path) -> bool {
             command = command.replace(&format!("${{{name}:-{fallback}}}"), &value);
         }
     }
+    if let Some(home) = std::env::var_os("HOME") {
+        let home = home.to_string_lossy();
+        command = command.replace("${HOME}", &home).replace("$HOME", &home);
+    }
     let Some(args) = shlex::split(&command) else {
         return false;
     };
@@ -77,11 +90,11 @@ pub fn skill_permission(input: &serde_json::Value, page_dir: &Path) -> bool {
         return false;
     }
     let python = std::env::var("RECRUITMENT_PYTHON").unwrap_or_default();
-    if args[0] != python {
+    if !skill_interpreter(&args[0], &python) {
         return false;
     }
     let script = std::path::Path::new(&args[1]);
-    let Ok(relative) = script.strip_prefix(&skill) else {
+    let Ok(relative) = script.strip_prefix(skill) else {
         return false;
     };
     if relative
@@ -98,6 +111,72 @@ pub fn skill_permission(input: &serde_json::Value, page_dir: &Path) -> bool {
         Some("action" | "semantics" | "builder")
     ) && script.extension().is_some_and(|s| s == "py")
         && script.is_file()
+}
+
+/// Native shells commonly combine two Skill reads with &&. Check each
+/// complete invocation; never authorize the second command based on the first.
+fn conjunctions(command: &str) -> Option<Vec<&str>> {
+    let mut commands = Vec::new();
+    let mut quote = None;
+    let mut escaped = false;
+    let mut start = 0;
+    let mut chars = command.char_indices().peekable();
+    while let Some((index, c)) = chars.next() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if quote == Some('\'') {
+            if c == '\'' {
+                quote = None;
+            }
+            continue;
+        }
+        if c == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(q) = quote {
+            if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        if matches!(c, '\'' | '"') {
+            quote = Some(c);
+            continue;
+        }
+        if c == '&' && chars.peek().is_some_and(|(_, next)| *next == '&') {
+            chars.next();
+            commands.push(&command[start..index]);
+            if commands.len() >= 32 {
+                return None;
+            }
+            start = index + 2;
+        }
+    }
+    commands.push(&command[start..]);
+    Some(commands)
+}
+
+fn skill_interpreter(command: &str, configured: &str) -> bool {
+    let path = if command == "python3" {
+        std::env::var_os("PATH").and_then(|paths| {
+            std::env::split_paths(&paths)
+                .map(|p| p.join(command))
+                .find(|p| p.is_file())
+        })
+    } else if Path::new(command).is_absolute() {
+        Some(command.into())
+    } else {
+        None
+    };
+    path.and_then(|p| p.canonicalize().ok())
+        .is_some_and(|actual| {
+            Path::new(configured)
+                .canonicalize()
+                .is_ok_and(|expected| actual == expected)
+        })
 }
 
 fn shell_composition(command: &str) -> bool {
@@ -140,6 +219,43 @@ fn shell_composition(command: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn every_conjoined_invocation_is_checked_separately() {
+        assert_eq!(
+            conjunctions("first && second").unwrap(),
+            ["first ", " second"]
+        );
+        assert_eq!(conjunctions("first '{\"q\":\"a && b\"}'").unwrap().len(), 1);
+        assert!(
+            conjunctions("valid && ")
+                .unwrap()
+                .last()
+                .unwrap()
+                .trim()
+                .is_empty()
+        );
+        for command in conjunctions("first && touch other; exit").unwrap() {
+            if command.contains("touch") {
+                assert!(shell_composition(command));
+            }
+        }
+    }
+    #[test]
+    fn interpreter_must_resolve_to_the_configured_executable() {
+        let executable = std::env::current_exe().unwrap();
+        assert!(skill_interpreter(
+            executable.to_str().unwrap(),
+            executable.to_str().unwrap()
+        ));
+        assert!(!skill_interpreter(
+            "unrelated-interpreter",
+            executable.to_str().unwrap()
+        ));
+        assert!(!skill_interpreter(
+            "python3",
+            "/missing/configured/interpreter"
+        ));
+    }
     #[test]
     fn native_permission_does_not_authorize_shell_composition_or_substitution() {
         for command in [

@@ -240,21 +240,37 @@ impl Rpc {
                     .and_then(|h| h.to_str().ok())
                     .unwrap_or("")
                     .contains("text/event-stream");
-                let bytes = tokio::time::timeout(Duration::from_secs(30), response.bytes())
-                    .await?
-                    .map_err(|_| anyhow::anyhow!("Local ACP reply failed"))?;
-                anyhow::ensure!(bytes.len() <= MAX_FRAME, "ACP reply is too large");
                 if is_sse {
-                    for line in bytes.split(|&c| c == b'\n') {
-                        if let Some(raw) = line.strip_prefix(b"data:") {
-                            if let Ok(event) = serde_json::from_slice(raw) {
-                                self.dispatch(event).await;
+                    // WorkBuddy sends live tools and permission requests on the
+                    // POST stream too. Waiting for its EOF deadlocks permission
+                    // approval; consume each event while the turn is running.
+                    let mut response = response;
+                    let mut buffer = Vec::new();
+                    while let Some(bytes) = response
+                        .chunk()
+                        .await
+                        .map_err(|_| anyhow::anyhow!("Local ACP reply failed"))?
+                    {
+                        buffer.extend_from_slice(&bytes);
+                        anyhow::ensure!(buffer.len() <= MAX_FRAME, "ACP reply is too large");
+                        while let Some(pos) = buffer.iter().position(|&c| c == b'\n') {
+                            let line: Vec<_> = buffer.drain(..=pos).collect();
+                            if let Some(raw) = line.strip_prefix(b"data:") {
+                                if let Ok(event) = serde_json::from_slice(raw) {
+                                    self.dispatch(event).await;
+                                }
                             }
                         }
                     }
-                } else if let Ok(event) = serde_json::from_slice::<Value>(&bytes) {
-                    if event.get("jsonrpc").is_some() {
-                        self.dispatch(event).await;
+                } else {
+                    let bytes = tokio::time::timeout(Duration::from_secs(30), response.bytes())
+                        .await?
+                        .map_err(|_| anyhow::anyhow!("Local ACP reply failed"))?;
+                    anyhow::ensure!(bytes.len() <= MAX_FRAME, "ACP reply is too large");
+                    if let Ok(event) = serde_json::from_slice::<Value>(&bytes) {
+                        if event.get("jsonrpc").is_some() {
+                            self.dispatch(event).await;
+                        }
                     }
                 }
             }
@@ -265,16 +281,26 @@ impl Rpc {
         let id = self.serial.fetch_add(1, Ordering::SeqCst) + 1;
         let (tx, rx) = oneshot::channel();
         self.pending.lock().await.insert(id, tx);
-        let result=async {
-            self.write(json!({"jsonrpc":"2.0","id":id,"method":method,"params":params})).await?;
-            let event=tokio::time::timeout(Duration::from_secs(seconds),rx).await
-                .context("Agent response timed out. Check the native conversation before sending again.")?
-                .context("Agent disconnected. Reconnect and read the conversation before sending again.")?;
-            if event.get("error").is_some() { bail!("Native Agent rejected {method}. Check its terminal sign-in and conversation before retrying."); }
+        let result = async {
+            self.write(json!({"jsonrpc":"2.0","id":id,"method":method,"params":params}))
+                .await?;
+            let event = rx.await.context(
+                "Agent disconnected. Reconnect and read the conversation before sending again.",
+            )?;
+            if event.get("error").is_some() {
+                bail!(
+                    "Native Agent rejected {method}. Check its terminal sign-in and conversation before retrying."
+                );
+            }
             Ok(event["result"].clone())
-        }.await;
+        };
+        let result = tokio::time::timeout(Duration::from_secs(seconds), result)
+            .await
+            .context(
+                "Agent response timed out. Check the native conversation before sending again.",
+            );
         self.pending.lock().await.remove(&id);
-        result
+        result?
     }
     pub async fn close(&self) {
         self.alive.store(false, Ordering::SeqCst);
@@ -307,6 +333,58 @@ impl Rpc {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn post_permission_arrives_before_the_stream_finishes() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let (finish_tx, finish_rx) = oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = [0; 4096];
+            socket.read(&mut request).await.unwrap();
+            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n").await.unwrap();
+            let event = b"data: {\"jsonrpc\":\"2.0\",\"id\":77,\"method\":\"session/request_permission\",\"params\":{}}\n\n";
+            socket
+                .write_all(format!("{:x}\r\n", event.len()).as_bytes())
+                .await
+                .unwrap();
+            socket.write_all(event).await.unwrap();
+            socket.write_all(b"\r\n").await.unwrap();
+            finish_rx.await.unwrap();
+            socket.write_all(b"0\r\n\r\n").await.unwrap();
+        });
+        let (tx, mut events) = mpsc::channel(8);
+        let rpc = Arc::new(Rpc {
+            serial: AtomicU64::new(0),
+            pending: Mutex::new(HashMap::new()),
+            transport: Transport::Http {
+                api: Http {
+                    client: crate::network::local_client().unwrap(),
+                    base: format!("http://{address}"),
+                    password: "test-only".into(),
+                    connection: None,
+                },
+            },
+            alive: AtomicBool::new(true),
+            notifications: tx,
+            reader: Mutex::new(None),
+        });
+        let owner = rpc.clone();
+        let writer = tokio::spawn(async move {
+            owner
+                .write(json!({"jsonrpc":"2.0","id":1,"method":"session/prompt"}))
+                .await
+        });
+        let event = tokio::time::timeout(Duration::from_secs(2), events.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(event["method"], "session/request_permission");
+        assert!(!writer.is_finished());
+        finish_tx.send(()).unwrap();
+        assert!(writer.await.unwrap().is_ok());
+        server.await.unwrap();
+    }
     #[tokio::test]
     async fn load_response_cannot_overtake_native_history_replay() {
         let (tx, mut events) = mpsc::channel(8);
