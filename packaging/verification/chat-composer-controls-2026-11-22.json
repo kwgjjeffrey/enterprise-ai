@@ -1,0 +1,61 @@
+{
+  "sourceCommit": "8e0a68a982abb57d7252ffa4340899aa53b62bed",
+  "production": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "release": "/opt/recruitment/releases/chat-composer-8e0a68a",
+    "previousRelease": "/opt/recruitment/releases/focus-215c853-verified",
+    "activation": "deploy/aliyun/activate-recruitment.sh with expected-current guard and isolated database preflight",
+    "databaseBackup": "/opt/recruitment/backups/chat-composer-8e0a68a.dump",
+    "verifiedWebFileCount": 14,
+    "serverSha256": "9cd6ba4f8f51f1b2c116264a67e4e2df4360607c940e8bcbb2b65e9be54fa2a2",
+    "serverSourceCommit": "cb3d79108aa608c779009f8883e7f4f0f93e7966",
+    "serverPidAfterStandardActivation": 2121448,
+    "runnerSourceCommit": "472a8d3f2cfd1b5f4b9dbcf4141623ec88b59a1f",
+    "semanticsRelease": "/opt/semantics/releases/metadata-bb56db8ef0878956c51f64213af6261fb64e9572-e8f7f7997172",
+    "semanticsPidUnchanged": 1964806,
+    "health": "ok"
+  },
+  "checks": {
+    "typecheck": "passed",
+    "build": "passed",
+    "semanticDerivationAndDrift": "passed",
+    "componentAudit": { "result": "passed", "jsxModules": 90, "verifiedMotherSources": 15 },
+    "componentTests": { "passed": 8, "failed": 0 },
+    "promptTests": { "passed": 13, "failed": 0 }
+  },
+  "browserAcceptance": {
+    "environment": "Authenticated production ATS with real local daemon and native harnesses",
+    "selectorPlacement": "Inside composer, immediately before Send",
+    "keyboard": "ArrowDown/Enter selected WorkBuddy; Escape closed popup and restored trigger focus",
+    "newChat": "Filled green circular white PlusIcon; click cleared native thread and displayed empty composer",
+    "emptyInput": "Send disabled",
+    "busyState": "Harness selector and New chat disabled during native reply",
+    "connectingState": "Fallback selector visible during WorkBuddy connection",
+    "workbuddy": {
+      "thread": "01a203c3-c166-7558-b405-5b294b162448",
+      "sent": "hello",
+      "result": "Native assistant reply received"
+    },
+    "codex": {
+      "thread": "01a203c5-a6f8-7e01-9761-dca7a9ab115c",
+      "sent": "hello",
+      "reply": "Hello! What can I help you with?",
+      "reload": "User message and assistant reply restored from native history"
+    },
+    "myflicker": {
+      "thread": "f30a99ea019a921128ae375e28153f0e",
+      "result": "Existing two hello messages and two native replies loaded after deployment"
+    },
+    "narrow": {
+      "viewport": { "width": 390, "height": 844 },
+      "openPopupBounds": { "left": 203, "right": 331, "top": 681, "bottom": 787 },
+      "newChatBackground": "rgb(36, 88, 63)",
+      "newChatForeground": "rgb(255, 255, 255)",
+      "newChatSize": 32,
+      "viewportReset": true
+    },
+    "screenshots": ["/tmp/ats-chat-controls-20261122.jpg", "/tmp/ats-chat-controls-narrow-20261122.jpg"],
+    "limitations": ["Credential error and daemon failure states were not artificially induced"],
+    "recruitingWrites": 0
+  }
+}
