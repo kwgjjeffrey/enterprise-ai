@@ -144,3 +144,9 @@ The final 0.2.63 cleanup audit found stale owned WorkBuddy workers. Bundle
 closing ACP, preventing a pending DELETE from outliving a short diagnostic.
 A source diagnostic verified no additional worker remained; stale ATS workers
 were stopped without changing native desktop sessions.
+
+The installed 0.2.64 binary passed both two-turn native hello/reconnect probes.
+The production browser restored those MyFlicker messages and resumed WorkBuddy
+without login. Probe and verification-browser WorkBuddy workers were released;
+the separate active user Chrome connection retained its one native worker.
+There is one ATS Rust listener. Root Skill and business sources remain unchanged.

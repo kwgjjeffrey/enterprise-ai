@@ -1,6 +1,6 @@
 {
   "date": "2026-11-22",
-  "status": "core-accepted-final-owned-worker-cleanup-pending",
+  "status": "accepted-native-rust-core-production-browser-and-cleanup",
   "architecture": {
     "atsServices": 1,
     "adapterLocation": "local-runtime/src/harness",
@@ -12,9 +12,9 @@
     "workbuddyTransport": "desktop-owned loopback ACP HTTP/SSE"
   },
   "candidate": {
-    "bundle": "0.2.63",
-    "runtime": "0.2.26",
-    "skill": "0.2.62"
+    "bundle": "0.2.64",
+    "runtime": "0.2.27",
+    "skill": "0.2.63"
   },
   "sourceProbes": {
     "myflicker": {
@@ -79,25 +79,180 @@
     "A WorkBuddy retry composed Skill commands with semicolons and echo; it was declined by the scoped native tool policy. Standalone existing commands succeeded. Every command in an && chain is checked independently.",
     "Final 0.2.63 cleanup inspection found WorkBuddy-owned workers left alive: DELETE preceded native session.kill, and the short-lived diagnostic exited before cleanup. 0.2.64 kills its exact owned native worker before closing ACP. A source read-only diagnostic exited with no additional worker; ten stale ATS-owned workers were stopped, preserving current PID 26953."
   ],
-  "remainingAcceptance": [
-    "Publish and install 0.2.64 cleanup fix; verify published native worker cleanup"
-  ],
+  "remainingAcceptance": [],
   "release": {
     "status": "promoted",
-    "sourceCommit": "53a549c71888a2d6c7cdd9e2fc7645cdcb84d548",
-    "manifestSha256": "f8fed6cbfb2291fb66889c647bbaf4d7aeda03eaf75dd2cace60ad9ddc550460",
+    "sourceCommit": "e75e82be56a79fe976aa75e10fb9e59edf7fe6a1",
+    "manifestSha256": "385eb3303c666c48b563a023fdfed16b1d38552976029e331e17d30e92646ed4",
     "targets": [
       "darwin-arm64"
     ],
-    "priorChannelSha256": "4c4fabe35c673b9e578cea77627f89fa353771819d54bec264dc43e31328242c",
-    "manifestUrl": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/versions/0.2.63/manifest.json",
-    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.63",
-    "distributionCommit": "cf9a66cd5d11afa023a03fde82e07f704a973783",
-    "installedBinarySha256": "eadffe1d2679b0f286c7124848656fffe15aab300dc7662782526b3460a47f8d",
+    "priorChannelSha256": "f8fed6cbfb2291fb66889c647bbaf4d7aeda03eaf75dd2cace60ad9ddc550460",
+    "manifestUrl": "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower/versions/0.2.64/manifest.json",
+    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.64",
+    "distributionCommit": "2d49f1e26a63f561f1abbe77268d6030d1167e67",
+    "installedBinarySha256": "ec3baf32091d1dd3c05f78afc23b654f0607d01b53a30aee0305b7a341dd5176",
     "listener": "127.0.0.1:4184",
-    "pid": 5640
+    "pid": 22454
   },
   "installedProbes": {
+    "myflicker": {
+      "accepted": true,
+      "agent": "myflicker",
+      "history": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "idleSecondsBeforeSend": 0,
+      "ready": {
+        "agent": "myflicker",
+        "authenticated": true,
+        "canSend": true,
+        "imageInput": true,
+        "pageBridge": true,
+        "type": "ready"
+      },
+      "reconnectedHistory": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "sessionId": "f30a99ea019a921128ae375e28153f0e"
+    },
+    "workbuddy": {
+      "accepted": true,
+      "agent": "workbuddy",
+      "history": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "idleSecondsBeforeSend": 40,
+      "ready": {
+        "agent": "workbuddy",
+        "authenticated": true,
+        "canSend": true,
+        "imageInput": true,
+        "pageBridge": true,
+        "type": "ready"
+      },
+      "reconnectedHistory": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "sessionId": "01a20390-99b6-738d-8a77-6bbf76a42d4e"
+    }
+  },
+  "businessSkillIntegrity": {
+    "comparedAgainst": "0d620c0^ (before harness integration)",
+    "unchangedPaths": [
+      "skill/recruitment-superpower/SKILL.md",
+      "skill/recruitment-superpower/action",
+      "skill/recruitment-superpower/semantics",
+      "skill/recruitment-superpower/builder"
+    ],
+    "gitDiffEmpty": true,
+    "sourceFilesChecked": 85,
+    "installedRootAndBusinessScriptsChecked": 11,
+    "installedDiffEmpty": true
+  },
+  "browser": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "myflicker": {
+      "sessionId": "dbd72217745ca1669b6816eaf6edac11",
+      "helloReply": "你好！有什么可以帮你的吗？",
+      "nativeList": true,
+      "historyRestoredAfterSwitch": true,
+      "historyRestoredInPublishedBinary": true,
+      "resumedHelloInPublishedBinary": true,
+      "existingSkillRead": {
+        "contract": "recruitment/talent/list",
+        "commands": [
+          "semantics/view_semantics_asset.py",
+          "action/get_page_state.py"
+        ],
+        "q": "",
+        "phase": "observed",
+        "checkedAgainst": "same-source production browser before signed packaging"
+      },
+      "screenshot": "/tmp/ats-myflicker-0264.jpg",
+      "finalPublishedHistorySessionId": "f30a99ea019a921128ae375e28153f0e",
+      "finalPublishedHistoryTwoHellos": true
+    },
+    "workbuddy": {
+      "helloSessionId": "01a2033f-ee80-728b-8331-3074072af712",
+      "helloReply": "Hello! How can I help you today?",
+      "skillSessionId": "01a20354-fe7e-7fe3-9642-aec169276b1b",
+      "savedDesktopLogin": true,
+      "nativeList": true,
+      "historyRestoredAfterReload": true,
+      "existingSkillRead": {
+        "contract": "recruitment/talent/list",
+        "commands": [
+          "semantics/view_semantics_asset.py",
+          "action/get_page_state.py"
+        ],
+        "q": "",
+        "checkedAgainst": "same-source production browser before signed packaging",
+        "rawResultVerified": true,
+        "phase": "observed"
+      },
+      "historyRestoredInPublishedBinary": true,
+      "resumedHelloInPublishedBinary": true,
+      "publishedReply": "你好！有什么我可以帮你的吗？比如搜索候选人、按地点/可到岗状态筛选，或查看某个候选人的详情。",
+      "screenshot": "/tmp/ats-workbuddy-0264.jpg",
+      "finalPublishedResumedHello": true
+    },
+    "codex": {
+      "sessionId": "01a20368-a789-7262-b07c-bf0f5c1e3526",
+      "appServerConnected": true,
+      "helloReply": "Hello! How can I help?",
+      "historyRestoredAfterReload": true
+    }
+  },
+  "checks": {
+    "rust": {
+      "passed": 26,
+      "ignored": 1,
+      "ignoredReason": "Explicit live HTTPS test; not part of native adapter checks"
+    },
+    "componentAudit": {
+      "jsxFiles": 90,
+      "motherFiles": 15,
+      "passed": true,
+      "scope": "earlier audit; no JSX changes in this repair"
+    },
+    "automatedGui": "not claimed; Chrome attachment was unavailable, production browser interactions were exercised manually",
+    "omniBetaDisabled": true
+  },
+  "cleanup": {
+    "sourceReadOnlyProbePassed": true,
+    "sourceProbeCreatedNoRemainingWorker": true,
+    "removedStaleOwnedPids": [
+      94313,
+      79263,
+      16594,
+      36793,
+      67458,
+      70374,
+      82148,
+      85178,
+      2849,
+      5745
+    ],
+    "remainingCurrentNativePid": 22623,
+    "publishedProbesCompleted": true,
+    "publishedProbeAndIabWorkersRemaining": 0,
+    "remainingCurrentNativeReason": "Existing user Chrome ATS connection: Chrome network PID 34498 owns localhost socket 53519/53520 to daemon 22454; daemon retains ACP connection 53536 -> 53535, native WorkBuddy listener PID 22623. This is an active separate browser connection and was preserved.",
+    "atsRustListeners": 1
+  },
+  "previousInstalledProbes0263": {
     "myflicker": {
       "accepted": true,
       "agent": "myflicker",
@@ -150,98 +305,5 @@
       },
       "sessionId": "01a2036f-512c-711f-aece-6cff526f2e8d"
     }
-  },
-  "businessSkillIntegrity": {
-    "comparedAgainst": "0d620c0^ (before harness integration)",
-    "unchangedPaths": [
-      "skill/recruitment-superpower/SKILL.md",
-      "skill/recruitment-superpower/action",
-      "skill/recruitment-superpower/semantics",
-      "skill/recruitment-superpower/builder"
-    ],
-    "gitDiffEmpty": true
-  },
-  "browser": {
-    "origin": "https://recruitment.zhiyuanwangluo.online",
-    "myflicker": {
-      "sessionId": "dbd72217745ca1669b6816eaf6edac11",
-      "helloReply": "你好！有什么可以帮你的吗？",
-      "nativeList": true,
-      "historyRestoredAfterSwitch": true,
-      "historyRestoredInPublishedBinary": true,
-      "resumedHelloInPublishedBinary": true,
-      "existingSkillRead": {
-        "contract": "recruitment/talent/list",
-        "commands": [
-          "semantics/view_semantics_asset.py",
-          "action/get_page_state.py"
-        ],
-        "q": "",
-        "phase": "observed",
-        "checkedAgainst": "same-source production browser before signed packaging"
-      },
-      "screenshot": "/tmp/ats-myflicker-0263.jpg"
-    },
-    "workbuddy": {
-      "helloSessionId": "01a2033f-ee80-728b-8331-3074072af712",
-      "helloReply": "Hello! How can I help you today?",
-      "skillSessionId": "01a20354-fe7e-7fe3-9642-aec169276b1b",
-      "savedDesktopLogin": true,
-      "nativeList": true,
-      "historyRestoredAfterReload": true,
-      "existingSkillRead": {
-        "contract": "recruitment/talent/list",
-        "commands": [
-          "semantics/view_semantics_asset.py",
-          "action/get_page_state.py"
-        ],
-        "q": "",
-        "checkedAgainst": "same-source production browser before signed packaging",
-        "rawResultVerified": true,
-        "phase": "observed"
-      },
-      "historyRestoredInPublishedBinary": true,
-      "resumedHelloInPublishedBinary": true,
-      "publishedReply": "Hi! We're set up on the recruitment Talent list page — no filters applied.",
-      "screenshot": "/tmp/ats-workbuddy-0263.jpg"
-    },
-    "codex": {
-      "sessionId": "01a20368-a789-7262-b07c-bf0f5c1e3526",
-      "appServerConnected": true,
-      "helloReply": "Hello! How can I help?",
-      "historyRestoredAfterReload": true
-    }
-  },
-  "checks": {
-    "rust": {
-      "passed": 26,
-      "ignored": 1,
-      "ignoredReason": "Explicit live HTTPS test; not part of native adapter checks"
-    },
-    "componentAudit": {
-      "jsxFiles": 90,
-      "motherFiles": 15,
-      "passed": true,
-      "scope": "earlier audit; no JSX changes in this repair"
-    },
-    "automatedGui": "not claimed; Chrome attachment was unavailable, production browser interactions were exercised manually",
-    "omniBetaDisabled": true
-  },
-  "cleanup": {
-    "sourceReadOnlyProbePassed": true,
-    "sourceProbeCreatedNoRemainingWorker": true,
-    "removedStaleOwnedPids": [
-      94313,
-      79263,
-      16594,
-      36793,
-      67458,
-      70374,
-      82148,
-      85178,
-      2849,
-      5745
-    ],
-    "remainingCurrentNativePid": 26953
   }
 }
