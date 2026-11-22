@@ -80,8 +80,7 @@ impl Driver {
         page_dir: &std::path::Path,
     ) -> Result<(Self, Option<Child>, Option<ChildStdin>, Events)> {
         if agent == "codex" {
-            let python=std::env::var("RECRUITMENT_PYTHON").context("Start the installed runtime through setup.sh so Skill commands use its configured Python interpreter")?;
-            let mut child = crate::codex::spawn(page_dir, &python).await?;
+            let mut child = crate::codex::spawn(page_dir).await?;
             let mut input = child.stdin.take().context("Agent stdin unavailable")?;
             write(&mut input, json!({"id":1,"method":"initialize","params":{
                 "clientInfo":{"name":"ats_workspace","title":"ATS Workspace","version":env!("CARGO_PKG_VERSION")},

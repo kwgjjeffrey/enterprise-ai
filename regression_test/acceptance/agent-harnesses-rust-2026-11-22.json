@@ -1,18 +1,20 @@
 {
   "date": "2026-11-22",
-  "status": "native-rust-probes-passed-production-browser-pending",
+  "status": "0.2.60-mcp-layer-rejected-0.2.61-shared-skill-candidate-pending",
   "architecture": {
     "atsServices": 1,
     "adapterLocation": "local-runtime/src/harness",
     "pythonHarnessRelay": false,
+    "atsMcpLayer": false,
+    "injectedInstructions": "Original Codex root Skill instructions and four environment values, shared by all adapters",
     "myflickerCloudSessionApi": false,
     "myflickerTransport": "myflicker acp stdio",
     "workbuddyTransport": "desktop-owned loopback ACP HTTP/SSE"
   },
   "candidate": {
-    "bundle": "0.2.60",
-    "runtime": "0.2.23",
-    "skill": "0.2.59"
+    "bundle": "0.2.61",
+    "runtime": "0.2.24",
+    "skill": "0.2.60"
   },
   "sourceProbes": {
     "myflicker": {
