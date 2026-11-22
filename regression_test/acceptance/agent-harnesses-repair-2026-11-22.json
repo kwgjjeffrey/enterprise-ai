@@ -1,0 +1,292 @@
+{
+  "date": "2026-11-22",
+  "status": "partial_workbuddy_core_verified_myflicker_send_blocked",
+  "sourceCommit": "4e305c94366d1784af57d7fefbdb2022246822bb",
+  "release": {
+    "bundle": "0.2.58",
+    "skill": "0.2.57",
+    "runtime": "0.2.22",
+    "state": "promoted",
+    "manifestSha256": "63d0ac961b8a8e308de1f4d5accee610817fc0e9bc9a94425d37a53181bc2ab6",
+    "runtimeReusedFromVerifiedManifest": true,
+    "installedAdapterMatchesCommittedSource": true,
+    "githubRelease": "https://github.com/kwgjjeffrey/recruitment-superpower/releases/tag/v0.2.58"
+  },
+  "workbuddy": {
+    "installedProbe": {
+      "agent": "workbuddy",
+      "mode": "send-hello",
+      "accepted": true,
+      "ready": {
+        "type": "ready",
+        "agent": "workbuddy",
+        "authenticated": true,
+        "pageBridge": true,
+        "imageInput": true,
+        "canSend": true
+      },
+      "credentialState": {
+        "userInfoPresent": true,
+        "accessTokenPresent": true
+      },
+      "sessionList": {
+        "retrieved": true,
+        "count": 11
+      },
+      "idleSecondsBeforeSend": 40.0,
+      "reply": {
+        "received": true,
+        "text": "Hi! How can I help? I can work with the ATS recruiting pages — search talent, review applications, manage jobs, leads, tasks, and more. Just tell me what you need.",
+        "completed": true
+      },
+      "sessionId": "01a20259-1f1e-7502-b69a-25b09020e0a9",
+      "history": {
+        "complete": true,
+        "messageCount": 2,
+        "containsHello": true,
+        "assistantTextCount": 1
+      },
+      "reconnectedSessionList": {
+        "retrieved": true,
+        "count": 12
+      },
+      "sameSessionListedAfterReconnect": true,
+      "reconnectedHistory": {
+        "complete": true,
+        "messageCount": 2,
+        "containsHello": true,
+        "assistantTextCount": 1
+      }
+    },
+    "desktopSignInPreserved": true,
+    "sidecarProtocolVersion": 6,
+    "cliVersion": "2.176.0",
+    "noCredentialFilesOrKeysCopied": true,
+    "productionBrowser": {
+      "origin": "https://recruitment.zhiyuanwangluo.online",
+      "method": "Native Chrome UI via CUA; signed-in real API and installed signed artifact",
+      "sessionId": "01a2023a-dedc-7dc0-a65f-e162561e7aa2",
+      "idleLongerThan40SecondsBeforeHello": true,
+      "helloReplyObserved": true,
+      "generationCompleted": true,
+      "reloadRestoredSameHelloAndReply": true,
+      "runtimeUpgradeRestoredSameSessionWithoutLogin": true,
+      "toolCalls": [
+        "mcp__ats__view_asset",
+        "mcp__ats__execute"
+      ],
+      "toolResult": {
+        "asset_path": "recruitment/talent/list",
+        "ok": true,
+        "phase": "observed",
+        "params": {
+          "availability": null,
+          "location": "",
+          "minExperience": null,
+          "page": 1,
+          "q": ""
+        }
+      },
+      "toolResultExpandedInUI": true,
+      "businessWrites": false
+    },
+    "repairedRegressions": {
+      "missingCredentialBootstrap": "Native desktop sidecar launches only an owned UUID runtime",
+      "idleSseDisconnect": {
+        "previousInstalledProbe": {
+          "agent": "workbuddy",
+          "mode": "send-hello",
+          "accepted": false,
+          "ready": {
+            "type": "ready",
+            "agent": "workbuddy",
+            "authenticated": true,
+            "pageBridge": true,
+            "imageInput": true,
+            "canSend": true
+          },
+          "credentialState": {
+            "userInfoPresent": true,
+            "accessTokenPresent": true
+          },
+          "sessionList": {
+            "retrieved": true,
+            "count": 7
+          },
+          "idleSecondsBeforeSend": 40.0,
+          "sendError": "TimeoutError",
+          "reply": {
+            "received": false,
+            "text": null,
+            "completed": false
+          },
+          "sessionId": "01a20210-1ec5-73b1-ab14-79811c99b06a",
+          "historyError": "TimeoutError",
+          "history": {
+            "complete": false,
+            "messageCount": 0,
+            "containsHello": false,
+            "assistantTextCount": 0
+          },
+          "reconnectedSessionList": {
+            "retrieved": true,
+            "count": 8
+          },
+          "sameSessionListedAfterReconnect": true,
+          "reconnectedHistory": {
+            "complete": true,
+            "messageCount": 2,
+            "containsHello": true,
+            "assistantTextCount": 1
+          }
+        },
+        "fixedSourceProbe": {
+          "agent": "workbuddy",
+          "mode": "send-hello",
+          "accepted": true,
+          "ready": {
+            "type": "ready",
+            "agent": "workbuddy",
+            "authenticated": true,
+            "pageBridge": true,
+            "imageInput": true,
+            "canSend": true
+          },
+          "credentialState": {
+            "userInfoPresent": true,
+            "accessTokenPresent": true
+          },
+          "sessionList": {
+            "retrieved": true,
+            "count": 7
+          },
+          "idleSecondsBeforeSend": 40.0,
+          "reply": {
+            "received": true,
+            "text": "Hi! I'm your ATS recruiting assistant. What would you like to do — find candidates, check applications, manage jobs or leads?",
+            "completed": true
+          },
+          "sessionId": "01a2021d-cfcb-74f4-909d-538c7c66ed97",
+          "history": {
+            "complete": true,
+            "messageCount": 2,
+            "containsHello": true,
+            "assistantTextCount": 1
+          },
+          "reconnectedSessionList": {
+            "retrieved": true,
+            "count": 8
+          },
+          "sameSessionListedAfterReconnect": true,
+          "reconnectedHistory": {
+            "complete": true,
+            "messageCount": 2,
+            "containsHello": true,
+            "assistantTextCount": 1
+          }
+        }
+      },
+      "deferredMcpTools": "ATS tools declared inline; host ToolSearch remains disabled"
+    }
+  },
+  "myflicker": {
+    "installedReadOnlyProbe": {
+      "agent": "myflicker",
+      "mode": "read-only",
+      "accepted": false,
+      "ready": {
+        "type": "ready",
+        "agent": "myflicker",
+        "authenticated": true,
+        "pageBridge": true,
+        "imageInput": false,
+        "canSend": false
+      },
+      "sessionList": {
+        "retrieved": true,
+        "count": 3
+      },
+      "sessionId": "034938b58a6f49e3be22ce2e83b2dd93",
+      "history": {
+        "complete": true,
+        "messageCount": 5,
+        "containsHello": false,
+        "assistantTextCount": 1
+      },
+      "reconnectedSessionList": {
+        "retrieved": true,
+        "count": 3
+      },
+      "sameSessionListedAfterReconnect": true,
+      "reconnectedHistory": {
+        "complete": true,
+        "messageCount": 5,
+        "containsHello": false,
+        "assistantTextCount": 1
+      }
+    },
+    "cliVersion": "2.261119.2",
+    "productionBrowser": {
+      "nativeSessionListCount": 3,
+      "selectedNativeSessionHistoryObserved": true,
+      "assistantHistoryObserved": true,
+      "composerDisabledWhileOffline": true
+    },
+    "sendAccepted": false,
+    "network": {
+      "nativeHttpStatus": 200,
+      "nativeHttpContentType": "text/html;charset=UTF-8",
+      "controlWebsocketStatus": 302,
+      "daemonWsConnected": false,
+      "daemonWsState": "reconnecting",
+      "doctorLoggedOut": true,
+      "desktopVpnWarningObserved": true
+    },
+    "attemptedRecovery": [
+      "Official browser sign-in",
+      "Official CLI login through its fresh SSO flow",
+      "Official OBO device binding confirmed successful",
+      "Idle-only native daemon restart"
+    ],
+    "remainingBlocker": "Native MyFlicker execution-node network/access authentication remains unavailable. Browser same-origin listing/history does not restore the native daemon control channel."
+  },
+  "omniSeparation": {
+    "atsListener": "127.0.0.1:4184",
+    "atsProcess": "ats-daemon",
+    "unrelatedPopupService": "com.kuaishou.omni-beta",
+    "unrelatedProgram": "~/.omni-beta/omni-beta",
+    "keepAlive": true,
+    "lastExitCode": 1,
+    "cause": "Legacy service login times out; launchd restarts it and it opens another link-device tab.",
+    "serviceAndConfigurationModified": false
+  },
+  "checks": {
+    "adapterUnitTests": 17,
+    "componentSourceAudit": "passed: 90 JSX modules, 15 mother-source files",
+    "gitDiffCheck": "passed",
+    "signedConsumerInstallAndReuse": "passed",
+    "ownedProbeWorkersClosed": true
+  },
+  "automation": {
+    "runId": "20261122T070215Z-452a91a7",
+    "caseId": "ats.chat.harness-switching",
+    "status": "blocked_browser_cdp_permission",
+    "reason": "Chrome required new remote-debugging access. Prompt cancelled; existing native UI used for manual core workflow verification. Automated case is not passed."
+  },
+  "unverified": [
+    "MyFlicker new send/reply",
+    "Full automated provider-switching case",
+    "Narrow-width provider interactions on this release",
+    "Codex live-turn regression on this release"
+  ],
+  "rollback": {
+    "codeCommits": [
+      "742309d3da5973abce969cc63af7bcf9fecf0467",
+      "78a5048553914fadbe9e48a1ff34ad56f714b840",
+      "4e305c94366d1784af57d7fefbdb2022246822bb"
+    ],
+    "priorBundleArtifactsRetained": true,
+    "nativeProviderHistoryDeleted": false,
+    "primaryCheckoutOnly": true
+  }
+}

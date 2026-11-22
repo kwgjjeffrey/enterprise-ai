@@ -1,15 +1,18 @@
 # Local Agent providers
 
-**Repair status (2026-11-22):** WorkBuddy's corrected source adapter passes a
-real completed hello, native history and replay after closing/recreating the
-owned runtime. The idle-first probe also passes after repairing the 30-second event-stream
-read timeout; production browser acceptance follows signed publication.
-MyFlicker project/session listing and old history work through its authenticated
-browser transport, but its native execution node remains offline (HTTP API
-returns login HTML, control WebSocket redirects 302, desktop VPN warning).
-MyFlicker is not accepted for sending. The adapter now disables sends before any
-mutation while that node is offline. The earlier failure receipt is retained in
-`regression_test/acceptance/agent-harnesses-2026-11-22.json`.
+**Repair status (2026-11-22): WorkBuddy core workflow verified; MyFlicker
+sending blocked.** Signed bundle 0.2.58 (Skill 0.2.57, unchanged runtime 0.2.22)
+is published and installed. The production ATS page received a real WorkBuddy
+hello after idle, restored the same exchange after reload/upgrade without login,
+and executed real ATS contract/state reads (`ok: true`). The installed script
+also confirms a completed reply and the same native history in a new process.
+MyFlicker lists three ATS sessions and restores old native history, but its
+execution node remains offline: native HTTP receives login HTML, WebSocket
+returns 302, and the desktop reports missing VPN connectivity. Sending stays
+disabled; MyFlicker is not accepted for new conversations. See
+`regression_test/acceptance/agent-harnesses-repair-2026-11-22.json` for exact
+verification boundaries, retained failures and unverified UI checks. The earlier
+failed receipt remains in `agent-harnesses-2026-11-22.json`.
 
 The assistant selects Codex, MyFlicker or WorkBuddy. The URL contains only the
 provider ID and its native conversation ID. Switching clears the in-memory draft,
