@@ -1,9 +1,14 @@
 # Local Agent providers
 
-**Current acceptance: failed (2026-11-22).** The installed MyFlicker and
-WorkBuddy adapters do not currently pass a real hello/reply/history exchange.
-The earlier deployment receipt is historical evidence, not a usable-provider
-acceptance. See `regression_test/acceptance/agent-harnesses-2026-11-22.json`.
+**Repair status (2026-11-22):** WorkBuddy's corrected source adapter passes a
+real completed hello, native history and replay after closing/recreating the
+owned runtime. Installed production acceptance follows signed publication.
+MyFlicker project/session listing and old history work through its authenticated
+browser transport, but its native execution node remains offline (HTTP API
+returns login HTML, control WebSocket redirects 302, desktop VPN warning).
+MyFlicker is not accepted for sending. The adapter now disables sends before any
+mutation while that node is offline. The earlier failure receipt is retained in
+`regression_test/acceptance/agent-harnesses-2026-11-22.json`.
 
 The assistant selects Codex, MyFlicker or WorkBuddy. The URL contains only the
 provider ID and its native conversation ID. Switching clears the in-memory draft,
@@ -51,18 +56,25 @@ is not reported as cancelled merely because the browser disconnects.
 
 ## WorkBuddy
 
-The adapter launches the installed domestic WorkBuddy core with its product
-configuration and account-scoped authentication. `ATS_WORKBUDDY_CLI` may select a
+The adapter asks the signed-in WorkBuddy desktop's native task sidecar to launch
+one owned UUID core with its product configuration and native encryption
+bootstrap. It does not copy desktop keys/tokens or invoke ACP authenticate,
+which would log out the working desktop account. The current macOS sidecar
+protocol is version 6 (bundled CLI 2.176.0); incompatible versions fail visibly.
+The task service must already be running: open a local task in WorkBuddy if it
+has not started. This prerequisite is distinct from signing in again. `ATS_WORKBUDDY_CLI` may select a
 compatible executable with ACP, authenticated HTTP sessions and account APIs.
 The desktop bundle launcher is version-dependent; handshake failures remain
 visible and require an adapter update. This adapter does not migrate desktop
 conversations, connectors or expert settings into ATS.
 
-ACP handles initialize, authentication, new/load, live message/tool updates,
+ACP handles initialize, new/load, live message/tool updates,
 images and cancellation. The authenticated loopback HTTP API supplies the missing
 ACP session list, filtered by `data/artifacts/workbuddy`; every returned cwd and
 every requested ID is checked. Account status is read separately from gateway
-authentication. Sign in may require the user's WeChat confirmation.
+authentication, and the owned core must confirm that its native access token is
+available. ATS directs account login to the desktop account menu and preserves
+an existing sign-in.
 
 Each owned core process binds loopback with a fresh random gateway password. The
 adapter never extracts the existing desktop process's gateway secret. Native host
@@ -70,7 +82,10 @@ tools are disabled; only three explicitly allowed ATS MCP tools are configured.
 They use the same private Skill channel and authenticated broker for discovery,
 page reads/actions, API calls and SQL. Browser disconnects cannot fall back to an
 unscoped host operation. ACP filesystem/terminal requests and unexpected permission
-requests are declined. Owned ACP/MCP process groups close on disconnect.
+requests are declined. The owned sidecar worker is stopped by its UUID and expected runtime ID on
+disconnect, and its exit is checked. Existing desktop workers remain untouched.
+ACP uses the authenticated loopback HTTP connect/SSE transport; JSON and SSE
+responses are bounded, and failed writes clear pending RPC state.
 
 ## Verification and rollback
 
@@ -81,7 +96,8 @@ keyboard/Escape/focus return, authentication, native history/reload and actual
 model responses. Codex live tools/images/history remain part of regression.
 Unavailable account/network prerequisites must be recorded as blocked, not passed.
 
-Publish both signed Skill and native components because both contain adapter code.
+Publish the changed signed component. This repair changes only the Python Skill
+adapter; reuse the unchanged verified native component manifest.
 Use the established release build/upload/accept/promote process, retain its prior
 channel receipt and immutable package directories, and install the downloaded
 artifact before production verification. ATS web rollback uses the previous
@@ -138,13 +154,10 @@ Observed results:
 
 The WorkBuddy native ACP `authenticate` implementation logs out an existing
 session before starting login. Do not use it to diagnose or repair this missing
-key condition: it can disturb the user's working desktop authentication. The
-current ATS button still uses that method; this is an unresolved adapter defect.
-The durable fix needs a supported authenticated desktop delegation/launch path,
-or an explicitly separate CLI identity with clearly separate account/entitlement
-semantics. Copying encrypted account files or repeatedly requesting login does
+key condition: it can disturb the user's working desktop authentication. The corrected desktop adapter no longer calls that method. The repair uses
+the native desktop task-service delegation path described above. Copying encrypted account files or repeatedly requesting login does
 not establish that path. Private desktop sidecar bootstrap mechanisms are version
-dependent and have not been accepted here. The public ACP specification does not
+dependent; the version-6 path has now passed the source hello/reconnect probe. The public ACP specification does not
 require third-party clients to manufacture private identity envelopes:
 https://cloud.tencent.cn/document/product/1831/137025 .
 
@@ -153,3 +166,13 @@ update. Recover MyFlicker's network/auth prerequisites, repair WorkBuddy's
 credential delegation, and require successful reply plus history after reconnect
 before claiming either integration usable. Browser/provider controls alone are
 insufficient evidence, even when their UI regression case passes.
+
+## Process separation
+
+ATS browser chat uses the installed `ats-daemon` on loopback port 4184 and this
+Skill adapter. It does not invoke an Omni daemon. The unrelated repeated
+`omniassistant-ea.staging.kuaishou.com/link-device` tabs on this device were
+traced to the pre-existing macOS launchd service `com.kuaishou.omni-beta`:
+its login times out, exits and KeepAlive restarts it. That service and its
+configuration were not modified as part of this repair. Omni UI component
+selection rules do not imply any runtime or authentication dependency here.

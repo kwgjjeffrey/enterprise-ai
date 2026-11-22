@@ -17,6 +17,47 @@ spec.loader.exec_module(harness)
 
 
 class HarnessContracts(unittest.IsolatedAsyncioTestCase):
+    async def test_flick_html_empty_list_uses_browser_and_offline_daemon_blocks_send(self):
+        provider = harness.MyFlicker(Path("/owned/ats/myflicker"))
+        provider.cli_json = AsyncMock(side_effect=[[], {"loggedOut": True}, [],
+            {"status": "healthy", "checks": [{"name": "ws_connected", "ok": False}]}])
+        with patch.object(harness.sys, "platform", "darwin"), patch.object(harness, "browser_js", AsyncMock()) as browser, contextlib.redirect_stdout(io.StringIO()) as output:
+            await provider.connect()
+        browser.assert_awaited_once()
+        self.assertEqual(provider.mode, "browser")
+        self.assertFalse(json.loads(output.getvalue().splitlines()[0])["canSend"])
+        provider.cli_json.reset_mock()
+        with self.assertRaisesRegex(RuntimeError, "No message was sent"):
+            await provider.send({"text": "hello"})
+        provider.cli_json.assert_not_awaited()
+
+    async def test_flick_lists_all_matching_projects_without_leaking_other_projects(self):
+        provider = harness.MyFlicker(Path("/owned/ats/myflicker"))
+        provider.project, provider.projects = "2", {"1", "2"}
+        provider.cli_json = AsyncMock(side_effect=[
+            [{"id": "a", "projectId": 1}, {"id": "private", "projectId": 3}],
+            [{"id": "b", "projectId": 2}, {"id": "a", "projectId": 1}],
+        ])
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            await provider.list()
+        self.assertEqual({row["id"] for row in json.loads(output.getvalue())["threads"]}, {"a", "b"})
+        self.assertEqual(provider.known, {"a", "b"})
+
+    async def test_workbuddy_desktop_auth_does_not_log_out_saved_account(self):
+        provider = harness.WorkBuddy(Path("/owned"))
+        provider.desktop = {"id": "ats-owned"}
+        provider.rpc = AsyncMock()
+        with self.assertRaisesRegex(RuntimeError, "preserves your existing"):
+            await provider.authenticate()
+        provider.rpc.assert_not_awaited()
+
+    async def test_workbuddy_failed_write_cleans_pending_rpc(self):
+        provider = harness.WorkBuddy(Path("/owned"))
+        provider.write = AsyncMock(side_effect=ConnectionError())
+        with self.assertRaises(ConnectionError):
+            await provider.rpc("session/list", {})
+        self.assertEqual(provider.pending, {})
+
     async def test_workbuddy_scopes_list_and_rejects_unknown_session_before_load(self):
         provider = harness.WorkBuddy(Path("/owned/ats/workbuddy"))
         provider.http = AsyncMock(return_value={"data": {"sessions": [
@@ -51,6 +92,7 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             provider = harness.MyFlicker(Path(directory))
             provider.project = "123"
+            provider.available = True
             provider.cli_json = AsyncMock(side_effect=TimeoutError())
             with patch.object(harness, "instructions", return_value="ATS instructions"):
                 with self.assertRaises(TimeoutError):
@@ -82,6 +124,7 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             provider = harness.MyFlicker(Path(directory))
             provider.project = "123"
+            provider.available = True
             provider.cli_json = AsyncMock(side_effect=[
                 {"sessionId": "owned", "turnId": "turn"},
                 {"session": {"lastRunTurn": {"turnId": "turn", "status": "disconnected"}}},
