@@ -161,5 +161,7 @@
     "d357c109fccaea635917a2836bccf7ace9620f92",
     "2c6621b2280728e46282b04f8d7fd1f73e41978d",
     "73234879fae07584063560bea5878313cae723f3"
-  ]
+  ],
+  "subsequentFailureReceipt": "regression_test/acceptance/agent-harnesses-2026-11-22.json",
+  "currentProviderAcceptance": "failed: subsequent real hello probes did not return assistant replies; see failure receipt"
 }

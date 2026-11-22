@@ -1,5 +1,10 @@
 # Local Agent providers
 
+**Current acceptance: failed (2026-11-22).** The installed MyFlicker and
+WorkBuddy adapters do not currently pass a real hello/reply/history exchange.
+The earlier deployment receipt is historical evidence, not a usable-provider
+acceptance. See `regression_test/acceptance/agent-harnesses-2026-11-22.json`.
+
 The assistant selects Codex, MyFlicker or WorkBuddy. The URL contains only the
 provider ID and its native conversation ID. Switching clears the in-memory draft,
 messages and history before opening a new connection. A running response prevents
@@ -87,5 +92,64 @@ The 2026-11-21 acceptance receipt is
 `regression_test/acceptance/agent-harnesses-2026-11-21.json`. Codex and MyFlicker
 native replies/history were exercised in production. MyFlicker's intermittent
 native network loss prevented acceptance of its ATS tool read. WorkBuddy still
-requires the user's WeChat confirmation; its model, tools and images must not be
-reported as accepted before that authenticated verification completes.
+had pending authentication at that time. The subsequent failure is **not**
+explained by asking the user to scan WeChat again; the credential problem below
+was reproduced after desktop login.
+
+## Failed hello probes on 2026-11-22
+
+Run the installed adapter directly, in its existing dedicated ATS workspace:
+
+```sh
+python3 regression_test/support/probe_agent_harness.py myflicker --send-hello
+python3 regression_test/support/probe_agent_harness.py workbuddy --send-hello
+```
+
+Each invocation sends only once. A nonzero exit means acceptance failed. A zero
+exit requires a completed native assistant reply, the hello and reply in native
+history, then a new process listing the same session and restoring that exchange.
+Without `--send-hello`, the script only checks listing/history and cannot accept
+the full exchange. It never logs in, logs out, copies tokens or deletes provider
+conversations. Native providers retain these diagnostic conversations. Do not
+repeat a timed-out send until checking its native session; no automatic transport
+fallback or resend is performed.
+
+Observed results:
+
+- **MyFlicker 2.261119.2:** hello fails during native project registration, with
+  `mapRawProject: server returned null/undefined project data`. No reply or
+  accessible ATS session was obtained. `project list` returned `[]`; this is not
+  proof of an empty account. `doctor net --json` reported `loggedOut: true` and a
+  control WebSocket HTTP 302; the desktop showed a VPN connectivity warning.
+  Native daemon health still reported `healthy` while `ws_connected` was false.
+  The adapter's current readiness check therefore produces a false positive.
+- **WorkBuddy bundled CLI 2.176.0:** the authenticated scoped session-list API
+  works. Both ATS ACP and the official CLI's direct `--print hello` fail with
+  `Authentication required`; neither returns an assistant answer. The desktop
+  remains signed in. The CLI's account-status API says authenticated, but its
+  `_codebuddy.ai/getUserInfo` returns account information without an access token.
+  Native logs identify `AtRestEncryption ... category=missing-key role=cbc` and
+  `hasSession=true hasAccessToken=false`. Credentials are saved but unavailable
+  to the independently spawned process; another login is not a verified fix.
+  Immediately loading history after that failed send also fails authentication.
+  After restarting the owned process, its native list includes the new session
+  and history replays the user hello (one message, zero assistant messages).
+  This proves limited native persistence, not a successful conversation.
+
+The WorkBuddy native ACP `authenticate` implementation logs out an existing
+session before starting login. Do not use it to diagnose or repair this missing
+key condition: it can disturb the user's working desktop authentication. The
+current ATS button still uses that method; this is an unresolved adapter defect.
+The durable fix needs a supported authenticated desktop delegation/launch path,
+or an explicitly separate CLI identity with clearly separate account/entitlement
+semantics. Copying encrypted account files or repeatedly requesting login does
+not establish that path. Private desktop sidecar bootstrap mechanisms are version
+dependent and have not been accepted here. The public ACP specification does not
+require third-party clients to manufacture private identity envelopes:
+https://cloud.tencent.cn/document/product/1831/137025 .
+
+No provider runtime or frontend fix is claimed or published by this diagnostic
+update. Recover MyFlicker's network/auth prerequisites, repair WorkBuddy's
+credential delegation, and require successful reply plus history after reconnect
+before claiming either integration usable. Browser/provider controls alone are
+insufficient evidence, even when their UI regression case passes.

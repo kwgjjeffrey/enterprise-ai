@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-22",
+  "status": "failed_not_accepted",
+  "sourceCommitUnderTest": "7e819fd37e33408fbb8b7060299e7f70a768e2d4",
+  "installed": {
+    "bundle": "0.2.55",
+    "skill": "0.2.54",
+    "runtime": "0.2.22",
+    "myflickerCli": "2.261119.2",
+    "workbuddyBundledCli": "2.176.0"
+  },
+  "method": "Direct scripts import the installed immutable adapter through its registered Skill entry; real native providers; literal hello; no fabricated events, login, logout or automatic resend.",
+  "myflicker": {
+    "helloProbe": {
+      "agent": "myflicker",
+      "prompt": "hello",
+      "ready": {
+        "type": "ready",
+        "agent": "myflicker",
+        "authenticated": true,
+        "pageBridge": true,
+        "imageInput": false,
+        "canSend": true
+      },
+      "sessionListCount": 0,
+      "sendError": "MyFlicker could not complete the request. Check sign-in and daemon health; check the session before repeating a send.",
+      "liveReplies": [],
+      "terminalEvents": [],
+      "historyError": "No native session available",
+      "seconds": 4.4
+    },
+    "projectListEmptyIsVerified": false,
+    "historyAccepted": false,
+    "networkDiagnostic": {
+      "loggedOut": true,
+      "controlWebsocketStatus": 302,
+      "desktopVpnWarningObserved": true,
+      "daemonSummary": "healthy",
+      "daemonWsConnected": false
+    },
+    "nativeProjectAddError": "mapRawProject: server returned null/undefined project data"
+  },
+  "workbuddy": {
+    "repeatableHelloProbe": {
+      "agent": "workbuddy",
+      "mode": "send-hello",
+      "accepted": false,
+      "ready": {
+        "type": "ready",
+        "agent": "workbuddy",
+        "authenticated": true,
+        "pageBridge": true,
+        "imageInput": true,
+        "canSend": true
+      },
+      "credentialState": {
+        "userInfoPresent": true,
+        "accessTokenPresent": false
+      },
+      "sessionList": {
+        "retrieved": true,
+        "count": 3
+      },
+      "sendError": "{\"code\":-32000,\"message\":\"Authentication required\",\"data\":{\"details\":\"Authentication required. Please use /login command to sign in to your account\",\"category\":\"auth\"}}",
+      "reply": {
+        "received": false,
+        "text": null,
+        "completed": false
+      },
+      "sessionId": "01a20155-bfb9-71bc-81da-09b59fdbfc28",
+      "historyError": "Authentication required",
+      "history": {
+        "complete": false,
+        "messageCount": 0,
+        "containsHello": false,
+        "assistantTextCount": 0
+      },
+      "reconnectedSessionList": {
+        "retrieved": true,
+        "count": 4
+      },
+      "sameSessionListedAfterReconnect": true,
+      "reconnectedHistory": {
+        "complete": true,
+        "messageCount": 1,
+        "containsHello": true,
+        "assistantTextCount": 0
+      }
+    },
+    "directOfficialPrintHello": {
+      "assistantReplyReceived": false,
+      "error": "Authentication required. Please use /login command to sign in to your account"
+    },
+    "desktopSignedInObserved": true,
+    "nativeCredentialDiagnostic": {
+      "category": "missing-key",
+      "processRole": "cbc",
+      "hasSession": true,
+      "hasAccessToken": false
+    },
+    "historyBoundary": "The scoped list and reconnect replay of the user hello work. No assistant reply exists. Immediate load after the failed send fails authentication. Full reply/history/reconnect acceptance failed."
+  },
+  "unresolvedDefects": [
+    "MyFlicker daemon healthy and an empty project list are incorrectly sufficient for adapter readiness.",
+    "WorkBuddy account metadata is incorrectly sufficient for adapter readiness when its encrypted access token is unavailable.",
+    "WorkBuddy authenticate logs out the existing native session before login; repeated login is not a credential-bootstrap repair."
+  ],
+  "followupRequirements": [
+    "Restore MyFlicker VPN/control-plane authentication and verify real scoped project listing.",
+    "Provide WorkBuddy authenticated credential delegation without disturbing native desktop login.",
+    "Require real completed replies, native history and reconnect replay before acceptance.",
+    "Then verify the installed candidate in the production browser before shipping a runtime/frontend fix."
+  ],
+  "reproducibleScript": "regression_test/support/probe_agent_harness.py",
+  "productCodeChanged": false,
+  "newRuntimePublished": false,
+  "businessRecordsWritten": false,
+  "cleanup": {
+    "ownedWorkbuddyProcessesClosed": true,
+    "providerTestConversationsRetained": true,
+    "nativeCredentialsPreserved": true,
+    "primaryCheckoutOnly": true
+  }
+}
