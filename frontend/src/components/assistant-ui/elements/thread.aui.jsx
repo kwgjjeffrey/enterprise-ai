@@ -453,7 +453,7 @@ const Composer = ({ autoFocus }) => {
 };
 
 const ComposerAction = () => {
-  const { ComposerExtra } = useContext(ThreadComponentsContext);
+  const { ComposerExtra, ComposerActions } = useContext(ThreadComponentsContext);
   // The stop control only cancels the send while no run it could stop is going.
   const isSending = useAuiState(
     (s) =>
@@ -468,7 +468,8 @@ const ComposerAction = () => {
           <ComposerExtra />
         </div>
       )}
-      <div className="flex items-center gap-1.5">
+      <div className="aui-composer-action-end flex items-center gap-1.5">
+        {ComposerActions && <ComposerActions />}
         <AuiIf condition={(s) => s.thread.capabilities.dictation}>
           <AuiIf condition={(s) => s.composer.dictation == null}>
             <ComposerPrimitive.Dictate render={<TooltipIconButton tooltip="Voice input" side="bottom" type="button" variant="ghost" size="icon" className="aui-composer-dictate text-muted-foreground hover:text-foreground size-7 rounded-full" aria-label="Start voice input" />}><MicIcon className="aui-composer-dictate-icon size-4" /></ComposerPrimitive.Dictate>

@@ -240,7 +240,11 @@
 .chat-session-title[aria-expanded="true"] .chat-session-chevron { transform: rotate(180deg); }
 .chat-session-title[aria-expanded="false"] .chat-session-chevron { transition-duration: 0ms; }
 .chat-heading-actions { display: flex; flex-shrink: 0; gap: 4px; align-items: center; }
-.chat-agent-select { max-width: 112px; min-height: 28px; padding: 3px 6px; gap: 4px; font-size: 12px; }
+.chat-new-conversation { border-radius: 50%; }
+.chat-agent-select { max-width: 112px; min-height: 28px; padding: 3px 6px; gap: 4px; border-color: transparent; background: transparent; box-shadow: none; font-size: 12px; }
+.chat-agent-select:hover { background: var(--muted); }
+.chat-connect-agent { display: flex; justify-content: flex-end; margin-top: 12px; }
+.chat-reconnect-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px; }
 .chat-history-panel { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; height: min(var(--chat-history-compact, 340px), 340px, 42dvh); overflow: clip; background: #f0f4ee; transition: height 180ms ease; }
 .chat-history-panel[hidden] { display: none; }
 .chat-history-panel[data-starting-style], .chat-history-panel[data-ending-style] { height: 0; }

@@ -1,6 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
-import { ChevronDownIcon, SquarePenIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,21 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@
 
 const agents = [{ id: 'codex', name: 'Codex' }, { id: 'myflicker', name: 'MyFlicker' }, { id: 'workbuddy', name: 'WorkBuddy' }];
 
-const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment, ResultContent: DisplayToUserCards };
+const AgentSelectionContext = createContext(null);
+
+function ComposerAgentSelector() {
+  const { agent, selectAgent, disabled, available } = useContext(AgentSelectionContext);
+  return (
+    <Select value={agent} onValueChange={selectAgent} disabled={disabled}>
+      <SelectTrigger className="chat-agent-select" aria-label="Agent"><SelectValue /></SelectTrigger>
+      <SelectContent side="top" align="end">
+        {agents.map(({ id, name }) => <SelectItem key={id} value={id} disabled={id !== 'codex' && !available}>{name}</SelectItem>)}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
 
 function toThreadMessage({ id, role, content }) {
@@ -402,6 +416,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const switchingDisabled = Boolean(run) || loadingHistory;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: agentSwitchingAvailable }}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
       <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen} data-history-open={historyOpen}
         data-history-browsing={historyOpen && historyBrowsing}
@@ -426,18 +441,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           </CollapsibleTrigger>
         </h2>
         <div className="chat-heading-actions">
-          <Select value={agent} onValueChange={selectAgent} disabled={switchingDisabled}>
-            <SelectTrigger className="chat-agent-select" aria-label="Agent"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {agents.map(({ id, name }) => <SelectItem key={id} value={id} disabled={id !== 'codex' && !agentSwitchingAvailable}>{name}</SelectItem>)}
-            </SelectContent>
-          </Select>
           {ready && (
             <ThreadListPrimitive.New render={
-              <Button type="button" size="icon-sm" variant="ghost" title="New chat" aria-label="New chat"
+              <Button type="button" size="icon" variant="default" className="chat-new-conversation" title="New chat" aria-label="New chat"
                 disabled={switchingDisabled} />
             }>
-              <SquarePenIcon aria-hidden="true" />
+              <PlusIcon className="size-5" strokeWidth={2.5} aria-hidden="true" />
             </ThreadListPrimitive.New>
           )}
           {closeAction}
@@ -460,7 +469,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       {ready ? (<>
         <div className="chat-thread">
           <Thread key={`${agent}:${selected}`} autoFocus={false} composerEnabled={canSend} components={threadComponents} />
-          {!canSend && <Button type="button" variant="outline" size="sm" onClick={() => setReconnect((value) => value + 1)}>Reconnect {agentName}</Button>}
+          {!canSend && <div className="chat-reconnect-controls">
+            <ComposerAgentSelector />
+            <Button type="button" variant="outline" size="sm" onClick={() => setReconnect((value) => value + 1)}>Reconnect {agentName}</Button>
+          </div>}
         </div>
       </>) : (
         <section className="chat-connect" aria-label={`Connect ${agentName}`}>
@@ -488,12 +500,14 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
               setReconnect((value) => value + 1);
             }}>Reconnect</Button>
           )}
+          <div className="chat-connect-agent"><ComposerAgentSelector /></div>
         </section>
       )}
       {(feedback || run === "stopping") && (
         <p className="chat-feedback" role="status">{run === "stopping" ? "Stopping…" : feedback}</p>
       )}
       </LocalPathContext.Provider>
+      </AgentSelectionContext.Provider>
     </AssistantRuntimeProvider>
   );
 }

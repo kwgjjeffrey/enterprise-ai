@@ -44,6 +44,12 @@
     "consumers": [
       "features/chat/CodexChat.jsx"
     ],
-    "state": "The selected provider and its native conversation ID are URL state only. Switching closes the prior connection and clears in-memory messages, draft and history before reconnecting. Provider-specific history remains authoritative."
+    "state": "The selected provider and its native conversation ID are URL state only. Switching closes the prior connection and clears in-memory messages, draft and history before reconnecting. Provider-specific history remains authoritative.",
+    "placement": "Existing controlled Select is rendered in the composer trailing-actions slot, immediately before send/cancel. The connection view reuses it while the composer is unavailable. No duplicate provider state."
+  },
+  "newConversation": {
+    "source": "frontend/src/components/ui/button.tsx",
+    "library": "Installed shadcn/Base UI Button and lucide-react PlusIcon",
+    "reason": "An existing primary filled icon button provides a prominent colored add action. ThreadListPrimitive.New retains the original creation behavior; the former edit glyph is removed."
   }
 }
