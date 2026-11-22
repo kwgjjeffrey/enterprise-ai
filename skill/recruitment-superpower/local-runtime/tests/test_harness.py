@@ -58,6 +58,21 @@ class HarnessContracts(unittest.IsolatedAsyncioTestCase):
             await provider.rpc("session/list", {})
         self.assertEqual(provider.pending, {})
 
+    async def test_workbuddy_dead_event_stream_disables_send_and_never_posts(self):
+        provider = harness.WorkBuddy(Path("/owned"))
+        provider.desktop = {"events": asyncio.Queue()}
+        provider.authenticated = True
+        provider.desktop["events"].put_nowait(None)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            await provider.reader()
+        events = [json.loads(line) for line in output.getvalue().splitlines()]
+        self.assertTrue(events[0]["authenticated"])
+        self.assertFalse(events[0]["canSend"])
+        provider.http = AsyncMock()
+        with self.assertRaisesRegex(RuntimeError, "connection closed"):
+            await provider.write({"jsonrpc": "2.0", "method": "session/prompt"})
+        provider.http.assert_not_awaited()
+
     async def test_workbuddy_scopes_list_and_rejects_unknown_session_before_load(self):
         provider = harness.WorkBuddy(Path("/owned/ats/workbuddy"))
         provider.http = AsyncMock(return_value={"data": {"sessions": [

@@ -2,7 +2,8 @@
 
 **Repair status (2026-11-22):** WorkBuddy's corrected source adapter passes a
 real completed hello, native history and replay after closing/recreating the
-owned runtime. Installed production acceptance follows signed publication.
+owned runtime. The idle-first probe also passes after repairing the 30-second event-stream
+read timeout; production browser acceptance follows signed publication.
 MyFlicker project/session listing and old history work through its authenticated
 browser transport, but its native execution node remains offline (HTTP API
 returns login HTML, control WebSocket redirects 302, desktop VPN warning).
@@ -85,7 +86,12 @@ unscoped host operation. ACP filesystem/terminal requests and unexpected permiss
 requests are declined. The owned sidecar worker is stopped by its UUID and expected runtime ID on
 disconnect, and its exit is checked. Existing desktop workers remain untouched.
 ACP uses the authenticated loopback HTTP connect/SSE transport; JSON and SSE
-responses are bounded, and failed writes clear pending RPC state.
+responses are bounded, and failed writes clear pending RPC state. The HTTP
+connect/header deadline is removed from the established SSE socket, because
+native ACP sends no idle heartbeat. A closed event stream immediately disables
+sending instead of leaving a composer backed by a dead reader. Probe with
+`--send-hello --idle-seconds 40` to cover this regression; immediate sends alone
+missed the defect in 0.2.56.
 
 ## Verification and rollback
 

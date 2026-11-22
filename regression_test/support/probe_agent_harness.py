@@ -84,6 +84,11 @@ async def probe(args):
         rows = await listing(client, "sessionList")
         replies = []
         if args.send_hello:
+            if args.idle_seconds:
+                # Reproduce composing in an open browser, rather than sending
+                # immediately after a successful transport handshake.
+                await asyncio.sleep(args.idle_seconds)
+                result["idleSecondsBeforeSend"] = args.idle_seconds
             start = len(events)
             await attempt("send", client.send({"text": "hello", "images": []}), args.timeout)
             messages = {e["message"]["id"]: e["message"] for e in events[start:] if e["type"] == "message"}
@@ -121,7 +126,10 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".local/share/recruitment-superpower")
     parser.add_argument("--send-hello", action="store_true", help="Send once; never retry an uncertain or failed send")
     parser.add_argument("--timeout", type=int, default=120)
+    parser.add_argument("--idle-seconds", type=float, default=0, help="Leave the native connection idle before sending hello")
     args = parser.parse_args()
+    if not 0 <= args.idle_seconds <= 300:
+        parser.error("--idle-seconds must be between 0 and 300")
     try:
         result = asyncio.run(probe(args))
     except Exception as error:
