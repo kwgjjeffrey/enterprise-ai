@@ -17,6 +17,7 @@ mod channel;
 mod chat;
 mod chat_input;
 mod codex;
+mod harness;
 mod items;
 mod local_paths;
 mod network;
@@ -26,6 +27,15 @@ mod store;
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--probe-agent") {
+        let agent = std::env::args()
+            .nth(2)
+            .ok_or_else(|| anyhow::anyhow!("Expected provider name"))?;
+        return harness::probe(&agent, std::env::args().any(|a| a == "--send-hello")).await;
+    }
+    if std::env::args().nth(1).as_deref() == Some("--agent-mcp") {
+        return harness::serve_mcp().await;
+    }
     if std::env::args().nth(1).as_deref() == Some("--pick-local-path") {
         return local_paths::helper(std::env::args().nth(2).as_deref());
     }

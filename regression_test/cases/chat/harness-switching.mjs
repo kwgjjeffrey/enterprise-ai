@@ -5,7 +5,7 @@ export const USECASE = {
 export const META = {
   id: 'ats.chat.harness-switching', module: 'chat/providers', surface: 'gui', priority: 'critical',
   origin: 'requirement', status: 'trial', effects: 'isolated-write', cost: 'slow', locks: ['write:chat-fixture'],
-  affectedPaths: ['frontend/src/features/chat', 'skill/recruitment-superpower/local-runtime/src/chat.rs', 'skill/recruitment-superpower/utils/agent_harness.py'],
+  affectedPaths: ['frontend/src/features/chat', 'skill/recruitment-superpower/local-runtime/src/chat.rs', 'skill/recruitment-superpower/local-runtime/src/harness'],
 };
 export const REQUIREMENTS = {};
 export async function run(ctx) {

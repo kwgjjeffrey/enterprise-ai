@@ -5,7 +5,7 @@ use reqwest::{Client, RequestBuilder, Response, StatusCode};
 use serde_json::{Value, json};
 use std::{error::Error, fmt, sync::Arc, time::Duration};
 
-pub fn client() -> Result<Client> {
+fn builder() -> Result<reqwest::ClientBuilder> {
     // Use modern standard TLS key exchanges explicitly; reqwest 0.12's ring default
     // cannot offer the hybrid exchange used by current browsers. Keep normal roots,
     // hostname verification and safe protocol versions. Never fall back to insecure TLS.
@@ -17,8 +17,18 @@ pub fn client() -> Result<Client> {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
     })
     .with_no_client_auth();
-    Ok(Client::builder()
-        .use_preconfigured_tls(tls)
+    Ok(Client::builder().use_preconfigured_tls(tls))
+}
+
+pub fn local_client() -> Result<Client> {
+    Ok(builder()?
+        .no_proxy()
+        .connect_timeout(Duration::from_secs(30))
+        .build()?)
+}
+
+pub fn client() -> Result<Client> {
+    Ok(builder()?
         .connect_timeout(Duration::from_secs(6))
         .timeout(Duration::from_secs(25))
         .redirect(reqwest::redirect::Policy::none())

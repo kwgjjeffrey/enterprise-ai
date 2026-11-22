@@ -1,0 +1,81 @@
+{
+  "date": "2026-11-22",
+  "status": "native-rust-probes-passed-production-browser-pending",
+  "architecture": {
+    "atsServices": 1,
+    "adapterLocation": "local-runtime/src/harness",
+    "pythonHarnessRelay": false,
+    "myflickerCloudSessionApi": false,
+    "myflickerTransport": "myflicker acp stdio",
+    "workbuddyTransport": "desktop-owned loopback ACP HTTP/SSE"
+  },
+  "candidate": {
+    "bundle": "0.2.60",
+    "runtime": "0.2.23",
+    "skill": "0.2.59"
+  },
+  "sourceProbes": {
+    "myflicker": {
+      "accepted": true,
+      "agent": "myflicker",
+      "history": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "idleSecondsBeforeSend": 0,
+      "ready": {
+        "agent": "myflicker",
+        "authenticated": true,
+        "canSend": true,
+        "imageInput": true,
+        "pageBridge": true,
+        "type": "ready"
+      },
+      "reconnectedHistory": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "sessionId": "3f91d169b3b1a09a1365ed76f49cd1b9"
+    },
+    "workbuddy": {
+      "accepted": true,
+      "agent": "workbuddy",
+      "history": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "idleSecondsBeforeSend": 40,
+      "ready": {
+        "agent": "workbuddy",
+        "authenticated": true,
+        "canSend": true,
+        "imageInput": true,
+        "pageBridge": true,
+        "type": "ready"
+      },
+      "reconnectedHistory": {
+        "assistantTextCount": 2,
+        "complete": true,
+        "helloCount": 2,
+        "messageCount": 4
+      },
+      "sessionId": "01a202de-5ff3-7416-a4ce-9cf78181ba4e"
+    }
+  },
+  "priorFailures": [
+    "The cloud MyFlicker integration and Python harness relay were rejected and removed. Earlier cloud hello/history successes do not establish acceptance of this architecture.",
+    "First Rust WorkBuddy diagnostic exposed an unconfigured TLS provider while building the loopback HTTP client; fixed to use the explicit shared provider and cleaned the owned failed probe worker."
+  ],
+  "remainingAcceptance": [
+    "Signed immutable runtime and Skill publication and installation",
+    "Installed Rust probes",
+    "Production browser replies, live tool results, native history and reload for both providers",
+    "Codex App Server regression and provider switching"
+  ]
+}

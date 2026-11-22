@@ -1,17 +1,18 @@
 [package]
 name = "ats-daemon"
-version = "0.2.22"
+version = "0.2.23"
 edition = "2024"
 
 [dependencies]
 anyhow = "1"
+libc = "0.2"
 axum = { version = "0.8", features = ["ws"] }
 base64 = "0.22"
 regex = "1"
 ring = "0.17"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "process", "io-util", "fs", "time", "signal"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "process", "io-util", "io-std", "fs", "time", "signal"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "aws_lc_rs", "prefer-post-quantum"] }
 webpki-roots = "1"

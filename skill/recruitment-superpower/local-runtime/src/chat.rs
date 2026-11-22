@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    process::{Child, ChildStdin, Command},
+    process::{Child, ChildStdin},
 };
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -44,9 +44,28 @@ pub enum Action {
     },
 }
 
+enum Events {
+    Codex(tokio::io::Lines<BufReader<tokio::process::ChildStdout>>),
+    Native(tokio::sync::mpsc::Receiver<Value>),
+}
+impl Events {
+    async fn next(&mut self) -> Result<Option<Value>> {
+        match self {
+            Self::Native(events) => Ok(events.recv().await),
+            Self::Codex(lines) => match lines.next_line().await? {
+                Some(line) => Ok(Some(
+                    serde_json::from_str(&line).context("Codex returned an invalid message")?,
+                )),
+                None => Ok(None),
+            },
+        }
+    }
+}
+
 enum Driver {
     Codex(crate::codex::Session),
     Harness {
+        client: Option<crate::harness::Client>,
         ready: bool,
         can_send: bool,
         busy: bool,
@@ -56,44 +75,50 @@ enum Driver {
 }
 
 impl Driver {
-    async fn spawn(agent: &str, page_dir: &std::path::Path, python: &str) -> Result<(Self, Child)> {
+    async fn spawn(
+        agent: &str,
+        page_dir: &std::path::Path,
+    ) -> Result<(Self, Option<Child>, Option<ChildStdin>, Events)> {
         if agent == "codex" {
-            let mut child = crate::codex::spawn(page_dir, python).await?;
-            let input = child.stdin.as_mut().context("Agent stdin unavailable")?;
-            write(input, json!({"id":1,"method":"initialize","params":{
+            let python=std::env::var("RECRUITMENT_PYTHON").context("Start the installed runtime through setup.sh so Skill commands use its configured Python interpreter")?;
+            let mut child = crate::codex::spawn(page_dir, &python).await?;
+            let mut input = child.stdin.take().context("Agent stdin unavailable")?;
+            write(&mut input, json!({"id":1,"method":"initialize","params":{
                 "clientInfo":{"name":"ats_workspace","title":"ATS Workspace","version":env!("CARGO_PKG_VERSION")},
                 "capabilities":{"experimentalApi":true,"requestAttestation":false}
             }})).await?;
+            let output =
+                BufReader::new(child.stdout.take().context("Agent stdout unavailable")?).lines();
             return Ok((
                 Self::Codex(crate::codex::Session::new(page_dir.to_owned())),
-                child,
+                Some(child),
+                Some(input),
+                Events::Codex(output),
             ));
         }
-        let child = Command::new(python)
-            .arg(crate::runtime::skill_dir().join("utils/agent_harness.py"))
-            .arg(agent)
-            .env("ATS_PAGE_BRIDGE", page_dir)
-            .env("RECRUITMENT_SKILL_DIR", crate::runtime::skill_dir())
-            .env("RECRUITMENT_HOME", crate::runtime::home())
-            .env(
-                "ATS_AGENT_WORKSPACE",
-                crate::artifacts::output_dir().join(agent),
-            )
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .context("Update Recruitment Superpower to install the Agent adapters")?;
+        let mut client = crate::harness::Client::start(agent, page_dir).await?;
+        let (_, empty) = tokio::sync::mpsc::channel(1);
+        let events = std::mem::replace(&mut client.events, empty);
         Ok((
             Self::Harness {
+                client: Some(client),
                 ready: false,
                 can_send: false,
                 busy: false,
                 stopping: false,
                 thread: None,
             },
-            child,
+            None,
+            None,
+            Events::Native(events),
         ))
+    }
+    async fn close(&mut self) {
+        if let Self::Harness { client, .. } = self {
+            if let Some(client) = client.take() {
+                client.close().await;
+            }
+        }
     }
     fn ready(&self) -> bool {
         match self {
@@ -122,11 +147,17 @@ impl Driver {
     async fn action(
         &mut self,
         socket: &mut WebSocket,
-        input: &mut ChildStdin,
+        input: &mut Option<ChildStdin>,
         action: Action,
     ) -> Result<()> {
         if let Self::Codex(s) = self {
-            return s.action(socket, input, action).await;
+            return s
+                .action(
+                    socket,
+                    input.as_mut().context("Codex stdin unavailable")?,
+                    action,
+                )
+                .await;
         }
         if let Self::Harness {
             ready,
@@ -154,16 +185,33 @@ impl Driver {
                 _ => return Ok(()),
             }
         }
-        write(input, serde_json::to_value(action)?).await
+        if let Self::Harness {
+            client: Some(client),
+            ..
+        } = self
+        {
+            client
+                .commands
+                .send(serde_json::to_value(action)?)
+                .await
+                .context("Native adapter closed")?;
+        }
+        Ok(())
     }
     async fn event(
         &mut self,
         socket: &mut WebSocket,
-        input: &mut ChildStdin,
+        input: &mut Option<ChildStdin>,
         mut event: Value,
     ) -> Result<()> {
         if let Self::Codex(s) = self {
-            return s.event(socket, input, event).await;
+            return s
+                .event(
+                    socket,
+                    input.as_mut().context("Codex stdin unavailable")?,
+                    event,
+                )
+                .await;
         }
         if let Self::Harness {
             ready,
@@ -171,6 +219,7 @@ impl Driver {
             busy,
             stopping,
             thread,
+            ..
         } = self
         {
             match event["type"].as_str() {
@@ -243,16 +292,11 @@ pub async fn run(
     let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
     let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
-    let python = std::env::var("RECRUITMENT_PYTHON").context(
-        "Start the installed runtime through setup.sh so its Python interpreter is configured",
-    )?;
     emit(socket, json!({"type":"agents","agents":[
         {"id":"codex","name":"Codex"},{"id":"myflicker","name":"MyFlicker"},{"id":"workbuddy","name":"WorkBuddy"}
     ]})).await?;
-    let (mut driver, mut child) = Driver::spawn(agent, pages.directory(), &python).await?;
-    let mut input = child.stdin.take().context("Agent stdin unavailable")?;
-    let mut output =
-        BufReader::new(child.stdout.take().context("Agent stdout unavailable")?).lines();
+    let (mut driver, mut child, mut input, mut output) =
+        Driver::spawn(agent, pages.directory()).await?;
     let (tab_id, lease, mut browser_commands) = broker.register(tab_id).await?;
     let mut shutdown = broker.shutdown.subscribe();
     let mut page_poll = tokio::time::interval(std::time::Duration::from_millis(60));
@@ -291,9 +335,8 @@ pub async fn run(
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
                 _ => {}
             },
-            line = output.next_line() => {
-                let Some(line) = line? else { bail!("The selected Agent process exited.") };
-                let event = serde_json::from_str::<Value>(&line).context("The Agent returned an invalid message")?;
+            event = output.next() => {
+                let Some(event) = event? else { bail!("The selected Agent connection closed.") };
                 driver.event(socket, &mut input, event).await?;
                 if !driver.busy() { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
             }
@@ -333,14 +376,15 @@ pub async fn run(
         picker.abort();
     }
     broker.unregister(&tab_id, &lease).await;
-    // Let adapters close their owned ACP/MCP process groups before killing the
-    // direct child. Dropping a Python child first would orphan its runtime.
+    driver.close().await;
     drop(input);
-    if tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
-        .await
-        .is_err()
-    {
-        let _ = child.kill().await;
+    if let Some(child) = child.as_mut() {
+        if tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
+            .await
+            .is_err()
+        {
+            let _ = child.kill().await;
+        }
     }
     outcome
 }
