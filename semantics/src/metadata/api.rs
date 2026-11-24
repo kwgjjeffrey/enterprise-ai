@@ -201,6 +201,7 @@ mod tests {
             revision: "snapshot".into(),
         };
         let state = crate::AppState {
+            access: None,
             catalog: Arc::new(catalog),
             pool: sqlx::postgres::PgPoolOptions::new()
                 .connect_lazy("postgres://localhost/unused")

@@ -18,6 +18,16 @@ pub async fn catalog(
     Query(filter): Query<Filter>,
 ) -> Result<Json<Value>, Error> {
     let state = state.snapshot_for(&p).await?;
+    let table_only = filter.kind.as_deref() == Some("table");
+    let (policies, attributes) = if let Some(access) = state.access.as_ref().filter(|_| table_only)
+    {
+        (
+            access.row_policies(&state.pool).await?,
+            access.sql_context(&state.pool, &p).await?,
+        )
+    } else {
+        (Default::default(), json!({}))
+    };
     let assets: Vec<_> = state
         .catalog
         .assets
@@ -29,10 +39,16 @@ pub async fn catalog(
                     .as_ref()
                     .is_none_or(|k| a.document["type"] == *k)
         })
-        .map(|a| a.document.clone())
+        .map(|a| {
+            let mut definition = a.document.clone();
+            if let Some(policy) = policies.get(&a.asset_path) {
+                definition["row_sql"] = json!(policy);
+            }
+            definition
+        })
         .collect();
     Ok(Json(
-        json!({"assets":assets,"revision":state.catalog.revision}),
+        json!({"assets":assets,"revision":state.catalog.revision,"sql_attributes":attributes}),
     ))
 }
 
@@ -104,6 +120,7 @@ pub async fn register(
     crate::invocation::project(&mut tx, &catalog, &bindings)
         .await
         .map_err(|_| Error::invalid("Could not register its invocation."))?;
+    crate::access::invalidate(&mut tx).await?;
     tx.commit().await?;
     Ok(Json(
         json!({"asset_path":input.asset_path,"revision":catalog.revision}),

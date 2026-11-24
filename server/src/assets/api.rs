@@ -1,13 +1,60 @@
 use super::Assets;
 use crate::http::ApiError;
-use axum::{Json, Router, extract::State, http::HeaderMap, routing::get};
+use axum::{
+    Json, Router,
+    extract::{OriginalUri, Query, Request, State},
+    http::HeaderMap,
+    middleware::Next,
+    response::{IntoResponse, Response},
+    routing::get,
+};
 use serde_json::Value;
 
 pub fn routes(state: Assets) -> Router {
     Router::new()
         .route("/catalog", get(catalog))
+        .route("/page-access", get(page_access))
         .with_state(state)
 }
 async fn catalog(State(state): State<Assets>, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
     state.catalog(&headers).await.map(Json)
+}
+
+#[derive(serde::Deserialize)]
+struct PageRequest {
+    uri: String,
+}
+
+async fn page_access(
+    State(state): State<Assets>,
+    headers: HeaderMap,
+    Query(input): Query<PageRequest>,
+) -> Result<Json<Value>, ApiError> {
+    let allowed = state.check_access(&headers, "PAGE", &input.uri).await?;
+    Ok(Json(serde_json::json!({"allowed":allowed})))
+}
+
+pub async fn enforce(State(state): State<Assets>, request: Request, next: Next) -> Response {
+    let original = request
+        .extensions()
+        .get::<OriginalUri>()
+        .map(|uri| &uri.0)
+        .unwrap_or(request.uri());
+    let path = original.path().trim_end_matches('/');
+    if matches!(path, "/api/semantics" | "/api/sql")
+        || path.starts_with("/api/semantics/")
+        || path.starts_with("/api/sql/")
+    {
+        return next.run(request).await;
+    }
+    match state
+        .check_access(request.headers(), request.method().as_str(), path)
+        .await
+    {
+        Ok(true) => next.run(request).await,
+        Ok(false) => {
+            ApiError::Forbidden("This resource is not available to your account.").into_response()
+        }
+        Err(error) => error.into_response(),
+    }
 }

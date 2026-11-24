@@ -189,6 +189,7 @@ pub fn resolve_sql(
             Some((
                 path.clone(),
                 semantic_query::Table {
+                    row_scope: None,
                     asset_path: Some(path.clone()),
                     schema: binding["schema"].as_str()?.into(),
                     table: binding["table"].as_str()?.into(),
@@ -337,6 +338,7 @@ mod tests {
         let targets = BTreeMap::from([("recruitment".into(), "https://app.example".into())]);
         crate::invocation::extract(&catalog, &targets).unwrap();
         crate::AppState {
+            access: None,
             catalog: std::sync::Arc::new(catalog),
             pool: sqlx::postgres::PgPoolOptions::new()
                 .connect_lazy("postgresql://localhost/unused")

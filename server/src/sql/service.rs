@@ -54,6 +54,7 @@ fn query_error(error: sqlx::Error) -> ApiError {
 pub async fn query(
     pool: &PgPool,
     catalog: &Catalog,
+    attributes: &Value,
     input: &str,
     actor: Option<crate::auth::UserId>,
     access: &crate::auth::AssetAccess,
@@ -77,6 +78,10 @@ pub async fn query(
         .await?;
     sqlx::query("SELECT set_config('ats.actor',$1,true)")
         .bind(actor.to_string())
+        .execute(&mut *tx)
+        .await?;
+    sqlx::query("SELECT set_config('ats.semantic_attributes',$1,true)")
+        .bind(attributes.to_string())
         .execute(&mut *tx)
         .await?;
     // No fallback to the application owner's database privileges if provisioning fails.
@@ -130,6 +135,7 @@ mod tests {
         let catalog = Catalog::from([(
             "recruitment/tables/jobs".into(),
             semantic_query::Table {
+                row_scope: None,
                 asset_path: None,
                 schema: "ats_visible".into(),
                 table: "jobs".into(),

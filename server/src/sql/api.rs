@@ -18,11 +18,12 @@ async fn query(
     assets: Option<Extension<crate::auth::AssetAccess>>,
     Json(input): Json<Query>,
 ) -> Result<Json<Value>, ApiError> {
-    let catalog = state.sql_catalog(&headers).await?;
+    let (catalog, attributes) = state.sql_catalog(&headers).await?;
     Ok(Json(
         super::service::query(
             &state.pool,
             &catalog,
+            &attributes,
             &input.query,
             actor.map(|a| a.0),
             &assets

@@ -144,10 +144,32 @@ impl Assets {
         }
         Ok(serde_json::json!({"data":data}))
     }
+    pub async fn check_access(
+        &self,
+        headers: &HeaderMap,
+        method: &str,
+        uri: &str,
+    ) -> Result<bool, ApiError> {
+        if self.auth.is_none() || std::env::var("ATS_SEMANTIC_ACCESS").as_deref() != Ok("1") {
+            return Ok(true);
+        }
+        let decision = self
+            .call(
+                headers,
+                "/v1/access/check",
+                Some(&serde_json::json!({
+                    "target":"recruitment", "method":method, "uri":uri
+                })),
+            )
+            .await?;
+        decision["allowed"]
+            .as_bool()
+            .ok_or(ApiError::Unavailable("Invalid permission response."))
+    }
     pub async fn sql_catalog(
         &self,
         headers: &HeaderMap,
-    ) -> Result<semantic_query::Catalog, ApiError> {
+    ) -> Result<(semantic_query::Catalog, Value), ApiError> {
         let response = self.call(headers, "/v1/catalog?type=table", None).await?;
         let paths: Vec<String> = response["assets"]
             .as_array()
@@ -186,18 +208,25 @@ impl Assets {
             } else {
                 (text(&binding["schema"])?, text(&binding["table"])?)
             };
+            let columns = document["columns"]
+                .as_array()
+                .ok_or(ApiError::Unavailable("Invalid table schema."))?
+                .iter()
+                .map(|c| text(&c["name"]))
+                .collect::<Result<Vec<_>, _>>()?;
+            let row_scope = document["row_sql"]
+                .as_str()
+                .map(|sql| semantic_query::RowScope::parse(sql, &columns))
+                .transpose()
+                .map_err(ApiError::Invalid)?;
             catalog.insert(
                 path.clone(),
                 semantic_query::Table {
                     asset_path: Some(path.clone()),
                     schema,
                     table,
-                    columns: document["columns"]
-                        .as_array()
-                        .ok_or(ApiError::Unavailable("Invalid table schema."))?
-                        .iter()
-                        .map(|c| text(&c["name"]))
-                        .collect::<Result<_, _>>()?,
+                    columns,
+                    row_scope,
                 },
             );
             // One-time historical aliases come from authoritative metadata; data
@@ -213,6 +242,6 @@ impl Assets {
                 }
             }
         }
-        Ok(catalog)
+        Ok((catalog, response["sql_attributes"].clone()))
     }
 }

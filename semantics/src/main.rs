@@ -1,4 +1,5 @@
 //! Independent Semantics service: metadata, search projection and invocation resolution.
+mod access;
 mod auth;
 mod browser;
 mod config;
@@ -16,6 +17,7 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct AppState {
     catalog: Arc<metadata::Catalog>,
+    access: Option<access::Access>,
     pool: sqlx::PgPool,
     embedding: Option<index::Embedding>,
     targets: Option<Arc<std::collections::BTreeMap<String, String>>>,
@@ -24,7 +26,11 @@ impl AppState {
     async fn snapshot_for(&self, principal: &auth::Principal) -> Result<Self, http::Error> {
         let mut state = self.clone();
         if self.targets.is_some() {
-            state.catalog = Arc::new(metadata::store::load_for(&self.pool, principal).await?);
+            let mut catalog = metadata::store::load_for(&self.pool, principal).await?;
+            if let Some(access) = &self.access {
+                access.restrict(&self.pool, principal, &mut catalog).await?;
+            }
+            state.catalog = Arc::new(catalog);
         }
         Ok(state)
     }
@@ -96,11 +102,13 @@ async fn main() -> anyhow::Result<()> {
     let bindings = invocation::extract(&catalog, &config.targets)?;
     index::project(&mut tx, &catalog).await?;
     invocation::project(&mut tx, &catalog, &bindings).await?;
+    access::invalidate(&mut tx).await?;
     tx.commit().await?;
     if let Some(embedding) = config.embedding.clone() {
         tokio::spawn(index::embed_pending(pool.clone(), embedding));
     }
     let state = AppState {
+        access: config.access.map(access::Access::new),
         catalog,
         pool,
         embedding: config.embedding,
@@ -111,6 +119,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/view", get(metadata::view))
         .route("/source", get(metadata::source))
         .route("/catalog", get(metadata::catalog))
+        .route("/access/check", post(access::check))
         .route("/assets", post(metadata::register))
         .route("/invocations/resolve", post(invocation::resolve))
         .route("/invocations/sql", post(invocation::sql))

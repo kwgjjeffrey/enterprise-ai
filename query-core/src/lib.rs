@@ -20,7 +20,50 @@ pub struct Table {
     pub schema: String,
     pub table: String,
     pub columns: Vec<String>,
+    #[serde(default)]
+    pub row_scope: Option<RowScope>,
 }
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct RowScope {
+    column: String,
+    attribute: String,
+}
+
+impl RowScope {
+    pub fn parse(sql: &str, columns: &[String]) -> Result<Self, String> {
+        let words: Vec<_> = sql.split_whitespace().collect();
+        if let [select, "*", from, "${source}", where_word, column, "=", any] = words.as_slice()
+            && select.eq_ignore_ascii_case("select")
+            && from.eq_ignore_ascii_case("from")
+            && where_word.eq_ignore_ascii_case("where")
+            && columns.iter().any(|name| name == column)
+            && let Some(attribute) = any
+                .strip_prefix("ANY(:visiting_user.as_leader.")
+                .and_then(|s| s.strip_suffix(')'))
+            && matches!(attribute, "org_id" | "user_id")
+        {
+            return Ok(Self {
+                column: (*column).into(),
+                attribute: attribute.into(),
+            });
+        }
+        Err("Use SELECT * FROM ${source} WHERE column = ANY(:visiting_user.as_leader.org_id) with a registered column or the user_id attribute.".into())
+    }
+
+    fn predicate(&self, columns: &[String]) -> Result<String, String> {
+        if !columns.contains(&self.column)
+            || !matches!(self.attribute.as_str(), "org_id" | "user_id")
+        {
+            return Err("The row policy refers to an unknown column or attribute.".into());
+        }
+        Ok(format!(
+            " WHERE {}::text = ANY(ARRAY(SELECT pg_catalog.jsonb_array_elements_text(pg_catalog.current_setting('ats.semantic_attributes', true)::jsonb -> 'as_leader' -> '{}')))",
+            quoted(&self.column),
+            self.attribute
+        ))
+    }
+}
+
 pub type Catalog = BTreeMap<String, Table>;
 pub struct Compiled {
     pub sql: String,
@@ -267,8 +310,17 @@ impl VisitorMut for Bind<'_> {
         if table.columns.is_empty() {
             return ControlFlow::Break("The table exposes no queryable columns.".into());
         }
+        let predicate = match table
+            .row_scope
+            .as_ref()
+            .map(|scope| scope.predicate(&table.columns))
+            .transpose()
+        {
+            Ok(predicate) => predicate.unwrap_or_default(),
+            Err(error) => return ControlFlow::Break(error),
+        };
         let projection = format!(
-            "SELECT {} FROM {}.{}",
+            "SELECT {} FROM {}.{}{predicate}",
             table
                 .columns
                 .iter()
@@ -278,6 +330,13 @@ impl VisitorMut for Bind<'_> {
             quoted(&table.schema),
             quoted(&table.table)
         );
+        let projection = if predicate.is_empty() {
+            projection
+        } else {
+            format!(
+                "WITH __semantic_visible_rows AS ({projection}) SELECT * FROM __semantic_visible_rows"
+            )
+        };
         let mut statements = match parse(&projection) {
             Ok(s) => s,
             Err(e) => return ControlFlow::Break(e),
@@ -336,6 +395,7 @@ mod tests {
             "app/tables/jobs".into(),
             Table {
                 asset_path: None,
+                row_scope: None,
                 schema: "scoped".into(),
                 table: "jobs".into(),
                 columns: vec!["id".into(), "title".into()],
@@ -343,12 +403,27 @@ mod tests {
         )])
     }
     #[test]
+    fn applies_row_scope_to_each_licensed_table_reference() {
+        let mut catalog = catalog();
+        let table = catalog.get_mut("app/tables/jobs").unwrap();
+        let editor = "SELECT * FROM ${source} WHERE id = ANY(:visiting_user.as_leader.org_id)";
+        assert!(RowScope::parse(&format!("{editor}; SELECT 1"), &table.columns).is_err());
+        assert!(
+            RowScope::parse(&editor.replace("WHERE id", "WHERE secret"), &table.columns).is_err()
+        );
+        table.row_scope = Some(RowScope::parse(editor, &table.columns).unwrap());
+        let result = compile(r#"SELECT count(*) FROM "app/tables/jobs" AS a JOIN "app/tables/jobs" AS b ON a.id = b.id"#, &catalog).unwrap();
+        assert_eq!(result.sql.matches("ats.semantic_attributes").count(), 2);
+    }
+
+    #[test]
     fn historical_asset_references_authorize_the_canonical_identity() {
         let canonical = "users/alice/tables/metrics";
         let catalog = Catalog::from([(
             "users/legacy-id/tables/metrics".into(),
             Table {
                 asset_path: Some(canonical.into()),
+                row_scope: None,
                 schema: "u_alice".into(),
                 table: "metrics".into(),
                 columns: vec!["amount".into()],

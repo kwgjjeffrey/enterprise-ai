@@ -98,13 +98,17 @@ async fn main() -> anyhow::Result<()> {
         )
         .nest("/semantics", assets::routes(assets.clone()))
         .nest("/user-tables", user_tables::routes(assets.clone()))
-        .nest("/sql", sql::routes(assets))
+        .nest("/sql", sql::routes(assets.clone()))
         .nest("/jobs", job::api::routes(pool.clone()))
         .nest("/leads", lead::api::routes(pool.clone()))
         .nest(
             "/talent",
             talent::api::routes(pool.clone())?.merge(lead::api::talent_note_routes(pool.clone())),
         )
+        .route_layer(axum::middleware::from_fn_with_state(
+            assets,
+            assets::enforce,
+        ))
         .route_layer(axum::middleware::from_fn_with_state(
             auth.clone(),
             auth::api::require_session,

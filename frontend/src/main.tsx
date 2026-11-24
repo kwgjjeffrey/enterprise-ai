@@ -1,3 +1,4 @@
+import { request } from "@/lib/api";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
@@ -38,6 +39,25 @@ import { ChatDraftContext, type PromptDraft } from './features/chat/draft-contex
 const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
+
+function SemanticPageAccess({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const uri = location.pathname + location.search;
+  const [decision, setDecision] = useState<{ uri: string; allowed?: boolean; error?: string }>();
+  useEffect(() => {
+    const controller = new AbortController();
+    request<{ allowed: boolean }>(`/api/semantics/page-access?${new URLSearchParams({uri})}`, {signal: controller.signal})
+      .then(({allowed}) => setDecision({uri, allowed}))
+      .catch(error => {
+        if (!controller.signal.aborted) setDecision({uri, error: error instanceof Error ? error.message : "Unable to check page access."});
+      });
+    return () => controller.abort();
+  }, [uri]);
+  if (decision?.uri !== uri) return <p role="status">Checking page access…</p>;
+  if (decision.error) return <p role="alert">{decision.error}</p>;
+  if (!decision.allowed) return <p role="alert">This page is not available to your account.</p>;
+  return children;
+}
 
 const sections = [
   { path: "/tasks", label: "My Tasks", detail: "Task", icon: ClipboardList },
@@ -191,7 +211,7 @@ function Workspace({ session }: { session?: SessionControls }) {
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
           <Route path="/mf/*" element={<PortablePage/>}/>
-          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={screens[route.screen]}/>)}
+          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={<SemanticPageAccess>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
           <Route path="/semantics/import" element={<Navigate to={{pathname:'/semantics',hash:location.hash}} replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>

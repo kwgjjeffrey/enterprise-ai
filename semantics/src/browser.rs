@@ -200,13 +200,17 @@ pub fn router(state: AppState, auth: Auth, config: Option<AuthConfig>) -> anyhow
         sessions: Arc::new(Mutex::new(HashMap::new())),
     };
     let reads = Router::new()
+        .merge(crate::access::routes())
         .route("/view", get(crate::metadata::browser_view))
         .route("/source", get(crate::metadata::source))
         .route(
             "/session",
-            get(|Extension(p): Extension<Principal>| async move {
-                Json(json!({"subject":p.sub,"expires_at":p.exp}))
-            }),
+            get(
+                |State(s): State<AppState>, Extension(p): Extension<Principal>| async move {
+                    let admin = s.access.as_ref().is_some_and(|access| access.admin(&p));
+                    Json(json!({"subject":p.sub,"expires_at":p.exp,"access_admin":admin}))
+                },
+            ),
         )
         .with_state(state)
         .route_layer(middleware::from_fn_with_state(
@@ -393,6 +397,13 @@ async fn require_session(
     mut request: Request,
     next: Next,
 ) -> Response {
+    if !matches!(
+        *request.method(),
+        axum::http::Method::GET | axum::http::Method::HEAD
+    ) && origin(request.headers()).is_err()
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
     match session_principal(&browser, request.headers()).await {
         Ok(p) => {
             request.extensions_mut().insert(p);

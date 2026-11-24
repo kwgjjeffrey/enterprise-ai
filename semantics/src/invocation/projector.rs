@@ -102,10 +102,12 @@ pub fn extract(
             let mut bindings = serde_json::Map::new();
             for view in views {
                 let path = view["asset"].as_str().expect("validated tab");
-                bindings.insert(
-                    view["view"].as_str().expect("validated view").into(),
-                    catalog.assets[path].document["invocation"].clone(),
-                );
+                if let Some(child) = catalog.assets.get(path) {
+                    bindings.insert(
+                        view["view"].as_str().expect("validated view").into(),
+                        child.document["invocation"].clone(),
+                    );
+                }
             }
             definition["views"] = serde_json::json!(bindings);
         }

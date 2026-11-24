@@ -10,6 +10,10 @@
   }],
   "targets": {"recruitment": "https://recruitment.zhiyuanwangluo.online"},
   "embedding": null,
+  "access": {
+    "issuer": "https://recruitment.zhiyuanwangluo.online",
+    "administrators": ["replace-with-approved-account-id"]
+  },
   "browser_auth": {
     "public_origin": "https://semantics.zhiyuanwangluo.online",
     "authorization_url": "https://recruitment.zhiyuanwangluo.online/api/auth/semantics/authorize",
