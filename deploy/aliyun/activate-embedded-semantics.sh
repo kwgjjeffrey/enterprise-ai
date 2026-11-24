@@ -91,6 +91,7 @@ for attempt in $(seq 1 40); do
      curl -fsS --max-time 2 http://127.0.0.1:4182/v1/health | jq -e '.service=="semantics" and .status=="ok"' >/dev/null; then
     [ "$(curl -sS --max-time 2 -o /dev/null -w '%{http_code}' 'http://127.0.0.1:4210/v1/search?q=job')" = 401 ]
     [ "$(curl -sS --max-time 2 -o /dev/null -w '%{http_code}' 'http://127.0.0.1:4182/api/semantics/access/session')" = 401 ]
+    install -m 0755 "$app/deploy/aliyun/preflight-recruitment.sh" /opt/recruitment/deploy/preflight-recruitment.sh
     systemctl disable semantics.service
     success=true
     printf 'Activated %s. Backups: %s\n' "$revision" "$backup"
