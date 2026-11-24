@@ -1,7 +1,7 @@
 schemaVersion: 1
 project:
   id: ats
-  previewUrl: http://127.0.0.1:4285/applications?ats-diagnostics=1
+  previewUrl: https://recruitment.zhiyuanwangluo.online/applications?ats-diagnostics=1
 registries:
   - ../frontend/tracing/registry.json
   - ../server/tracing/registry.json
