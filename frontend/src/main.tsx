@@ -38,7 +38,40 @@ import {CustomPages} from './features/pages/CustomPages';
 import {customPageDirectory} from './features/pages/custom-pages';
 import { ChatDraftContext, type PromptDraft } from './features/chat/draft-context';
 
-import { Semantics } from "./features/semantics/Semantics";
+type SemanticsScreen = typeof import("./features/semantics/Semantics").Semantics;
+let semanticsModule: Promise<SemanticsScreen> | undefined;
+let loadedSemantics: SemanticsScreen | undefined;
+function loadSemantics() {
+  return semanticsModule ??= import("./features/semantics/Semantics").then(module => {
+    loadedSemantics = module.Semantics;
+    return loadedSemantics;
+  }).catch(error => {
+    semanticsModule = undefined;
+    throw error;
+  });
+}
+
+function SemanticsScreen({ userId }: { userId?: string }) {
+  const [Screen, setScreen] = useState(() => loadedSemantics);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (Screen) return;
+    let active = true;
+    loadSemantics().then(component => {
+      if (active) setScreen(() => component);
+    }, () => {
+      if (active) setFailed(true);
+    });
+    return () => { active = false; };
+  }, [Screen, attempt]);
+  if (Screen) return <Screen userId={userId}/>;
+  if (failed) return <div role="alert">Could not load Semantics. <Button variant="outline" onClick={() => {
+    setFailed(false);
+    setAttempt(value => value + 1);
+  }}>Retry</Button></div>;
+  return <WorkspaceSkeleton label="Loading Semantics"/>;
+}
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
@@ -165,7 +198,7 @@ function Workspace({ session }: { session?: SessionControls }) {
 
   const screens: Record<ScreenId,ReactNode> = {
     "custom-pages":<CustomPages directory={customPages}/>,
-    "semantics":<Semantics userId={session?.user.id}/>,
+    "semantics":<SemanticsScreen userId={session?.user.id}/>,
     "settings":<Settings/>,
     "settings-departments":<Departments/>,
     "settings-channel-sources":<ChannelSources/>,
@@ -241,6 +274,7 @@ initializePerformance();
 const stopTracePreview = mountTracePreview();
 if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
 const firstPage = pageRoutes.find(route => matchPath({path:route.path,end:true},window.location.pathname));
+if (firstPage?.screen === "semantics") void loadSemantics().catch(() => {});
 const firstPageAccess = firstPage && firstPage.screen !== "semantics" ? window.location.pathname + window.location.search : undefined;
 prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : firstPage?.screen);
 createRoot(document.getElementById("root")!).render(<PortalRootProvider el={document.getElementById("root")}><BrowserRouter><Suspense fallback={<WorkspaceSkeleton label="Loading workspace"/>}><Routes>
