@@ -69,7 +69,11 @@ impl Access {
     }
 
     pub fn admin(&self, p: &Principal) -> bool {
-        self.config.issuer == p.iss && self.config.administrators.contains(&p.sub)
+        self.is_admin(&p.iss, &p.sub)
+    }
+
+    pub(crate) fn is_admin(&self, issuer: &str, subject: &str) -> bool {
+        self.config.issuer == issuer && self.config.administrators.contains(subject)
     }
 
     fn program(&self, rule: &str) -> Result<Arc<cel::Program>, Error> {

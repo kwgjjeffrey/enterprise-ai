@@ -37,10 +37,9 @@ function PreviewGrid({ data }: { data: Preview }) {
     <p className="semantic-preview-note">{data.rowCount} preview {data.rowCount === 1 ? "row" : "rows"} · Up to 200 rows. This is a preview, not the total table size.</p></>;
 }
 
-export function Semantics({ userId }: { userId?: string }) {
+export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmin: boolean }) {
   const controls = usePageParams(semanticsPage, "main");
   const chat = useChatDraft();
-  const admin = useApi<{access_admin: boolean}>("/api/semantics/access/session");
   const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/workspace");
   const personal = useApi<{ tables: { id: string; name: string; assetPath: string; status: string }[] }>("/api/user-tables");
   const namespace=useApi<{ownerId:string;physicalSchema:string;assetDirectory:string}>("/api/user-tables/namespace");
@@ -67,7 +66,7 @@ export function Semantics({ userId }: { userId?: string }) {
       }
     }
   }
-  if (admin.data?.access_admin) enableCatalogSelection(tree);
+  if (accessAdmin) enableCatalogSelection(tree);
   const directory = selectedPath.startsWith("dir:") ? selectedPath.slice(4) : "";
   const directoryKeys = (nodes: ResourceNode[]): string[] => nodes.flatMap(node => node.children ? [node.key, ...directoryKeys(node.children)] : []);
   const actualDirectories = new Set(directoryKeys(tree));
@@ -119,7 +118,7 @@ export function Semantics({ userId }: { userId?: string }) {
           {tree.length > 0 && <Tree<ResourceNode> aria-label="Semantic asset directories" treeData={tree} expandedKeys={expandedDirectories}
             selectedKeys={selectedPath ? [selectedPath] : []} autoExpandParent={false} showIcon virtual={false} expandAction="click"
             onExpand={keys => setExpanded(keys.map(String))}
-            onSelect={(_, info) => { if (info.node.isLeaf || admin.data?.access_admin) controls.change({ asset: String(info.node.key), tab: "schema" }); }}
+            onSelect={(_, info) => { if (info.node.isLeaf || accessAdmin) controls.change({ asset: String(info.node.key), tab: "schema" }); }}
             switcherIcon={node => !node.isLeaf && <ChevronRight size={13} className={node.expanded ? "semantic-chevron expanded" : "semantic-chevron"} />}
             icon={node => node.isLeaf ? <AssetIcon type={assetTypeByPath.get(String(node.eventKey)) ?? ""} /> : node.expanded ? <FolderOpen size={15} /> : <Folder size={15} />}
             titleRender={node => <span className="semantic-tree-label" title={node.asset ? `${node.asset.asset_path}\n${node.asset.description ?? ""}` : String(node.key).slice(4)}>
@@ -144,7 +143,7 @@ export function Semantics({ userId }: { userId?: string }) {
       <div className="semantic-type-tabs"><Tabs label="Asset type" value={assetType} onChange={type => controls.change({ type: type || null })}
         items={assetTypes.map(type => ({ value: type.value, label: <>{type.value && <AssetIcon type={type.value} />}{type.label}</>, content: type.value === assetType ? listing : null }))} /></div>
         </section>
-          <section className="semantic-detail" aria-label="Selected asset">{directory && admin.data?.access_admin ? <>
+          <section className="semantic-detail" aria-label="Selected asset">{directory && accessAdmin ? <>
           <header><h2>{directory}</h2></header>
           <AssetAccess key={directory} resource={directory} table={false} request={permissionRequest} onSaved={catalog.retry}/>
         </> : selected ? <><header><div className="semantic-title"><AssetIcon type={selected.type}/><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge>{canUpdateData && <Button size="sm" variant="outline" className="semantic-update-data" onClick={()=>chat.insert(updateTablePrompt(selected.asset_path))}>Update data</Button>}</div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
@@ -153,7 +152,7 @@ export function Semantics({ userId }: { userId?: string }) {
               { value: "data", label: "Data", content: wantsData ? data : null, disabled: selected.type !== "table" },
               { value: "definition", label: "Definition", content: <pre className="semantic-definition">{JSON.stringify(selected, null, 2)}</pre> },
             ]} />
-            {admin.data?.access_admin && <AssetAccess key={selected.asset_path} resource={selected.asset_path} table={selected.type === "table"} request={permissionRequest} onSaved={catalog.retry}/>}
+            {accessAdmin && <AssetAccess key={selected.asset_path} resource={selected.asset_path} table={selected.type === "table"} request={permissionRequest} onSaved={catalog.retry}/>}
           </> : <div className="semantic-message"><Database size={28} /><h2>{selectedPath ? "Asset unavailable" : "Select an asset"}</h2><p>{selectedPath ? "This asset does not exist or is not available to your account." : "Inspect a contract or preview a table’s data."}</p></div>}</section>
         </div></Card></div>;
 }

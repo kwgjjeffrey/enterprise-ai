@@ -64,7 +64,9 @@ export function useAction() {
 
 type Result<T> = { key: string; data?: T; error?: string; status?: number };
 const cache = new Map<string, { data: unknown; expires: number }>();
-const flights = new Map<string, { controller: AbortController; promise: Promise<unknown>; users: number; quietUnauthorized: boolean }>();
+// A startup response may finish before its lazy screen mounts. Consume it once.
+const startupResponses = new Map<string, { data: unknown; expires: number }>();
+const flights = new Map<string, { controller: AbortController; promise: Promise<unknown>; users: number; quietUnauthorized: boolean; adopted: boolean }>();
 const cacheable = (path: string) => /^\/api\/(talent|applications|jobs|leads|config|evaluators|evaluation-reasons)([/?]|$)/.test(path);
 function cached(path: string | null) {
   if (!path || !cacheable(path)) return undefined;
@@ -80,31 +82,52 @@ function remember(path: string, data: unknown) {
   cache.set(path, { data, expires: Date.now() + 10000 });
 }
 /** Evict future reads when a mutation already returned the affected canonical records. */
-export function clearReadCache() { cache.clear(); }
-export function invalidateReads() {
+export function clearReadCache() { cache.clear(); startupResponses.clear(); }
+function discardPendingReads() {
   clearReadCache();
-  // Discard reads started before a write; a stale response must not repopulate
-  // the cache or overwrite data observed after the mutation.
   for (const [path, flight] of flights) {
     if (path.startsWith("/api/auth/")) continue;
-    flight.controller.abort(); flights.delete(path);
+    flight.controller.abort();
+    flights.delete(path);
   }
+}
+
+export function invalidateReads() {
+  // A response from before the mutation must not refill the cache.
+  discardPendingReads();
   window.dispatchEvent(new Event("ats:reads-invalidated"));
 }
-// Window focus is not a data mutation: keep the mounted page and draft intact.
-window.addEventListener("ats:session-expired", () => { cache.clear(); });
+window.addEventListener("ats:session-expired", discardPendingReads);
+
 function acquire(path: string, quietUnauthorized = false) {
+  if (!quietUnauthorized) {
+    const startup = startupResponses.get(path);
+    startupResponses.delete(path);
+    if (startup && startup.expires > performance.now()) {
+      return { promise: Promise.resolve(startup.data), quietUnauthorized: false, release() {} };
+    }
+  }
   let flight = flights.get(path);
   if (!flight || flight.controller.signal.aborted) {
     const controller = new AbortController();
-    const created = { controller, users: 0, quietUnauthorized, promise: Promise.resolve() as Promise<unknown> };
+    const created = { controller, users: 0, quietUnauthorized, adopted: !quietUnauthorized, promise: Promise.resolve() as Promise<unknown> };
     created.promise = request(path, { signal: controller.signal, quietUnauthorized }).then(data => {
-      if (!controller.signal.aborted) remember(path, data);
+      if (!controller.signal.aborted) {
+        remember(path, data);
+        if (quietUnauthorized && !created.adopted && !cacheable(path)) {
+          const response = { data, expires: performance.now() + 2000 };
+          startupResponses.set(path, response);
+          window.setTimeout(() => {
+            if (startupResponses.get(path) === response) startupResponses.delete(path);
+          }, 2000);
+        }
+      }
       return data;
     }).finally(() => { if (flights.get(path) === created) flights.delete(path); });
     flights.set(path, created);
     flight = created;
   }
+  if (!quietUnauthorized) flight.adopted = true;
   flight.users++;
   const owned = flight;
   return { promise: owned.promise, quietUnauthorized: owned.quietUnauthorized, release() {
@@ -119,7 +142,7 @@ export function useApi<T>(path: string | null) {
   const [result, setResult] = useState<Result<T> | null>(null);
   const [attempt, setAttempt] = useState(0);
   const key = path + "#" + attempt;
-  const hit = attempt === 0 ? cached(path) as T | undefined : undefined;
+  const hit = cached(path) as T | undefined;
   useEffect(() => {
     // A business write must not reload AuthGate and unmount the active editor.
     if (path?.startsWith("/api/auth/")) return;
@@ -129,7 +152,7 @@ export function useApi<T>(path: string | null) {
   }, [path]);
   useEffect(() => {
     if (!path) return;
-    const data = attempt === 0 ? cached(path) as T | undefined : undefined;
+    const data = cached(path) as T | undefined;
     if (data !== undefined) { setResult({ key, data }); return; }
     let live = true;
     const flight = acquire(path);
@@ -152,7 +175,7 @@ export function useApi<T>(path: string | null) {
     status: current && "status" in current ? current.status : undefined,
     loading: Boolean(path) && !current,
     setData: (data: T) => { if (path) remember(path, data); setResult({ key, data }); },
-    retry: () => { if (path) cache.delete(path); setAttempt(value => value + 1); },
+    retry: () => { if (path) { cache.delete(path); startupResponses.delete(path); } setAttempt(value => value + 1); },
   };
 }
 

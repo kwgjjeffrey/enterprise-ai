@@ -118,6 +118,34 @@ impl Assets {
             ApiError::Unavailable("The semantic service returned an invalid response.")
         })
     }
+    pub async fn workspace_catalog(
+        &self,
+        headers: &HeaderMap,
+        verified: Option<(auth::UserId, &auth::AssetAccess)>,
+    ) -> Result<Value, ApiError> {
+        if let (Some(service), Some(config), Some((user, access))) =
+            (&self.embedded, &self.auth, verified)
+            && config.0.agent.is_some()
+            && !headers.contains_key("authorization")
+        {
+            let principal = semantics_service::Principal {
+                sub: user.to_string(),
+                iss: config.0.origin.clone(),
+                aud: Value::Null,
+                exp: 0,
+                scope: "assets:read assets:invoke recruitment:api".into(),
+                assets: access.prefixes.clone(),
+            };
+            return crate::telemetry::step(
+                "ats.semantics.catalog",
+                service.catalog(principal, false),
+            )
+            .await
+            .map_err(semantic_error);
+        }
+        self.catalog(headers).await
+    }
+
     pub async fn catalog(&self, headers: &HeaderMap) -> Result<Value, ApiError> {
         self.call(headers, "/v1/catalog", None).await
     }

@@ -38,7 +38,7 @@ async fn workspace(
             "This page is not available to your account.",
         ));
     }
-    let catalog = state.catalog(&headers).await?;
+    let catalog = state.workspace_catalog(&headers, actor).await?;
     crate::telemetry::step("ats.semantics.workspace.encode", async {
         Ok(Json(catalog).into_response())
     })

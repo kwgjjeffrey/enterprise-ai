@@ -64,6 +64,13 @@ pub struct Service {
 }
 
 impl Service {
+    pub fn access_admin(&self, issuer: &str, subject: &str) -> bool {
+        self.state
+            .access
+            .as_ref()
+            .is_some_and(|access| access.is_admin(issuer, subject))
+    }
+
     pub async fn catalog(
         &self,
         principal: Principal,

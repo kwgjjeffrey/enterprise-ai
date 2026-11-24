@@ -6,8 +6,8 @@ import { request, send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 export type PageAccess = { uri: string; allowed?: boolean; error?: string };
-type Session = { pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
-export type SessionControls = { user: User; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
+type Session = { accessAdmin?: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
+export type SessionControls = { user: User; accessAdmin: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
 
 export function AuthGate({ children, initialPage }: { children: (session?: SessionControls) => ReactNode; initialPage?: string }) {
   const [sessionPath] = useState(() => initialPage ? `/api/auth/session?${new URLSearchParams({workspace:"true",page:initialPage})}` : "/api/auth/session?workspace=true");
@@ -22,6 +22,7 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
   if (session.data && !session.data.required) return children();
   if (session.data?.user) return children({
     user: session.data.user,
+    accessAdmin: session.data.accessAdmin === true,
     pageAccess: session.data.pageAccess,
     customPages: session.data.customPages,
     refresh: () => void refreshDirectory.run(async () => {

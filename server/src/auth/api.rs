@@ -92,10 +92,19 @@ async fn session(
                     }
                 }
             };
+            let access_admin = if query.workspace {
+                user.as_ref().map(|user| {
+                    assets.embedded.as_ref().is_some_and(|service| {
+                        service.access_admin(&auth.0.origin, &user.id.to_string())
+                    })
+                })
+            } else {
+                None
+            };
             let (page_access, custom_pages) = tokio::join!(page_access, custom_pages);
             json(serde_json::json!({
                 "required":true, "user":user, "providers":providers,
-                "customPages":custom_pages, "pageAccess":page_access
+                "customPages":custom_pages, "pageAccess":page_access, "accessAdmin":access_admin
             }))
         }
         Err(error) => internal(error.into()),

@@ -1,5 +1,5 @@
 import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
-import { request, useApi } from "@/lib/api";
+import { request } from "@/lib/api";
 import { AccessCenter, permissionRequest } from "@/features/semantics/Access";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
 import { mountTracePreview } from "./lib/trace-preview";
@@ -51,7 +51,7 @@ function loadSemantics() {
   });
 }
 
-function SemanticsScreen({ userId }: { userId?: string }) {
+function SemanticsScreen({ userId, accessAdmin }: { userId?: string; accessAdmin: boolean }) {
   const [Screen, setScreen] = useState(() => loadedSemantics);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -65,7 +65,7 @@ function SemanticsScreen({ userId }: { userId?: string }) {
     });
     return () => { active = false; };
   }, [Screen, attempt]);
-  if (Screen) return <Screen userId={userId}/>;
+  if (Screen) return <Screen userId={userId} accessAdmin={accessAdmin}/>;
   if (failed) return <div role="alert">Could not load Semantics. <Button variant="outline" onClick={() => {
     setFailed(false);
     setAttempt(value => value + 1);
@@ -113,7 +113,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   const firstLocation = useRef<typeof location | null>(location);
   if (firstLocation.current !== location) firstLocation.current = null;
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
-  const access = useApi<{access_admin: boolean}>(session ? "/api/semantics/access/session" : null);
+  const accessAdmin = session?.accessAdmin ?? false;
   const customPages = customPageDirectory(session);
 
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
@@ -198,7 +198,7 @@ function Workspace({ session }: { session?: SessionControls }) {
 
   const screens: Record<ScreenId,ReactNode> = {
     "custom-pages":<CustomPages directory={customPages}/>,
-    "semantics":<SemanticsScreen userId={session?.user.id}/>,
+    "semantics":<SemanticsScreen userId={session?.user.id} accessAdmin={accessAdmin}/>,
     "settings":<Settings/>,
     "settings-departments":<Departments/>,
     "settings-channel-sources":<ChannelSources/>,
@@ -225,7 +225,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         </Button>
       </div>
       <nav id="workspace-directory" aria-label="Main navigation">
-        {sections.filter(section => section.path !== "/permissions" || access.data?.access_admin).map(({ path, label, icon: Icon }) => <div key={path}><Link to={{ pathname: path, hash: location.hash }}
+        {sections.filter(section => section.path !== "/permissions" || accessAdmin).map(({ path, label, icon: Icon }) => <div key={path}><Link to={{ pathname: path, hash: location.hash }}
           aria-current={section.path === path ? (isDetail ? "location" : "page") : undefined} className="workspace-nav-link" aria-label={label}>
           <Icon size={17} aria-hidden="true" /><span>{label}</span>
         </Link>{path==='/custom-pages'&&customPages.pages.length>0&&<div className="custom-pages-nav" role="group" aria-label="Custom pages">
@@ -253,7 +253,7 @@ function Workspace({ session }: { session?: SessionControls }) {
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <PortablePage key={session?.user.id} active={portablePage}/>
         {!portablePage && <Routes>
-          <Route path="/permissions" element={access.loading ? <WorkspaceSkeleton label="Loading permissions" variant="form"/> : access.data?.access_admin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
+          <Route path="/permissions" element={accessAdmin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
           <Route path="/mf/*" element={null}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={route.screen === "semantics" ? screens[route.screen] : <SemanticPageAccess initial={initialPageAccess}>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
