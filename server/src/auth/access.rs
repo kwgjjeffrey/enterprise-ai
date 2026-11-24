@@ -17,16 +17,49 @@ pub async fn application(
     actor: crate::auth::UserId,
     id: Uuid,
 ) -> Result<(), ApiError> {
-    let allowed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=$1 AND (
-        $2 IN (j.owner_id,j.hiring_manager_id) OR $2=ANY(j.collaborator_ids)
-        OR EXISTS(SELECT 1 FROM resume_evaluation_tasks t WHERE t.application_id=a.id AND t.assignee_id=$2 AND t.withdrawn_at IS NULL)
-        OR EXISTS(SELECT 1 FROM interview_arrangements t WHERE t.application_id=a.id AND t.status<>'cancelled' AND t.interviewer_id=$2)))")
+    let allowed: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM ats_application_readers WHERE application_id=$1 AND subject_id=$2)")
         .bind(id).bind(actor).fetch_one(pool).await?;
     if allowed {
         Ok(())
     } else {
         Err(ApiError::NotFound("Application not found."))
     }
+}
+
+pub async fn interview(
+    pool: &PgPool,
+    actor: crate::auth::UserId,
+    app: Uuid,
+    arrangement: Uuid,
+) -> Result<(), ApiError> {
+    let mut tx = pool.begin().await?;
+    let record = crate::interview_arrangement::dao::lock(&mut tx, app, arrangement)
+        .await?
+        .ok_or(ApiError::NotFound("Interview not found."))?;
+    crate::interview_arrangement::service::require_editor(&mut tx, Some(actor), &record).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn application_job_member(
+    conn: &mut sqlx::PgConnection,
+    actor: Option<crate::auth::UserId>,
+    app: Uuid,
+) -> Result<bool, ApiError> {
+    let Some(actor) = actor else { return Ok(true) };
+    Ok(sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM applications a JOIN jobs j ON j.id=a.job_id WHERE a.id=$1 AND ($2 IN (j.owner_id,j.hiring_manager_id) OR $2=ANY(j.collaborator_ids)))")
+        .bind(app).bind(actor).fetch_one(conn).await?)
+}
+
+pub async fn require_application_job_member(
+    conn: &mut sqlx::PgConnection,
+    actor: Option<crate::auth::UserId>,
+    app: Uuid,
+) -> Result<(), ApiError> {
+    if application_job_member(conn, actor, app).await? {
+        return Ok(());
+    }
+    Err(ApiError::NotFound("Application not found."))
 }
 
 pub async fn users(pool: &PgPool, ids: &[super::UserId]) -> Result<(), ApiError> {

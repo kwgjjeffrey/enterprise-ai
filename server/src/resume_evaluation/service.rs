@@ -43,6 +43,7 @@ pub async fn create(
     let (actor, name) = reviewer(pool, actor).await?;
     let mut tx = pool.begin().await?;
     crate::application::require_locked(&mut tx, app).await?;
+    crate::auth::access::require_application_job_member(&mut tx, Some(actor), app).await?;
     let record = dao::insert(&mut tx, app, &input, actor, &name).await?;
     tx.commit().await?;
     Ok(record)
@@ -76,7 +77,6 @@ pub async fn assign_tasks(
     actor: crate::auth::UserId,
     mut input: super::model::EvaluationBatch,
 ) -> Result<Vec<Uuid>, ApiError> {
-    crate::auth::access::application(pool, actor, input.application_id).await?;
     input.assignee_ids.extend(input.assignee_id);
     input.assignee_ids.sort();
     input.assignee_ids.dedup();
@@ -88,6 +88,8 @@ pub async fn assign_tasks(
     if !dao::lock_application(&mut tx, input.application_id).await? {
         return Err(APP_MISSING);
     }
+    crate::auth::access::require_application_job_member(&mut tx, Some(actor), input.application_id)
+        .await?;
     let mut ids = Vec::new();
     for assignee in &input.assignee_ids {
         ids.push(dao::assign_task(&mut tx, actor, input.application_id, *assignee).await?);

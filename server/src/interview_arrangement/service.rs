@@ -52,7 +52,7 @@ pub async fn list(pool: &PgPool, app: Uuid) -> Result<Vec<Record>, ApiError> {
 pub async fn create(
     pool: &PgPool,
     app: Uuid,
-    _actor: Option<crate::auth::UserId>,
+    actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
@@ -64,7 +64,10 @@ pub async fn create(
     }
     let mut tx = pool.begin().await?;
     crate::application::require_locked(&mut tx, app).await?;
-    let record = dao::insert(&mut tx, app, &input).await?;
+    if !crate::auth::access::application_job_member(&mut tx, actor, app).await? {
+        return Err(ApiError::NotFound("Application not found."));
+    }
+    let record = dao::insert(&mut tx, app, &input, actor).await?;
     if input.save_to_job {
         crate::job::dao::add_interviewer_default(
             &mut tx,
@@ -80,7 +83,7 @@ pub async fn update(
     pool: &PgPool,
     app: Uuid,
     id: Uuid,
-    _actor: Option<crate::auth::UserId>,
+    actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
@@ -94,6 +97,7 @@ pub async fn update(
     let old = dao::lock(&mut tx, app, id)
         .await?
         .ok_or(ApiError::NotFound("Interview arrangement not found."))?;
+    require_editor(&mut tx, actor, &old).await?;
     if old.status == "completed" || input.status == "completed" {
         return Err(ApiError::Conflict(
             "Completed arrangements are linked to interview feedback.",
@@ -107,12 +111,19 @@ pub async fn save_minutes(
     pool: &PgPool,
     app: Uuid,
     id: Uuid,
+    actor: Option<crate::auth::UserId>,
     mut minutes: String,
 ) -> Result<(), ApiError> {
     text(&mut minutes, "Interview minutes", 12000, false)?;
-    if !dao::save_minutes(pool, app, id, &minutes).await? {
+    let mut tx = pool.begin().await?;
+    let arrangement = dao::lock(&mut tx, app, id)
+        .await?
+        .ok_or(ApiError::NotFound("Interview arrangement not found."))?;
+    require_editor(&mut tx, actor, &arrangement).await?;
+    if !dao::save_minutes(&mut tx, app, id, &minutes).await? {
         return Err(ApiError::NotFound("Interview arrangement not found."));
     }
+    tx.commit().await?;
     Ok(())
 }
 pub async fn completed_for_feedback(
@@ -122,6 +133,7 @@ pub async fn completed_for_feedback(
     interviewer: crate::auth::UserId,
     name: &str,
     occurred_at: i64,
+    actor: Option<crate::auth::UserId>,
 ) -> Result<Uuid, ApiError> {
     let input = Input {
         title: title.into(),
@@ -133,5 +145,20 @@ pub async fn completed_for_feedback(
         mode: "on_site".into(),
         ..Input::default()
     };
-    Ok(dao::insert(conn, app, &input).await?.id)
+    Ok(dao::insert(conn, app, &input, actor).await?.id)
+}
+
+pub async fn require_editor(
+    conn: &mut PgConnection,
+    actor: Option<crate::auth::UserId>,
+    arrangement: &Record,
+) -> Result<(), ApiError> {
+    if actor == Some(arrangement.interviewer_id)
+        || (actor.is_some() && actor == arrangement.arranged_by)
+        || crate::auth::access::application_job_member(conn, actor, arrangement.application_id)
+            .await?
+    {
+        return Ok(());
+    }
+    Err(ApiError::NotFound("Interview arrangement not found."))
 }

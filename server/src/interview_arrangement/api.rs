@@ -73,8 +73,9 @@ pub fn minutes_routes(pool: PgPool) -> Router {
 async fn minutes(
     State(pool): State<PgPool>,
     Path((app, id)): Path<(Uuid, Uuid)>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Minutes>,
 ) -> Result<Json<serde_json::Value>, ApiError> {
-    service::save_minutes(&pool, app, id, input.minutes).await?;
+    service::save_minutes(&pool, app, id, actor.map(|a| a.0), input.minutes).await?;
     Ok(Json(serde_json::json!({"id":id})))
 }

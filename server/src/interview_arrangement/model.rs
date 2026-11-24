@@ -43,6 +43,7 @@ pub struct Record {
     pub created_at: i64,
     pub updated_at: i64,
     pub interviewer_id: crate::auth::UserId,
+    pub arranged_by: Option<crate::auth::UserId>,
     pub interviewer: String,
     pub scheduled_at: i64,
     pub ends_at: Option<i64>,

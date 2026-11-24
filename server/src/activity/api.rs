@@ -50,8 +50,16 @@ struct Minutes {
 async fn save_minutes(
     State(pool): State<PgPool>,
     Path((app, id)): Path<(Uuid, Uuid)>,
+    actor: Option<Extension<crate::auth::UserId>>,
     Json(input): Json<Minutes>,
 ) -> Result<Json<Value>, ApiError> {
-    crate::interview_arrangement::service::save_minutes(&pool, app, id, input.minutes).await?;
+    crate::interview_arrangement::service::save_minutes(
+        &pool,
+        app,
+        id,
+        actor.map(|a| a.0),
+        input.minutes,
+    )
+    .await?;
     Ok(Json(json!({"id":id})))
 }

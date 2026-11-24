@@ -32,11 +32,10 @@ pub async fn list(pool: &PgPool, app: Uuid) -> Result<Vec<Record>, ApiError> {
 pub async fn create(
     pool: &PgPool,
     app: Uuid,
-    _actor: Option<crate::auth::UserId>,
+    actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
-    identify(pool, &mut input).await?;
     let mut tx = pool.begin().await?;
     crate::application::require_locked(&mut tx, app).await?;
     let arrangement = if let Some(id) = input.arrangement_id {
@@ -45,6 +44,9 @@ pub async fn create(
             .ok_or(ApiError::NotFound(
                 "Interview arrangement not found for this application.",
             ))?;
+        interview_arrangement::service::require_editor(&mut tx, actor, &scheduled).await?;
+        input.interviewer_id = Some(scheduled.interviewer_id);
+        input.interviewer = scheduled.interviewer;
         if scheduled.status != "scheduled" {
             return Err(ApiError::Conflict(
                 "Feedback can only be recorded for a scheduled interview.",
@@ -53,6 +55,10 @@ pub async fn create(
         interview_arrangement::dao::complete(&mut tx, app, id).await?;
         id
     } else {
+        if !crate::auth::access::application_job_member(&mut tx, actor, app).await? {
+            return Err(ApiError::NotFound("Application not found."));
+        }
+        identify(pool, &mut input).await?;
         interview_arrangement::service::completed_for_feedback(
             &mut tx,
             app,
@@ -60,6 +66,7 @@ pub async fn create(
             input.interviewer_id.expect("identified"),
             &input.interviewer,
             input.occurred_at,
+            actor,
         )
         .await?
     };
@@ -71,11 +78,10 @@ pub async fn update(
     pool: &PgPool,
     app: Uuid,
     id: Uuid,
-    _actor: Option<crate::auth::UserId>,
+    actor: Option<crate::auth::UserId>,
     mut input: Input,
 ) -> Result<Record, ApiError> {
     validate(&mut input)?;
-    identify(pool, &mut input).await?;
     let mut tx = pool.begin().await?;
     let old = dao::lock(&mut tx, app, id)
         .await?
@@ -88,6 +94,12 @@ pub async fn update(
             "The interview link cannot be changed.".into(),
         ));
     }
+    let arrangement = interview_arrangement::dao::lock(&mut tx, app, old.arrangement_id)
+        .await?
+        .ok_or(ApiError::NotFound("Interview arrangement not found."))?;
+    interview_arrangement::service::require_editor(&mut tx, actor, &arrangement).await?;
+    input.interviewer_id = Some(old.interviewer_id);
+    input.interviewer = old.interviewer;
     let record = dao::update(&mut tx, app, id, &input).await?;
     tx.commit().await?;
     Ok(record)

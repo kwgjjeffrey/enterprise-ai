@@ -269,9 +269,22 @@ pub async fn require_session(
             "jobs" | "applications" | "interviews" => match uuid::Uuid::parse_str(raw_id) {
                 Ok(id)=>match *domain {
                     "jobs"=>super::access::job(&auth.0.pool,user.id,id).await,
-                    "applications"=>super::access::application(&auth.0.pool,user.id,id).await,
-                    _=>match sqlx::query_scalar::<_,uuid::Uuid>("SELECT a.application_id FROM interview_rooms r JOIN interview_arrangements a ON a.id=r.arrangement_id WHERE r.id=$1").bind(id).fetch_optional(&auth.0.pool).await {
-                        Ok(Some(app))=>super::access::application(&auth.0.pool,user.id,app).await,
+                    "applications" if segments.get(5)==Some(&"video") && segments.get(3)==Some(&"activities") =>
+                        match segments.get(4).and_then(|value| uuid::Uuid::parse_str(value).ok()) {
+                            Some(arrangement)=>super::access::interview(&auth.0.pool,user.id,id,arrangement).await,
+                            None=>Err(crate::http::ApiError::NotFound("Interview not found.")),
+                        },
+                    "applications"=>match (request.method(), segments.get(3).copied()) {
+                        (&Method::GET | &Method::HEAD | &Method::OPTIONS, _)
+                        | (_, Some("activities" | "interview-arrangements" | "interview-feedback" | "resume-evaluations")) =>
+                            super::access::application(&auth.0.pool,user.id,id).await,
+                        _ => async {
+                            let mut conn=auth.0.pool.acquire().await?;
+                            super::access::require_application_job_member(&mut conn,Some(user.id),id).await
+                        }.await,
+                    },
+                    _=>match sqlx::query_as::<_,(uuid::Uuid,uuid::Uuid)>("SELECT a.application_id,a.id FROM interview_rooms r JOIN interview_arrangements a ON a.id=r.arrangement_id WHERE r.id=$1").bind(id).fetch_optional(&auth.0.pool).await {
+                        Ok(Some((app,arrangement)))=>super::access::interview(&auth.0.pool,user.id,app,arrangement).await,
                         Ok(None)=>Err(crate::http::ApiError::NotFound("Interview not found.")),
                         Err(e)=>Err(e.into()),
                     },

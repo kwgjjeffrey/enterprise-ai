@@ -19,9 +19,7 @@ pub async fn list(
         WHERE ($1::uuid IS NULL OR talent_id=$1) AND ($2::uuid IS NULL OR job_id=$2)
           AND ($3::text IS NULL OR a.stage=$3) AND ($6::text IS NULL OR a.status=$6)
           AND ($4 = '' OR strpos(lower(concat_ws(' ',t.name,j.title,t.location,t.resume::text,array_to_string(t.tags,' '))),lower($4)) > 0)
-        AND ($5::text IS NULL OR $5 IN (j.owner_id,j.hiring_manager_id) OR $5=ANY(j.collaborator_ids)
-          OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$5 AND task.withdrawn_at IS NULL)
-          OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$5))
+        AND ($5::text IS NULL OR EXISTS(SELECT 1 FROM ats_application_readers r WHERE r.application_id=a.id AND r.subject_id=$5))
         ORDER BY a.updated_at DESC, a.id",
         )
         .bind(query.talent_id)
@@ -139,9 +137,7 @@ pub async fn pipeline(pool: &PgPool, query: ApplicationQuery) -> sqlx::Result<Ve
     sqlx::query_as("WITH visible AS (
         SELECT a.* FROM applications a JOIN jobs j ON j.id=a.job_id
         WHERE ($1::uuid IS NULL OR a.talent_id=$1) AND ($2::uuid IS NULL OR a.job_id=$2)
-          AND ($3::text IS NULL OR $3 IN (j.owner_id,j.hiring_manager_id) OR $3=ANY(j.collaborator_ids)
-          OR EXISTS(SELECT 1 FROM resume_evaluation_tasks task WHERE task.application_id=a.id AND task.assignee_id=$3 AND task.withdrawn_at IS NULL)
-          OR EXISTS(SELECT 1 FROM interview_arrangements task WHERE task.application_id=a.id AND task.status<>'cancelled' AND task.interviewer_id=$3))
+          AND ($3::text IS NULL OR EXISTS(SELECT 1 FROM ats_application_readers r WHERE r.application_id=a.id AND r.subject_id=$3))
         ) SELECT j.id AS job_id,j.title AS job_title,j.department,j.status AS job_status,
           count(a.id) FILTER(WHERE a.status='active') AS active,
           count(a.id) FILTER(WHERE a.status='archived') AS archived,

@@ -45,6 +45,10 @@ pub async fn create(
     actor: Option<crate::auth::UserId>,
     input: Input,
 ) -> Result<Value, ApiError> {
+    if matches!(input.kind, Kind::Test | Kind::Offer) {
+        let mut conn = pool.acquire().await?;
+        crate::auth::access::require_application_job_member(&mut conn, actor, app).await?;
+    }
     match input.kind {
         Kind::ResumeEvaluation => project(
             "resume_evaluation",
@@ -75,6 +79,10 @@ pub async fn update(
     actor: Option<crate::auth::UserId>,
     input: Input,
 ) -> Result<Value, ApiError> {
+    if matches!(input.kind, Kind::Test | Kind::Offer) {
+        let mut conn = pool.acquire().await?;
+        crate::auth::access::require_application_job_member(&mut conn, actor, app).await?;
+    }
     match input.kind {
         Kind::ResumeEvaluation => project(
             "resume_evaluation",

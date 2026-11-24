@@ -19,7 +19,7 @@ PRIVATE = Path(os.environ.get('ATS_REGRESSION_HOME', '/tmp/ats-domain-regression
 BINDINGS = PRIVATE / 'bindings.json'
 DB = os.environ.get('ATS_TEST_DATABASE_URL', 'postgresql://127.0.0.1/ats_domain_migration_check')
 ORIGIN = os.environ.get('ATS_TEST_ORIGIN', 'http://127.0.0.1:4620').rstrip('/')
-ROLES = ['owner', 'collaborator', 'evaluator', 'interviewer', 'unrelated']
+ROLES = ['owner', 'collaborator', 'evaluator', 'interviewer', 'unrelated', 'replacement']
 CHECKS = []
 
 def sql(statement):
@@ -234,6 +234,44 @@ def access(f):
     request('/api/evaluation-tasks/'+task['id']+'/withdraw',{'expectedAssigneeId':bindings()['people']['evaluator']['id']})
     request(f.path,role='evaluator',expected=404)
     check('Withdrawal removes SQL access',request('/api/sql/query',{'query':"SELECT count(*) AS n FROM \"recruitment/tables/offers\" WHERE application_id='"+f.app+"'"},role='evaluator')['rows'][0][0],0)
+
+
+    people=bindings()['people']
+    interviewer_body=arrangement_body(f)
+    arranger_body=arrangement_body(f,interviewerId=people['evaluator']['id'])
+    interview=request(f.path+'/interview-arrangements',interviewer_body,role='owner',expected=201)
+    arranged=request(f.path+'/interview-arrangements',arranger_body,role='collaborator',expected=201)
+    check('Interview retains its authenticated arranger',arranged['arrangedBy'],people['collaborator']['id'])
+    request('/api/evaluation-tasks',{'applicationId':f.app,'assigneeIds':[people['evaluator']['id']]})
+    sql("UPDATE jobs SET owner_id="+literal(people['replacement']['id'])+", collaborator_ids='{}' WHERE id="+literal(f.data['jobId']))
+
+    for role in ['owner','collaborator','interviewer','evaluator']:
+        check(role+' can read application detail',request(f.path,role=role)['id'],f.app)
+        check(role+' can list application',f.app in [row['id'] for row in request('/api/applications',role=role)],True)
+        check(role+' can query application details through SQL',request('/api/sql/query',{'query':"SELECT count(*) FROM \"recruitment/tables/offers\" WHERE application_id="+literal(f.app)},role=role)['rows'][0][0],1)
+    request(f.path,role='unrelated',expected=404)
+    request(f.path+'/stage',{'stage':'offer'},'PATCH',role='interviewer',expected=404)
+    request(f.path+'/interview-arrangements/'+arranged['id'],arranger_body,'PUT',role='interviewer',expected=404)
+    request(f.path+'/interview-arrangements/'+interview['id'],interviewer_body,'PUT',role='interviewer')
+    request(f.path+'/interview-arrangements/'+arranged['id'],arranger_body,'PUT',role='collaborator')
+    feedback_body={'title':'Interview feedback','occurredAt':int(time.time()*1000),'outcome':'yes'}
+    request(f.path+'/interview-feedback',{**feedback_body,'arrangementId':arranged['id']},role='interviewer',expected=404)
+    request(f.path+'/interview-feedback',{**feedback_body,'arrangementId':interview['id']},role='interviewer',expected=201)
+    request(f.path+'/interview-feedback',{**feedback_body,'arrangementId':arranged['id']},role='collaborator',expected=201)
+
+
+    evaluation_only=Fixture('evaluation-roles')
+    try:
+        task=request('/api/evaluation-tasks',{'applicationId':evaluation_only.app,'assigneeIds':[people['evaluator']['id']]})
+        sql("UPDATE jobs SET owner_id="+literal(people['replacement']['id'])+", collaborator_ids='{}' WHERE id="+literal(evaluation_only.data['jobId']))
+        for role in ['owner','evaluator']:
+            check('Evaluation '+role+' can read application',request(evaluation_only.path,role=role)['id'],evaluation_only.app)
+            check('Evaluation '+role+' can query application',request('/api/sql/query',{'query':"SELECT count(*) FROM \"recruitment/tables/applications\" WHERE id="+literal(evaluation_only.app)},role=role)['rows'][0][0],1)
+        request('/api/evaluation-tasks/'+task['id']+'/withdraw',{'expectedAssigneeId':people['evaluator']['id']})
+        for role in ['owner','evaluator']:
+            request(evaluation_only.path,role=role,expected=404)
+    finally:
+        evaluation_only.cleanup()
 
 
 def schema(_):
