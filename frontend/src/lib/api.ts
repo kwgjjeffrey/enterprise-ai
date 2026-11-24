@@ -187,7 +187,7 @@ export function useApi<T>(path: string | null) {
 export function prefetchInitialPage(screen?: ScreenId) {
   if (window.location.search && screen !== "semantics") return;
   const paths: Record<string, string[]> = {
-    "semantics": ["/api/semantics/workspace"],
+    "semantics": ["/api/semantics/workspace", "/api/user-tables"],
     "application-list": ["/api/applications?"],
     "talent-list": ["/api/talent?", "/api/talent/facets"],
     "job-list": ["/api/jobs?"],

@@ -42,8 +42,7 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
   const chat = useChatDraft();
   const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/workspace");
   const personal = useApi<{ tables: { id: string; name: string; assetPath: string; status: string }[] }>("/api/user-tables");
-  const namespace=useApi<{ownerId:string;physicalSchema:string;assetDirectory:string}>("/api/user-tables/namespace");
-  const personalDirectory = namespace.data?.assetDirectory ?? "";
+  const personalDirectory = userId ? `users/${userId}/tables` : "";
   const [preview, setPreview] = useState<{ path: string; data?: Preview; error?: string }>();
   const [reload, setReload] = useState(0);
   const [expanded, setExpanded] = useState<string[]>(["dir:recruitment", "dir:recruitment/tables", "dir:users"]);
@@ -97,11 +96,11 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
   }, [wantsData, selected?.asset_path, reload]);
   const previewStatus = !wantsData ? "idle" : loaded?.error ? "error" : loaded?.data ? "ready" : "loading";
   const items = visible.map(asset => ({ asset_path: asset.asset_path, type: asset.type, description: asset.description ?? "", title: asset.display_name ?? asset.asset_path.split("/").at(-1) ?? asset.asset_path }));
-  usePageObservation(semanticsPage, "main", controls, catalog.data && personal.data && namespace.data && previewStatus !== "loading" ? {
+  usePageObservation(semanticsPage, "main", controls, catalog.data && personal.data && previewStatus !== "loading" ? {
     items, personalDirectory, personalTables: personal.data.tables.map(({id,name,assetPath,status})=>({id,name,assetPath,status})), expandedFolders: expandedDirectories.map(key => key.slice(4)), selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
     previewColumns: wantsData ? loaded?.data?.columns ?? [] : [], previewRows: wantsData ? loaded?.data?.rows.map(row => row.map(cell)) ?? [] : [],
     previewStatus, previewError: wantsData ? loaded?.error ?? "" : "",
-  } : undefined, catalog.error || personal.error || namespace.error || (wantsData ? loaded?.error : undefined));
+  } : undefined, catalog.error || personal.error || (wantsData ? loaded?.error : undefined));
   const schema = selected?.type === "table" ? <Table aria-label="Table schema"><TableHeader><TableRow><TableHead>Column</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
     <TableBody>{selected.columns?.map(column => <TableRow key={column.name}><TableCell><code>{column.name}</code></TableCell><TableCell><code>{column.type}</code></TableCell><TableCell>{column.description || "—"}</TableCell></TableRow>)}</TableBody></Table>
     : selected ? <Contract document={selected} /> : null;
@@ -112,7 +111,7 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
     {loaded?.data && <PreviewGrid data={loaded.data} />}
   </div>;
   const listing = <>
-      {catalog.error || personal.error || namespace.error ? <div role="alert" className="semantic-message"><p>{catalog.error || personal.error || namespace.error}</p><Button variant="outline" onClick={()=>{catalog.retry();personal.retry();namespace.retry();}}>Retry</Button></div>
+      {catalog.error || personal.error ? <div role="alert" className="semantic-message"><p>{catalog.error || personal.error}</p><Button variant="outline" onClick={()=>{catalog.retry();personal.retry();}}>Retry</Button></div>
         : catalog.loading ? <WorkspaceSkeleton label="Loading assets" variant="list"/>
         : <><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
           {tree.length > 0 && <Tree<ResourceNode> aria-label="Semantic asset directories" treeData={tree} expandedKeys={expandedDirectories}
