@@ -19,7 +19,7 @@ PRIVATE = Path(os.environ.get('ATS_REGRESSION_HOME', '/tmp/ats-domain-regression
 BINDINGS = PRIVATE / 'bindings.json'
 DB = os.environ.get('ATS_TEST_DATABASE_URL', 'postgresql://127.0.0.1/ats_domain_migration_check')
 ORIGIN = os.environ.get('ATS_TEST_ORIGIN', 'http://127.0.0.1:4620').rstrip('/')
-ROLES = ['owner', 'collaborator', 'evaluator', 'interviewer', 'unrelated', 'replacement']
+ROLES = ['owner', 'collaborator', 'evaluator', 'interviewer', 'unrelated']
 CHECKS = []
 
 def sql(statement):
@@ -243,7 +243,7 @@ def access(f):
     arranged=request(f.path+'/interview-arrangements',arranger_body,role='collaborator',expected=201)
     check('Interview retains its authenticated arranger',arranged['arrangedBy'],people['collaborator']['id'])
     request('/api/evaluation-tasks',{'applicationId':f.app,'assigneeIds':[people['evaluator']['id']]})
-    sql("UPDATE jobs SET owner_id="+literal(people['replacement']['id'])+", collaborator_ids='{}' WHERE id="+literal(f.data['jobId']))
+    sql("UPDATE jobs SET owner_id=NULL, collaborator_ids='{}' WHERE id="+literal(f.data['jobId']))
 
     for role in ['owner','collaborator','interviewer','evaluator']:
         check(role+' can read application detail',request(f.path,role=role)['id'],f.app)
@@ -263,7 +263,7 @@ def access(f):
     evaluation_only=Fixture('evaluation-roles')
     try:
         task=request('/api/evaluation-tasks',{'applicationId':evaluation_only.app,'assigneeIds':[people['evaluator']['id']]})
-        sql("UPDATE jobs SET owner_id="+literal(people['replacement']['id'])+", collaborator_ids='{}' WHERE id="+literal(evaluation_only.data['jobId']))
+        sql("UPDATE jobs SET owner_id=NULL, collaborator_ids='{}' WHERE id="+literal(evaluation_only.data['jobId']))
         for role in ['owner','evaluator']:
             check('Evaluation '+role+' can read application',request(evaluation_only.path,role=role)['id'],evaluation_only.app)
             check('Evaluation '+role+' can query application',request('/api/sql/query',{'query':"SELECT count(*) FROM \"recruitment/tables/applications\" WHERE id="+literal(evaluation_only.app)},role=role)['rows'][0][0],1)
