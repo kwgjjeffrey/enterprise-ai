@@ -1,6 +1,6 @@
 # Semantics Access
 
-The ATS process owns Semantics and uses ATS's `DATABASE_URL` with a dedicated `semantics` schema. Set `ATS_EMBEDDED_SEMANTICS_CONFIG` to its module configuration, with one trusted issuer and exact administrator subject IDs in `access`. The ATS sidebar exposes Permission Center at `/permissions`. The old Semantics listener is served by the same ATS process for compatibility with existing Agents. The separate service is inactive in production after cutover.
+The ATS process owns Semantics and uses the existing Semantics database through `SEMANTICS_DATABASE_URL`. Recruiting retains `DATABASE_URL`. Set `ATS_EMBEDDED_SEMANTICS_CONFIG` to its module configuration, with one trusted issuer and exact administrator subject IDs in `access`. The ATS sidebar exposes Permission Center at `/permissions`. The old Semantics listener is served by the same ATS process for compatibility with existing Agents. The separate service is inactive in production after cutover.
 
 Permission Center and the selected asset editor write the same asset grant records. A rule is CEL source, with `visiting_user.as_leader.org_id` and `visiting_user.as_leader.user_id` supplied as string lists. Direct users and matched roles grant access. Grants on a parent path apply to all descendant paths. A configured asset with no grants is restricted. Existing paths without a configured grant retain their existing visibility. The browser uses the copied Omni Button, Field, Input, Textarea and Tabs components. The editable resource lists accept canonical IDs separated by whitespace.
 
@@ -20,6 +20,6 @@ The ATS workspace checks declared page routes against the same cache. Registered
 
 ## Cutover and recovery
 
-`deploy/aliyun/activate-embedded-semantics.sh` guards both active release paths, backs up both databases, prepares the Semantics schema, and copies runtime definitions from the quiesced legacy database before activating ATS. Official assets and the derived index are rebuilt from the preserved metadata release. On failed activation it restores the prior links and service configuration. Keep the legacy database and backups through acceptance.
+`deploy/aliyun/activate-embedded-semantics.sh` guards both active release paths, backs up both databases, then transfers the listener to ATS. A database-specific peer mapping lets the ATS process connect as the existing Semantics database role. The module continues to use the existing Semantics database, including its runtime definitions. Official assets and the derived index are rebuilt from the preserved metadata release. On failed activation it restores the prior links and service configuration. Keep both database backups through acceptance.
 
-For a later rollback, capture the current shared Semantics schema first. Changes written after the cutover require reconciliation before the legacy database can serve them. Metadata-only publishing applies its validated snapshot using `ats-server --publish-semantics` while ATS remains running.
+For a later rollback, back up the current Semantics database and restore the previous service links and ATS environment. The legacy service resumes on the same database. Metadata-only publishing applies its validated snapshot using `ats-server --publish-semantics` while ATS remains running.

@@ -32,7 +32,7 @@ async fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     let embedded =
-        semantics_service::embed(&config, &std::env::var("SEMANTICS_DATABASE_URL")?, false).await?;
+        semantics_service::embed(&config, &std::env::var("SEMANTICS_DATABASE_URL")?).await?;
     let listener = tokio::net::TcpListener::bind(&embedded.listen).await?;
     println!("Semantics listening on {}", listener.local_addr()?);
     axum::serve(

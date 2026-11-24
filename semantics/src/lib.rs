@@ -57,16 +57,12 @@ pub fn validate(config_path: &std::path::Path) -> anyhow::Result<serde_json::Val
     Ok(json!({"ok":true,"assets":catalog.assets.len(),"revision":catalog.revision}))
 }
 
-pub async fn embed(
-    config_path: &std::path::Path,
-    database_url: &str,
-    shared_database: bool,
-) -> anyhow::Result<Embedded> {
+pub async fn embed(config_path: &std::path::Path, database_url: &str) -> anyhow::Result<Embedded> {
     let config: config::Config = serde_json::from_slice(&std::fs::read(config_path)?)?;
     let catalog = Arc::new(metadata::Catalog::load(&config.asset_dir)?);
     invocation::extract(&catalog, &config.targets)?;
     let auth = auth::Auth::load(config.issuers)?;
-    let pool = database(database_url, shared_database).await?;
+    let pool = database(database_url).await?;
     index::prepare(&pool, config.embedding.as_ref()).await?;
     let catalog = activate_catalog(&pool, &catalog, &config.targets).await?;
     if let Some(embedding) = config.embedding.clone() {
@@ -118,7 +114,7 @@ pub async fn publish(config_path: &std::path::Path, database_url: &str) -> anyho
     let config: config::Config = serde_json::from_slice(&std::fs::read(config_path)?)?;
     let catalog = metadata::Catalog::load(&config.asset_dir)?;
     invocation::extract(&catalog, &config.targets)?;
-    let pool = database(database_url, true).await?;
+    let pool = database(database_url).await?;
     activate_catalog(&pool, &catalog, &config.targets).await?;
     pool.close().await;
     Ok(())
@@ -148,29 +144,9 @@ async fn activate_catalog(
     Ok(catalog)
 }
 
-pub async fn database(database_url: &str, shared: bool) -> anyhow::Result<sqlx::PgPool> {
-    if shared {
-        let bootstrap = PgPoolOptions::new()
-            .max_connections(1)
-            .connect(database_url)
-            .await?;
-        sqlx::query("CREATE SCHEMA IF NOT EXISTS semantics")
-            .execute(&bootstrap)
-            .await?;
-        bootstrap.close().await;
-    }
+async fn database(database_url: &str) -> anyhow::Result<sqlx::PgPool> {
     let pool = PgPoolOptions::new()
         .max_connections(5)
-        .after_connect(move |conn, _| {
-            Box::pin(async move {
-                if shared {
-                    sqlx::query("SET search_path TO semantics, public, pg_catalog")
-                        .execute(conn)
-                        .await?;
-                }
-                Ok(())
-            })
-        })
         .connect(database_url)
         .await?;
     sqlx::migrate!().run(&pool).await?;

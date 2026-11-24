@@ -64,14 +64,11 @@ async fn main() -> anyhow::Result<()> {
         .skip_while(|arg| arg != "--publish-semantics")
         .nth(1)
     {
-        semantics_service::publish(std::path::Path::new(&path), &database_url).await?;
-        return Ok(());
-    }
-    if std::env::args().any(|arg| arg == "--migrate-semantics-only") {
-        semantics_service::database(&database_url, true)
-            .await?
-            .close()
-            .await;
+        semantics_service::publish(
+            std::path::Path::new(&path),
+            &std::env::var("SEMANTICS_DATABASE_URL")?,
+        )
+        .await?;
         return Ok(());
     }
     if std::env::args().any(|arg| arg == "--migrate-only") {
@@ -90,8 +87,11 @@ async fn main() -> anyhow::Result<()> {
     let video = video::Video::load(pool.clone())?;
     let mut assets = assets::Assets::new(pool.clone(), auth.clone())?;
     let embedded = if let Some(config) = std::env::var_os("ATS_EMBEDDED_SEMANTICS_CONFIG") {
-        let module =
-            semantics_service::embed(std::path::Path::new(&config), &database_url, true).await?;
+        let module = semantics_service::embed(
+            std::path::Path::new(&config),
+            &std::env::var("SEMANTICS_DATABASE_URL")?,
+        )
+        .await?;
         assets.embedded = Some(module.public.clone());
         Some(module)
     } else {

@@ -232,11 +232,7 @@ PY
 SEMANTICS_CONFIG="$candidate/validate.json" "$candidate/semantics-service" --validate >&2
 mkdir -p /opt/semantics/backups
 umask 077
-if grep -q '^ATS_EMBEDDED_SEMANTICS_CONFIG=' /etc/recruitment/ats.env && ! systemctl is-active --quiet semantics.service; then
-  runuser -u postgres -- pg_dump -Fc --schema=semantics recruitment > "/opt/semantics/backups/$release.dump"
-else
-  runuser -u postgres -- pg_dump -Fc semantics > "/opt/semantics/backups/$release.dump"
-fi
+runuser -u postgres -- pg_dump -Fc semantics > "/opt/semantics/backups/$release.dump"
 sh "$activator" "$release" "$expected" >&2
 python3 - "$receipt" "$candidate" "$manifest" <<'PY'
 import hashlib,json,pathlib,subprocess,sys
