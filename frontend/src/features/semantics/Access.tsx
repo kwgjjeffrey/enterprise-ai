@@ -9,7 +9,7 @@ type Role = { id: string; rules: string; users: string[] }
 type Policy = { grants: Grant[]; roles: Role[]; resources: string[]; subjects: string[]; tables: string[] }
 type Request = <T>(path: string, options?: RequestInit) => Promise<T>
 
-export const permissionRequest: Request = (path, options) => atsRequest(`/api/semantics${path}`, {...options, headers: {'Content-Type': 'application/json', ...options?.headers}, parseJson: text => text ? JSON.parse(text) : undefined})
+export const permissionRequest: Request = (path, options) => atsRequest(`/api/semantics${path}`, {...options, invalidate: false, headers: {'Content-Type': 'application/json', ...options?.headers}, parseJson: text => text ? JSON.parse(text) : undefined})
 
 const ids = (value: string) => [...new Set(value.split(/\s+/).filter(Boolean))]
 
