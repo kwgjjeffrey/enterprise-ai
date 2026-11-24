@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+semantics-service = { path = "../semantics" }
+tower = { version = "0.5", features = ["util"] }
 semantic-query = { path = "../query-core" }
 anyhow = "1"
 axum = { version = "0.8", features = ["ws"] }

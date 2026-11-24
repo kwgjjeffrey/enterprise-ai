@@ -200,7 +200,6 @@ pub fn router(state: AppState, auth: Auth, config: Option<AuthConfig>) -> anyhow
         sessions: Arc::new(Mutex::new(HashMap::new())),
     };
     let reads = Router::new()
-        .merge(crate::access::routes())
         .route("/view", get(crate::metadata::browser_view))
         .route("/source", get(crate::metadata::source))
         .route(

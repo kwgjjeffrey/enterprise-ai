@@ -60,6 +60,20 @@ async fn main() -> anyhow::Result<()> {
         .connect(&database_url)
         .await?;
     sqlx::migrate!().run(&pool).await?;
+    if let Some(path) = std::env::args()
+        .skip_while(|arg| arg != "--publish-semantics")
+        .nth(1)
+    {
+        semantics_service::publish(std::path::Path::new(&path), &database_url).await?;
+        return Ok(());
+    }
+    if std::env::args().any(|arg| arg == "--migrate-semantics-only") {
+        semantics_service::database(&database_url, true)
+            .await?
+            .close()
+            .await;
+        return Ok(());
+    }
     if std::env::args().any(|arg| arg == "--migrate-only") {
         return Ok(());
     }
@@ -74,7 +88,19 @@ async fn main() -> anyhow::Result<()> {
     office::service::initialize_offices(&pool).await?;
     let auth = auth::Auth::load(pool.clone())?;
     let video = video::Video::load(pool.clone())?;
-    let assets = assets::Assets::new(pool.clone(), auth.clone())?;
+    let mut assets = assets::Assets::new(pool.clone(), auth.clone())?;
+    let embedded = if let Some(config) = std::env::var_os("ATS_EMBEDDED_SEMANTICS_CONFIG") {
+        let module =
+            semantics_service::embed(std::path::Path::new(&config), &database_url, true).await?;
+        assets.embedded = Some(module.public.clone());
+        Some(module)
+    } else {
+        None
+    };
+    let admin = embedded
+        .as_ref()
+        .map(|module| assets::admin(module.admin.clone(), assets.application_origin()))
+        .unwrap_or_default();
     let resources = Router::new()
         .nest("/pages", pages::routes(assets.clone()))
         .merge(telemetry::routes(telemetry.intake.clone()))
@@ -96,7 +122,7 @@ async fn main() -> anyhow::Result<()> {
                 .merge(interview_feedback::api::routes(pool.clone()))
                 .merge(offer::api::routes(pool.clone())),
         )
-        .nest("/semantics", assets::routes(assets.clone()))
+        .nest("/semantics", assets::routes(assets.clone()).merge(admin))
         .nest("/user-tables", user_tables::routes(assets.clone()))
         .nest("/sql", sql::routes(assets.clone()))
         .nest("/jobs", job::api::routes(pool.clone()))
@@ -149,6 +175,14 @@ async fn main() -> anyhow::Result<()> {
     let address: SocketAddr = std::env::var("ATS_SERVER_ADDR")
         .unwrap_or_else(|_| "127.0.0.1:4182".to_owned())
         .parse()?;
+    let _semantics_listener = if let Some(module) = embedded {
+        let listener = tokio::net::TcpListener::bind(&module.listen).await?;
+        Some(tokio::spawn(async move {
+            axum::serve(listener, module.public).await
+        }))
+    } else {
+        None
+    };
     let listener = tokio::net::TcpListener::bind(address).await?;
     println!("ATS server listening on http://{}", listener.local_addr()?);
     axum::serve(listener, app)

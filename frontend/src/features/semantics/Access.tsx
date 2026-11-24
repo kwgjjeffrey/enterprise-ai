@@ -1,11 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Button, Field, Input, Textarea } from './components/omni/ui'
-import { Tabs } from './components/omni/navigation'
+import { Button, Field, Input, Textarea } from '@/components/omni/ui'
+import { Tabs } from '@/components/omni/navigation'
+import {request as atsRequest} from '@/lib/api'
+import './access.css'
 
 type Grant = { resource: string; users: string[]; roles: string[]; row_sql: string | null }
 type Role = { id: string; rules: string; users: string[] }
 type Policy = { grants: Grant[]; roles: Role[]; resources: string[]; subjects: string[]; tables: string[] }
 type Request = <T>(path: string, options?: RequestInit) => Promise<T>
+
+export const permissionRequest: Request = (path, options) => atsRequest(`/api/semantics${path}`, {...options, headers: {'Content-Type': 'application/json', ...options?.headers}, parseJson: text => text ? JSON.parse(text) : undefined})
 
 const ids = (value: string) => [...new Set(value.split(/\s+/).filter(Boolean))]
 
@@ -128,7 +132,7 @@ export function AccessCenter({request}: {request: Request}) {
   const [selected, setSelected] = useState<string>()
   if (error) return <p role="alert">{error}</p>
   if (!policy) return <p role="status">Loading permissions…</p>
-  return <main className="access-center">
+  return <section className="access-center">
     <h1>Permission Center</h1>
     <Tabs label="Permission Center" value={tab} onChange={setTab} items={[
       {value: 'roles', label: 'Roles', content: <div className="role-editor">
@@ -141,5 +145,5 @@ export function AccessCenter({request}: {request: Request}) {
       {value: 'assets', label: 'Assets', content: <ResourceEditor policy={policy} request={request} reload={reload}/>},
       {value: 'users', label: 'User resources', content: <Audit subjects={policy.subjects} request={request}/>},
     ]}/>
-  </main>
+  </section>
 }

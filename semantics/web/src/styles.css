@@ -149,21 +149,3 @@ code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospac
 .page-view-links a { display:flex; flex-direction:column; gap:5px; padding:14px 16px; border:1px solid var(--border); border-radius:6px; font-size:12px; }
 .page-view-links a:hover {background:#f6f9fd;}
 .page-view-links a span {font-size:10px; color:#8390a3;overflow-wrap:anywhere;}
-
-.access-center { padding: 24px; overflow: auto; }
-.access-center h1 { font-size: 24px; margin: 0 0 16px; font-weight: 650; }
-.access-form { display: grid; gap: 12px; max-width: 720px; padding: 18px 0; }
-.access-form > button { justify-self: start; }
-.access-form h2, .access-audit h2 { font-size: 16px; font-weight: 650; }
-.access-form [role="alert"] { color: var(--color-destructive); }
-.access-form textarea { min-height: 64px; }
-.role-editor { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 20px; }
-.role-editor ul, .access-audit ul { overflow-wrap: anywhere; }
-.role-editor li { margin-bottom: 4px; }
-.access-audit code { overflow-wrap: anywhere; white-space: normal; }
-@media (max-width: 600px) {
-  .access-center { padding: 14px; }
-  .role-editor { grid-template-columns: 1fr; gap: 4px; }
-}
-.role-editor > section > ul { max-height: 55vh; overflow: auto; }
-.role-editor > section > ul button { white-space: normal; text-align: left; height: auto; min-height: 32px; }

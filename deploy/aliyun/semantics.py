@@ -189,18 +189,18 @@ def plan(args):
     state = json.loads(ssh(args.host, r'''set -eu
 current=$(readlink -f /opt/semantics/current)
 python3 - "$current" "$@" <<'PY'
-import hashlib,json,pathlib,sys
+import hashlib,json,pathlib,subprocess,sys
 root=pathlib.Path(sys.argv[1]); files={}
 for relative in sys.argv[2:]:
  file=root/'assets'/relative
  files[relative]=hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else None
-print(json.dumps({'current':str(root),'files':files}))
+print(json.dumps({'current':str(root),'files':files,'standalone':subprocess.run(['systemctl','is-active','--quiet','semantics.service']).returncode==0}))
 PY
 ''', *sources))
     changed = [name for name, source in sources.items() if hashlib.sha256(source.encode()).hexdigest() != state['files'][name]]
     return {'route': 'metadata-only', 'sourceCommit': revision, 'expectedCurrent': state['current'],
             'files': {name: hashlib.sha256(source.encode()).hexdigest() for name, source in sources.items()},
-            'changed': changed, 'build': [], 'restart': ['semantics.service'] if changed else [], 'noOp': not changed}
+            'changed': changed, 'build': [], 'restart': ['semantics.service'] if changed and state['standalone'] else [], 'noOp': not changed}
 
 
 PUBLISH = r'''set -eu
@@ -232,7 +232,11 @@ PY
 SEMANTICS_CONFIG="$candidate/validate.json" "$candidate/semantics-service" --validate >&2
 mkdir -p /opt/semantics/backups
 umask 077
-runuser -u postgres -- pg_dump -Fc semantics > "/opt/semantics/backups/$release.dump"
+if grep -q '^ATS_EMBEDDED_SEMANTICS_CONFIG=' /etc/recruitment/ats.env && ! systemctl is-active --quiet semantics.service; then
+  runuser -u postgres -- pg_dump -Fc --schema=semantics recruitment > "/opt/semantics/backups/$release.dump"
+else
+  runuser -u postgres -- pg_dump -Fc semantics > "/opt/semantics/backups/$release.dump"
+fi
 sh "$activator" "$release" "$expected" >&2
 python3 - "$receipt" "$candidate" "$manifest" <<'PY'
 import hashlib,json,pathlib,subprocess,sys
@@ -242,7 +246,7 @@ after={'appRelease':str(app),'appPid':subprocess.check_output(['systemctl','show
  'appBinary':sha(app/'ats-server'),'appWeb':sha(app/'web/index.html'),'runner':sha(app/'page-runner/index.html'),
  'semBinary':sha(sem/'semantics-service'),'semWeb':sha(sem/'web/index.html')}
 assert before==after,'An unrelated runtime or frontend changed during metadata publication'
-print(json.dumps({'published':True,'release':str(sem),'unchanged':after,'files':json.load(open(sys.argv[3])),'build':[],'restarted':['semantics.service']}))
+print(json.dumps({'published':True,'release':str(sem),'unchanged':after,'files':json.load(open(sys.argv[3])),'build':[],'restarted':['semantics.service'] if subprocess.run(['systemctl','is-active','--quiet','semantics.service']).returncode==0 else []}))
 PY
 '''
 

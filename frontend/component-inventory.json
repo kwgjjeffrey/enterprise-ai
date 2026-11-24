@@ -1682,6 +1682,34 @@
     ],
     "imports": []
   },
+  "src/features/semantics/Access.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Audit",
+      "Button",
+      "Field",
+      "GrantForm",
+      "Input",
+      "ResourceEditor",
+      "RoleForm",
+      "Tabs",
+      "Textarea",
+      "code",
+      "div",
+      "form",
+      "h1",
+      "h2",
+      "h3",
+      "li",
+      "p",
+      "section",
+      "ul"
+    ],
+    "imports": [
+      "@/components/omni/navigation",
+      "@/components/omni/ui"
+    ]
+  },
   "src/features/semantics/Contract.tsx": {
     "source": "business composition",
     "controls": [
@@ -1705,6 +1733,7 @@
   "src/features/semantics/Semantics.tsx": {
     "source": "business composition",
     "controls": [
+      "AssetAccess",
       "AssetIcon",
       "Badge",
       "Button",
@@ -2024,6 +2053,7 @@
   "src/main.tsx": {
     "source": "business composition",
     "controls": [
+      "AccessCenter",
       "AccountMenu",
       "AgentConnect",
       "ApplicationList",

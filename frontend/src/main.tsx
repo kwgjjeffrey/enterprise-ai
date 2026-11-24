@@ -1,4 +1,5 @@
-import { request } from "@/lib/api";
+import { request, useApi } from "@/lib/api";
+import { AccessCenter, permissionRequest } from "@/features/semantics/Access";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
@@ -13,7 +14,7 @@ import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "re
 import { PortalRootProvider } from "./components/omni/portal";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, FileText, FolderOpen, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, UserRoundPlus, UsersRound } from "lucide-react";
+import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, FileText, FolderOpen, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, ShieldCheck, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
@@ -67,11 +68,13 @@ const sections = [
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
   { path: "/custom-pages", label: "Custom pages", detail: "Page", icon: FolderOpen },
   { path: "/semantics", label: "Semantics", detail: "Asset", icon: Database },
+  { path: "/permissions", label: "Permission Center", detail: "Permissions", icon: ShieldCheck },
   { path: "/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
 ];
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+  const access = useApi<{access_admin: boolean}>(session ? "/api/semantics/access/session" : null);
   const customPages = useCustomPages(session?.user.id);
 
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
@@ -183,7 +186,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         </Button>
       </div>
       <nav id="workspace-directory" aria-label="Main navigation">
-        {sections.map(({ path, label, icon: Icon }) => <div key={path}><Link to={{ pathname: path, hash: location.hash }}
+        {sections.filter(section => section.path !== "/permissions" || access.data?.access_admin).map(({ path, label, icon: Icon }) => <div key={path}><Link to={{ pathname: path, hash: location.hash }}
           aria-current={section.path === path ? (isDetail ? "location" : "page") : undefined} className="workspace-nav-link" aria-label={label}>
           <Icon size={17} aria-hidden="true" /><span>{label}</span>
         </Link>{path==='/custom-pages'&&customPages.pages.length>0&&<div className="custom-pages-nav" role="group" aria-label="Custom pages">
@@ -210,6 +213,7 @@ function Workspace({ session }: { session?: SessionControls }) {
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
+          <Route path="/permissions" element={access.loading ? <p role="status">Loading permissions…</p> : access.data?.access_admin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
           <Route path="/mf/*" element={<PortablePage/>}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={<SemanticPageAccess>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>

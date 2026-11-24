@@ -12,6 +12,7 @@ pub struct Assets {
     auth: Option<Auth>,
     http: reqwest::Client,
     origin: url::Url,
+    pub embedded: Option<axum::Router>,
 }
 impl Assets {
     pub fn application_origin(&self) -> String {
@@ -28,6 +29,7 @@ impl Assets {
             .or_else(|_| std::env::var("ATS_SEMANTICS_ORIGIN"))
             .unwrap_or_else(|_| "http://127.0.0.1:4210".into());
         Ok(Self {
+            embedded: None,
             pool,
             auth,
             origin: url::Url::parse(&origin)?,
@@ -57,6 +59,48 @@ impl Assets {
         )
         .await
         .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
+        if let Some(router) = &self.embedded {
+            use tower::ServiceExt;
+            let request = axum::http::Request::builder()
+                .method(if body.is_some() { "POST" } else { "GET" })
+                .uri(path)
+                .header("authorization", format!("Bearer {token}"))
+                .header("content-type", "application/json")
+                .body(
+                    body.map(|body| axum::body::Body::from(body.to_string()))
+                        .unwrap_or_default(),
+                )
+                .map_err(|_| ApiError::Unavailable("Invalid Semantics request."))?;
+            let response = router
+                .clone()
+                .oneshot(request)
+                .await
+                .expect("router service");
+            match response.status().as_u16() {
+                200..=299 => {}
+                401 => {
+                    return Err(ApiError::Unauthorized(
+                        "Your session could not be verified.",
+                    ));
+                }
+                403 => {
+                    return Err(ApiError::Forbidden(
+                        "This asset is not available to your account.",
+                    ));
+                }
+                404 => return Err(ApiError::NotFound("Asset not found or not accessible.")),
+                _ => {
+                    return Err(ApiError::Unavailable(
+                        "Semantics could not complete this request.",
+                    ));
+                }
+            }
+            let data = axum::body::to_bytes(response.into_body(), 32 * 1024 * 1024)
+                .await
+                .map_err(|_| ApiError::Unavailable("Semantics returned an invalid response."))?;
+            return serde_json::from_slice(&data)
+                .map_err(|_| ApiError::Unavailable("Semantics returned an invalid response."));
+        }
         let url = self
             .origin
             .join(path)
@@ -150,7 +194,10 @@ impl Assets {
         method: &str,
         uri: &str,
     ) -> Result<bool, ApiError> {
-        if self.auth.is_none() || std::env::var("ATS_SEMANTIC_ACCESS").as_deref() != Ok("1") {
+        if self.auth.is_none()
+            || (self.embedded.is_none()
+                && std::env::var("ATS_SEMANTIC_ACCESS").as_deref() != Ok("1"))
+        {
             return Ok(true);
         }
         let decision = self

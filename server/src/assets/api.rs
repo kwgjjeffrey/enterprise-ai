@@ -58,3 +58,32 @@ pub async fn enforce(State(state): State<Assets>, request: Request, next: Next) 
         Err(error) => error.into_response(),
     }
 }
+
+pub fn admin(router: Router, issuer: String) -> Router {
+    router.layer(axum::middleware::from_fn(
+        move |mut request: Request, next: Next| {
+            let issuer = issuer.clone();
+            async move {
+                let Some(user) = request.extensions().get::<crate::auth::UserId>().copied() else {
+                    return ApiError::Unauthorized("Sign in to manage permissions.")
+                        .into_response();
+                };
+                if request.headers().contains_key("authorization") {
+                    return ApiError::Forbidden("Use the ATS workspace to manage permissions.")
+                        .into_response();
+                }
+                request
+                    .extensions_mut()
+                    .insert(semantics_service::Principal {
+                        sub: user.to_string(),
+                        iss: issuer,
+                        aud: Value::Null,
+                        exp: 0,
+                        scope: String::new(),
+                        assets: vec![],
+                    });
+                next.run(request).await
+            }
+        },
+    ))
+}

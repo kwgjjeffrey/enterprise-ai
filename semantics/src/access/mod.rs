@@ -263,6 +263,9 @@ fn admin<'a>(state: &'a AppState, p: &Principal) -> Result<&'a Access, Error> {
 pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/access", get(read))
+        .route("/access/session", get(|State(s): State<AppState>, Extension(p): Extension<Principal>| async move {
+            Json(json!({"access_admin": s.access.as_ref().is_some_and(|access| access.admin(&p))}))
+        }))
         .route("/access/roles", put(save_role))
         .route("/access/grants", put(save_grant))
         .route("/access/users/{subject}", get(audit).put(save_attributes))

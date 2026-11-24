@@ -1,34 +1,4 @@
 {
-  "src/Access.tsx": {
-    "source": "generic metadata composition",
-    "controls": [
-      "Audit",
-      "Button",
-      "Field",
-      "GrantForm",
-      "Input",
-      "ResourceEditor",
-      "RoleForm",
-      "Tabs",
-      "Textarea",
-      "code",
-      "div",
-      "form",
-      "h1",
-      "h2",
-      "h3",
-      "li",
-      "main",
-      "p",
-      "section",
-      "ul"
-    ],
-    "imports": [
-      "./components/omni/navigation",
-      "./components/omni/ui",
-      "react"
-    ]
-  },
   "src/Preview.tsx": {
     "source": "generic metadata composition",
     "controls": [
@@ -133,9 +103,7 @@
   "src/main.tsx": {
     "source": "generic metadata composition",
     "controls": [
-      "AccessCenter",
       "App",
-      "AssetAccess",
       "Braces",
       "Button",
       "ChevronRight",
@@ -172,7 +140,6 @@
       "strong"
     ],
     "imports": [
-      "./Access",
       "./Preview",
       "./catalog",
       "./components/omni/navigation",
