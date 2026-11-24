@@ -3,7 +3,7 @@ import { request } from "@/lib/api";
 import { AccessCenter, permissionRequest } from "@/features/semantics/Access";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
 import { embeddedTracePreview, localTracePreview } from "./lib/trace-preview-session";
-import { mountTracePreview } from "./lib/trace-preview";
+import { authorizeTracePreview, mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { Settings } from "./features/settings/Settings";
 import {ChannelSources} from "./features/settings/ChannelSources";
@@ -122,7 +122,7 @@ function Workspace({ session }: { session?: SessionControls }) {
   const accessAdmin = session?.accessAdmin ?? false;
   const customPages = customPageDirectory(session);
   useLayoutEffect(() => {
-    if (embeddedTracePreview && session?.user.id) return mountTracePreview();
+    if (embeddedTracePreview && session?.user.id) authorizeTracePreview();
   }, [session?.user.id]);
 
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
@@ -280,7 +280,7 @@ function Workspace({ session }: { session?: SessionControls }) {
 }
 
 initializePerformance();
-if (localTracePreview) {
+if (localTracePreview || embeddedTracePreview) {
   const stopTracePreview = mountTracePreview();
   if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
 }

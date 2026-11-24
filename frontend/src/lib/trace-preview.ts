@@ -1,6 +1,10 @@
 import {mountLocator} from '../../tracing/page-locator/browser.mjs';
 import registry from '../../tracing/registry.json';
 import { embeddedTracePreview, localTracePreview, traceCatalogOrigin } from "./trace-preview-session";
+let unlockPreview: () => void = () => {};
+const previewReady = new Promise<void>(resolve => { unlockPreview = resolve; });
+export function authorizeTracePreview() { unlockPreview(); }
+
 export function mountTracePreview() {
   if (!localTracePreview && !embeddedTracePreview) return () => {};
   const mark = () => {
@@ -14,6 +18,6 @@ export function mountTracePreview() {
   };
   mark();
   const observer=new MutationObserver(mark);observer.observe(document.getElementById('root')!,{childList:true,subtree:true});
-  const dispose=mountLocator({enabled:true,allowedOrigins:[traceCatalogOrigin],getOperations:()=>registry.operations});
+  const dispose=mountLocator({enabled:true,allowedOrigins:[traceCatalogOrigin],getOperations:async()=>{ if(embeddedTracePreview) await previewReady; return registry.operations; }});
   return ()=>{observer.disconnect();dispose();};
 }
