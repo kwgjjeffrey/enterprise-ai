@@ -21,7 +21,7 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
   }, [session.retry]);
 
   if (tracePreviewConnect && session.data?.user) return <TracePreviewConnection />;
-  if (embeddedTracePreview && !session.loading && !session.data?.user) return <TracePreviewConnection />;
+  if (embeddedTracePreview && !session.loading && !session.data?.user) return <TracePreviewConnection onConnected={session.retry} />;
 
   if (session.data && !session.data.required) return children();
   if (session.data?.user) return children({
@@ -70,7 +70,7 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
 }
 
 
-function TracePreviewConnection() {
+function TracePreviewConnection({ onConnected }: { onConnected?: () => void }) {
   const popup = useRef<Window | null>(null);
   const [status, setStatus] = useState("");
   useEffect(() => {
@@ -84,11 +84,11 @@ function TracePreviewConnection() {
       }).catch(() => undefined);
       if (!response?.ok) { setStatus("Could not connect the preview."); return; }
       popup.current?.close();
-      location.reload();
+      onConnected?.();
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, []);
+  }, [onConnected]);
   async function connect() {
     if (!tracePreviewConnect) {
       popup.current = window.open("/jobs?ats-diagnostics=1&ats-preview-connect=1", "ats-trace-preview", "popup,width=640,height=700");
