@@ -2,17 +2,18 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ScanFace } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { send, useAction, useApi } from "@/lib/api";
+import { request, send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 export type PageAccess = { uri: string; allowed?: boolean; error?: string };
 type Session = { pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
-export type SessionControls = { user: User; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; signOut: () => void; pending: boolean; error: string };
+export type SessionControls = { user: User; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
 
 export function AuthGate({ children, initialPage }: { children: (session?: SessionControls) => ReactNode; initialPage?: string }) {
   const [sessionPath] = useState(() => initialPage ? `/api/auth/session?${new URLSearchParams({workspace:"true",page:initialPage})}` : "/api/auth/session?workspace=true");
   const session = useApi<Session>(sessionPath);
   const signOut = useAction();
+  const refreshDirectory = useAction();
   useEffect(() => {
     window.addEventListener("ats:session-expired", session.retry);
     return () => window.removeEventListener("ats:session-expired", session.retry);
@@ -23,8 +24,17 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
     user: session.data.user,
     pageAccess: session.data.pageAccess,
     customPages: session.data.customPages,
-    refresh: session.retry,
-    refreshing: session.loading,
+    refresh: () => void refreshDirectory.run(async () => {
+      const updated = await request<Session>(sessionPath);
+      if (!updated.user || updated.user.id !== session.data?.user?.id) {
+        session.retry();
+        return;
+      }
+      if (!updated.customPages) throw new Error("Could not load your pages.");
+      session.setData(updated);
+    }),
+    refreshing: refreshDirectory.pending,
+    directoryError: refreshDirectory.error,
     pending: signOut.pending,
     error: signOut.error,
     signOut: () => void signOut.run(async () => {

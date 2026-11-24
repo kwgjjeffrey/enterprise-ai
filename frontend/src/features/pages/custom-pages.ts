@@ -12,7 +12,7 @@ export function customPageDirectory(session?: SessionControls) {
   return {
     pages,
     loading,
-    error: session && !loading && !session.customPages ? 'Could not load your pages.' : '',
+    error: session?.directoryError || (session && !loading && !session.customPages ? 'Could not load your pages.' : ''),
     retry: session?.refresh,
   };
 }
