@@ -170,7 +170,7 @@ impl Assets {
                 .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?,
             };
             return crate::telemetry::step(
-                "ats.semantics.catalog",
+                "ats.semantics.workspace.assets",
                 service.workspace(principal, asset),
             )
             .await

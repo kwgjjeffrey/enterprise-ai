@@ -72,7 +72,7 @@ async fn workspace_assets(
     let result = state
         .workspace_assets(&headers, actor, query.asset.as_deref())
         .await?;
-    crate::telemetry::step("ats.semantics.workspace.encode", async {
+    crate::telemetry::step("ats.semantics.workspace.assets.encode", async {
         Ok(Json(result).into_response())
     })
     .await

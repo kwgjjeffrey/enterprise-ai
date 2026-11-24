@@ -86,14 +86,14 @@ pub async fn workspace(
     path: Option<&str>,
 ) -> Result<Value, Error> {
     let (catalog, resources) = if state.targets.is_some() {
-        let catalog = super::store::load_for(&state.pool, p, &state.parsed_catalogs);
-        let resources = async {
-            match &state.access {
-                Some(access) => Ok(Some(access.readable_resources(&state.pool, p).await?)),
-                None => Ok(None),
-            }
+        let catalog = super::store::load_for(&state.pool, p, &state.parsed_catalogs).await?;
+        // Resolve visibility after reading metadata so a newly read definition
+        // is never filtered using an authorization lookup from an older view.
+        let resources = match &state.access {
+            Some(access) => Some(access.readable_resources(&state.pool, p).await?),
+            None => None,
         };
-        tokio::try_join!(catalog, resources)?
+        (catalog, resources)
     } else {
         (state.catalog.clone(), None)
     };

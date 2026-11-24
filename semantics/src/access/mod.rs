@@ -95,17 +95,7 @@ impl Access {
             return Ok(resources);
         }
         let mut tx = pool.begin().await?;
-        sqlx::query("SELECT pg_advisory_xact_lock_shared($1)")
-            .bind(LOCK)
-            .execute(&mut *tx)
-            .await?;
-        // The two-key advisory namespace keeps subject locks separate from the
-        // single-key policy barrier. Acquire them in this order on every miss.
-        sqlx::query("SELECT pg_advisory_xact_lock($1, hashtext($2))")
-            .bind(LOCK as i32)
-            .bind(subject)
-            .execute(&mut *tx)
-            .await?;
+        lock_subject(&mut tx, subject).await?;
         let existing = sqlx::query_scalar::<_, sqlx::types::Json<Resources>>(
             "SELECT resources FROM access_user_resources WHERE subject=$1",
         )
@@ -261,6 +251,21 @@ async fn cached(pool: &PgPool, subject: &str) -> Result<Option<Resources>, Error
 pub async fn lock(conn: &mut PgConnection) -> Result<(), sqlx::Error> {
     sqlx::query("SELECT pg_advisory_xact_lock($1)")
         .bind(LOCK)
+        .execute(conn)
+        .await?;
+    Ok(())
+}
+
+async fn lock_subject(conn: &mut PgConnection, subject: &str) -> Result<(), sqlx::Error> {
+    sqlx::query("SELECT pg_advisory_xact_lock_shared($1)")
+        .bind(LOCK)
+        .execute(&mut *conn)
+        .await?;
+    // The two-key namespace separates subject locks from the policy barrier.
+    // Acquire the shared barrier first on every subject-scoped write.
+    sqlx::query("SELECT pg_advisory_xact_lock($1, hashtext($2))")
+        .bind(LOCK as i32)
+        .bind(subject)
         .execute(conn)
         .await?;
     Ok(())
@@ -469,7 +474,7 @@ async fn save_attributes(
 ) -> Result<StatusCode, Error> {
     admin(&s, &p)?;
     let mut tx = s.pool.begin().await?;
-    lock(&mut tx).await?;
+    lock_subject(&mut tx, &subject).await?;
     sqlx::query("INSERT INTO access_subject_attributes(subject,attributes) VALUES($1,$2) ON CONFLICT(subject) DO UPDATE SET attributes=excluded.attributes")
         .bind(&subject).bind(sqlx::types::Json(attrs)).execute(&mut *tx).await?;
     sqlx::query("DELETE FROM access_user_resources WHERE subject=$1")

@@ -172,6 +172,22 @@
         "path": "server/src/assets/client.rs",
         "function": "invoke"
       }
+    },
+    {
+      "id": "ats.semantics.workspace.assets",
+      "description": "Project the authorized directory or read the selected asset definition",
+      "source": {
+        "path": "server/src/assets/client.rs",
+        "function": "workspace_assets"
+      }
+    },
+    {
+      "id": "ats.semantics.workspace.assets.encode",
+      "description": "Encode the directory or selected asset response",
+      "source": {
+        "path": "server/src/assets/api.rs",
+        "function": "workspace_assets"
+      }
     }
   ]
 }
