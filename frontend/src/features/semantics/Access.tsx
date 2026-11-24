@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Field, Input, Textarea } from '@/components/omni/ui'
 import { Tabs } from '@/components/omni/navigation'
@@ -51,7 +52,7 @@ export function AssetAccess({resource, table, request, onSaved}: {resource: stri
   }, [request, resource])
   if (resource.startsWith("users/")) return null
   if (error) return <p role="alert">{error}</p>
-  if (grant === undefined) return <p role="status">Loading permissions…</p>
+  if (grant === undefined) return <WorkspaceSkeleton label="Loading permissions" variant="form"/>
   return <GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}} table={table}
     request={request} reload={async () => { onSaved() }}/>
 
@@ -140,7 +141,7 @@ export function AccessCenter({request}: {request: Request}) {
   const [tab, setTab] = useState('roles')
   const [selected, setSelected] = useState<string>()
   if (error) return <p role="alert">{error}</p>
-  if (!policy) return <p role="status">Loading permissions…</p>
+  if (!policy) return <WorkspaceSkeleton label="Loading permissions" variant="form"/>
   return <section className="access-center">
     <h1>Permission Center</h1>
     <Tabs label="Permission Center" value={tab} onChange={setTab} items={[

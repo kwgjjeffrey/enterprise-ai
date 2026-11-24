@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { request, useApi } from "@/lib/api";
 import { AccessCenter, permissionRequest } from "@/features/semantics/Access";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
@@ -54,7 +55,7 @@ function SemanticPageAccess({ children }: { children: ReactNode }) {
       });
     return () => controller.abort();
   }, [uri]);
-  if (decision?.uri !== uri) return <p role="status">Checking page access…</p>;
+  if (decision?.uri !== uri) return <WorkspaceSkeleton label="Checking page access"/>;
   if (decision.error) return <p role="alert">{decision.error}</p>;
   if (!decision.allowed) return <p role="alert">This page is not available to your account.</p>;
   return children;
@@ -213,7 +214,7 @@ function Workspace({ session }: { session?: SessionControls }) {
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <Routes>
-          <Route path="/permissions" element={access.loading ? <p role="status">Loading permissions…</p> : access.data?.access_admin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
+          <Route path="/permissions" element={access.loading ? <WorkspaceSkeleton label="Loading permissions" variant="form"/> : access.data?.access_admin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
           <Route path="/mf/*" element={<PortablePage/>}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={route.screen === "semantics" ? screens[route.screen] : <SemanticPageAccess>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
@@ -234,7 +235,7 @@ initializePerformance();
 const stopTracePreview = mountTracePreview();
 if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
 prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : pageRoutes.find(route => route.path === window.location.pathname)?.screen);
-createRoot(document.getElementById("root")!).render(<PortalRootProvider el={document.getElementById("root")}><BrowserRouter><Suspense fallback={<p role="status">Loading…</p>}><Routes>
+createRoot(document.getElementById("root")!).render(<PortalRootProvider el={document.getElementById("root")}><BrowserRouter><Suspense fallback={<WorkspaceSkeleton label="Loading workspace"/>}><Routes>
   <Route path={videoPage.invocation.route} element={<VideoEntry/>}/>
   <Route path="*" element={<AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate>}/>
 </Routes></Suspense></BrowserRouter></PortalRootProvider>);

@@ -1128,6 +1128,16 @@
       "@/components/ui/button"
     ]
   },
+  "src/components/workspace-skeleton.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Skeleton",
+      "div"
+    ],
+    "imports": [
+      "@/components/ui/skeleton"
+    ]
+  },
   "src/features/activity/Activities.tsx": {
     "source": "business composition",
     "controls": [
@@ -1647,6 +1657,7 @@
       "FileText",
       "FolderOpen",
       "Link",
+      "WorkspaceSkeleton",
       "div",
       "h1",
       "h2",
@@ -1660,7 +1671,8 @@
       "ul"
     ],
     "imports": [
-      "@/components/ui/button"
+      "@/components/ui/button",
+      "@/components/workspace-skeleton"
     ]
   },
   "src/features/pages/PageAgentActions.tsx": {
@@ -1677,10 +1689,14 @@
   "src/features/pages/PortablePage.tsx": {
     "source": "business composition",
     "controls": [
+      "WorkspaceSkeleton",
+      "div",
       "iframe",
       "section"
     ],
-    "imports": []
+    "imports": [
+      "@/components/workspace-skeleton"
+    ]
   },
   "src/features/semantics/Access.tsx": {
     "source": "business composition",
@@ -1694,6 +1710,7 @@
       "RoleForm",
       "Tabs",
       "Textarea",
+      "WorkspaceSkeleton",
       "code",
       "div",
       "form",
@@ -1707,7 +1724,8 @@
     ],
     "imports": [
       "@/components/omni/navigation",
-      "@/components/omni/ui"
+      "@/components/omni/ui",
+      "@/components/workspace-skeleton"
     ]
   },
   "src/features/semantics/Contract.tsx": {
@@ -1762,6 +1780,7 @@
       "TableRow",
       "Tabs",
       "Tree",
+      "WorkspaceSkeleton",
       "code",
       "div",
       "h2",
@@ -1783,7 +1802,8 @@
       "@/components/ui/button",
       "@/components/ui/card",
       "@/components/ui/dropdown-menu",
-      "@/components/ui/table"
+      "@/components/ui/table",
+      "@/components/workspace-skeleton"
     ]
   },
   "src/features/settings/ChannelSources.tsx": {
@@ -2098,6 +2118,7 @@
       "TalentList",
       "VideoEntry",
       "Workspace",
+      "WorkspaceSkeleton",
       "a",
       "aside",
       "div",
@@ -2115,7 +2136,8 @@
       "./features/job/schema",
       "./features/talent/schema",
       "./features/video/schema",
-      "@/components/ui/button"
+      "@/components/ui/button",
+      "@/components/workspace-skeleton"
     ]
   }
 }

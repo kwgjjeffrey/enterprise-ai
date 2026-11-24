@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import {useEffect,useRef,useState,useMemo} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {request} from '@/lib/api';
@@ -5,6 +6,7 @@ import {bindingKey,usePageBridge,type PageResult} from '../chat/page-bridge';
 export function PortablePage(){
  const {pathname}=useLocation(),asset=decodeURIComponent(pathname.replace(/^\/mf\//,''));
  const frame=useRef<HTMLIFrameElement>(null),bridge=usePageBridge(),[ready,setReady]=useState(false);
+ const [loadedAsset,setLoadedAsset]=useState<string>();
  const navigate=useNavigate(),source=useMemo(()=>'/pages/'+asset+window.location.search,[asset]);
  useEffect(()=>{
   if(!/^users\/[0-9a-f]{8}-[0-9a-f-]{27}\//.test(asset))return;
@@ -26,5 +28,5 @@ export function PortablePage(){
   };
   window.addEventListener('message',listener);return()=>{window.removeEventListener('message',listener);unregister?.();pending.forEach(resolve=>resolve({ok:false,error:{code:'PAGE_CLOSED',message:'The page was closed.'}}))}
  },[asset,pathname,bridge,navigate]);
- return <section aria-busy={!ready} style={{height:'100%',display:'flex',flexDirection:'column'}}><iframe ref={frame} title="User page" src={source} style={{border:0,width:'100%',flex:1,minHeight:'75vh'}}/></section>
+ return <section aria-busy={!ready} style={{position:'relative',height:'100%',display:'flex',flexDirection:'column'}}>{loadedAsset!==asset&&<div className="absolute inset-x-0 z-10 bg-background"><WorkspaceSkeleton label="Opening page" variant="table"/></div>}<iframe key={asset} ref={frame} title="User page" src={source} onLoad={()=>setLoadedAsset(asset)} style={{border:0,width:'100%',flex:1,minHeight:'75vh'}}/></section>
 }

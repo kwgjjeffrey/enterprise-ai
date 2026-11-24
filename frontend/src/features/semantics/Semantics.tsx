@@ -1,3 +1,4 @@
+import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { useEffect, useState } from "react";
 import { ChevronRight, Database, FileCode2, Folder, FolderOpen, Search, RefreshCw, Plus, FileText, BookOpen, Braces } from "lucide-react";
 import Tree from "@rc-component/tree";
@@ -107,13 +108,13 @@ export function Semantics({ userId }: { userId?: string }) {
     : selected ? <Contract document={selected} /> : null;
   const data = <div aria-busy={previewStatus === "loading"}>
     <div className="semantic-preview-toolbar"><span>Data visible to your account</span><Button size="sm" variant="outline" disabled={previewStatus === "loading"} onClick={() => setReload(n => n + 1)}><RefreshCw size={14} />Refresh data</Button></div>
-    {previewStatus === "loading" && <p role="status" className="semantic-message">Loading table data…</p>}
+    {previewStatus === "loading" && <WorkspaceSkeleton label="Loading table data" variant="table"/>}
     {loaded?.error && <div className="semantic-message" role="alert"><p>{loaded.error}</p><Button variant="outline" onClick={() => setReload(n => n + 1)}>Retry preview</Button></div>}
     {loaded?.data && <PreviewGrid data={loaded.data} />}
   </div>;
   const listing = <>
       {catalog.error || personal.error || namespace.error ? <div role="alert" className="semantic-message"><p>{catalog.error || personal.error || namespace.error}</p><Button variant="outline" onClick={()=>{catalog.retry();personal.retry();namespace.retry();}}>Retry</Button></div>
-        : catalog.loading ? <p role="status" className="semantic-message">Loading assets…</p>
+        : catalog.loading ? <WorkspaceSkeleton label="Loading assets" variant="list"/>
         : <><p className="semantic-count">{visible.length} accessible {visible.length === 1 ? "asset" : "assets"}</p>
           {tree.length > 0 && <Tree<ResourceNode> aria-label="Semantic asset directories" treeData={tree} expandedKeys={expandedDirectories}
             selectedKeys={selectedPath ? [selectedPath] : []} autoExpandParent={false} showIcon virtual={false} expandAction="click"

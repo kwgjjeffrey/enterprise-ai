@@ -9,6 +9,7 @@ type PageRequest = {
 };
 type PageResult = Record<string, unknown>;
 const status = document.getElementById('runner-status')!;
+const skeleton = document.getElementById('runner-skeleton')!;
 const asset = decodeURIComponent(location.pathname.replace(/^\/pages\//, ''));
 const instance = crypto.randomUUID();
 
@@ -91,6 +92,7 @@ async function start() {
   if (typeof unmount !== 'function') throw new Error('Page mount() must return its cleanup function.');
   (window as any).__pageRunner = {instance, asset, buildId: config.buildId, invoke};
 
+  skeleton.hidden = true;
   if (window.parent !== window) {
     const receive = async (event: MessageEvent) => {
       if (event.origin !== location.origin || event.source !== window.parent || event.data?.type !== 'page.invoke') return;
@@ -104,6 +106,7 @@ async function start() {
     return;
   }
 
+  status.hidden = false;
   const session = await json('/api/auth/session');
   let socket: WebSocket | undefined, disposed = false, retry: ReturnType<typeof setTimeout>;
   function connect() {
@@ -126,6 +129,8 @@ async function start() {
 }
 
 start().catch(error => {
+  skeleton.hidden = true;
+  status.hidden = false;
   status.textContent = error.message;
   if (error.message.includes('Sign in')) {
     const link = document.createElement('a');
