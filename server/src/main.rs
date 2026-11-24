@@ -102,7 +102,6 @@ async fn main() -> anyhow::Result<()> {
         .map(|module| assets::admin(module.admin.clone(), assets.application_origin()))
         .unwrap_or_default();
     let resources = Router::new()
-        .nest("/pages", pages::routes(assets.clone()))
         .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(video::api::protected(video.clone()))
         .merge(resume_evaluation::tasks::routes(pool.clone())?)
@@ -132,7 +131,17 @@ async fn main() -> anyhow::Result<()> {
             talent::api::routes(pool.clone())?.merge(lead::api::talent_note_routes(pool.clone())),
         )
         .route_layer(axum::middleware::from_fn_with_state(
-            assets,
+            assets.clone(),
+            assets::enforce,
+        ))
+        .route_layer(axum::middleware::from_fn_with_state(
+            auth.clone(),
+            auth::api::require_session,
+        ));
+    let page_targets = Router::new().nest("/api", resources.clone());
+    let page_routes = pages::routes(assets.clone(), page_targets)
+        .route_layer(axum::middleware::from_fn_with_state(
+            assets.clone(),
             assets::enforce,
         ))
         .route_layer(axum::middleware::from_fn_with_state(
@@ -141,8 +150,9 @@ async fn main() -> anyhow::Result<()> {
         ));
     let api = Router::new()
         .merge(resources)
+        .nest("/pages", page_routes)
         .nest("/video", video::api::public(video))
-        .nest("/auth", auth::api::routes(auth))
+        .nest("/auth", auth::api::routes(auth, assets))
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
     let mut app = Router::new().nest("/api", api);

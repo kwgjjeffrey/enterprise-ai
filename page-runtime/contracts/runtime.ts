@@ -5,6 +5,13 @@ export const PAGE_PROTOCOL = { name: 'recruitment-page', version: 1 } as const;
 export type PageRuntime = { protocol: typeof PAGE_PROTOCOL.name; version: 1; remote: string };
 export type PageIdentity = { assetPath: string; buildId: string; version: string; title: string };
 
+/** A published invocation with its path and query parameters already bound. */
+export type HttpInvocationRef = {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  path: `/api/${string}`;
+  body?: object;
+};
+
 export interface PageContext<P extends object = Record<string, unknown>, S extends object = object> {
   readonly protocolVersion: 1;
   readonly page: PageIdentity;
@@ -15,6 +22,7 @@ export interface PageContext<P extends object = Record<string, unknown>, S exten
   pending(): void;
   provide(state: S): void;
   fail(message: string): void;
+  api<T = unknown>(reference: HttpInvocationRef): Promise<T>;
   api<T = unknown>(assetPath: string, params: object): Promise<T>;
 }
 

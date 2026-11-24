@@ -2,9 +2,14 @@ use crate::{
     auth::{self, Auth},
     http::ApiError,
 };
-use axum::http::HeaderMap;
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{HeaderMap, Method, Request},
+};
 use serde_json::Value;
 use sqlx::PgPool;
+use tower::ServiceExt;
 
 #[derive(Clone)]
 pub struct Assets {
@@ -116,7 +121,12 @@ impl Assets {
     pub async fn catalog(&self, headers: &HeaderMap) -> Result<Value, ApiError> {
         self.call(headers, "/v1/catalog", None).await
     }
-    pub async fn invoke(&self, headers: &HeaderMap, input: &Value) -> Result<Value, ApiError> {
+    pub async fn invoke(
+        &self,
+        headers: &HeaderMap,
+        input: &Value,
+        targets: Router,
+    ) -> Result<Value, ApiError> {
         let prepared = self
             .call(
                 headers,
@@ -138,32 +148,37 @@ impl Assets {
                 "This page can call registered application APIs.",
             ));
         }
-        let method =
-            reqwest::Method::from_bytes(prepared["method"].as_str().unwrap_or("GET").as_bytes())
-                .map_err(|_| ApiError::Invalid("Invalid API method.".into()))?;
-        let base =
-            std::env::var("ATS_INTERNAL_API_ORIGIN").unwrap_or_else(|_| self.application_origin());
-        let mut destination = url::Url::parse(&base)
-            .map_err(|_| ApiError::Unavailable("Invalid internal API origin."))?;
-        destination.set_path(target.path());
-        destination.set_query(target.query());
-        let mut request = self.http.request(method, destination);
+        let method = Method::from_bytes(prepared["method"].as_str().unwrap_or("GET").as_bytes())
+            .map_err(|_| ApiError::Invalid("Invalid API method.".into()))?;
+        // Dispatch through the same protected business router used by public ATS requests.
+        // Page publication and invocation routes are excluded from this target router.
+        let uri = &target[url::Position::BeforePath..url::Position::AfterQuery];
+        let mut request = Request::builder().method(method).uri(uri);
         for name in ["cookie", "authorization", "origin"] {
             if let Some(value) = headers.get(name) {
                 request = request.header(name, value)
             }
         }
-        if !prepared["body"].is_null() {
-            request = request.json(&prepared["body"])
-        }
-        let response = request
-            .send()
+        let body = if prepared["body"].is_null() {
+            Body::empty()
+        } else {
+            request = request.header("content-type", "application/json");
+            Body::from(prepared["body"].to_string())
+        };
+        let request = request
+            .body(body)
+            .map_err(|_| ApiError::Invalid("Invalid page API request.".into()))?;
+        let response = crate::telemetry::step("ats.pages.invoke.dispatch", async {
+            targets.oneshot(request).await
+        })
+        .await
+        .unwrap_or_else(|never| match never {});
+        let (parts, body) = response.into_parts();
+        let status = parts.status;
+        let bytes = to_bytes(body, 32 * 1024 * 1024)
             .await
-            .map_err(|_| ApiError::Unavailable("The page API could not be reached."))?;
-        let status = response.status();
-        let data: Value = response
-            .json()
-            .await
+            .map_err(|_| ApiError::Unavailable("Invalid page API response."))?;
+        let data: Value = serde_json::from_slice(&bytes)
             .map_err(|_| ApiError::Unavailable("Invalid page API response."))?;
         if !status.is_success() {
             return Err(ApiError::Invalid(

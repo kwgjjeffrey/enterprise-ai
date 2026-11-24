@@ -14,7 +14,7 @@ import { type ReactNode } from "react";
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { PortalRootProvider } from "./components/omni/portal";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BrowserRouter, matchPath, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, FileText, FolderOpen, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, ShieldCheck, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MyTasks } from "./features/activity/Tasks";
@@ -28,25 +28,27 @@ import { CreateMenu } from "./components/create-menu";
 import { EditTalent } from "./features/talent/EditTalent";
 import { ApplicationList } from "./features/application/Applications";
 import { EditLead, LeadDetail, LeadList } from "./features/lead/Leads";
-import { AuthGate, type SessionControls } from "./features/auth/AuthGate";
+import { AuthGate, type PageAccess, type SessionControls } from "./features/auth/AuthGate";
 import { AgentConnect } from "./features/auth/AgentConnect";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
 import {PortablePage} from './features/pages/PortablePage';
 import {CustomPages} from './features/pages/CustomPages';
-import {useCustomPages} from './features/pages/custom-pages';
+import {customPageDirectory} from './features/pages/custom-pages';
 import { ChatDraftContext, type PromptDraft } from './features/chat/draft-context';
 
-const Semantics = lazy(() => import("./features/semantics/Semantics").then(({ Semantics }) => ({ default: Semantics })));
+import { Semantics } from "./features/semantics/Semantics";
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
-function SemanticPageAccess({ children }: { children: ReactNode }) {
+function SemanticPageAccess({ children, initial }: { children: ReactNode; initial?: PageAccess | null }) {
   const location = useLocation();
   const uri = location.pathname + location.search;
-  const [decision, setDecision] = useState<{ uri: string; allowed?: boolean; error?: string }>();
+  const [decision, setDecision] = useState<PageAccess | undefined>(() => initial?.uri === uri ? initial : undefined);
+  const initialUri = useRef(initial?.uri === uri ? uri : undefined);
   useEffect(() => {
+    if (initialUri.current === uri) { initialUri.current = undefined; return; }
     const controller = new AbortController();
     request<{ allowed: boolean }>(`/api/semantics/page-access?${new URLSearchParams({uri})}`, {signal: controller.signal})
       .then(({allowed}) => setDecision({uri, allowed}))
@@ -75,8 +77,11 @@ const sections = [
 
 function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+  const firstLocation = useRef<typeof location | null>(location);
+  if (firstLocation.current !== location) firstLocation.current = null;
+  const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
   const access = useApi<{access_admin: boolean}>(session ? "/api/semantics/access/session" : null);
-  const customPages = useCustomPages(session?.user.id);
+  const customPages = customPageDirectory(session);
 
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
   const navigate = useNavigate();
@@ -213,14 +218,15 @@ function Workspace({ session }: { session?: SessionControls }) {
         </div>
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
-        <Routes>
+        <PortablePage key={session?.user.id} active={portablePage}/>
+        {!portablePage && <Routes>
           <Route path="/permissions" element={access.loading ? <WorkspaceSkeleton label="Loading permissions" variant="form"/> : access.data?.access_admin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
-          <Route path="/mf/*" element={<PortablePage/>}/>
-          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={route.screen === "semantics" ? screens[route.screen] : <SemanticPageAccess>{screens[route.screen]}</SemanticPageAccess>}/>)}
+          <Route path="/mf/*" element={null}/>
+          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={route.screen === "semantics" ? screens[route.screen] : <SemanticPageAccess initial={initialPageAccess}>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
           <Route path="/semantics/import" element={<Navigate to={{pathname:'/semantics',hash:location.hash}} replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>
-        </Routes>
+        </Routes>}
       </main>
     </div>
     <aside ref={assistantPanel} tabIndex={-1} className="workspace-assistant" id="workspace-assistant" hidden={!assistantOpen} aria-label="Agent assistant">
@@ -234,8 +240,10 @@ function Workspace({ session }: { session?: SessionControls }) {
 initializePerformance();
 const stopTracePreview = mountTracePreview();
 if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
-prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : pageRoutes.find(route => route.path === window.location.pathname)?.screen);
+const firstPage = pageRoutes.find(route => matchPath({path:route.path,end:true},window.location.pathname));
+const firstPageAccess = firstPage && firstPage.screen !== "semantics" ? window.location.pathname + window.location.search : undefined;
+prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : firstPage?.screen);
 createRoot(document.getElementById("root")!).render(<PortalRootProvider el={document.getElementById("root")}><BrowserRouter><Suspense fallback={<WorkspaceSkeleton label="Loading workspace"/>}><Routes>
   <Route path={videoPage.invocation.route} element={<VideoEntry/>}/>
-  <Route path="*" element={<AuthGate>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate>}/>
+  <Route path="*" element={<AuthGate initialPage={firstPageAccess}>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate>}/>
 </Routes></Suspense></BrowserRouter></PortalRootProvider>);

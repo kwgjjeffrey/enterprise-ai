@@ -1,6 +1,6 @@
 import {createInstance} from '@module-federation/enhanced/runtime';
 import {accept, provide, readParams, queryFor} from '../contracts/contract';
-import {PAGE_PROTOCOL, type PageContext, type PageModule} from '../contracts/runtime';
+import {PAGE_PROTOCOL, type HttpInvocationRef, type PageContext, type PageModule} from '../contracts/runtime';
 import type {PageSchema} from '../contracts/schema';
 
 type PageRequest = {
@@ -22,7 +22,11 @@ async function json(path: string, init?: RequestInit) {
 
 async function start() {
   const config = await json('/api/pages/open?asset_path=' + encodeURIComponent(asset));
-  if(config.assetPath!==asset){location.replace('/pages/'+config.assetPath+location.search+location.hash);return;}
+  if (config.assetPath !== asset) {
+    if (window.parent === window) location.replace('/pages/' + config.assetPath + location.search + location.hash);
+    else window.parent.postMessage({type:'page.canonical',asset_path:asset,canonical:config.assetPath},location.origin);
+    return;
+  }
   const page = config.page as PageSchema & {runtime?: {protocol: string; version: number; remote: string}};
   if (page.runtime && (page.runtime.protocol !== PAGE_PROTOCOL.name || page.runtime.version !== PAGE_PROTOCOL.version))
     throw new Error('This page requires an unsupported runner protocol.');
@@ -73,10 +77,22 @@ async function start() {
     pending() {pending = true; state = undefined; failure = '';},
     provide(value) {state = provide(view, value); pending = false; failure = '';},
     fail(message) {failure = message; pending = false;},
-    async api<T>(asset_path: string, values: object): Promise<T> {
+    async api<T>(reference: string | HttpInvocationRef, values?: object): Promise<T> {
+      if (typeof reference !== 'string') {
+        const target = new URL(reference.path, location.origin);
+        if (target.origin !== location.origin || !target.pathname.startsWith('/api/') || target.hash) {
+          throw new Error('Invalid ATS invocation reference.');
+        }
+        return json(target.pathname + target.search, {
+          method: reference.method,
+          ...(reference.body === undefined ? {} : {
+            headers: {'Content-Type': 'application/json'}, body: JSON.stringify(reference.body),
+          }),
+        });
+      }
       return (await json('/api/pages/invoke', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({operation: 'action.function', asset_path, params: values}),
+        body: JSON.stringify({operation: 'action.function', asset_path: reference, params: values}),
       })).data;
     },
   };

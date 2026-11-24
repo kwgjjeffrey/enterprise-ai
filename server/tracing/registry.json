@@ -156,6 +156,22 @@
         "path": "server/src/pages/api.rs",
         "function": "open"
       }
+    },
+    {
+      "id": "ats.db.pages.active",
+      "description": "Load active personal pages for the workspace directory",
+      "source": {
+        "path": "server/src/pages/service.rs",
+        "function": "active_paths"
+      }
+    },
+    {
+      "id": "ats.pages.invoke.dispatch",
+      "description": "Dispatch a portable page API to the protected ATS router",
+      "source": {
+        "path": "server/src/assets/client.rs",
+        "function": "invoke"
+      }
     }
   ]
 }

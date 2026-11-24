@@ -1,6 +1,6 @@
 use super::{Auth, oidc, store};
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{Path, Query, Request, State},
     http::{HeaderMap, HeaderValue, Method, StatusCode, header},
     middleware::Next,
@@ -9,7 +9,7 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 
-pub fn routes(auth: Option<Auth>) -> Router {
+pub fn routes(auth: Option<Auth>, assets: crate::assets::Assets) -> Router {
     Router::new()
         .route("/agent/authorize", post(super::agent::authorize))
         .route("/agent/token", post(super::agent::token))
@@ -19,6 +19,7 @@ pub fn routes(auth: Option<Auth>) -> Router {
         .route("/logout", post(logout))
         .route("/{provider}/login", get(login))
         .route("/{provider}/callback", get(callback))
+        .layer(Extension(assets))
         .with_state(auth)
 }
 
@@ -28,7 +29,19 @@ struct ProviderInfo<'a> {
     label: &'a str,
 }
 
-async fn session(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
+#[derive(Deserialize)]
+struct SessionQuery {
+    #[serde(default)]
+    workspace: bool,
+    page: Option<String>,
+}
+
+async fn session(
+    State(auth): State<Option<Auth>>,
+    Extension(assets): Extension<crate::assets::Assets>,
+    Query(query): Query<SessionQuery>,
+    headers: HeaderMap,
+) -> Response {
     let Some(auth) = auth else {
         return json(serde_json::json!({"required":false, "user":null, "providers":[]}));
     };
@@ -44,7 +57,46 @@ async fn session(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Respon
                 })
                 .collect();
             providers.sort_by_key(|provider| provider.id);
-            json(serde_json::json!({"required":true,"user":user,"providers":providers}))
+            let page_access = async {
+                let (Some(user), Some(uri)) = (&user, &query.page) else {
+                    return None;
+                };
+                let access = browser_access(user.id);
+                Some(
+                    match assets
+                        .check_access(&headers, "PAGE", uri, Some((user.id, &access)))
+                        .await
+                    {
+                        Ok(allowed) => serde_json::json!({"uri":uri, "allowed":allowed}),
+                        Err(_) => {
+                            serde_json::json!({"uri":uri, "error":"Unable to check page access."})
+                        }
+                    },
+                )
+            };
+            let custom_pages = async {
+                if !query.workspace {
+                    return None;
+                }
+                let user = user.as_ref()?;
+                match crate::telemetry::step(
+                    "ats.db.pages.active",
+                    crate::pages::active_paths(&auth.0.pool, user.id),
+                )
+                .await
+                {
+                    Ok(paths) => Some(paths),
+                    Err(error) => {
+                        eprintln!("ATS active page directory: {error}");
+                        None
+                    }
+                }
+            };
+            let (page_access, custom_pages) = tokio::join!(page_access, custom_pages);
+            json(serde_json::json!({
+                "required":true, "user":user, "providers":providers,
+                "customPages":custom_pages, "pageAccess":page_access
+            }))
         }
         Err(error) => internal(error.into()),
     }
@@ -203,6 +255,13 @@ async fn logout(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Respons
     response
 }
 
+fn browser_access(user: super::UserId) -> super::AssetAccess {
+    super::AssetAccess {
+        prefixes: vec!["recruitment".into(), super::personal_prefix(user)],
+        can_query: true,
+    }
+}
+
 pub async fn require_session(
     State(auth): State<Option<Auth>>,
     mut request: Request,
@@ -219,14 +278,8 @@ pub async fn require_session(
     } else {
         current_user(&auth, request.headers()).await.map(|user| {
             user.map(|user| {
-                let personal = super::personal_prefix(user.id);
-                (
-                    user,
-                    super::AssetAccess {
-                        prefixes: vec!["recruitment".into(), personal],
-                        can_query: true,
-                    },
-                )
+                let access = browser_access(user.id);
+                (user, access)
             })
         })
     };

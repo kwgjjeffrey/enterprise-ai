@@ -1,15 +1,17 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ScanFace } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
-type Session = { required: boolean; user: User | null; providers: { id: string; label: string }[] };
-export type SessionControls = { user: User; signOut: () => void; pending: boolean; error: string };
+export type PageAccess = { uri: string; allowed?: boolean; error?: string };
+type Session = { pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
+export type SessionControls = { user: User; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; signOut: () => void; pending: boolean; error: string };
 
-export function AuthGate({ children }: { children: (session?: SessionControls) => ReactNode }) {
-  const session = useApi<Session>("/api/auth/session");
+export function AuthGate({ children, initialPage }: { children: (session?: SessionControls) => ReactNode; initialPage?: string }) {
+  const [sessionPath] = useState(() => initialPage ? `/api/auth/session?${new URLSearchParams({workspace:"true",page:initialPage})}` : "/api/auth/session?workspace=true");
+  const session = useApi<Session>(sessionPath);
   const signOut = useAction();
   useEffect(() => {
     window.addEventListener("ats:session-expired", session.retry);
@@ -19,6 +21,10 @@ export function AuthGate({ children }: { children: (session?: SessionControls) =
   if (session.data && !session.data.required) return children();
   if (session.data?.user) return children({
     user: session.data.user,
+    pageAccess: session.data.pageAccess,
+    customPages: session.data.customPages,
+    refresh: session.retry,
+    refreshing: session.loading,
     pending: signOut.pending,
     error: signOut.error,
     signOut: () => void signOut.run(async () => {

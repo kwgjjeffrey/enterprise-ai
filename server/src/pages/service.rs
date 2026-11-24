@@ -368,3 +368,17 @@ mod tests {
         assert!(path_ok("assets/Page-a12.js"));
     }
 }
+
+pub async fn active_paths(
+    pool: &sqlx::PgPool,
+    actor: crate::auth::UserId,
+) -> Result<Vec<String>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT p.asset_path FROM user_pages p
+         JOIN user_page_builds b ON b.id=p.build_id
+         WHERE p.owner_id=$1 AND b.ready ORDER BY p.asset_path",
+    )
+    .bind(actor)
+    .fetch_all(pool)
+    .await
+}

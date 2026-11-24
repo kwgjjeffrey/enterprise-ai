@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-pub fn routes(state: Assets) -> Router {
+pub fn routes(state: Assets, targets: Router) -> Router {
     Router::new()
         .route("/builds", post(begin).get(list))
         .route("/builds/{id}/files", post(upload))
@@ -24,7 +24,7 @@ pub fn routes(state: Assets) -> Router {
             post(super::source::complete),
         )
         .route("/resolve", post(resolve))
-        .route("/invoke", post(invoke))
+        .route("/invoke", post(invoke).layer(Extension(targets)))
         .with_state(state)
 }
 pub async fn ready_files(
@@ -59,10 +59,11 @@ pub async fn ready_files(
 }
 async fn invoke(
     State(s): State<Assets>,
+    Extension(targets): Extension<Router>,
     headers: HeaderMap,
     Json(input): Json<Value>,
 ) -> Result<Json<Value>, ApiError> {
-    s.invoke(&headers, &input).await.map(Json)
+    s.invoke(&headers, &input, targets).await.map(Json)
 }
 async fn begin(
     State(s): State<Assets>,

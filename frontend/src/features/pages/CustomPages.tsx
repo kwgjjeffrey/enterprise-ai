@@ -2,10 +2,10 @@ import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, FileText, FolderOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { useCustomPages } from './custom-pages';
+import type { customPageDirectory } from './custom-pages';
 import './custom-pages.css';
 
-export function CustomPages({ directory }: { directory: ReturnType<typeof useCustomPages> }) {
+export function CustomPages({ directory }: { directory: ReturnType<typeof customPageDirectory> }) {
   const { hash } = useLocation();
   const { pages, loading, error, retry } = directory;
   return <section className="talent-content workflow-page" aria-labelledby="custom-pages-title">

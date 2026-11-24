@@ -162,8 +162,9 @@ export function useApi<T>(path: string | null) {
  * session checking. A mounted consumer still handles session expiry normally.
  */
 export function prefetchInitialPage(screen?: ScreenId) {
-  if (window.location.search) return;
+  if (window.location.search && screen !== "semantics") return;
   const paths: Record<string, string[]> = {
+    "semantics": ["/api/semantics/workspace"],
     "application-list": ["/api/applications?"],
     "talent-list": ["/api/talent?", "/api/talent/facets"],
     "job-list": ["/api/jobs?"],
