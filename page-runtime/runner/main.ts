@@ -97,11 +97,19 @@ async function start() {
     },
   };
   // Runtime loads compiled ES modules. No source transpiler, dev server or build tool is used here.
-  const manifest = await json(config.manifest), remoteName = manifest.name;
+  const manifestUrl = new URL(config.manifest, location.origin).href;
+  const manifest = await json(manifestUrl), remoteName = manifest.name;
   if (page.runtime && page.runtime.remote !== remoteName) throw new Error('The page contract and MF manifest identities differ.');
-  const mf = createInstance({name: 'page_runner_' + instance.replaceAll('-', ''), remotes: [
-    {name: remoteName, entry: new URL(config.manifest, location.origin).href, type: 'module'},
-  ]});
+  const mf = createInstance({
+    name: 'page_runner_' + instance.replaceAll('-', ''),
+    remotes: [{name: remoteName, entry: manifestUrl, type: 'module'}],
+    plugins: [{
+      name: 'ats-page-manifest',
+      fetch(url) {
+        if (url === manifestUrl) return Promise.resolve(Response.json(manifest));
+      },
+    }],
+  });
   const remote = await mf.loadRemote<PageModule>(remoteName + '/Page');
   if (typeof remote?.mount !== 'function') throw new Error('This MF module does not export mount().');
   const unmount = remote.mount(document.getElementById('page')!, context);
