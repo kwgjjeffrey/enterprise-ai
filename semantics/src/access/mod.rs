@@ -95,7 +95,17 @@ impl Access {
             return Ok(resources);
         }
         let mut tx = pool.begin().await?;
-        lock(&mut tx).await?;
+        sqlx::query("SELECT pg_advisory_xact_lock_shared($1)")
+            .bind(LOCK)
+            .execute(&mut *tx)
+            .await?;
+        // The two-key advisory namespace keeps subject locks separate from the
+        // single-key policy barrier. Acquire them in this order on every miss.
+        sqlx::query("SELECT pg_advisory_xact_lock($1, hashtext($2))")
+            .bind(LOCK as i32)
+            .bind(subject)
+            .execute(&mut *tx)
+            .await?;
         let existing = sqlx::query_scalar::<_, sqlx::types::Json<Resources>>(
             "SELECT resources FROM access_user_resources WHERE subject=$1",
         )
@@ -190,16 +200,24 @@ impl Access {
         p: &Principal,
         catalog: &mut crate::metadata::Catalog,
     ) -> Result<(), Error> {
-        let resources = if self.config.issuer == p.iss {
-            self.resources(pool, &p.sub)
-                .await?
-                .remove("as_self")
-                .unwrap_or_default()
-        } else {
-            BTreeSet::new()
-        };
+        let resources = self.readable_resources(pool, p).await?;
         catalog.assets.retain(|path, _| resources.contains(path));
         Ok(())
+    }
+
+    pub(crate) async fn readable_resources(
+        &self,
+        pool: &PgPool,
+        p: &Principal,
+    ) -> Result<BTreeSet<String>, Error> {
+        if self.config.issuer != p.iss {
+            return Ok(BTreeSet::new());
+        }
+        Ok(self
+            .resources(pool, &p.sub)
+            .await?
+            .remove("as_self")
+            .unwrap_or_default())
     }
 }
 
@@ -552,8 +570,30 @@ pub async fn allows(
     method: &str,
     uri: &str,
 ) -> Result<bool, Error> {
+    Ok(decision(s, p, target, method, uri, false).await?.allowed)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PageDecision {
+    pub allowed: bool,
+    pub navigation_keys: BTreeSet<String>,
+}
+
+pub async fn decision(
+    s: &AppState,
+    p: &Principal,
+    target: &str,
+    method: &str,
+    uri: &str,
+    include_navigation: bool,
+) -> Result<PageDecision, Error> {
+    let mut result = PageDecision {
+        allowed: true,
+        navigation_keys: BTreeSet::new(),
+    };
     let Some(access) = &s.access else {
-        return Ok(true);
+        return Ok(result);
     };
     let uri: axum::http::Uri = uri
         .parse()
@@ -562,43 +602,50 @@ pub async fn allows(
         return Err(Error::invalid("Invalid request path."));
     }
     let page = method == "PAGE";
-    let bindings = sqlx::query_as::<_, (String, Value)>(
-        "SELECT b.asset_path,b.definition FROM invocation_bindings b
+    let bindings = sqlx::query_as::<_, (String, Value, bool)>(
+        "SELECT b.asset_path,b.definition,g.configured FROM invocation_bindings b
+         CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM access_grants g
+           WHERE b.asset_path=g.resource OR starts_with(b.asset_path,g.resource || '/')) AS configured) g
          WHERE b.kind=$1 AND b.definition->>'target'=$2
            AND ($1='page' OR b.definition->>'method'=$3)
-           AND EXISTS(SELECT 1 FROM access_grants g
-                      WHERE b.asset_path=g.resource OR starts_with(b.asset_path,g.resource || '/'))",
+           AND ($4 OR g.configured)",
     )
     .bind(if page { "page" } else { "http" })
     .bind(target)
     .bind(if method == "HEAD" { "GET" } else { method })
+    .bind(include_navigation)
     .fetch_all(&s.pool).await?;
     let navigation: BTreeMap<_, _> =
         url::form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes()).collect();
     let mut matched = Vec::new();
-    for (asset, definition) in bindings {
+    for (asset, definition, configured) in bindings {
         let route = definition[if page { "route" } else { "path" }]
             .as_str()
             .unwrap_or("");
-        if route_matches(route, uri.path())
-            && (!page || navigation_matches(&definition["navigation"], &navigation))
-        {
+        if !route_matches(route, uri.path()) {
+            continue;
+        }
+        if include_navigation && let Some(conditions) = definition["navigation"].as_object() {
+            result.navigation_keys.extend(conditions.keys().cloned());
+        }
+        if configured && (!page || navigation_matches(&definition["navigation"], &navigation)) {
             matched.push(asset);
         }
     }
     if matched.is_empty() {
-        return Ok(true);
+        return Ok(result);
     }
     if p.iss != access.config.issuer {
-        return Ok(false);
+        result.allowed = false;
+        return Ok(result);
     }
     let resources = access.resources(&s.pool, &p.sub).await?;
-    let allowed = resources.get("as_self").is_some_and(|resources| {
+    result.allowed = resources.get("as_self").is_some_and(|resources| {
         matched
             .iter()
             .all(|id| resources.contains(id) && p.can_invoke(id))
     });
-    Ok(allowed)
+    Ok(result)
 }
 
 fn route_matches(route: &str, path: &str) -> bool {

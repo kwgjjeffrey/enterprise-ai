@@ -52,6 +52,74 @@ pub async fn catalog(
     ))
 }
 
+pub fn summarize(document: &Value) -> Value {
+    let mut summary = serde_json::Map::new();
+    for key in [
+        "asset_path",
+        "type",
+        "display_name",
+        "description",
+        "legacy_paths",
+    ] {
+        if let Some(value) = document.get(key) {
+            summary.insert(key.into(), value.clone());
+        }
+    }
+    if let Some(columns) = document["columns"].as_array() {
+        let search = columns
+            .iter()
+            .flat_map(|column| {
+                [column["name"].as_str(), column["description"].as_str()]
+                    .into_iter()
+                    .flatten()
+            })
+            .collect::<Vec<_>>()
+            .join(" ");
+        summary.insert("column_search".into(), json!(search));
+    }
+    Value::Object(summary)
+}
+
+pub async fn workspace(
+    state: &AppState,
+    p: &Principal,
+    path: Option<&str>,
+) -> Result<Value, Error> {
+    let (catalog, resources) = if state.targets.is_some() {
+        let catalog = super::store::load_for(&state.pool, p, &state.parsed_catalogs);
+        let resources = async {
+            match &state.access {
+                Some(access) => Ok(Some(access.readable_resources(&state.pool, p).await?)),
+                None => Ok(None),
+            }
+        };
+        tokio::try_join!(catalog, resources)?
+    } else {
+        (state.catalog.clone(), None)
+    };
+    let visible = |asset: &str| {
+        p.can_read(asset)
+            && resources
+                .as_ref()
+                .is_none_or(|resources| resources.contains(asset))
+    };
+    if let Some(path) = path {
+        let asset = catalog
+            .assets
+            .get(path)
+            .filter(|_| visible(path))
+            .ok_or_else(Error::missing)?;
+        return Ok(asset.document.clone());
+    }
+    let assets: Vec<_> = catalog
+        .assets
+        .values()
+        .filter(|asset| visible(&asset.asset_path))
+        .map(|asset| summarize(&asset.document))
+        .collect();
+    Ok(json!({"assets": assets, "revision": catalog.revision}))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Registration {

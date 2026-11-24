@@ -40,7 +40,7 @@ function PreviewGrid({ data }: { data: Preview }) {
 export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmin: boolean }) {
   const controls = usePageParams(semanticsPage, "main");
   const chat = useChatDraft();
-  const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/workspace");
+  const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/workspace/index");
   const personal = useApi<{ tables: { id: string; name: string; assetPath: string; status: string }[] }>("/api/user-tables");
   const personalDirectory = userId ? `users/${userId}/tables` : "";
   const [preview, setPreview] = useState<{ path: string; data?: Preview; error?: string }>();
@@ -50,12 +50,14 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
   const assetTypeByPath = new Map(assets.map(asset => [asset.asset_path, asset.type]));
   const selectedPath = String(controls.params.asset ?? "");
   const selected = assets.find(asset => asset.asset_path === selectedPath || Array.isArray(asset.legacy_paths) && asset.legacy_paths.includes(selectedPath));
+  const detail = useApi<Asset>(selected ? `/api/semantics/workspace/index?${new URLSearchParams({asset:selected.asset_path})}` : null);
+  const definition = detail.data;
   useEffect(()=>{if(selected && selected.asset_path!==selectedPath)controls.change({asset:selected.asset_path});},[selected?.asset_path,selectedPath]);
   const canUpdateData = selected?.type === "table" && personal.data?.tables.some(table => table.status === "ready" && table.assetPath === selectedPath);
   const assetType = String(controls.params.type ?? "");
   const query = String(controls.params.q ?? "").toLocaleLowerCase();
   const visible = assets.filter(asset => (controls.params.scope !== "mine" || asset.asset_path.startsWith(`users/${userId}/`)) && (!controls.params.type || asset.type === controls.params.type)
-    && (!query || [asset.asset_path, asset.display_name, asset.description, ...(asset.columns ?? []).map(column => column.name + " " + (column.description ?? ""))].join(" ").toLocaleLowerCase().includes(query)));
+    && (!query || [asset.asset_path, asset.display_name, asset.description, asset.column_search].join(" ").toLocaleLowerCase().includes(query)));
   const tree = resourceTree(visible, userId && !query ? [`users/${userId}`] : [], "users");
   function enableCatalogSelection(nodes: ResourceNode[]) {
     for (const node of nodes) {
@@ -96,14 +98,14 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
   }, [wantsData, selected?.asset_path, reload]);
   const previewStatus = !wantsData ? "idle" : loaded?.error ? "error" : loaded?.data ? "ready" : "loading";
   const items = visible.map(asset => ({ asset_path: asset.asset_path, type: asset.type, description: asset.description ?? "", title: asset.display_name ?? asset.asset_path.split("/").at(-1) ?? asset.asset_path }));
-  usePageObservation(semanticsPage, "main", controls, catalog.data && personal.data && previewStatus !== "loading" ? {
-    items, personalDirectory, personalTables: personal.data.tables.map(({id,name,assetPath,status})=>({id,name,assetPath,status})), expandedFolders: expandedDirectories.map(key => key.slice(4)), selectedAssetPath: selected?.asset_path ?? "", definition: selected ? JSON.stringify(selected, null, 2) : "",
+  usePageObservation(semanticsPage, "main", controls, catalog.data && personal.data && !detail.loading && previewStatus !== "loading" ? {
+    items, personalDirectory, personalTables: personal.data.tables.map(({id,name,assetPath,status})=>({id,name,assetPath,status})), expandedFolders: expandedDirectories.map(key => key.slice(4)), selectedAssetPath: selected?.asset_path ?? "", definition: definition ? JSON.stringify(definition, null, 2) : "",
     previewColumns: wantsData ? loaded?.data?.columns ?? [] : [], previewRows: wantsData ? loaded?.data?.rows.map(row => row.map(cell)) ?? [] : [],
     previewStatus, previewError: wantsData ? loaded?.error ?? "" : "",
-  } : undefined, catalog.error || personal.error || (wantsData ? loaded?.error : undefined));
+  } : undefined, catalog.error || personal.error || detail.error || (wantsData ? loaded?.error : undefined));
   const schema = selected?.type === "table" ? <Table aria-label="Table schema"><TableHeader><TableRow><TableHead>Column</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
-    <TableBody>{selected.columns?.map(column => <TableRow key={column.name}><TableCell><code>{column.name}</code></TableCell><TableCell><code>{column.type}</code></TableCell><TableCell>{column.description || "—"}</TableCell></TableRow>)}</TableBody></Table>
-    : selected ? <Contract document={selected} /> : null;
+    <TableBody>{definition?.columns?.map(column => <TableRow key={column.name}><TableCell><code>{column.name}</code></TableCell><TableCell><code>{column.type}</code></TableCell><TableCell>{column.description || "—"}</TableCell></TableRow>)}</TableBody></Table>
+    : definition ? <Contract document={definition} /> : null;
   const data = <div aria-busy={previewStatus === "loading"}>
     <div className="semantic-preview-toolbar"><span>Data visible to your account</span><Button size="sm" variant="outline" disabled={previewStatus === "loading"} onClick={() => setReload(n => n + 1)}><RefreshCw size={14} />Refresh data</Button></div>
     {previewStatus === "loading" && <WorkspaceSkeleton label="Loading table data" variant="table"/>}
@@ -146,11 +148,11 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
           <header><h2>{directory}</h2></header>
           <AssetAccess key={directory} resource={directory} table={false} request={permissionRequest} onSaved={catalog.retry}/>
         </> : selected ? <><header><div className="semantic-title"><AssetIcon type={selected.type}/><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge>{canUpdateData && <Button size="sm" variant="outline" className="semantic-update-data" onClick={()=>chat.insert(updateTablePrompt(selected.asset_path))}>Update data</Button>}</div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
-            <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
+            {detail.loading ? <WorkspaceSkeleton label="Loading asset definition" variant="table"/> : detail.error ? <div role="alert">{detail.error} <Button variant="outline" onClick={detail.retry}>Retry</Button></div> : <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
               { value: "schema", label: selected.type === "table" ? "Schema" : "Contract", content: schema },
               { value: "data", label: "Data", content: wantsData ? data : null, disabled: selected.type !== "table" },
-              { value: "definition", label: "Definition", content: <pre className="semantic-definition">{JSON.stringify(selected, null, 2)}</pre> },
-            ]} />
+              { value: "definition", label: "Definition", content: <pre className="semantic-definition">{JSON.stringify(definition, null, 2)}</pre> },
+            ]} />}
             {accessAdmin && <AssetAccess key={selected.asset_path} resource={selected.asset_path} table={selected.type === "table"} request={permissionRequest} onSaved={catalog.retry}/>}
           </> : <div className="semantic-message"><Database size={28} /><h2>{selectedPath ? "Asset unavailable" : "Select an asset"}</h2><p>{selectedPath ? "This asset does not exist or is not available to your account." : "Inspect a contract or preview a table’s data."}</p></div>}</section>
         </div></Card></div>;

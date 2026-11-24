@@ -4,7 +4,7 @@ pub mod discovery;
 mod model;
 pub mod page;
 mod presentation;
-mod runtime;
+pub(crate) mod runtime;
 mod service;
 pub mod store;
 pub use api::{browser_view, source, view};

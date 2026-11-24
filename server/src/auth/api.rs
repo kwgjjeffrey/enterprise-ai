@@ -64,10 +64,10 @@ async fn session(
                 let access = browser_access(user.id);
                 Some(
                     match assets
-                        .check_access(&headers, "PAGE", uri, Some((user.id, &access)))
+                        .page_access(&headers, uri, Some((user.id, &access)))
                         .await
                     {
-                        Ok(allowed) => serde_json::json!({"uri":uri, "allowed":allowed}),
+                        Ok(decision) => decision,
                         Err(_) => {
                             serde_json::json!({"uri":uri, "error":"Unable to check page access."})
                         }

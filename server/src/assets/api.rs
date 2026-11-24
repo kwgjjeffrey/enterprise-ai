@@ -14,6 +14,7 @@ pub fn routes(state: Assets) -> Router {
     Router::new()
         .route("/catalog", get(catalog))
         .route("/workspace", get(workspace))
+        .route("/workspace/index", get(workspace_assets))
         .route("/page-access", get(page_access))
         .with_state(state)
 }
@@ -46,6 +47,38 @@ async fn workspace(
 }
 
 #[derive(serde::Deserialize)]
+struct WorkspaceAsset {
+    asset: Option<String>,
+}
+
+async fn workspace_assets(
+    State(state): State<Assets>,
+    headers: HeaderMap,
+    actor: Option<Extension<crate::auth::UserId>>,
+    access: Option<Extension<crate::auth::AssetAccess>>,
+    Query(query): Query<WorkspaceAsset>,
+) -> Result<Response, ApiError> {
+    let actor = actor
+        .zip(access.as_ref())
+        .map(|(actor, access)| (actor.0, &access.0));
+    if !state
+        .check_access(&headers, "PAGE", "/semantics", actor)
+        .await?
+    {
+        return Err(ApiError::Forbidden(
+            "This page is not available to your account.",
+        ));
+    }
+    let result = state
+        .workspace_assets(&headers, actor, query.asset.as_deref())
+        .await?;
+    crate::telemetry::step("ats.semantics.workspace.encode", async {
+        Ok(Json(result).into_response())
+    })
+    .await
+}
+
+#[derive(serde::Deserialize)]
 struct PageRequest {
     uri: String,
 }
@@ -57,17 +90,16 @@ async fn page_access(
     access: Option<Extension<crate::auth::AssetAccess>>,
     Query(input): Query<PageRequest>,
 ) -> Result<Json<Value>, ApiError> {
-    let allowed = state
-        .check_access(
+    state
+        .page_access(
             &headers,
-            "PAGE",
             &input.uri,
             actor
                 .zip(access.as_ref())
                 .map(|(actor, access)| (actor.0, &access.0)),
         )
-        .await?;
-    Ok(Json(serde_json::json!({"allowed":allowed})))
+        .await
+        .map(Json)
 }
 
 pub async fn enforce(State(state): State<Assets>, request: Request, next: Next) -> Response {

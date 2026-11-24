@@ -79,18 +79,23 @@ function SemanticPageAccess({ children, initial }: { children: ReactNode; initia
   const location = useLocation();
   const uri = location.pathname + location.search;
   const [decision, setDecision] = useState<PageAccess | undefined>(() => initial?.uri === uri ? initial : undefined);
-  const initialUri = useRef(initial?.uri === uri ? uri : undefined);
+  const previous = decision ? new URL(decision.uri, window.location.origin) : undefined;
+  const navigation = (search: string) => new Map(new URLSearchParams(search));
+  const oldQuery = navigation(previous?.search ?? "");
+  const newQuery = navigation(location.search);
+  const covered = decision?.uri === uri || Boolean(previous?.pathname === location.pathname
+    && decision?.navigationKeys?.every(key => oldQuery.get(key) === newQuery.get(key)));
   useEffect(() => {
-    if (initialUri.current === uri) { initialUri.current = undefined; return; }
+    if (covered) return;
     const controller = new AbortController();
-    request<{ allowed: boolean }>(`/api/semantics/page-access?${new URLSearchParams({uri})}`, {signal: controller.signal})
-      .then(({allowed}) => setDecision({uri, allowed}))
+    request<PageAccess>(`/api/semantics/page-access?${new URLSearchParams({uri})}`, {signal: controller.signal})
+      .then(response => setDecision({...response, uri}))
       .catch(error => {
         if (!controller.signal.aborted) setDecision({uri, error: error instanceof Error ? error.message : "Unable to check page access."});
       });
     return () => controller.abort();
-  }, [uri]);
-  if (decision?.uri !== uri) return <WorkspaceSkeleton label="Checking page access"/>;
+  }, [covered, uri]);
+  if (!covered || !decision) return <WorkspaceSkeleton label="Checking page access"/>;
   if (decision.error) return <p role="alert">{decision.error}</p>;
   if (!decision.allowed) return <p role="alert">This page is not available to your account.</p>;
   return children;

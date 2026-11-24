@@ -48,6 +48,7 @@ impl AppState {
 }
 pub use auth::Principal;
 pub use http::Error as ServiceError;
+pub use metadata::runtime::summarize as summarize_asset;
 
 pub struct Embedded {
     pub public: Router,
@@ -88,6 +89,15 @@ impl Service {
         .map(|Json(value)| value)
     }
 
+    pub async fn workspace(
+        &self,
+        principal: Principal,
+        path: Option<&str>,
+    ) -> Result<serde_json::Value, http::Error> {
+        let principal = self.auth.restrict_trusted(principal)?;
+        metadata::runtime::workspace(&self.state, &principal, path).await
+    }
+
     pub async fn register(
         &self,
         principal: Principal,
@@ -120,6 +130,15 @@ impl Service {
         )
         .await
         .map(|Json(value)| value)
+    }
+
+    pub async fn page_access(
+        &self,
+        principal: Principal,
+        uri: &str,
+    ) -> Result<access::PageDecision, http::Error> {
+        let p = self.auth.restrict_trusted(principal)?;
+        access::decision(&self.state, &p, "recruitment", "PAGE", uri, true).await
     }
 
     pub async fn allows(

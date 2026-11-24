@@ -146,6 +146,54 @@ impl Assets {
         self.catalog(headers).await
     }
 
+    pub async fn workspace_assets(
+        &self,
+        headers: &HeaderMap,
+        verified: Option<(auth::UserId, &auth::AssetAccess)>,
+        asset: Option<&str>,
+    ) -> Result<Value, ApiError> {
+        if let Some(service) = &self.embedded {
+            let auth = self.auth.as_ref().ok_or(ApiError::Unavailable(
+                "Asset authorization is not configured.",
+            ))?;
+            let principal = match verified {
+                Some((actor, access))
+                    if auth.0.agent.is_some() && !headers.contains_key("authorization") =>
+                {
+                    self.access_principal(actor, access)
+                }
+                _ => crate::telemetry::step(
+                    "ats.semantics.principal",
+                    auth::semantics_principal(auth, headers, None),
+                )
+                .await
+                .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?,
+            };
+            return crate::telemetry::step(
+                "ats.semantics.catalog",
+                service.workspace(principal, asset),
+            )
+            .await
+            .map_err(semantic_error);
+        }
+        let catalog = self.catalog(headers).await?;
+        let assets = catalog["assets"]
+            .as_array()
+            .ok_or(ApiError::Unavailable("Invalid asset catalog."))?;
+        if let Some(path) = asset {
+            return assets
+                .iter()
+                .find(|asset| asset["asset_path"].as_str() == Some(path))
+                .cloned()
+                .ok_or(ApiError::NotFound("Asset not found or accessible."));
+        }
+        let assets: Vec<_> = assets
+            .iter()
+            .map(semantics_service::summarize_asset)
+            .collect();
+        Ok(serde_json::json!({"assets":assets,"revision":catalog["revision"]}))
+    }
+
     pub async fn catalog(&self, headers: &HeaderMap) -> Result<Value, ApiError> {
         self.call(headers, "/v1/catalog", None).await
     }
@@ -218,6 +266,46 @@ impl Assets {
         }
         Ok(serde_json::json!({"data":data}))
     }
+    pub async fn page_access(
+        &self,
+        headers: &HeaderMap,
+        uri: &str,
+        verified: Option<(auth::UserId, &auth::AssetAccess)>,
+    ) -> Result<Value, ApiError> {
+        if let (Some(service), Some((actor, access))) = (&self.embedded, verified) {
+            let result = crate::telemetry::step(
+                "ats.semantics.access.page",
+                service.page_access(self.access_principal(actor, access), uri),
+            )
+            .await
+            .map_err(semantic_error)?;
+            return Ok(
+                serde_json::json!({"uri":uri,"allowed":result.allowed,"navigationKeys":result.navigation_keys}),
+            );
+        }
+        let allowed = self.check_access(headers, "PAGE", uri, verified).await?;
+        Ok(serde_json::json!({"uri":uri,"allowed":allowed}))
+    }
+
+    fn access_principal(
+        &self,
+        actor: auth::UserId,
+        access: &auth::AssetAccess,
+    ) -> semantics_service::Principal {
+        semantics_service::Principal {
+            sub: actor.to_string(),
+            iss: self.application_origin(),
+            aud: Value::Null,
+            exp: 0,
+            scope: if access.can_query {
+                "assets:read assets:invoke".into()
+            } else {
+                String::new()
+            },
+            assets: access.prefixes.clone(),
+        }
+    }
+
     pub async fn check_access(
         &self,
         headers: &HeaderMap,
@@ -234,18 +322,7 @@ impl Assets {
         if let Some(service) = &self.embedded {
             let (actor, access) =
                 verified.ok_or(ApiError::Unauthorized("Sign in to access this resource."))?;
-            let principal = semantics_service::Principal {
-                sub: actor.to_string(),
-                iss: self.application_origin(),
-                aud: Value::Null,
-                exp: 0,
-                scope: if access.can_query {
-                    "assets:read assets:invoke".into()
-                } else {
-                    String::new()
-                },
-                assets: access.prefixes.clone(),
-            };
+            let principal = self.access_principal(actor, access);
             return crate::telemetry::step(
                 if method == "PAGE" {
                     "ats.semantics.access.page"
