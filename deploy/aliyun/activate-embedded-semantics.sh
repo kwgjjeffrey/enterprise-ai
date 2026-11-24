@@ -39,7 +39,7 @@ chmod -R o-rwx "$app" "$sem"
 cp -an "$expected_app/web/assets/." "$app/web/assets/"
 cp -an "$expected_sem/web/assets/." "$sem/web/assets/"
 ln -sfn /opt/recruitment/downloads "$app/web/downloads"
-sh "$app/deploy/aliyun/preflight-recruitment.sh" "$app"
+sh "$app/deploy/aliyun/preflight-recruitment.sh" "$app" "$sem/validate.json"
 hba=$(runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -c 'SHOW hba_file')
 ident=$(runuser -u postgres -- psql -XAtq -v ON_ERROR_STOP=1 -c 'SHOW ident_file')
 cp -p "$hba" "$backup/pg_hba.conf"
