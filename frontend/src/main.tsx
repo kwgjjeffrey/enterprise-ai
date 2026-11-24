@@ -2,6 +2,7 @@ import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { request } from "@/lib/api";
 import { AccessCenter, permissionRequest } from "@/features/semantics/Access";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
+import { embeddedTracePreview, localTracePreview } from "./lib/trace-preview-session";
 import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { Settings } from "./features/settings/Settings";
@@ -120,6 +121,9 @@ function Workspace({ session }: { session?: SessionControls }) {
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
   const accessAdmin = session?.accessAdmin ?? false;
   const customPages = customPageDirectory(session);
+  useLayoutEffect(() => {
+    if (embeddedTracePreview && session?.user.id) return mountTracePreview();
+  }, [session?.user.id]);
 
   useLayoutEffect(observePageCommit, [location.pathname, location.search]);
   const navigate = useNavigate();
@@ -276,8 +280,10 @@ function Workspace({ session }: { session?: SessionControls }) {
 }
 
 initializePerformance();
-const stopTracePreview = mountTracePreview();
-if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
+if (localTracePreview) {
+  const stopTracePreview = mountTracePreview();
+  if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
+}
 const firstPage = pageRoutes.find(route => matchPath({path:route.path,end:true},window.location.pathname));
 if (firstPage?.screen === "semantics") void loadSemantics().catch(() => {});
 const firstPageAccess = firstPage && firstPage.screen !== "semantics" ? window.location.pathname + window.location.search : undefined;

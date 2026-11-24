@@ -49,6 +49,46 @@ pub struct Claims {
     pub scope: String,
     pub assets: Vec<String>,
 }
+#[derive(Serialize, Deserialize)]
+struct PreviewTicket {
+    exp: u64,
+    iss: String,
+    aud: String,
+    session_hash: String,
+}
+
+pub(super) fn preview_ticket(auth: &Auth, session_hash: String) -> anyhow::Result<String> {
+    let keys = auth
+        .0
+        .agent
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("Preview signing unavailable"))?;
+    Ok(encode(
+        &Header::new(Algorithm::RS256),
+        &PreviewTicket {
+            exp: now() + 900,
+            iss: auth.0.origin.clone(),
+            aud: "ats-trace-preview".into(),
+            session_hash,
+        },
+        &keys.signing,
+    )?)
+}
+
+pub(super) fn preview_session_hash(auth: &Auth, token: &str) -> Option<String> {
+    let keys = auth.0.agent.as_ref()?;
+    let mut validation = Validation::new(Algorithm::RS256);
+    validation.leeway = 0;
+    validation.set_issuer(&[&auth.0.origin]);
+    validation.set_audience(&["ats-trace-preview"]);
+    Some(
+        decode::<PreviewTicket>(token, &keys.verifying, &validation)
+            .ok()?
+            .claims
+            .session_hash,
+    )
+}
+
 fn now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)

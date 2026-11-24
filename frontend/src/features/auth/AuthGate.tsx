@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScanFace } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { embeddedTracePreview, tracePreviewConnect } from "@/lib/trace-preview-session";
 import { request, send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
@@ -18,6 +19,9 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
     window.addEventListener("ats:session-expired", session.retry);
     return () => window.removeEventListener("ats:session-expired", session.retry);
   }, [session.retry]);
+
+  if (tracePreviewConnect && session.data?.user) return <TracePreviewConnection />;
+  if (embeddedTracePreview && !session.loading && !session.data?.user) return <TracePreviewConnection />;
 
   if (session.data && !session.data.required) return children();
   if (session.data?.user) return children({
@@ -63,4 +67,48 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
       </CardContent>
     </Card>
   </main>;
+}
+
+
+function TracePreviewConnection() {
+  const popup = useRef<Window | null>(null);
+  const [status, setStatus] = useState("");
+  useEffect(() => {
+    const receive = async (event: MessageEvent) => {
+      if (tracePreviewConnect || event.origin !== location.origin || event.source !== popup.current
+        || event.data?.type !== "ats.trace-preview.ticket" || typeof event.data.ticket !== "string") return;
+      const response = await fetch("/api/auth/trace-preview/redeem", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({ticket:event.data.ticket}),
+      }).catch(() => undefined);
+      if (!response?.ok) { setStatus("Could not connect the preview."); return; }
+      popup.current?.close();
+      location.reload();
+    };
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, []);
+  async function connect() {
+    if (!tracePreviewConnect) {
+      popup.current = window.open("/jobs?ats-diagnostics=1&ats-preview-connect=1", "ats-trace-preview", "popup,width=640,height=700");
+      if (!popup.current) setStatus("Allow pop-ups to connect the preview.");
+      return;
+    }
+    if (!window.opener) { setStatus("Return to Agent Dev Suite and open the preview connection again."); return; }
+    try {
+      const response = await fetch("/api/auth/trace-preview/ticket", {method:"POST"});
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      window.opener.postMessage({type:"ats.trace-preview.ticket",ticket:data.ticket},location.origin);
+      setStatus("Preview connected. Return to Agent Dev Suite.");
+    } catch { setStatus("Could not connect the preview."); }
+  }
+  return <main className="auth-page"><Card className="auth-card">
+    <CardHeader><CardTitle><h1>ATS operation preview</h1></CardTitle></CardHeader>
+    <CardContent className="workflow-form">
+      <Button onClick={connect}>{tracePreviewConnect ? "Authorize read-only preview" : "Connect ATS preview"}</Button>
+      {status && <p role="status">{status}</p>}
+    </CardContent>
+  </Card></main>;
 }

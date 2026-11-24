@@ -16,6 +16,8 @@ pub fn routes(auth: Option<Auth>, assets: crate::assets::Assets) -> Router {
         .route("/agent/me", get(super::agent::me))
         .route("/semantics/authorize", get(super::agent::browser_authorize))
         .route("/session", get(session))
+        .route("/trace-preview/ticket", post(super::trace_preview::ticket))
+        .route("/trace-preview/redeem", post(super::trace_preview::redeem))
         .route("/logout", post(logout))
         .route("/{provider}/login", get(login))
         .route("/{provider}/callback", get(callback))
@@ -372,15 +374,17 @@ pub(super) async fn current_user(
     auth: &Auth,
     headers: &HeaderMap,
 ) -> sqlx::Result<Option<store::User>> {
-    let Some(token) = cookie(headers, auth.session_cookie()).filter(|token| token.len() == 43)
-    else {
-        return Ok(None);
+    let user = if let Some(token) =
+        cookie(headers, auth.session_cookie()).filter(|token| token.len() == 43)
+    {
+        crate::telemetry::step(
+            "ats.auth.session",
+            store::session(&auth.0.pool, &oidc::hash(token)),
+        )
+        .await?
+    } else {
+        super::trace_preview::user(auth, headers).await?
     };
-    let user = crate::telemetry::step(
-        "ats.auth.session",
-        store::session(&auth.0.pool, &oidc::hash(token)),
-    )
-    .await?;
     Ok(user.filter(|user| {
         auth.0
             .providers

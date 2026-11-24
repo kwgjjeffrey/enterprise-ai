@@ -1,8 +1,8 @@
 import {mountLocator} from '../../tracing/page-locator/browser.mjs';
 import registry from '../../tracing/registry.json';
-// Local developer preview only. Normal production sessions never mount a locator.
+import { embeddedTracePreview, localTracePreview, traceCatalogOrigin } from "./trace-preview-session";
 export function mountTracePreview() {
-  if (!['127.0.0.1','localhost'].includes(location.hostname) || !new URLSearchParams(location.search).has('ats-diagnostics')) return () => {};
+  if (!localTracePreview && !embeddedTracePreview) return () => {};
   const mark = () => {
     document.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(anchor => {
       const url = new URL(anchor.href,location.href);
@@ -14,6 +14,6 @@ export function mountTracePreview() {
   };
   mark();
   const observer=new MutationObserver(mark);observer.observe(document.getElementById('root')!,{childList:true,subtree:true});
-  const dispose=mountLocator({enabled:true,allowedOrigins:['http://127.0.0.1:53482'],getOperations:()=>registry.operations});
+  const dispose=mountLocator({enabled:true,allowedOrigins:[traceCatalogOrigin],getOperations:()=>registry.operations});
   return ()=>{observer.disconnect();dispose();};
 }

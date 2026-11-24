@@ -184,6 +184,7 @@ async fn main() -> anyhow::Result<()> {
         .layer(tower_http::compression::CompressionLayer::new())
         .layer(axum::middleware::from_fn(telemetry::static_cache))
         .layer(axum::middleware::from_fn(telemetry::http_trace));
+    app = app.layer(axum::middleware::from_fn(auth::trace_preview::scope));
     app = app.layer(axum::middleware::from_fn(upgrade_guard));
     let address: SocketAddr = std::env::var("ATS_SERVER_ADDR")
         .unwrap_or_else(|_| "127.0.0.1:4182".to_owned())

@@ -1,3 +1,4 @@
+import { embeddedTracePreview } from "./trace-preview-session";
 import { startRequest } from "./performance";
 import type { ScreenId } from "../screen-ids";
 import { useEffect, useRef, useState } from "react";
@@ -10,8 +11,13 @@ export class ApiError extends Error {
 
 export async function request<T>(path: string, options?: RequestInit & { quietUnauthorized?: boolean; parseJson?: (text: string) => T; invalidate?: boolean; timeoutMs?: number }): Promise<T> {
   const { quietUnauthorized, parseJson, invalidate = true, timeoutMs = 15000, ...fetchOptions } = options ?? {};
-  const span = startRequest(path, options?.method ?? "GET");
+  const method = options?.method ?? "GET";
+  if (embeddedTracePreview && method !== "GET" && method !== "HEAD") {
+    throw new ApiError("This preview is read-only.", 403);
+  }
+  const span = startRequest(path, method);
   const headers = new Headers(options?.headers);
+  if (embeddedTracePreview) headers.set("X-ATS-Trace-Preview", "1");
   for (const [key, value] of Object.entries(span?.headers ?? {})) headers.set(key, value);
   const deadline = AbortSignal.timeout(timeoutMs);
   const signal = options?.signal ? AbortSignal.any([options.signal, deadline]) : deadline;

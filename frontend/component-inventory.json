@@ -1385,6 +1385,7 @@
       "CardHeader",
       "CardTitle",
       "ScanFace",
+      "TracePreviewConnection",
       "a",
       "h1",
       "main",
