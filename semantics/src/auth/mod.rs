@@ -86,6 +86,19 @@ impl Auth {
                 .build()?,
         })
     }
+    pub(crate) fn restrict_trusted(
+        &self,
+        mut p: Principal,
+    ) -> Result<Principal, crate::http::Error> {
+        let issuer = self
+            .issuers
+            .iter()
+            .find(|issuer| issuer.config.issuer == p.iss)
+            .ok_or_else(invalid)?;
+        p.assets = intersect_prefixes(&p.assets, &issuer.config.asset_prefixes);
+        Ok(p)
+    }
+
     pub(crate) async fn verify(&self, h: &HeaderMap) -> Result<Principal, crate::http::Error> {
         let token = h
             .get("Authorization")

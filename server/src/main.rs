@@ -92,7 +92,7 @@ async fn main() -> anyhow::Result<()> {
             &std::env::var("SEMANTICS_DATABASE_URL")?,
         )
         .await?;
-        assets.embedded = Some(module.public.clone());
+        assets.embedded = Some(module.service.clone());
         Some(module)
     } else {
         None

@@ -161,7 +161,6 @@ dependencies = [
  "sqlparser",
  "sqlx",
  "tokio",
- "tower",
  "tower-http",
  "url",
  "uuid",

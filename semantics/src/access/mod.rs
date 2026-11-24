@@ -1,7 +1,7 @@
 use crate::{AppState, auth::Principal, http::Error};
 use axum::{
     Extension, Json, Router,
-    extract::{Path, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     routing::{get, put},
 };
@@ -267,8 +267,27 @@ pub fn routes() -> Router<AppState> {
             Json(json!({"access_admin": s.access.as_ref().is_some_and(|access| access.admin(&p))}))
         }))
         .route("/access/roles", put(save_role))
-        .route("/access/grants", put(save_grant))
+        .route("/access/grants", get(read_grant).put(save_grant))
         .route("/access/users/{subject}", get(audit).put(save_attributes))
+}
+
+#[derive(Deserialize)]
+struct ResourceQuery {
+    resource: String,
+}
+
+async fn read_grant(
+    State(s): State<AppState>,
+    Extension(p): Extension<Principal>,
+    Query(query): Query<ResourceQuery>,
+) -> Result<Json<Option<Grant>>, Error> {
+    admin(&s, &p)?;
+    Ok(Json(
+        sqlx::query_as("SELECT resource,users,roles,row_sql FROM access_grants WHERE resource=$1")
+            .bind(query.resource)
+            .fetch_optional(&s.pool)
+            .await?,
+    ))
 }
 
 async fn read(
@@ -517,17 +536,28 @@ pub async fn check(
     Extension(p): Extension<Principal>,
     Json(input): Json<Check>,
 ) -> Result<Json<Value>, Error> {
+    Ok(Json(
+        json!({"allowed": allows(&s, &p, &input.target, &input.method, &input.uri).await?}),
+    ))
+}
+
+pub async fn allows(
+    s: &AppState,
+    p: &Principal,
+    target: &str,
+    method: &str,
+    uri: &str,
+) -> Result<bool, Error> {
     let Some(access) = &s.access else {
-        return Ok(Json(json!({"allowed":true})));
+        return Ok(true);
     };
-    let uri: axum::http::Uri = input
-        .uri
+    let uri: axum::http::Uri = uri
         .parse()
         .map_err(|_| Error::invalid("Invalid request path."))?;
     if uri.scheme().is_some() || uri.authority().is_some() || !uri.path().starts_with('/') {
         return Err(Error::invalid("Invalid request path."));
     }
-    let page = input.method == "PAGE";
+    let page = method == "PAGE";
     let bindings = sqlx::query_as::<_, (String, Value)>(
         "SELECT b.asset_path,b.definition FROM invocation_bindings b
          WHERE b.kind=$1 AND b.definition->>'target'=$2
@@ -536,8 +566,8 @@ pub async fn check(
                       WHERE b.asset_path=g.resource OR starts_with(b.asset_path,g.resource || '/'))",
     )
     .bind(if page { "page" } else { "http" })
-    .bind(&input.target)
-    .bind(if input.method == "HEAD" { "GET" } else { &input.method })
+    .bind(target)
+    .bind(if method == "HEAD" { "GET" } else { method })
     .fetch_all(&s.pool).await?;
     let navigation: BTreeMap<_, _> =
         url::form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes()).collect();
@@ -553,10 +583,10 @@ pub async fn check(
         }
     }
     if matched.is_empty() {
-        return Ok(Json(json!({"allowed":true})));
+        return Ok(true);
     }
     if p.iss != access.config.issuer {
-        return Ok(Json(json!({"allowed":false})));
+        return Ok(false);
     }
     let resources = access.resources(&s.pool, &p.sub).await?;
     let allowed = resources.get("as_self").is_some_and(|resources| {
@@ -564,7 +594,7 @@ pub async fn check(
             .iter()
             .all(|id| resources.contains(id) && p.can_invoke(id))
     });
-    Ok(Json(json!({"allowed":allowed})))
+    Ok(allowed)
 }
 
 fn route_matches(route: &str, path: &str) -> bool {

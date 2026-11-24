@@ -339,6 +339,7 @@ mod tests {
         crate::invocation::extract(&catalog, &targets).unwrap();
         crate::AppState {
             access: None,
+            parsed_catalogs: Default::default(),
             catalog: std::sync::Arc::new(catalog),
             pool: sqlx::postgres::PgPoolOptions::new()
                 .connect_lazy("postgresql://localhost/unused")

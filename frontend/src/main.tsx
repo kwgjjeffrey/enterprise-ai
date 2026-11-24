@@ -215,7 +215,7 @@ function Workspace({ session }: { session?: SessionControls }) {
         <Routes>
           <Route path="/permissions" element={access.loading ? <p role="status">Loading permissions…</p> : access.data?.access_admin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
           <Route path="/mf/*" element={<PortablePage/>}/>
-          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={<SemanticPageAccess>{screens[route.screen]}</SemanticPageAccess>}/>)}
+          {pageRoutes.map(route=><Route key={route.path} path={route.path} element={route.screen === "semantics" ? screens[route.screen] : <SemanticPageAccess>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
           <Route path="/semantics/import" element={<Navigate to={{pathname:'/semantics',hash:location.hash}} replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>

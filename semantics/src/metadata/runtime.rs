@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 #[derive(Deserialize)]
 pub struct Filter {
     #[serde(rename = "type")]
-    kind: Option<String>,
+    pub(crate) kind: Option<String>,
 }
 
 pub async fn catalog(

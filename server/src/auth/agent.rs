@@ -388,6 +388,36 @@ pub async fn semantics_token(
     headers: &HeaderMap,
     registration_path: Option<&str>,
 ) -> anyhow::Result<String> {
+    let claims = semantics_claims(auth, headers, registration_path).await?;
+    let keys = auth
+        .0
+        .agent
+        .as_ref()
+        .expect("Semantics claims require signing keys");
+    encode(&Header::new(Algorithm::RS256), &claims, &keys.signing).map_err(Into::into)
+}
+
+pub async fn semantics_principal(
+    auth: &Auth,
+    headers: &HeaderMap,
+    registration_path: Option<&str>,
+) -> anyhow::Result<semantics_service::Principal> {
+    let claims = semantics_claims(auth, headers, registration_path).await?;
+    Ok(semantics_service::Principal {
+        sub: claims.sub,
+        iss: claims.iss,
+        aud: json!(claims.aud),
+        exp: claims.exp,
+        scope: claims.scope,
+        assets: claims.assets,
+    })
+}
+
+async fn semantics_claims(
+    auth: &Auth,
+    headers: &HeaderMap,
+    registration_path: Option<&str>,
+) -> anyhow::Result<Claims> {
     let keys = auth
         .0
         .agent
@@ -441,7 +471,7 @@ pub async fn semantics_token(
         claims.assets = vec![path.to_owned()];
         claims.scope = "assets:read assets:invoke assets:register recruitment:api".into();
     }
-    encode(&Header::new(Algorithm::RS256), &claims, &keys.signing).map_err(Into::into)
+    Ok(claims)
 }
 pub async fn me(State(auth): State<Option<Auth>>, headers: HeaderMap) -> Response {
     let Some(auth) = auth else {

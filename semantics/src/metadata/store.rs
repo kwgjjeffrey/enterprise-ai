@@ -19,10 +19,29 @@ pub async fn load(pool: &PgPool) -> Result<Catalog, Error> {
     Catalog::from_sources(rows).map_err(invalid)
 }
 
-pub async fn load_for(pool: &PgPool, principal: &crate::auth::Principal) -> Result<Catalog, Error> {
+type Sources = Vec<(String, String)>;
+type CacheEntries = std::collections::VecDeque<(Sources, std::sync::Arc<Catalog>)>;
+
+#[derive(Clone, Default)]
+pub(crate) struct ParsedCatalogs(std::sync::Arc<std::sync::Mutex<CacheEntries>>);
+
+pub(crate) async fn load_for(
+    pool: &PgPool,
+    principal: &crate::auth::Principal,
+    parsed: &ParsedCatalogs,
+) -> Result<std::sync::Arc<Catalog>, Error> {
     let rows = sqlx::query_as::<_, (String, String)>("SELECT asset_path,source FROM asset_definitions WHERE origin='file' OR (owner_issuer=$1 AND owner_subject=$2) ORDER BY asset_path")
         .bind(&principal.iss).bind(&principal.sub).fetch_all(pool).await?;
-    Catalog::from_sources(rows).map_err(invalid)
+    let mut entries = parsed.0.lock().expect("parsed catalog cache");
+    if let Some((_, catalog)) = entries.iter().find(|(sources, _)| sources == &rows) {
+        return Ok(catalog.clone());
+    }
+    let catalog = std::sync::Arc::new(Catalog::from_sources(rows.clone()).map_err(invalid)?);
+    if entries.len() == 8 {
+        entries.pop_front();
+    }
+    entries.push_back((rows, catalog.clone()));
+    Ok(catalog)
 }
 
 pub async fn load_in(tx: &mut Transaction<'_, Postgres>) -> Result<Catalog, Error> {

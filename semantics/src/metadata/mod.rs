@@ -9,5 +9,5 @@ mod service;
 pub mod store;
 pub use api::{browser_view, source, view};
 pub use model::Catalog;
-pub use runtime::{catalog, register};
+pub use runtime::{Filter, Registration, catalog, register};
 pub use service::valid_path;

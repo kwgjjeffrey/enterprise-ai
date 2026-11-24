@@ -40,12 +40,21 @@ function useSave(request: Request, reload: () => Promise<void>) {
 }
 
 export function AssetAccess({resource, table, request, onSaved}: {resource: string; table: boolean; request: Request; onSaved: () => void}) {
-  const {policy, error, reload} = usePolicy(request)
+  const [grant, setGrant] = useState<Grant | null>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (resource.startsWith("users/")) return
+    const controller = new AbortController()
+    request<Grant | null>(`/access/grants?${new URLSearchParams({resource})}`, {signal: controller.signal})
+      .then(setGrant).catch(error => { if (!controller.signal.aborted) setError(error.message) })
+    return () => controller.abort()
+  }, [request, resource])
+  if (resource.startsWith("users/")) return null
   if (error) return <p role="alert">{error}</p>
-  if (!policy) return <p role="status">Loading permissions…</p>
-  if (!policy.resources.includes(resource)) return null
-  const grant = policy.grants.find(item => item.resource === resource)
-  return <GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}} table={table} request={request} reload={async () => { await reload(); onSaved() }}/>
+  if (grant === undefined) return <p role="status">Loading permissions…</p>
+  return <GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}} table={table}
+    request={request} reload={async () => { onSaved() }}/>
+
 }
 
 function GrantForm({initial, table, request, reload}: {initial: Grant; table: boolean; request: Request; reload: () => Promise<void>}) {

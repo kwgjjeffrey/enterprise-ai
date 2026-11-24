@@ -7,7 +7,7 @@ mod store;
 mod user_id;
 pub use user_id::UserId;
 
-pub use agent::semantics_token;
+pub use agent::{semantics_principal, semantics_token};
 pub use config::Auth;
 pub use store::display_name;
 

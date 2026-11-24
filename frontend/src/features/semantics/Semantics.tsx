@@ -40,7 +40,7 @@ export function Semantics({ userId }: { userId?: string }) {
   const controls = usePageParams(semanticsPage, "main");
   const chat = useChatDraft();
   const admin = useApi<{access_admin: boolean}>("/api/semantics/access/session");
-  const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/catalog");
+  const catalog = useApi<{ assets: Asset[]; revision: string }>("/api/semantics/workspace");
   const personal = useApi<{ tables: { id: string; name: string; assetPath: string; status: string }[] }>("/api/user-tables");
   const namespace=useApi<{ownerId:string;physicalSchema:string;assetDirectory:string}>("/api/user-tables/namespace");
   const personalDirectory = namespace.data?.assetDirectory ?? "";

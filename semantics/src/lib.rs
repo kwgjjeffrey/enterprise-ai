@@ -17,6 +17,7 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub struct AppState {
     catalog: Arc<metadata::Catalog>,
+    parsed_catalogs: metadata::store::ParsedCatalogs,
     access: Option<access::Access>,
     pool: sqlx::PgPool,
     embedding: Option<index::Embedding>,
@@ -26,11 +27,14 @@ impl AppState {
     async fn snapshot_for(&self, principal: &auth::Principal) -> Result<Self, http::Error> {
         let mut state = self.clone();
         if self.targets.is_some() {
-            let mut catalog = metadata::store::load_for(&self.pool, principal).await?;
+            let mut catalog =
+                metadata::store::load_for(&self.pool, principal, &self.parsed_catalogs).await?;
             if let Some(access) = &self.access {
-                access.restrict(&self.pool, principal, &mut catalog).await?;
+                access
+                    .restrict(&self.pool, principal, Arc::make_mut(&mut catalog))
+                    .await?;
             }
-            state.catalog = Arc::new(catalog);
+            state.catalog = catalog;
         }
         Ok(state)
     }
@@ -43,12 +47,83 @@ impl AppState {
     }
 }
 pub use auth::Principal;
+pub use http::Error as ServiceError;
 
 pub struct Embedded {
     pub public: Router,
     pub admin: Router,
     pub native: Router,
     pub listen: String,
+    pub service: Service,
+}
+
+#[derive(Clone)]
+pub struct Service {
+    state: AppState,
+    auth: auth::Auth,
+}
+
+impl Service {
+    pub async fn catalog(
+        &self,
+        principal: Principal,
+        tables_only: bool,
+    ) -> Result<serde_json::Value, http::Error> {
+        let p = self.auth.restrict_trusted(principal)?;
+        metadata::catalog(
+            axum::extract::State(self.state.clone()),
+            axum::Extension(p),
+            axum::extract::Query(metadata::Filter {
+                kind: tables_only.then(|| "table".into()),
+            }),
+        )
+        .await
+        .map(|Json(value)| value)
+    }
+
+    pub async fn register(
+        &self,
+        principal: Principal,
+        input: serde_json::Value,
+    ) -> Result<serde_json::Value, http::Error> {
+        let p = self.auth.restrict_trusted(principal)?;
+        let input = serde_json::from_value::<metadata::Registration>(input)
+            .map_err(|e| http::Error::invalid(e.to_string()))?;
+        metadata::register(
+            axum::extract::State(self.state.clone()),
+            axum::Extension(p),
+            Json(input),
+        )
+        .await
+        .map(|Json(value)| value)
+    }
+
+    pub async fn resolve(
+        &self,
+        principal: Principal,
+        input: serde_json::Value,
+    ) -> Result<serde_json::Value, http::Error> {
+        let p = self.auth.restrict_trusted(principal)?;
+        let input =
+            serde_json::from_value(input).map_err(|e| http::Error::invalid(e.to_string()))?;
+        invocation::resolve(
+            axum::extract::State(self.state.clone()),
+            axum::Extension(p),
+            Json(input),
+        )
+        .await
+        .map(|Json(value)| value)
+    }
+
+    pub async fn allows(
+        &self,
+        principal: Principal,
+        method: &str,
+        uri: &str,
+    ) -> Result<bool, http::Error> {
+        let p = self.auth.restrict_trusted(principal)?;
+        access::allows(&self.state, &p, "recruitment", method, uri).await
+    }
 }
 
 pub fn validate(config_path: &std::path::Path) -> anyhow::Result<serde_json::Value> {
@@ -70,6 +145,7 @@ pub async fn embed(config_path: &std::path::Path, database_url: &str) -> anyhow:
         tokio::spawn(index::embed_pending(pool.clone(), embedding));
     }
     let state = AppState {
+        parsed_catalogs: Default::default(),
         access: config.access.map(access::Access::new),
         catalog,
         pool,
@@ -91,6 +167,10 @@ pub async fn embed(config_path: &std::path::Path, database_url: &str) -> anyhow:
             "/health",
             get(|| async { Json(json!({"service":"semantics","status":"ok"})) }),
         );
+    let service = Service {
+        state: state.clone(),
+        auth: auth.clone(),
+    };
     let health_state = state.clone();
     let admin = access::routes().with_state(state.clone());
     let public = Router::new()
@@ -113,6 +193,7 @@ pub async fn embed(config_path: &std::path::Path, database_url: &str) -> anyhow:
         admin,
         native: protected,
         listen: config.listen,
+        service,
     })
 }
 

@@ -202,6 +202,7 @@ mod tests {
         };
         let state = crate::AppState {
             access: None,
+            parsed_catalogs: Default::default(),
             catalog: Arc::new(catalog),
             pool: sqlx::postgres::PgPoolOptions::new()
                 .connect_lazy("postgres://localhost/unused")

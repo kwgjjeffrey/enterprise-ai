@@ -12,7 +12,7 @@ pub struct Assets {
     auth: Option<Auth>,
     http: reqwest::Client,
     origin: url::Url,
-    pub embedded: Option<axum::Router>,
+    pub embedded: Option<semantics_service::Service>,
 }
 impl Assets {
     pub fn application_origin(&self) -> String {
@@ -48,59 +48,37 @@ impl Assets {
         let auth = self.auth.as_ref().ok_or(ApiError::Unavailable(
             "Asset authorization is not configured.",
         ))?;
-        let token = auth::semantics_token(
-            auth,
-            headers,
-            if path == "/v1/assets" {
-                body.and_then(|value| value["asset_path"].as_str())
-            } else {
-                None
-            },
-        )
-        .await
-        .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
-        if let Some(router) = &self.embedded {
-            use tower::ServiceExt;
-            let request = axum::http::Request::builder()
-                .method(if body.is_some() { "POST" } else { "GET" })
-                .uri(path)
-                .header("authorization", format!("Bearer {token}"))
-                .header("content-type", "application/json")
-                .body(
-                    body.map(|body| axum::body::Body::from(body.to_string()))
-                        .unwrap_or_default(),
-                )
-                .map_err(|_| ApiError::Unavailable("Invalid Semantics request."))?;
-            let response = router
-                .clone()
-                .oneshot(request)
+        let registration = (path == "/v1/assets")
+            .then(|| body.and_then(|value| value["asset_path"].as_str()))
+            .flatten();
+        if let Some(service) = &self.embedded {
+            let principal = auth::semantics_principal(auth, headers, registration)
                 .await
-                .expect("router service");
-            match response.status().as_u16() {
-                200..=299 => {}
-                401 => {
-                    return Err(ApiError::Unauthorized(
-                        "Your session could not be verified.",
-                    ));
+                .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
+            let result = match path {
+                "/v1/catalog" => service.catalog(principal, false).await,
+                "/v1/catalog?type=table" => service.catalog(principal, true).await,
+                "/v1/assets" => {
+                    service
+                        .register(principal, body.cloned().unwrap_or_default())
+                        .await
                 }
-                403 => {
-                    return Err(ApiError::Forbidden(
-                        "This asset is not available to your account.",
-                    ));
+                "/v1/invocations/resolve" => {
+                    service
+                        .resolve(principal, body.cloned().unwrap_or_default())
+                        .await
                 }
-                404 => return Err(ApiError::NotFound("Asset not found or not accessible.")),
                 _ => {
                     return Err(ApiError::Unavailable(
-                        "Semantics could not complete this request.",
+                        "Unknown internal Semantics operation.",
                     ));
                 }
-            }
-            let data = axum::body::to_bytes(response.into_body(), 32 * 1024 * 1024)
-                .await
-                .map_err(|_| ApiError::Unavailable("Semantics returned an invalid response."))?;
-            return serde_json::from_slice(&data)
-                .map_err(|_| ApiError::Unavailable("Semantics returned an invalid response."));
+            };
+            return result.map_err(semantic_error);
         }
+        let token = auth::semantics_token(auth, headers, registration)
+            .await
+            .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
         let url = self
             .origin
             .join(path)
@@ -193,12 +171,33 @@ impl Assets {
         headers: &HeaderMap,
         method: &str,
         uri: &str,
+        verified: Option<(crate::auth::UserId, &crate::auth::AssetAccess)>,
     ) -> Result<bool, ApiError> {
         if self.auth.is_none()
             || (self.embedded.is_none()
                 && std::env::var("ATS_SEMANTIC_ACCESS").as_deref() != Ok("1"))
         {
             return Ok(true);
+        }
+        if let Some(service) = &self.embedded {
+            let (actor, access) =
+                verified.ok_or(ApiError::Unauthorized("Sign in to access this resource."))?;
+            let principal = semantics_service::Principal {
+                sub: actor.to_string(),
+                iss: self.application_origin(),
+                aud: Value::Null,
+                exp: 0,
+                scope: if access.can_query {
+                    "assets:read assets:invoke".into()
+                } else {
+                    String::new()
+                },
+                assets: access.prefixes.clone(),
+            };
+            return service
+                .allows(principal, method, uri)
+                .await
+                .map_err(semantic_error);
         }
         let decision = self
             .call(
@@ -290,5 +289,15 @@ impl Assets {
             }
         }
         Ok((catalog, response["sql_attributes"].clone()))
+    }
+}
+
+fn semantic_error(error: semantics_service::ServiceError) -> ApiError {
+    match error.0.as_u16() {
+        400 => ApiError::Invalid(error.1),
+        401 => ApiError::Unauthorized("Your session could not be verified."),
+        403 => ApiError::Forbidden("This asset is not available to your account."),
+        404 => ApiError::NotFound("Asset not found or not accessible."),
+        _ => ApiError::Unavailable("Semantics could not complete this request."),
     }
 }

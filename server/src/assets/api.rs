@@ -1,7 +1,7 @@
 use super::Assets;
 use crate::http::ApiError;
 use axum::{
-    Json, Router,
+    Extension, Json, Router,
     extract::{OriginalUri, Query, Request, State},
     http::HeaderMap,
     middleware::Next,
@@ -13,10 +13,31 @@ use serde_json::Value;
 pub fn routes(state: Assets) -> Router {
     Router::new()
         .route("/catalog", get(catalog))
+        .route("/workspace", get(workspace))
         .route("/page-access", get(page_access))
         .with_state(state)
 }
 async fn catalog(State(state): State<Assets>, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
+    state.catalog(&headers).await.map(Json)
+}
+
+async fn workspace(
+    State(state): State<Assets>,
+    headers: HeaderMap,
+    actor: Option<Extension<crate::auth::UserId>>,
+    access: Option<Extension<crate::auth::AssetAccess>>,
+) -> Result<Json<Value>, ApiError> {
+    let actor = actor
+        .zip(access.as_ref())
+        .map(|(actor, access)| (actor.0, &access.0));
+    if !state
+        .check_access(&headers, "PAGE", "/semantics", actor)
+        .await?
+    {
+        return Err(ApiError::Forbidden(
+            "This page is not available to your account.",
+        ));
+    }
     state.catalog(&headers).await.map(Json)
 }
 
@@ -28,9 +49,20 @@ struct PageRequest {
 async fn page_access(
     State(state): State<Assets>,
     headers: HeaderMap,
+    actor: Option<Extension<crate::auth::UserId>>,
+    access: Option<Extension<crate::auth::AssetAccess>>,
     Query(input): Query<PageRequest>,
 ) -> Result<Json<Value>, ApiError> {
-    let allowed = state.check_access(&headers, "PAGE", &input.uri).await?;
+    let allowed = state
+        .check_access(
+            &headers,
+            "PAGE",
+            &input.uri,
+            actor
+                .zip(access.as_ref())
+                .map(|(actor, access)| (actor.0, &access.0)),
+        )
+        .await?;
     Ok(Json(serde_json::json!({"allowed":allowed})))
 }
 
@@ -48,7 +80,16 @@ pub async fn enforce(State(state): State<Assets>, request: Request, next: Next) 
         return next.run(request).await;
     }
     match state
-        .check_access(request.headers(), request.method().as_str(), path)
+        .check_access(
+            request.headers(),
+            request.method().as_str(),
+            path,
+            request
+                .extensions()
+                .get::<crate::auth::UserId>()
+                .copied()
+                .zip(request.extensions().get::<crate::auth::AssetAccess>()),
+        )
         .await
     {
         Ok(true) => next.run(request).await,
