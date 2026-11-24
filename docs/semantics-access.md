@@ -23,3 +23,17 @@ The ATS workspace checks declared page routes against the same cache. Registered
 `deploy/aliyun/activate-embedded-semantics.sh` guards both active release paths, backs up both databases, then transfers the listener to ATS. A database-specific peer mapping lets the ATS process connect as the existing Semantics database role. The module continues to use the existing Semantics database, including its runtime definitions. Official assets and the derived index are rebuilt from the preserved metadata release. On failed activation it restores the prior links and service configuration. Keep both database backups through acceptance.
 
 For a later rollback, back up the current Semantics database and restore the previous service links and ATS environment. The legacy service resumes on the same database. Metadata-only publishing applies its validated snapshot using `ats-server --publish-semantics` while ATS remains running.
+
+## Consumer routes during cutover
+
+| Consumer | Active route |
+| --- | --- |
+| ATS Semantics page and Permission Center | ATS `/semantics` and `/permissions`, with authenticated `/api/semantics` handlers |
+| Native Skill search, view, function preview and SQL resolution | ATS `/v1` when the runtime can confirm `/v1/health`. The installed legacy origin is still served by the same module after cutover |
+| SQL and application API execution | ATS application endpoints returned by the invocation contract. The executor independently checks the current authorized catalog |
+| Personal table and portable page registration | Existing ATS `/api/user-tables` and `/api/pages` entry points forward complete definitions to the embedded `/v1/assets` router |
+| Official metadata registration | Existing metadata publisher validates the candidate and uses `ats-server --publish-semantics` with the current Semantics database |
+
+Explicit runtime origin overrides remain supported for fixtures and custom deployments. The runtime chooses the compatible origin using the unauthenticated service health contract before sending an operation. It never retries a rejected or ambiguously completed operation against another origin.
+
+If a cutover cannot pass its checks, the activator restores the old release at once. After activation, use `rollback-embedded-semantics.sh` with the cutover release name to return the Semantics listener to its former service while keeping the current ATS application release. Run this before enabling new policies if compatibility is still in doubt. The two databases remain separate throughout.

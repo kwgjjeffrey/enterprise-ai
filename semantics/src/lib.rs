@@ -47,6 +47,7 @@ pub use auth::Principal;
 pub struct Embedded {
     pub public: Router,
     pub admin: Router,
+    pub native: Router,
     pub listen: String,
 }
 
@@ -85,11 +86,15 @@ pub async fn embed(config_path: &std::path::Path, database_url: &str) -> anyhow:
         .route("/invocations/resolve", post(invocation::resolve))
         .route("/invocations/sql", post(invocation::sql))
         .with_state(state.clone())
-        .route_layer(middleware::from_fn_with_state(auth.clone(), auth::require));
+        .route_layer(middleware::from_fn_with_state(auth.clone(), auth::require))
+        .route(
+            "/health",
+            get(|| async { Json(json!({"service":"semantics","status":"ok"})) }),
+        );
     let health_state = state.clone();
     let admin = access::routes().with_state(state.clone());
     let public = Router::new()
-        .nest("/v1", protected)
+        .nest("/v1", protected.clone())
         .nest("/ui", browser::router(state, auth, config.browser_auth)?)
         .route(
             "/health",
@@ -106,6 +111,7 @@ pub async fn embed(config_path: &std::path::Path, database_url: &str) -> anyhow:
     Ok(Embedded {
         public,
         admin,
+        native: protected,
         listen: config.listen,
     })
 }

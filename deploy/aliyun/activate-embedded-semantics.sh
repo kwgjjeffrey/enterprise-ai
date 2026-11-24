@@ -30,6 +30,7 @@ backup=/opt/recruitment/backups/$revision
 umask 077
 mkdir "$backup"
 cp -p "$env_file" "$backup/ats.env"
+printf '%s\n' "$expected_sem" > "$backup/previous-semantics-release"
 runuser -u postgres -- pg_dump -Fc recruitment > "$backup/recruitment.dump"
 runuser -u postgres -- pg_dump -Fc semantics > "$backup/semantics.dump"
 [ -s "$backup/recruitment.dump" ] && [ -s "$backup/semantics.dump" ]
@@ -86,7 +87,8 @@ mv -Tf /opt/recruitment/current.next /opt/recruitment/current
 systemctl restart recruitment.service
 for attempt in $(seq 1 40); do
   if curl -fsS --max-time 2 http://127.0.0.1:4182/api/health >/dev/null &&
-     curl -fsS --max-time 2 http://127.0.0.1:4210/health > "$sem/health.json"; then
+     curl -fsS --max-time 2 http://127.0.0.1:4210/health > "$sem/health.json" &&
+     curl -fsS --max-time 2 http://127.0.0.1:4182/v1/health | jq -e '.service=="semantics" and .status=="ok"' >/dev/null; then
     [ "$(curl -sS --max-time 2 -o /dev/null -w '%{http_code}' 'http://127.0.0.1:4210/v1/search?q=job')" = 401 ]
     [ "$(curl -sS --max-time 2 -o /dev/null -w '%{http_code}' 'http://127.0.0.1:4182/api/semantics/access/session')" = 401 ]
     systemctl disable semantics.service

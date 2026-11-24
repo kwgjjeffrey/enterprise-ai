@@ -11,6 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::sync::{Mutex, mpsc, oneshot};
+const PRODUCTION_ATS: &str = "https://recruitment.zhiyuanwangluo.online";
+const LEGACY_SEMANTICS: &str = "https://semantics.zhiyuanwangluo.online";
+
 pub fn now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -58,6 +61,8 @@ impl Drop for OperationGuard<'_> {
 pub struct Broker {
     pub origin: String,
     pub semantics: String,
+    prefer_embedded: bool,
+    semantics_origin: Mutex<Option<(Instant, String)>>,
     pub port: u16,
     pub store: Store,
     pub local_token: String,
@@ -72,16 +77,21 @@ impl Broker {
         let store = Store::open(crate::runtime::home())?;
         let token = store.setting("local_token")?.unwrap_or(random()?);
         store.set("local_token", &token)?;
-        let semantics = std::env::var("ATS_SEMANTICS_ORIGIN")
-            .ok()
+        let configured = std::env::var("ATS_SEMANTICS_ORIGIN").ok();
+        let semantics = configured
+            .clone()
             .or(store.setting("semantics_origin")?)
-            .unwrap_or_else(|| "https://semantics.zhiyuanwangluo.online".into());
+            .unwrap_or_else(|| LEGACY_SEMANTICS.into());
+        let prefer_embedded =
+            configured.is_none() && origin == PRODUCTION_ATS && semantics == LEGACY_SEMANTICS;
         store.set("semantics_origin", &semantics)?;
         store.set("web_origin", &origin)?;
         store.set("port", &port.to_string())?;
         Ok(Arc::new(Self {
             origin,
             semantics,
+            prefer_embedded,
+            semantics_origin: Mutex::new(None),
             port,
             store,
             local_token: token,
@@ -260,12 +270,47 @@ impl Broker {
         }
         self.store.save(&self.origin, &credential)
     }
+    async fn semantic_origin(&self) -> String {
+        if !self.prefer_embedded {
+            return self.semantics.clone();
+        }
+        let mut cached = self.semantics_origin.lock().await;
+        if let Some((observed, origin)) = &*cached
+            && observed.elapsed() < Duration::from_secs(30)
+        {
+            return origin.clone();
+        }
+        let integrated = async {
+            let response = self
+                .client
+                .get(format!("{}/v1/health", self.origin))
+                .timeout(Duration::from_secs(2))
+                .send()
+                .await
+                .ok()?
+                .error_for_status()
+                .ok()?;
+            let health = response.json::<Value>().await.ok()?;
+            (health["service"] == "semantics" && health["status"] == "ok").then_some(())
+        }
+        .await
+        .is_some();
+        let origin = if integrated {
+            &self.origin
+        } else {
+            &self.semantics
+        };
+        *cached = Some((Instant::now(), origin.clone()));
+        origin.clone()
+    }
+
     async fn semantics(
         &self,
         path: &str,
         body: Option<&Value>,
         context: &Context,
     ) -> Result<Value> {
+        let origin = self.semantic_origin().await;
         for attempt in 0..2 {
             let token = self
                 .measured(
@@ -274,7 +319,7 @@ impl Broker {
                     self.token(context.user.as_deref(), attempt > 0),
                 )
                 .await?;
-            let url = format!("{}/v1{path}", self.semantics);
+            let url = format!("{}/v1{path}", origin);
             let request = if let Some(body) = body {
                 self.client.post(&url).json(body)
             } else {
@@ -282,17 +327,14 @@ impl Broker {
             };
             let (status, value) = self
                 .measured(context, "semantics", async {
-                    let response = network::send(
-                        request.bearer_auth(token),
-                        "semantics",
-                        &self.semantics,
-                        true,
-                    )
-                    .await?;
+                    let response =
+                        network::send(request.bearer_auth(token), "semantics", &origin, true)
+                            .await?;
                     let status = response.status();
-                    let value = response.json::<Value>().await.map_err(|_| {
-                        RemoteFailure::response("semantics", &self.semantics, status)
-                    })?;
+                    let value = response
+                        .json::<Value>()
+                        .await
+                        .map_err(|_| RemoteFailure::response("semantics", &origin, status))?;
                     Ok((status, value))
                 })
                 .await?;
@@ -301,7 +343,7 @@ impl Broker {
                 continue;
             }
             if status.is_server_error() || status == reqwest::StatusCode::TOO_MANY_REQUESTS {
-                return Err(RemoteFailure::response("semantics", &self.semantics, status).into());
+                return Err(RemoteFailure::response("semantics", &origin, status).into());
             }
             ensure!(
                 status.is_success(),
@@ -597,6 +639,8 @@ mod tests {
         Broker {
             origin: origin.into(),
             semantics: origin.into(),
+            prefer_embedded: false,
+            semantics_origin: Mutex::new(None),
             port: 4184,
             store: Store::open(home).unwrap(),
             local_token: "test-local".into(),
@@ -614,6 +658,39 @@ mod tests {
             random().unwrap()
         ))
     }
+    #[tokio::test]
+    async fn selects_embedded_semantics_only_with_the_service_health_contract() {
+        let ready = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let state = ready.clone();
+        let router = Router::new().route(
+            "/v1/health",
+            get(move || {
+                let active = state.load(Ordering::SeqCst);
+                async move {
+                    if active {
+                        axum::Json(json!({"service":"semantics","status":"ok"})).into_response()
+                    } else {
+                        axum::response::Html("<html>ATS</html>").into_response()
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let task = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let home = temporary_home();
+        let mut broker = test_broker(&origin, &home);
+        broker.prefer_embedded = true;
+        broker.semantics = LEGACY_SEMANTICS.into();
+        assert_eq!(broker.semantic_origin().await, LEGACY_SEMANTICS);
+        ready.store(true, Ordering::SeqCst);
+        *broker.semantics_origin.lock().await = None;
+        assert_eq!(broker.semantic_origin().await, origin);
+        task.abort();
+        drop(broker);
+        std::fs::remove_dir_all(home).unwrap();
+    }
+
     #[tokio::test]
     async fn remote_failure_or_proxy_block_retains_login_and_reports_runtime_running() {
         for (status, body) in [

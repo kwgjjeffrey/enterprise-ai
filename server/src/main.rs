@@ -146,6 +146,9 @@ async fn main() -> anyhow::Result<()> {
         .route("/health", get(|| async { "ok" }))
         .fallback(|| async { StatusCode::NOT_FOUND });
     let mut app = Router::new().nest("/api", api);
+    if let Some(module) = &embedded {
+        app = app.nest("/v1", module.native.clone());
+    }
     if let Some(path) = std::env::var_os("ATS_FRONTEND_DIR") {
         let path = PathBuf::from(path);
         app = app.fallback_service(
