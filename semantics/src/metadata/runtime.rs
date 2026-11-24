@@ -41,7 +41,9 @@ pub async fn catalog(
         })
         .map(|a| {
             let mut definition = a.document.clone();
-            if let Some(policy) = policies.get(&a.asset_path) {
+            if definition["row_sql"].is_null()
+                && let Some(policy) = policies.get(&a.asset_path)
+            {
                 definition["row_sql"] = json!(policy);
             }
             definition

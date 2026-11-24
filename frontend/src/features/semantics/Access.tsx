@@ -2,7 +2,8 @@ import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Field, Input, Textarea } from '@/components/omni/ui'
 import { Tabs } from '@/components/omni/navigation'
-import {request as atsRequest} from '@/lib/api'
+import {request as atsRequest, useApi} from '@/lib/api'
+import { PrincipalSelect, type Principals } from './PrincipalSelect'
 import './access.css'
 
 type Grant = { resource: string; users: string[]; roles: string[]; row_sql: string | null }
@@ -40,7 +41,7 @@ function useSave(request: Request, reload: () => Promise<void>) {
   return { save, pending, feedback: error ? <p role="alert">{error}</p> : <p role="status">{status}</p> }
 }
 
-export function AssetAccess({resource, table, request, onSaved}: {resource: string; table: boolean; request: Request; onSaved: () => void}) {
+export function AssetAccess({resource, permissionCte, request, onSaved}: {resource: string; permissionCte?: string | null; request: Request; onSaved: () => void}) {
   const [grant, setGrant] = useState<Grant | null>()
   const [error, setError] = useState('')
   useEffect(() => {
@@ -53,26 +54,30 @@ export function AssetAccess({resource, table, request, onSaved}: {resource: stri
   if (resource.startsWith("users/")) return null
   if (error) return <p role="alert">{error}</p>
   if (grant === undefined) return <WorkspaceSkeleton label="Loading permissions" variant="form"/>
-  return <GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}} table={table}
+  return <GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}} permissionCte={permissionCte}
     request={request} reload={async () => { onSaved() }}/>
 
 }
 
-function GrantForm({initial, table, request, reload}: {initial: Grant; table: boolean; request: Request; reload: () => Promise<void>}) {
-  const [users, setUsers] = useState(initial.users.join('\n'))
-  const [roles, setRoles] = useState(initial.roles.join('\n'))
-  const [sql, setSql] = useState(initial.row_sql ?? '')
+function GrantForm({initial, permissionCte, request, reload}: {initial: Grant; permissionCte?: string | null; request: Request; reload: () => Promise<void>}) {
+  const [users, setUsers] = useState(initial.users)
+  const [roles, setRoles] = useState(initial.roles)
+  const principals = useApi<Principals>('/api/semantics/access/principals')
   const {save, pending, feedback} = useSave(request, reload)
-  return <form className="access-form" onSubmit={event => void save(event, '/access/grants', {
-    resource: initial.resource, users: ids(users), roles: ids(roles), row_sql: sql.trim() || null,
-  })}>
-    <h2>Asset permissions</h2>
-    <Field id="asset-users" label="User IDs"><Textarea id="asset-users" value={users} onChange={e => setUsers(e.target.value)}/></Field>
-    <Field id="asset-roles" label="Role IDs"><Textarea id="asset-roles" value={roles} onChange={e => setRoles(e.target.value)}/></Field>
-    {table && <Field id="row-policy" label="Row access SQL"><Textarea id="row-policy" rows={4}
-      placeholder={'SELECT * FROM ${source} WHERE department_id = ANY(:visiting_user.as_leader.org_id)'}
-      value={sql} onChange={e => setSql(e.target.value)}/></Field>}
-    <Button type="submit" disabled={pending}>Save permissions</Button>{feedback}
+  const cte = permissionCte ?? initial.row_sql
+  return <form className="access-form" onSubmit={event => {
+    if (pending || !principals.data) { event.preventDefault(); return }
+    void save(event, '/access/grants', {resource: initial.resource, users, roles})
+  }}>
+    {principals.loading && <WorkspaceSkeleton label="Loading users and roles" variant="form"/>}
+    {principals.error && <div role="alert">{principals.error} <Button variant="secondary" onClick={principals.retry}>Retry</Button></div>}
+    {principals.data && <PrincipalSelect options={principals.data} users={users} roles={roles} disabled={pending}
+      onChange={(nextUsers, nextRoles) => { setUsers(nextUsers); setRoles(nextRoles) }}/>}
+    {(permissionCte !== undefined || cte) && <section aria-label="Permission CTE">
+      <h2>Permission CTE</h2>
+      {cte ? <pre className="semantic-definition">{cte}</pre> : <p>No permission CTE configured.</p>}
+    </section>}
+    <Button type="submit" disabled={pending || !principals.data}>Save permissions</Button>{feedback}
   </form>
 }
 
@@ -132,7 +137,7 @@ function ResourceEditor({policy, request, reload}: {policy: Policy; request: Req
       </li>)}</ul>
     </section>
     {resource && <section><h2>{resource}</h2><GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}}
-      table={policy.tables.includes(resource)} request={request} reload={reload}/></section>}
+      permissionCte={policy.tables.includes(resource) ? null : undefined} request={request} reload={reload}/></section>}
   </div>
 }
 

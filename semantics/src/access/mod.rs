@@ -412,36 +412,23 @@ async fn validate_resource(conn: &mut PgConnection, resource: &str) -> Result<()
     Ok(())
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct GrantWrite {
+    resource: String,
+    users: Vec<String>,
+    roles: Vec<String>,
+}
+
 async fn save_grant(
     State(s): State<AppState>,
     Extension(p): Extension<Principal>,
-    Json(input): Json<Grant>,
+    Json(input): Json<GrantWrite>,
 ) -> Result<StatusCode, Error> {
     admin(&s, &p)?;
     let mut tx = s.pool.begin().await?;
     lock(&mut tx).await?;
     validate_resource(&mut tx, &input.resource).await?;
-    if let Some(sql) = &input.row_sql {
-        let source = sqlx::query_scalar::<_, String>(
-            "SELECT source FROM asset_definitions WHERE asset_path=$1 AND origin='file'",
-        )
-        .bind(&input.resource)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(Error::missing)?;
-        let document: Value = serde_yaml::from_str(&source)
-            .map_err(|_| Error::invalid("Invalid table definition."))?;
-        if document["type"] != "table" {
-            return Err(Error::invalid("Only tables support row SQL."));
-        }
-        let columns = document["columns"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|column| column["name"].as_str().map(str::to_owned))
-            .collect::<Vec<_>>();
-        semantic_query::RowScope::parse(sql, &columns).map_err(Error::invalid)?;
-    }
     let exists = sqlx::query_scalar::<_, i64>("SELECT count(*) FROM access_roles WHERE id=ANY($1)")
         .bind(&input.roles)
         .fetch_one(&mut *tx)
@@ -449,8 +436,8 @@ async fn save_grant(
     if exists as usize != input.roles.iter().collect::<BTreeSet<_>>().len() {
         return Err(Error::invalid("Select existing roles."));
     }
-    sqlx::query("INSERT INTO access_grants(resource,users,roles,row_sql) VALUES($1,$2,$3,$4) ON CONFLICT(resource) DO UPDATE SET users=excluded.users,roles=excluded.roles,row_sql=excluded.row_sql")
-        .bind(input.resource).bind(input.users).bind(input.roles).bind(input.row_sql).execute(&mut *tx).await?;
+    sqlx::query("INSERT INTO access_grants(resource,users,roles) VALUES($1,$2,$3) ON CONFLICT(resource) DO UPDATE SET users=excluded.users,roles=excluded.roles")
+        .bind(input.resource).bind(input.users).bind(input.roles).execute(&mut *tx).await?;
     invalidate(&mut tx).await?;
     tx.commit().await?;
     Ok(StatusCode::NO_CONTENT)

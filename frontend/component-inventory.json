@@ -1707,6 +1707,7 @@
       "Field",
       "GrantForm",
       "Input",
+      "PrincipalSelect",
       "ResourceEditor",
       "RoleForm",
       "Tabs",
@@ -1720,6 +1721,7 @@
       "h3",
       "li",
       "p",
+      "pre",
       "section",
       "ul"
     ],
@@ -1747,6 +1749,32 @@
     ],
     "imports": [
       "@/components/ui/table"
+    ]
+  },
+  "src/features/semantics/PrincipalSelect.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Check",
+      "ChevronDown",
+      "Combobox.Chip",
+      "Combobox.ChipRemove",
+      "Combobox.Chips",
+      "Combobox.Empty",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.ItemIndicator",
+      "Combobox.Label",
+      "Combobox.List",
+      "Combobox.Popup",
+      "Combobox.Portal",
+      "Combobox.Positioner",
+      "Combobox.Root",
+      "Combobox.Trigger",
+      "X",
+      "span"
+    ],
+    "imports": [
+      "@base-ui/react/combobox"
     ]
   },
   "src/features/semantics/Semantics.tsx": {

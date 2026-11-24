@@ -16,8 +16,36 @@ pub fn routes(state: Assets) -> Router {
         .route("/workspace", get(workspace))
         .route("/workspace/index", get(workspace_assets))
         .route("/page-access", get(page_access))
+        .route("/access/principals", get(access_principals))
         .with_state(state)
 }
+async fn access_principals(
+    State(state): State<Assets>,
+    Extension(actor): Extension<crate::auth::UserId>,
+    headers: HeaderMap,
+) -> Result<Json<Value>, ApiError> {
+    if headers.contains_key("authorization") {
+        return Err(ApiError::Forbidden(
+            "Use the ATS workspace to manage permissions.",
+        ));
+    }
+    let service = state.embedded.as_ref().ok_or(ApiError::Unavailable(
+        "Permission administration is unavailable.",
+    ))?;
+    let roles = service
+        .access_role_ids(&state.application_origin(), &actor.to_string())
+        .await
+        .map_err(|_| ApiError::Forbidden("Permission administration is restricted."))?;
+    let users: Vec<(String, String)> = sqlx::query_as(
+        "SELECT id, COALESCE(NULLIF(btrim(display_name), ''), id) FROM auth_users ORDER BY lower(display_name), id"
+    ).fetch_all(&state.pool).await?;
+    let users: Vec<_> = users
+        .into_iter()
+        .map(|(id, label)| serde_json::json!({"id":id,"label":label}))
+        .collect();
+    Ok(Json(serde_json::json!({"users":users,"roles":roles})))
+}
+
 async fn catalog(State(state): State<Assets>, headers: HeaderMap) -> Result<Json<Value>, ApiError> {
     state.catalog(&headers).await.map(Json)
 }

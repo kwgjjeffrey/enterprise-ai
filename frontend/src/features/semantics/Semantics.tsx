@@ -83,6 +83,11 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
   useEffect(() => {
     if (selected && selected.type !== "table" && tab === "data") controls.change({ tab: "schema" });
   }, [selected?.asset_path, selected?.type, tab]);
+  const [openedPolicy, setOpenedPolicy] = useState<string>();
+  useEffect(() => {
+    if (tab === "access-policy" && selected) setOpenedPolicy(selected.asset_path);
+  }, [tab, selected?.asset_path]);
+  const canEditAccess = accessAdmin && Boolean(selected && !selected.asset_path.startsWith("users/"));
   const wantsData = selected?.type === "table" && tab === "data";
   const loaded = preview?.path === selectedPath ? preview : undefined;
   useEffect(() => {
@@ -146,14 +151,18 @@ export function Semantics({ userId, accessAdmin }: { userId?: string; accessAdmi
         </section>
           <section className="semantic-detail" aria-label="Selected asset">{directory && accessAdmin ? <>
           <header><h2>{directory}</h2></header>
-          <AssetAccess key={directory} resource={directory} table={false} request={permissionRequest} onSaved={catalog.retry}/>
+          <Tabs label="Catalog details" value="access-policy" onChange={() => {}} items={[
+            {value:"access-policy",label:"Access Policy",content:<AssetAccess key={directory} resource={directory} request={permissionRequest} onSaved={catalog.retry}/>},
+          ]}/>
         </> : selected ? <><header><div className="semantic-title"><AssetIcon type={selected.type}/><h2>{selected.display_name ?? selected.asset_path.split("/").at(-1)}</h2><Badge variant="outline">{selected.type === "function" ? "API" : selected.type}</Badge>{canUpdateData && <Button size="sm" variant="outline" className="semantic-update-data" onClick={()=>chat.insert(updateTablePrompt(selected.asset_path))}>Update data</Button>}</div><code>{selected.asset_path}</code><p>{selected.description}</p></header>
-            {detail.loading ? <WorkspaceSkeleton label="Loading asset definition" variant="table"/> : detail.error ? <div role="alert">{detail.error} <Button variant="outline" onClick={detail.retry}>Retry</Button></div> : <Tabs label="Asset details" value={selected.type !== "table" && tab === "data" ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
+            {detail.loading ? <WorkspaceSkeleton label="Loading asset definition" variant="table"/> : detail.error ? <div role="alert">{detail.error} <Button variant="outline" onClick={detail.retry}>Retry</Button></div> : <Tabs label="Asset details" value={(selected.type !== "table" && tab === "data") || (!canEditAccess && tab === "access-policy") ? "schema" : tab} onChange={next => controls.change({ tab: next })} items={[
               { value: "schema", label: selected.type === "table" ? "Schema" : "Contract", content: schema },
               { value: "data", label: "Data", content: wantsData ? data : null, disabled: selected.type !== "table" },
               { value: "definition", label: "Definition", content: <pre className="semantic-definition">{JSON.stringify(definition, null, 2)}</pre> },
+              ...(canEditAccess ? [{value:"access-policy",label:"Access Policy",content:(tab === "access-policy" || openedPolicy === selected.asset_path) && <AssetAccess key={selected.asset_path}
+                resource={selected.asset_path} permissionCte={selected.type === "table" ? typeof definition?.row_sql === "string" ? definition.row_sql : null : undefined}
+                request={permissionRequest} onSaved={catalog.retry}/>}]:[]),
             ]} />}
-            {accessAdmin && <AssetAccess key={selected.asset_path} resource={selected.asset_path} table={selected.type === "table"} request={permissionRequest} onSaved={catalog.retry}/>}
           </> : <div className="semantic-message"><Database size={28} /><h2>{selectedPath ? "Asset unavailable" : "Select an asset"}</h2><p>{selectedPath ? "This asset does not exist or is not available to your account." : "Inspect a contract or preview a table’s data."}</p></div>}</section>
         </div></Card></div>;
 }

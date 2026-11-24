@@ -101,6 +101,21 @@ impl Catalog {
                     }
                 }
             }
+            if let Some(policy) = document.get("row_sql").filter(|value| !value.is_null()) {
+                anyhow::ensure!(kind == "table", "Permission CTE requires a table: {path}");
+                let sql = policy
+                    .as_str()
+                    .ok_or_else(|| anyhow::anyhow!("Invalid permission CTE: {path}"))?;
+                let columns = document["columns"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|column| column["name"].as_str().map(str::to_owned))
+                    .collect::<Vec<_>>();
+                semantic_query::RowScope::parse(sql, &columns).map_err(|error| {
+                    anyhow::anyhow!("Invalid permission CTE for {path}: {error}")
+                })?;
+            }
             if kind == "function" {
                 jsonschema::validator_for(&document["inputSchema"])?;
             }

@@ -33,7 +33,8 @@ params:
         description: mine
   tab:
     type: string
-    description: Selected asset panel. Data is available for tables only.
+    description: Selected asset panel. Data is available for tables only. Access Policy requires
+      permission administration.
     values:
       - value: schema
         description: schema
@@ -41,6 +42,8 @@ params:
         description: data
       - value: definition
         description: definition
+      - value: access-policy
+        description: access-policy
 returns:
   items[].asset_path: Stable asset path.
   items[].type: Asset type.

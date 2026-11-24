@@ -72,6 +72,24 @@ impl Service {
             .is_some_and(|access| access.is_admin(issuer, subject))
     }
 
+    pub async fn access_role_ids(
+        &self,
+        issuer: &str,
+        subject: &str,
+    ) -> Result<Vec<String>, http::Error> {
+        if !self.access_admin(issuer, subject) {
+            return Err(http::Error(
+                axum::http::StatusCode::FORBIDDEN,
+                "Permission administration is restricted.".into(),
+            ));
+        }
+        Ok(
+            sqlx::query_scalar("SELECT id FROM access_roles ORDER BY id")
+                .fetch_all(&self.state.pool)
+                .await?,
+        )
+    }
+
     pub async fn catalog(
         &self,
         principal: Principal,

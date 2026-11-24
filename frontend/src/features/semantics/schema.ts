@@ -15,7 +15,7 @@ export const semanticsPage: PageSchema = {
         ui: { label: "Asset type", widget: "select", labels: { table: "Tables", page: "Pages", function: "APIs", wiki: "Wikis" } } },
       asset: text("Asset path", 240, { ui: { label: "Asset path", widget: "hidden" } }),
       scope: { type: "string", description: "Browse all accessible assets or only your personal assets.", enum: ["all", "mine"], default: "all", ui: { label: "Asset scope", widget: "hidden" } },
-      tab: { type: "string", description: "Selected asset panel. Data is available for tables only.", enum: ["schema", "data", "definition"], default: "schema", ui: { label: "Asset panel", widget: "hidden" } },
+      tab: { type: "string", description: "Selected asset panel. Data is available for tables only. Access Policy requires permission administration.", enum: ["schema", "data", "definition", "access-policy"], default: "schema", ui: { label: "Asset panel", widget: "hidden" } },
     }, []),
     returns: object("Actual accessible assets and selected table preview.", {
       items: { type: "array", description: "Assets matching the current filters.", items: object("Accessible asset.", {
