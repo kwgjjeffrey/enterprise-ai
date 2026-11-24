@@ -92,6 +92,70 @@
         "path": "server/src/lead/dao.rs",
         "function": "list"
       }
+    },
+    {
+      "id": "ats.semantics.workspace.encode",
+      "description": "Encode the Semantics workspace response",
+      "source": {
+        "path": "server/src/assets/api.rs",
+        "function": "workspace"
+      }
+    },
+    {
+      "id": "ats.semantics.principal",
+      "description": "Resolve ATS credentials to a Semantics principal",
+      "source": {
+        "path": "server/src/assets/client.rs",
+        "function": "call"
+      }
+    },
+    {
+      "id": "ats.semantics.catalog",
+      "description": "Load and filter the embedded Semantics catalog",
+      "source": {
+        "path": "server/src/assets/client.rs",
+        "function": "call"
+      }
+    },
+    {
+      "id": "ats.semantics.access.page",
+      "description": "Check embedded Semantics access for a page route",
+      "source": {
+        "path": "server/src/assets/client.rs",
+        "function": "check_access"
+      }
+    },
+    {
+      "id": "ats.semantics.access.api",
+      "description": "Check embedded Semantics access for an API route",
+      "source": {
+        "path": "server/src/assets/client.rs",
+        "function": "check_access"
+      }
+    },
+    {
+      "id": "ats.db.pages.list",
+      "description": "Fetch the viewer’s custom page build rows",
+      "source": {
+        "path": "server/src/pages/api.rs",
+        "function": "list"
+      }
+    },
+    {
+      "id": "ats.pages.list.encode",
+      "description": "Build and encode the custom page list response",
+      "source": {
+        "path": "server/src/pages/api.rs",
+        "function": "list"
+      }
+    },
+    {
+      "id": "ats.pages.open",
+      "description": "Resolve the active portable page build",
+      "source": {
+        "path": "server/src/pages/api.rs",
+        "function": "open"
+      }
     }
   ]
 }

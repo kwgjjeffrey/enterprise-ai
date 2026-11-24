@@ -52,11 +52,20 @@ impl Assets {
             .then(|| body.and_then(|value| value["asset_path"].as_str()))
             .flatten();
         if let Some(service) = &self.embedded {
-            let principal = auth::semantics_principal(auth, headers, registration)
-                .await
-                .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
+            let principal = crate::telemetry::step(
+                "ats.semantics.principal",
+                auth::semantics_principal(auth, headers, registration),
+            )
+            .await
+            .map_err(|_| ApiError::Unauthorized("Sign in to access semantic assets."))?;
             let result = match path {
-                "/v1/catalog" => service.catalog(principal, false).await,
+                "/v1/catalog" => {
+                    crate::telemetry::step(
+                        "ats.semantics.catalog",
+                        service.catalog(principal, false),
+                    )
+                    .await
+                }
                 "/v1/catalog?type=table" => service.catalog(principal, true).await,
                 "/v1/assets" => {
                     service
@@ -194,10 +203,16 @@ impl Assets {
                 },
                 assets: access.prefixes.clone(),
             };
-            return service
-                .allows(principal, method, uri)
-                .await
-                .map_err(semantic_error);
+            return crate::telemetry::step(
+                if method == "PAGE" {
+                    "ats.semantics.access.page"
+                } else {
+                    "ats.semantics.access.api"
+                },
+                service.allows(principal, method, uri),
+            )
+            .await
+            .map_err(semantic_error);
         }
         let decision = self
             .call(

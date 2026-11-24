@@ -26,7 +26,7 @@ async fn workspace(
     headers: HeaderMap,
     actor: Option<Extension<crate::auth::UserId>>,
     access: Option<Extension<crate::auth::AssetAccess>>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     let actor = actor
         .zip(access.as_ref())
         .map(|(actor, access)| (actor.0, &access.0));
@@ -38,7 +38,11 @@ async fn workspace(
             "This page is not available to your account.",
         ));
     }
-    state.catalog(&headers).await.map(Json)
+    let catalog = state.catalog(&headers).await?;
+    crate::telemetry::step("ats.semantics.workspace.encode", async {
+        Ok(Json(catalog).into_response())
+    })
+    .await
 }
 
 #[derive(serde::Deserialize)]

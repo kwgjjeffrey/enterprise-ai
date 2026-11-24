@@ -3,6 +3,7 @@ use axum::{
     Extension, Json, Router,
     extract::{Path, Query, State},
     http::HeaderMap,
+    response::{IntoResponse, Response},
     routing::{get, post},
 };
 use serde::Deserialize;
@@ -31,7 +32,6 @@ pub async fn ready_files(
     request: axum::extract::Request,
     next: axum::middleware::Next,
 ) -> axum::response::Response {
-    use axum::response::IntoResponse;
     let uri = request
         .extensions()
         .get::<axum::extract::OriginalUri>()
@@ -99,19 +99,21 @@ async fn activate(
 async fn list(
     State(s): State<Assets>,
     Extension(actor): Extension<crate::auth::UserId>,
-) -> Result<Json<Value>, ApiError> {
+) -> Result<Response, ApiError> {
     type BuildRow = (Uuid, String, String, bool, Value, bool);
-    let rows: Vec<BuildRow> = sqlx::query_as("SELECT b.id,b.name,b.version,b.ready,b.files,p.build_id IS NOT NULL FROM user_page_builds b LEFT JOIN user_pages p ON p.build_id=b.id AND p.owner_id=b.owner_id WHERE b.owner_id=$1 ORDER BY b.created_at DESC").bind(actor).fetch_all(&s.pool).await?;
-    Ok(Json(
+    let rows: Vec<BuildRow> = crate::telemetry::step("ats.db.pages.list", sqlx::query_as("SELECT b.id,b.name,b.version,b.ready,b.files,p.build_id IS NOT NULL FROM user_page_builds b LEFT JOIN user_pages p ON p.build_id=b.id AND p.owner_id=b.owner_id WHERE b.owner_id=$1 ORDER BY b.created_at DESC").bind(actor).fetch_all(&s.pool)).await?;
+    crate::telemetry::step("ats.pages.list.encode", async { Ok(Json(
         json!({"namespace":format!("users/{actor}"),"builds":rows.into_iter().map(|(id,name,version,ready,files,active)|json!({"id":id,"assetPath":format!("users/{actor}/pages/{name}"),"namespace":format!("users/{actor}"),"name":name,"version":version,"ready":ready,"active":active,"files":files})).collect::<Vec<_>>()}),
-    ))
+    ).into_response()) }).await
 }
 #[derive(Deserialize)]
 struct Asset {
     asset_path: String,
 }
 async fn open(State(s): State<Assets>, Query(q): Query<Asset>) -> Result<Json<Value>, ApiError> {
-    super::service::open(&s, &q.asset_path).await.map(Json)
+    crate::telemetry::step("ats.pages.open", super::service::open(&s, &q.asset_path))
+        .await
+        .map(Json)
 }
 async fn resolve(
     State(s): State<Assets>,
