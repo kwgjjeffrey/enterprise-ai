@@ -135,7 +135,7 @@
     },
     {
       "id": "ats.db.pages.list",
-      "description": "Fetch the viewer’s custom page build rows",
+      "description": "Fetch the viewer\u2019s custom page build rows",
       "source": {
         "path": "server/src/pages/api.rs",
         "function": "list"
@@ -187,6 +187,102 @@
       "source": {
         "path": "server/src/assets/api.rs",
         "function": "workspace_assets"
+      }
+    },
+    {
+      "id": "ats.semantics.sql.authorized_catalog",
+      "description": "Read and filter Semantics metadata for the caller",
+      "source": {
+        "path": "semantics/src/invocation/api.rs",
+        "function": "sql"
+      }
+    },
+    {
+      "id": "ats.semantics.sql.resolve",
+      "description": "Validate SQL and resolve the authorized execution target",
+      "source": {
+        "path": "semantics/src/invocation/api.rs",
+        "function": "sql"
+      }
+    },
+    {
+      "id": "ats.sql.catalog",
+      "description": "Get executable table contracts and policy context",
+      "source": {
+        "path": "server/src/sql/api.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.compile",
+      "description": "Bind SQL assets and apply effective permission CTEs",
+      "source": {
+        "path": "server/src/sql/service.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.db.configure",
+      "description": "Acquire and configure the restricted PostgreSQL transaction",
+      "source": {
+        "path": "server/src/sql/service.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.db.describe",
+      "description": "Prepare SQL and retrieve result column metadata",
+      "source": {
+        "path": "server/src/sql/service.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.db.execute",
+      "description": "Execute SQL and fetch rows from PostgreSQL",
+      "source": {
+        "path": "server/src/sql/service.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.db.rollback",
+      "description": "Close the read-only transaction",
+      "source": {
+        "path": "server/src/sql/service.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.rows.decode",
+      "description": "Decode positional SQL result rows",
+      "source": {
+        "path": "server/src/sql/service.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.sql.response.encode",
+      "description": "Encode the SQL response as JSON",
+      "source": {
+        "path": "server/src/sql/api.rs",
+        "function": "query"
+      }
+    },
+    {
+      "id": "ats.semantics.sql.auth",
+      "description": "Verify the native credential and current authorization",
+      "source": {
+        "path": "semantics/src/auth/mod.rs",
+        "function": "require"
+      }
+    },
+    {
+      "id": "ats.semantics.sql.bindings",
+      "description": "Project SQL invocation endpoint bindings from authorized metadata",
+      "source": {
+        "path": "semantics/src/invocation/api.rs",
+        "function": "sql"
       }
     }
   ]

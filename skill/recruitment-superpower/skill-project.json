@@ -13,6 +13,7 @@
     "action",
     "builder",
     "utils",
+    "tracing/registry.json",
     "release/SKILL.md",
     "requirements-analysis.txt"
   ],

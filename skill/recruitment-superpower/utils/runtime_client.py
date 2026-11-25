@@ -11,6 +11,7 @@ import time
 import urllib.error
 import urllib.request
 from uuid import uuid4
+from utils import sql_trace
 
 HOME = Path(os.environ.get('RECRUITMENT_HOME', str(Path.home()/'.local/share/recruitment-superpower'))).expanduser()
 
@@ -159,10 +160,13 @@ def _request(action):
     if channel and (Path(channel)/'request').is_file() and _alive(channel):
         # This transport works inside Codex's network-disabled shell sandbox.
         try:
-            return _ipc(channel,action)
+            with sql_trace.step('ats.skill.sql.request'):
+                parent = sql_trace.traceparent()
+                return _ipc(channel, {**action, '_traceparent': parent} if parent else action)
         except ConnectionError:
             interrupted = True
-    info,settings=ensure_runtime()
+    with sql_trace.step('ats.skill.sql.runtime'):
+        info,settings=ensure_runtime()
     if interrupted and action.get('operation') == 'action.function':
         # The API may have committed before its reply was lost. Never replay an unknown write.
         raise RuntimeError('The runtime restarted during an API operation. Its outcome is unknown; read the actual application state before repeating it.')
@@ -171,10 +175,15 @@ def _request(action):
     if not row:
         raise RuntimeError('Runtime authorization is missing. Run setup.sh restart.')
     origin=settings.get('origin',info['origin'])
-    call=urllib.request.Request(f'http://127.0.0.1:{info["port"]}/api/execute',data=json.dumps({'action':action,'tabId':context.get('tab_id'),'userId':context.get('user_id')}).encode(),headers={'Origin':origin,'Authorization':'Bearer '+row[0],'Content-Type':'application/json'},method='POST')
-    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(call,timeout=170) as response:
-        return json.load(response, parse_float=Decimal) if action.get('operation') == 'action.sql' else json.load(response)
+    with sql_trace.step('ats.skill.sql.request'):
+        parent = sql_trace.traceparent()
+        if parent:
+            action = {**action, '_traceparent': parent}
+        call=urllib.request.Request(f'http://127.0.0.1:{info["port"]}/api/execute',data=json.dumps({'action':action,'tabId':context.get('tab_id'),'userId':context.get('user_id')}).encode(),headers={'Origin':origin,'Authorization':'Bearer '+row[0],'Content-Type':'application/json'},method='POST')
+        opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(call,timeout=170) as response:
+            with sql_trace.step('ats.skill.sql.decode'):
+                return json.load(response, parse_float=Decimal) if action.get('operation') == 'action.sql' else json.load(response)
 
 
 def request(action):

@@ -313,9 +313,11 @@ impl Extractor for Headers<'_> {
         vec!["traceparent"]
     }
 }
-pub async fn http_trace(request: Request, next: Next) -> Response {
+pub async fn http_trace(mut request: Request, next: Next) -> Response {
     let path = request.uri().path();
-    if !path.starts_with("/api/") || path.starts_with("/api/telemetry/") {
+    if (!path.starts_with("/api/") && path != "/v1/invocations/sql")
+        || path.starts_with("/api/telemetry/")
+    {
         return next.run(request).await;
     }
     let parent = TraceContextPropagator::new().extract(&Headers(request.headers()));
@@ -331,7 +333,7 @@ pub async fn http_trace(request: Request, next: Next) -> Response {
         .filter(|value| {
             matches!(
                 *value,
-                "ats.page.load" | "ats.page.navigate" | "ats.page.filter"
+                "ats.page.load" | "ats.page.navigate" | "ats.page.filter" | "ats.skill.run_sql"
             )
         })
         .unwrap_or("ats.http.request")
@@ -361,6 +363,9 @@ pub async fn http_trace(request: Request, next: Next) -> Response {
     let start = Instant::now();
     let epoch = SystemTime::now();
     let cx = parent.with_span(span);
+    if path == "/v1/invocations/sql" {
+        request.extensions_mut().insert(cx.clone());
+    }
     let mut response = CURRENT.scope((cx.clone(), entry), next.run(request)).await;
     let duration = start.elapsed();
     cx.span().set_attribute(KeyValue::new(

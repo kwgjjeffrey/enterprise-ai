@@ -155,7 +155,13 @@ fn invalid() -> crate::http::Error {
     )
 }
 pub async fn require(State(auth): State<Auth>, mut request: Request, next: Next) -> Response {
-    let mut response = match auth.verify(request.headers()).await {
+    let principal = crate::invocation::sql_stage(
+        request.extensions().get::<opentelemetry::Context>(),
+        "ats.semantics.sql.auth",
+        auth.verify(request.headers()),
+    )
+    .await;
+    let mut response = match principal {
         Ok(p) => {
             request.extensions_mut().insert(p);
             next.run(request).await

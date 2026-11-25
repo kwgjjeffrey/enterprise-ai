@@ -10,6 +10,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from utils.runtime_client import request
 from utils.sql_output import format_table
+from utils import sql_trace
 
 
 class SqlError(RuntimeError):
@@ -94,12 +95,24 @@ run_sql = run
 
 
 def main(argv=None):
+    with sql_trace.operation() as root:
+        result = _main(argv)
+        if root is not None:
+            from opentelemetry.trace import Status, StatusCode
+            root.set_attribute('trace.outcome', 'success' if result == 0 else 'failure')
+            if result != 0:
+                root.set_status(Status(StatusCode.ERROR))
+        return result
+
+
+def _main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('sql', help='One SELECT query; table references use quoted asset paths.')
     args = parser.parse_args(argv)
     try:
         data = _execute(args.sql)
-        print(format_table(data['columns'], data['rows']))
+        with sql_trace.step('ats.skill.sql.output'):
+            print(format_table(data['columns'], data['rows']), flush=True)
         if data.get('truncated'):
             print(f"WARNING: Result exceeds the {data.get('limit', 200)}-row limit and is incomplete. Filter or aggregate in SQL.", file=sys.stderr)
             return 2

@@ -3,6 +3,7 @@ mod api;
 mod dao;
 mod projector;
 mod service;
+pub(crate) use api::sql_stage;
 pub use api::{resolve, sql};
 pub use dao::replace as project;
 pub use projector::extract;

@@ -60,38 +60,45 @@ pub async fn query(
     access: &crate::auth::AssetAccess,
 ) -> Result<Value, ApiError> {
     let actor = actor.ok_or(ApiError::Unauthorized("Sign in to execute SQL."))?;
-    let compiled = semantic_query::compile(input, catalog).map_err(ApiError::Invalid)?;
+    let compiled = crate::telemetry::step("ats.sql.compile", async {
+        semantic_query::compile(input, catalog).map_err(ApiError::Invalid)
+    })
+    .await?;
     if !access.permits(&compiled.assets) {
         return Err(ApiError::Forbidden(
             "The credential cannot query these assets.",
         ));
     }
-    let mut tx = pool.begin().await?;
-    sqlx::query("SET TRANSACTION READ ONLY")
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("SET LOCAL statement_timeout='5s'")
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("SET LOCAL search_path=pg_catalog")
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("SELECT set_config('ats.actor',$1,true)")
-        .bind(actor.to_string())
-        .execute(&mut *tx)
-        .await?;
-    sqlx::query("SELECT set_config('ats.semantic_attributes',$1,true)")
-        .bind(attributes.to_string())
-        .execute(&mut *tx)
-        .await?;
-    // No fallback to the application owner's database privileges if provisioning fails.
-    sqlx::query("SET LOCAL ROLE ats_sql_reader")
-        .execute(&mut *tx)
-        .await?;
-    let statement = (&mut *tx)
-        .prepare(&compiled.sql)
-        .await
-        .map_err(query_error)?;
+    let mut tx = crate::telemetry::step("ats.sql.db.configure", async {
+        let mut tx = pool.begin().await?;
+        sqlx::query("SET TRANSACTION READ ONLY")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("SET LOCAL statement_timeout='5s'")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("SET LOCAL search_path=pg_catalog")
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("SELECT set_config('ats.actor',$1,true)")
+            .bind(actor.to_string())
+            .execute(&mut *tx)
+            .await?;
+        sqlx::query("SELECT set_config('ats.semantic_attributes',$1,true)")
+            .bind(attributes.to_string())
+            .execute(&mut *tx)
+            .await?;
+        // No fallback to the application owner's database privileges if provisioning fails.
+        sqlx::query("SET LOCAL ROLE ats_sql_reader")
+            .execute(&mut *tx)
+            .await?;
+        Ok::<_, ApiError>(tx)
+    })
+    .await?;
+    let statement = crate::telemetry::step("ats.sql.db.describe", async {
+        (&mut *tx).prepare(&compiled.sql).await.map_err(query_error)
+    })
+    .await?;
     let columns: Vec<Value> = statement
         .columns()
         .iter()
@@ -102,18 +109,23 @@ pub async fn query(
         compiled.sql,
         MAX_ROWS + 1
     );
-    let raw: Vec<String> = sqlx::query_scalar(&sql)
-        .fetch_all(&mut *tx)
-        .await
-        .map_err(query_error)?;
-    tx.rollback().await?;
+    let raw: Vec<String> = crate::telemetry::step("ats.sql.db.execute", async {
+        sqlx::query_scalar(&sql)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(query_error)
+    })
+    .await?;
+    crate::telemetry::step("ats.sql.db.rollback", tx.rollback()).await?;
     let truncated = raw.len() > MAX_ROWS;
-    let rows: Vec<Vec<Value>> = raw
-        .into_iter()
-        .take(MAX_ROWS)
-        .map(|row| serde_json::from_str::<RowValues>(&row).map(|values| values.0))
-        .collect::<Result<_, _>>()
-        .map_err(|_| ApiError::Invalid("Invalid database result representation.".into()))?;
+    let rows: Vec<Vec<Value>> = crate::telemetry::step("ats.sql.rows.decode", async {
+        raw.into_iter()
+            .take(MAX_ROWS)
+            .map(|row| serde_json::from_str::<RowValues>(&row).map(|values| values.0))
+            .collect::<Result<_, _>>()
+            .map_err(|_| ApiError::Invalid("Invalid database result representation.".into()))
+    })
+    .await?;
     Ok(
         json!({"columns":columns,"rows":rows,"rowCount":rows.len(),"truncated":truncated,"limit":MAX_ROWS}),
     )

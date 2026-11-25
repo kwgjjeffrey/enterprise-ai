@@ -4,6 +4,7 @@ version = "0.1.6"
 edition = "2024"
 
 [dependencies]
+opentelemetry = "0.33"
 semantic-query = { path = "../query-core" }
 anyhow = "1"
 axum = "0.8"

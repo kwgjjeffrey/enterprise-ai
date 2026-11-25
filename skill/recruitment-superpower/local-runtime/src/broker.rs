@@ -310,7 +310,10 @@ impl Broker {
         body: Option<&Value>,
         context: &Context,
     ) -> Result<Value> {
-        let origin = self.semantic_origin().await;
+        let origin = crate::sql_trace::step("ats.daemon.sql.origin", async {
+            Ok(self.semantic_origin().await)
+        })
+        .await?;
         for attempt in 0..2 {
             let token = self
                 .measured(
@@ -328,13 +331,24 @@ impl Broker {
             let (status, value) = self
                 .measured(context, "semantics", async {
                     let response =
-                        network::send(request.bearer_auth(token), "semantics", &origin, true)
-                            .await?;
+                        crate::sql_trace::step("ats.daemon.sql.semantics.headers", async {
+                            network::send(
+                                crate::sql_trace::propagate(request.bearer_auth(token)),
+                                "semantics",
+                                &origin,
+                                true,
+                            )
+                            .await
+                        })
+                        .await?;
                     let status = response.status();
-                    let value = response
-                        .json::<Value>()
-                        .await
-                        .map_err(|_| RemoteFailure::response("semantics", &origin, status))?;
+                    let value = crate::sql_trace::step("ats.daemon.sql.semantics.decode", async {
+                        Ok(response
+                            .json::<Value>()
+                            .await
+                            .map_err(|_| RemoteFailure::response("semantics", &origin, status))?)
+                    })
+                    .await?;
                     Ok((status, value))
                 })
                 .await?;
@@ -363,14 +377,36 @@ impl Broker {
         work: impl std::future::Future<Output = Result<T>>,
     ) -> Result<T> {
         let started = Instant::now();
-        let result = work.await;
+        let result = match stage {
+            "auth" => crate::sql_trace::step("ats.daemon.sql.auth", work).await,
+            "semantics" => crate::sql_trace::remote("ats.daemon.sql.semantics", work).await,
+            "application" => crate::sql_trace::remote("ats.daemon.sql.application", work).await,
+            _ => work.await,
+        };
         if let Some(id) = context.audit_id {
             self.store
                 .operation_stage(id, stage, started.elapsed().as_millis() as u64)?;
         }
         result
     }
-    pub async fn execute(&self, action: Value, mut context: Context) -> Value {
+    pub async fn execute(&self, mut action: Value, context: Context) -> Value {
+        let trace = if action["operation"] == "action.sql" {
+            action
+                .as_object_mut()
+                .and_then(|action| action.remove("_traceparent"))
+                .and_then(|value| value.as_str().map(str::to_owned))
+        } else {
+            None
+        };
+        crate::sql_trace::operation(
+            trace.as_deref(),
+            self.execute_logged(action, context),
+            |result| result["ok"] != true,
+        )
+        .await
+    }
+
+    async fn execute_logged(&self, action: Value, mut context: Context) -> Value {
         if action["operation"] == "runtime.ping" {
             return json!({"ok":true,"protocolVersion":2});
         }
@@ -586,18 +622,30 @@ impl Broker {
         }
         self.measured(&context, "application", async {
             let mut response =
-                network::send(request, "application", &self.origin, replay_read).await?;
+                crate::sql_trace::step("ats.daemon.sql.application.headers", async {
+                    network::send(
+                        crate::sql_trace::propagate(request),
+                        "application",
+                        &self.origin,
+                        replay_read,
+                    )
+                    .await
+                })
+                .await?;
             let status = response.status();
-            let mut bytes = Vec::new();
-            while let Some(chunk) = response.chunk().await? {
-                ensure!(
-                    bytes.len() + chunk.len() <= 1024 * 1024,
-                    "API response exceeds 1 MiB; narrow the request"
-                );
-                bytes.extend_from_slice(&chunk);
-            }
-            let value = serde_json::from_slice::<Value>(&bytes)
-                .unwrap_or_else(|_| json!(String::from_utf8_lossy(&bytes)));
+            let value = crate::sql_trace::step("ats.daemon.sql.application.decode", async {
+                let mut bytes = Vec::new();
+                while let Some(chunk) = response.chunk().await? {
+                    ensure!(
+                        bytes.len() + chunk.len() <= 1024 * 1024,
+                        "API response exceeds 1 MiB; narrow the request"
+                    );
+                    bytes.extend_from_slice(&chunk);
+                }
+                Ok(serde_json::from_slice::<Value>(&bytes)
+                    .unwrap_or_else(|_| json!(String::from_utf8_lossy(&bytes))))
+            })
+            .await?;
             let mut result =
                 json!({"ok":status.is_success(),"status":status.as_u16(),"data":value});
             if op == "action.sql" {

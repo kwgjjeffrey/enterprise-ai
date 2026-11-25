@@ -24,6 +24,7 @@ mod local_paths;
 mod network;
 mod pages;
 mod runtime;
+mod sql_trace;
 mod store;
 
 #[tokio::main(worker_threads = 2)]
@@ -46,6 +47,7 @@ async fn main() -> anyhow::Result<()> {
         "Install Recruitment Superpower before starting its runtime"
     );
     tokio::fs::create_dir_all(artifacts::output_dir()).await?;
+    let sql_tracer = sql_trace::initialize()?;
     let port = std::env::var("ATS_DAEMON_PORT").map_or(Ok(4184), |port| port.parse::<u16>())?;
     let origin =
         std::env::var("ATS_WEB_ORIGIN").unwrap_or_else(|_| "http://127.0.0.1:4183".to_owned());
@@ -110,6 +112,9 @@ async fn main() -> anyhow::Result<()> {
             let _ = broker.shutdown.send(());
         })
         .await?;
+    if let Some(tracer) = sql_tracer {
+        let _ = tracer.shutdown();
+    }
     Ok(())
 }
 async fn pages_socket(

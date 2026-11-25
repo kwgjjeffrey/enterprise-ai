@@ -5,3 +5,4 @@ project:
 registries:
   - ../frontend/tracing/registry.json
   - ../server/tracing/registry.json
+  - ../skill/recruitment-superpower/tracing/registry.json
