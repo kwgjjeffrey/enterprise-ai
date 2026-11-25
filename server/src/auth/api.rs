@@ -283,9 +283,12 @@ pub async fn require_session(
     };
     let bearer = request.headers().contains_key(header::AUTHORIZATION);
     let resolved = if bearer {
-        super::agent::authenticate_context(&auth, request.headers())
-            .await
-            .map_err(|_| sqlx::Error::RowNotFound)
+        crate::telemetry::step(
+            "ats.auth.bearer",
+            super::agent::authenticate_context(&auth, request.headers()),
+        )
+        .await
+        .map_err(|_| sqlx::Error::RowNotFound)
     } else {
         current_user(&auth, request.headers()).await.map(|user| {
             user.map(|user| {

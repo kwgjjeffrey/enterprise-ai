@@ -6,7 +6,7 @@
       "id": "ats.skill.run_sql",
       "description": "Execute a semantic SQL query from CLI startup to formatted output",
       "owner": "skill",
-      "status": "candidate",
+      "status": "active",
       "entry": {
         "kind": "command",
         "executable": "python3",

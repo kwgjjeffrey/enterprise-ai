@@ -363,7 +363,7 @@ pub async fn http_trace(mut request: Request, next: Next) -> Response {
     let start = Instant::now();
     let epoch = SystemTime::now();
     let cx = parent.with_span(span);
-    if path == "/v1/invocations/sql" {
+    if path == "/v1/invocations/sql" && entry == "ats.skill.run_sql" {
         request.extensions_mut().insert(cx.clone());
     }
     let mut response = CURRENT.scope((cx.clone(), entry), next.run(request)).await;

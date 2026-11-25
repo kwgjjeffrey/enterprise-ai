@@ -284,6 +284,14 @@
         "path": "semantics/src/invocation/api.rs",
         "function": "sql"
       }
+    },
+    {
+      "id": "ats.auth.bearer",
+      "description": "Verify the live bearer credential at the ATS API boundary",
+      "source": {
+        "path": "server/src/auth/api.rs",
+        "function": "require_session"
+      }
     }
   ]
 }
