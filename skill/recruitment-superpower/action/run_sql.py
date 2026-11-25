@@ -95,8 +95,13 @@ run_sql = run
 
 
 def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('sql', help='One SELECT query; table references use quoted asset paths.')
+    args = parser.parse_args(argv)
+    if not args.sql.strip():
+        parser.error('Supply one nonempty SELECT query.')
     with sql_trace.operation() as root:
-        result = _main(argv)
+        result = _main(args.sql)
         if root is not None:
             from opentelemetry.trace import Status, StatusCode
             root.set_attribute('trace.outcome', 'success' if result == 0 else 'failure')
@@ -105,12 +110,9 @@ def main(argv=None):
         return result
 
 
-def _main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('sql', help='One SELECT query; table references use quoted asset paths.')
-    args = parser.parse_args(argv)
+def _main(sql):
     try:
-        data = _execute(args.sql)
+        data = _execute(sql)
         with sql_trace.step('ats.skill.sql.output'):
             print(format_table(data['columns'], data['rows']), flush=True)
         if data.get('truncated'):
