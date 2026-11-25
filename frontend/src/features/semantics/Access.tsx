@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Field, Input, Textarea } from '@/components/omni/ui'
 import { Tabs } from '@/components/omni/navigation'
 import {request as atsRequest, useApi} from '@/lib/api'
-import { PrincipalSelect, type Principals } from './PrincipalSelect'
+import { AccessSelect, PrincipalSelect, type Principals } from './PrincipalSelect'
 import './access.css'
 
 type Grant = { resource: string; users: string[]; roles: string[]; row_sql: string | null }
@@ -13,7 +13,11 @@ type Request = <T>(path: string, options?: RequestInit) => Promise<T>
 
 export const permissionRequest: Request = (path, options) => atsRequest(`/api/semantics${path}`, {...options, invalidate: false, headers: {'Content-Type': 'application/json', ...options?.headers}, parseJson: text => text ? JSON.parse(text) : undefined})
 
-const ids = (value: string) => [...new Set(value.split(/\s+/).filter(Boolean))]
+function PrincipalDirectoryStatus({directory}: {directory: ReturnType<typeof useApi<Principals>>}) {
+  if (directory.error) return <div role="alert">{directory.error} <Button type="button" variant="secondary" onClick={directory.retry}>Retry</Button></div>
+  if (directory.loading) return <WorkspaceSkeleton label="Loading users and roles" variant="form"/>
+  return null
+}
 
 function usePolicy(request: Request) {
   const [policy, setPolicy] = useState<Policy>()
@@ -69,8 +73,7 @@ function GrantForm({initial, permissionCte, request, reload}: {initial: Grant; p
     if (pending || !principals.data) { event.preventDefault(); return }
     void save(event, '/access/grants', {resource: initial.resource, users, roles})
   }}>
-    {principals.loading && <WorkspaceSkeleton label="Loading users and roles" variant="form"/>}
-    {principals.error && <div role="alert">{principals.error} <Button variant="secondary" onClick={principals.retry}>Retry</Button></div>}
+    <PrincipalDirectoryStatus directory={principals}/>
     {principals.data && <PrincipalSelect options={principals.data} users={users} roles={roles} disabled={pending}
       onChange={(nextUsers, nextRoles) => { setUsers(nextUsers); setRoles(nextRoles) }}/>}
     {(permissionCte !== undefined || cte) && <section aria-label="Permission CTE">
@@ -81,28 +84,46 @@ function GrantForm({initial, permissionCte, request, reload}: {initial: Grant; p
   </form>
 }
 
-function RoleForm({role, policy, request, reload}: {role?: Role; policy: Policy; request: Request; reload: () => Promise<void>}) {
-  const [id, setId] = useState(role?.id ?? '')
+function RoleForm({role, policy, request, reload, onSaved}: {
+  role?: Role; policy: Policy; request: Request; reload: () => Promise<void>; onSaved: (id: string) => void
+}) {
+  const [name, setName] = useState(role?.id ?? '')
   const [rules, setRules] = useState(role?.rules ?? '')
-  const [users, setUsers] = useState(role?.users.join('\n') ?? '')
-  const [resources, setResources] = useState(policy.grants.filter(grant => role && grant.roles.includes(role.id)).map(grant => grant.resource).join('\n'))
-  const {save, pending, feedback} = useSave(request, reload)
-  return <form className="access-form" onSubmit={event => void save(event, '/access/roles', {id, rules: rules.trim(), users: ids(users), resources: ids(resources)})}>
-    <Field id="role-id" label="Role ID"><Input id="role-id" value={id} disabled={!!role} onChange={e => setId(e.target.value)} required/></Field>
-    <Field id="role-users" label="User IDs"><Textarea id="role-users" value={users} onChange={e => setUsers(e.target.value)}/></Field>
-    <Field id="role-rule" label="CEL membership rule"><Textarea id="role-rule" value={rules} onChange={e => setRules(e.target.value)}/></Field>
-    <Field id="role-assets" label="Semantic resource IDs"><Textarea id="role-assets" value={resources} onChange={e => setResources(e.target.value)}/></Field>
-    <Button type="submit" disabled={pending}>Save role</Button>{feedback}
+  const [users, setUsers] = useState(role?.users ?? [])
+  const [resources, setResources] = useState(policy.grants.filter(grant => role && grant.roles.includes(role.id)).map(grant => grant.resource))
+  const principals = useApi<Principals>('/api/semantics/access/principals')
+  const id = role?.id ?? name.trim().replace(/\s+/g, '-')
+  const duplicate = !role && policy.roles.some(existing => existing.id === id)
+  const {save, pending, feedback} = useSave(request, async () => { await reload(); onSaved(id) })
+  const resourceChoices = new Map([...new Set([...policy.resources, ...resources])].map(path => [path, path.split('/').at(-1) ?? path]))
+  const ready = !pending && !!principals.data && !!id && !duplicate
+  return <form className="access-form" onSubmit={event => {
+    if (!ready) { event.preventDefault(); return }
+    void save(event, '/access/roles', {id, rules: rules.trim(), users, resources})
+  }}>
+    <Field id="role-name" label="Role name"><Input id="role-name" value={name} disabled={pending || !!role}
+      onChange={e => setName(e.target.value)} pattern={role ? undefined : '[a-zA-Z0-9._\\- ]+'} required/></Field>
+    {duplicate && <p role="alert">A role with this name already exists.</p>}
+    <PrincipalDirectoryStatus directory={principals}/>
+    {principals.data && <AccessSelect title="Members" placeholder="Search people by name" empty="No matching people."
+      choices={new Map(principals.data.users.map(user => [user.id, user.label]))} selected={users} disabled={pending}
+      detail={key => `User · ${key}`} onChange={setUsers}/>}
+    <Field id="role-rule" label="CEL membership rule"><Textarea id="role-rule" value={rules} disabled={pending} onChange={e => setRules(e.target.value)}/></Field>
+    <AccessSelect title="Semantic resources" placeholder="Search assets or catalogs" empty="No matching resources."
+      choices={resourceChoices} selected={resources} disabled={pending} detail={key => `Resource · ${key}`} onChange={setResources}/>
+    <Button type="submit" disabled={!ready}>Save role</Button>{feedback}
   </form>
 }
 
 function Audit({subjects, request}: {subjects: string[]; request: Request}) {
+  const principals = useApi<Principals>('/api/semantics/access/principals')
   const [subject, setSubject] = useState('')
   const [result, setResult] = useState<{user_id: string; resources: Record<string, string[]> | null}>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   async function lookup(event: FormEvent) {
     event.preventDefault()
+    if (!subject || pending) return
     setError(''); setResult(undefined); setPending(true)
     try { setResult(await request(`/access/users/${encodeURIComponent(subject.trim())}`)) }
     catch (e) { setError(e instanceof Error ? e.message : 'Unable to load resources.') }
@@ -110,10 +131,13 @@ function Audit({subjects, request}: {subjects: string[]; request: Request}) {
   }
   return <div className="access-audit">
     <form className="access-form" onSubmit={event => void lookup(event)}>
-      <Field id="audit-user" label="User ID"><Input id="audit-user" value={subject} onChange={e => setSubject(e.target.value)} required/></Field>
-      <Button type="submit" disabled={pending}>Look up resources</Button>
+      <PrincipalDirectoryStatus directory={principals}/>
+      {principals.data && <AccessSelect single title="User" placeholder="Search people by name" empty="No matching people."
+        choices={new Map([...subjects.map(user => [user, user] as const), ...principals.data.users.map(user => [user.id, user.label] as const)])}
+        selected={subject ? [subject] : []} disabled={pending} detail={key => `User · ${key}`}
+        onChange={keys => { setSubject(keys[0] ?? ''); setResult(undefined); setError('') }}/>}
+      <Button type="submit" disabled={pending || !subject}>Look up resources</Button>
     </form>
-    {subjects.length > 0 && <ul aria-label="Users with cached resources">{subjects.map(user => <li key={user}><Button variant="ghost" onClick={() => setSubject(user)}>{user}</Button></li>)}</ul>}
     {error && <p role="alert">{error}</p>}
     {result && <section aria-label="Cached resources">
       <h2>{result.user_id}</h2>
@@ -155,7 +179,7 @@ export function AccessCenter({request}: {request: Request}) {
           <li><Button variant="secondary" onClick={() => setSelected('')}>New role</Button></li>
           {policy.roles.map(role => <li key={role.id}><Button variant="ghost" aria-pressed={selected === role.id} onClick={() => setSelected(role.id)}>{role.id}</Button></li>)}
         </ul>
-        {selected !== undefined && <RoleForm key={selected} role={policy.roles.find(role => role.id === selected)} policy={policy} request={request} reload={reload}/>}
+        {selected !== undefined && <RoleForm key={selected} role={policy.roles.find(role => role.id === selected)} policy={policy} request={request} reload={reload} onSaved={setSelected}/>}
       </div>},
       {value: 'assets', label: 'Assets', content: <ResourceEditor policy={policy} request={request} reload={reload}/>},
       {value: 'users', label: 'User resources', content: <Audit subjects={policy.subjects} request={request}/>},

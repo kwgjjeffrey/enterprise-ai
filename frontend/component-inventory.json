@@ -1702,11 +1702,13 @@
   "src/features/semantics/Access.tsx": {
     "source": "business composition",
     "controls": [
+      "AccessSelect",
       "Audit",
       "Button",
       "Field",
       "GrantForm",
       "Input",
+      "PrincipalDirectoryStatus",
       "PrincipalSelect",
       "ResourceEditor",
       "RoleForm",
@@ -1754,6 +1756,7 @@
   "src/features/semantics/PrincipalSelect.tsx": {
     "source": "business composition",
     "controls": [
+      "AccessSelect",
       "Check",
       "ChevronDown",
       "Combobox.Chip",
@@ -1771,6 +1774,7 @@
       "Combobox.Root",
       "Combobox.Trigger",
       "X",
+      "div",
       "span"
     ],
     "imports": [
