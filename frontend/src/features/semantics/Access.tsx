@@ -8,7 +8,7 @@ import './access.css'
 
 type Grant = { resource: string; users: string[]; roles: string[]; row_sql: string | null }
 type Role = { id: string; rules: string; users: string[] }
-type Policy = { grants: Grant[]; roles: Role[]; resources: string[]; subjects: string[]; tables: string[] }
+type Policy = { grants: Grant[]; roles: Role[]; resources: string[]; subjects: string[] }
 type Request = <T>(path: string, options?: RequestInit) => Promise<T>
 
 export const permissionRequest: Request = (path, options) => atsRequest(`/api/semantics${path}`, {...options, invalidate: false, headers: {'Content-Type': 'application/json', ...options?.headers}, parseJson: text => text ? JSON.parse(text) : undefined})
@@ -137,7 +137,7 @@ function ResourceEditor({policy, request, reload}: {policy: Policy; request: Req
       </li>)}</ul>
     </section>
     {resource && <section><h2>{resource}</h2><GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}}
-      permissionCte={policy.tables.includes(resource) ? null : undefined} request={request} reload={reload}/></section>}
+      request={request} reload={reload}/></section>}
   </div>
 }
 
