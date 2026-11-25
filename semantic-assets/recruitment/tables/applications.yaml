@@ -1,6 +1,7 @@
 type: table
-# The ats_visible invocation source enforces the ATS actor’s business read scope.
-row_sql: SELECT * FROM ${source}
+row_sql: |-
+  SELECT * FROM ${source}
+  WHERE id IN (SELECT id FROM ${scope.applications})
 description: One candidate recruiting process for a job. status independently tracks active/archived;
   stage retains Screening through Hired even while archived. This table contains current state, not historical
   stage entries. Use recruitment/tables/application_stage_changes for stage-entry history and recruitment/tables/application_status_changes

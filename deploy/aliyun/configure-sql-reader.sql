@@ -21,3 +21,9 @@ GRANT SELECT ON ats_visible.jobs, ats_visible.applications,
   ats_visible.application_status_changes, ats_visible.resume_evaluation_tasks,
   ats_visible.application_funnel_events, ats_visible.channel_sources TO ats_sql_reader;
 GRANT ats_sql_reader TO :"application_role";
+DO $$ BEGIN
+  IF to_regnamespace('semantic_permissions') IS NOT NULL THEN
+    GRANT USAGE ON SCHEMA semantic_permissions TO ats_sql_reader;
+    GRANT SELECT ON semantic_permissions.applications, semantic_permissions.jobs TO ats_sql_reader;
+  END IF;
+END $$;

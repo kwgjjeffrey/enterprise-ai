@@ -29,12 +29,14 @@ pub struct RowScope {
     projection: Option<Vec<String>>,
     column: Option<String>,
     attribute: Option<String>,
+    #[serde(default)]
+    membership: Option<String>,
 }
 
 impl RowScope {
     pub fn parse(sql: &str, columns: &[String]) -> Result<Self, String> {
         let invalid = || {
-            "Use SELECT * or a comma-separated list of registered columns FROM ${source}, optionally with WHERE column = ANY(:visiting_user.as_leader.org_id) or user_id.".to_owned()
+            "Use SELECT * or a comma-separated list of registered columns FROM ${source}, optionally with WHERE column = ANY(:visiting_user.as_leader.org_id) or user_id, or WHERE column IN (SELECT id FROM ${scope.name}).".to_owned()
         };
         let words: Vec<_> = sql.split_whitespace().collect();
         let Some((select, rest)) = words.split_first() else {
@@ -61,8 +63,8 @@ impl RowScope {
             }
             Some(fields)
         };
-        let (column, attribute) = match &rest[source + 2..] {
-            [] => (None, None),
+        let (column, attribute, membership) = match &rest[source + 2..] {
+            [] => (None, None, None),
             [where_word, column, "=", any]
                 if where_word.eq_ignore_ascii_case("where")
                     && columns.iter().any(|name| name == column) =>
@@ -72,7 +74,22 @@ impl RowScope {
                     .and_then(|s| s.strip_suffix(')'))
                     .filter(|value| matches!(*value, "org_id" | "user_id"))
                     .ok_or_else(invalid)?;
-                (Some((*column).into()), Some(attribute.into()))
+                (Some((*column).into()), Some(attribute.into()), None)
+            }
+            [where_word, column, operator, select, id, from, scope]
+                if where_word.eq_ignore_ascii_case("where")
+                    && operator.eq_ignore_ascii_case("in")
+                    && select.eq_ignore_ascii_case("(select")
+                    && id.eq_ignore_ascii_case("id")
+                    && from.eq_ignore_ascii_case("from")
+                    && columns.iter().any(|name| name == column) =>
+            {
+                let name = scope
+                    .strip_prefix("${scope.")
+                    .and_then(|scope| scope.strip_suffix("})"))
+                    .filter(|name| valid_scope_name(name))
+                    .ok_or_else(invalid)?;
+                (Some((*column).into()), None, Some(name.into()))
             }
             _ => return Err(invalid()),
         };
@@ -80,6 +97,7 @@ impl RowScope {
             projection,
             column,
             attribute,
+            membership,
         })
     }
 
@@ -92,9 +110,9 @@ impl RowScope {
     }
 
     fn predicate(&self, columns: &[String]) -> Result<String, String> {
-        match (&self.column, &self.attribute) {
-            (None, None) => Ok(String::new()),
-            (Some(column), Some(attribute))
+        match (&self.column, &self.attribute, &self.membership) {
+            (None, None, None) => Ok(String::new()),
+            (Some(column), Some(attribute), None)
                 if columns.contains(column)
                     && matches!(attribute.as_str(), "org_id" | "user_id") =>
             {
@@ -104,9 +122,27 @@ impl RowScope {
                     attribute
                 ))
             }
+            (Some(column), None, Some(name))
+                if columns.contains(column) && valid_scope_name(name) =>
+            {
+                Ok(format!(
+                    " WHERE {} IN (SELECT id FROM semantic_permissions.{})",
+                    quoted(column),
+                    quoted(name)
+                ))
+            }
             _ => Err("The permission CTE refers to an unknown column or attribute.".into()),
         }
     }
+}
+
+// Only database-owned actor-scoped key relations live in this namespace.
+fn valid_scope_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 63
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte == b'_')
 }
 
 pub type Catalog = BTreeMap<String, Table>;
@@ -460,6 +496,28 @@ mod tests {
         table.row_scope = Some(RowScope::parse(editor, &table.columns).unwrap());
         let result = compile(r#"SELECT count(*) FROM "app/tables/jobs" AS a JOIN "app/tables/jobs" AS b ON a.id = b.id"#, &catalog).unwrap();
         assert_eq!(result.sql.matches("ats.semantic_attributes").count(), 2);
+    }
+
+    #[test]
+    fn membership_cte_binds_only_registered_columns_and_scoped_keys() {
+        let mut catalog = catalog();
+        let table = catalog.get_mut("app/tables/jobs").unwrap();
+        let expression = "SELECT title FROM ${source} WHERE id IN (SELECT id FROM ${scope.jobs})";
+        table.row_scope = Some(RowScope::parse(expression, &table.columns).unwrap());
+        for invalid in [
+            expression.replace("WHERE id", "WHERE secret"),
+            expression.replace("${scope.jobs}", "public.jobs"),
+            expression.replace("${scope.jobs}", "${scope.public.jobs}"),
+        ] {
+            assert!(RowScope::parse(&invalid, &table.columns).is_err());
+        }
+        let result = compile(r#"SELECT * FROM "app/tables/jobs""#, &catalog).unwrap();
+        assert!(
+            result
+                .sql
+                .contains(r#"WHERE "id" IN (SELECT id FROM semantic_permissions."jobs")"#)
+        );
+        assert!(compile("SELECT * FROM semantic_permissions.jobs", &catalog).is_err());
     }
 
     #[test]

@@ -1,6 +1,7 @@
 type: table
-# The ats_visible invocation source enforces the ATS actor’s business read scope.
-row_sql: SELECT * FROM ${source}
+row_sql: |-
+  SELECT * FROM ${source}
+  WHERE application_id IN (SELECT id FROM ${scope.applications})
 description: Live Application funnel facts, one row per qualifying activity and metric. All counts deduplicate
   Application IDs within the selected period/group. Interview numbers use the full completed history before
   report time filtering; round 5+ collapses numbers >=5. Passed means current positive feedback (evaluation

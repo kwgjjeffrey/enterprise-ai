@@ -1,6 +1,7 @@
 type: table
-# The ats_visible invocation source enforces the ATS actor’s business read scope.
-row_sql: SELECT * FROM ${source}
+row_sql: |-
+  SELECT * FROM ${source}
+  WHERE application_id IN (SELECT id FROM ${scope.applications})
 description: 'Application stage-entry history, one row per recorded transition, including the initial
   stage on creation. Use changed_at for entries during a period, not applications.created_at or the current
   stage. Re-entry produces another row: count distinct application_id for applications, or rows for transitions.

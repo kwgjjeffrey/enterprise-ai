@@ -1,6 +1,7 @@
 type: table
-# The ats_visible invocation source enforces the ATS actor’s business read scope.
-row_sql: SELECT * FROM ${source}
+row_sql: |-
+  SELECT * FROM ${source}
+  WHERE application_id IN (SELECT id FROM ${scope.applications})
 description: Interview scheduling, assigned accounts, venue and meeting minutes
 columns:
 - name: id

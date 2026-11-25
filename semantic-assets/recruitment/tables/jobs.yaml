@@ -1,6 +1,7 @@
 type: table
-# The ats_visible invocation source enforces the ATS actor’s business read scope.
-row_sql: SELECT * FROM ${source}
+row_sql: |-
+  SELECT * FROM ${source}
+  WHERE id IN (SELECT id FROM ${scope.jobs})
 description: Recruiting positions and hiring requirements Rows are restricted to the authenticated account’s
   job roles.
 columns:
