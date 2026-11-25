@@ -1712,6 +1712,7 @@
       "PrincipalSelect",
       "ResourceEditor",
       "RoleForm",
+      "StaticResourceTree",
       "Tabs",
       "Textarea",
       "WorkspaceSkeleton",
@@ -1837,6 +1838,23 @@
       "@/components/ui/dropdown-menu",
       "@/components/ui/table",
       "@/components/workspace-skeleton"
+    ]
+  },
+  "src/features/semantics/StaticResourceTree.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ChevronRight",
+      "Field",
+      "FileText",
+      "Folder",
+      "Input",
+      "Tree",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/ui"
     ]
   },
   "src/features/settings/ChannelSources.tsx": {

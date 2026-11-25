@@ -15,3 +15,8 @@
 }
 .role-editor > section > ul { max-height: 55vh; overflow: auto; }
 .role-editor > section > ul button { white-space: normal; text-align: left; height: auto; min-height: 32px; }
+.static-resource-tree { min-width: 0; display: grid; gap: 8px; }
+.static-resource-tree > p { font-size: 13px; color: var(--color-muted-foreground); }
+.static-resource-tree .rc-tree { max-height: 340px; overflow: auto; padding: 8px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-background); }
+.static-resource-tree .rc-tree-treenode { min-height: 26px; align-items: center; }
+.static-resource-tree .rc-tree-switcher, .static-resource-tree .rc-tree-iconEle { display: inline-flex; align-items: center; justify-content: center; }

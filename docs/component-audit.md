@@ -617,3 +617,7 @@ Production `agent-harness-f72219c` verified the three choices, active-turn disab
 Omni Builder common components were reviewed. The fixed multiselect lacks search, and the searchable variant expects an Omni function source. The existing ATS Base UI Combobox adapter now serves role members and resources, audit user lookup, Permission Center asset grants, and Semantics Access Policy. It preserves canonical IDs in the saved payload and uses directory labels and resource paths for search. Base UI owns keyboard, focus, selection, and dismissal.
 
 Real isolated API browser checks exercised new role creation, selecting multiple members and an asset and catalog, removal, disabled state during save, reload and edit persistence, user audit, both grant editors, keyboard selection, Escape and focus return, empty results, directory failure and retry, and the 390px layout. Semantics grant writes were verified through save, reload, and removal.
+
+### Static permissions resource tree
+
+Omni Builder common components were reviewed. The Permission Center reuses the Semantics browser's installed rc-tree library and path-tree builder for Roles and Assets. Only the server's static resource list supplies options. Catalog checks save the catalog path and rely on server-side inheritance. Keyboard selection with End and Space, expansion, search, empty results, disabled state, save and reload, Assets catalog navigation and 390px width were verified against the isolated real API. Role and grant writes both rejected runtime and business-record paths.

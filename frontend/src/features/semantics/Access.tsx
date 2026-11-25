@@ -4,6 +4,7 @@ import { Button, Field, Input, Textarea } from '@/components/omni/ui'
 import { Tabs } from '@/components/omni/navigation'
 import {request as atsRequest, useApi} from '@/lib/api'
 import { AccessSelect, PrincipalSelect, type Principals } from './PrincipalSelect'
+import { StaticResourceTree } from './StaticResourceTree'
 import './access.css'
 
 type Grant = { resource: string; users: string[]; roles: string[]; row_sql: string | null }
@@ -90,12 +91,11 @@ function RoleForm({role, policy, request, reload, onSaved}: {
   const [name, setName] = useState(role?.id ?? '')
   const [rules, setRules] = useState(role?.rules ?? '')
   const [users, setUsers] = useState(role?.users ?? [])
-  const [resources, setResources] = useState(policy.grants.filter(grant => role && grant.roles.includes(role.id)).map(grant => grant.resource))
+  const [resources, setResources] = useState(policy.grants.filter(grant => role && policy.resources.includes(grant.resource) && grant.roles.includes(role.id)).map(grant => grant.resource))
   const principals = useApi<Principals>('/api/semantics/access/principals')
   const id = role?.id ?? name.trim().replace(/\s+/g, '-')
   const duplicate = !role && policy.roles.some(existing => existing.id === id)
   const {save, pending, feedback} = useSave(request, async () => { await reload(); onSaved(id) })
-  const resourceChoices = new Map([...new Set([...policy.resources, ...resources])].map(path => [path, path.split('/').at(-1) ?? path]))
   const ready = !pending && !!principals.data && !!id && !duplicate
   return <form className="access-form" onSubmit={event => {
     if (!ready) { event.preventDefault(); return }
@@ -109,8 +109,7 @@ function RoleForm({role, policy, request, reload, onSaved}: {
       choices={new Map(principals.data.users.map(user => [user.id, user.label]))} selected={users} disabled={pending}
       detail={key => `User · ${key}`} onChange={setUsers}/>}
     <Field id="role-rule" label="CEL membership rule"><Textarea id="role-rule" value={rules} disabled={pending} onChange={e => setRules(e.target.value)}/></Field>
-    <AccessSelect title="Semantic resources" placeholder="Search assets or catalogs" empty="No matching resources."
-      choices={resourceChoices} selected={resources} disabled={pending} detail={key => `Resource · ${key}`} onChange={setResources}/>
+    <StaticResourceTree paths={policy.resources} selected={resources} disabled={pending} onChange={setResources} multiple/>
     <Button type="submit" disabled={!ready}>Save role</Button>{feedback}
   </form>
 }
@@ -149,17 +148,10 @@ function Audit({subjects, request}: {subjects: string[]; request: Request}) {
 }
 
 function ResourceEditor({policy, request, reload}: {policy: Policy; request: Request; reload: () => Promise<void>}) {
-  const [query, setQuery] = useState('')
   const [resource, setResource] = useState('')
   const grant = policy.grants.find(item => item.resource === resource)
-  const matches = policy.resources.filter(item => item.toLowerCase().includes(query.toLowerCase()))
   return <div className="role-editor">
-    <section>
-      <Field id="access-resource-search" label="Search resources"><Input id="access-resource-search" value={query} onChange={event => setQuery(event.target.value)}/></Field>
-      <ul aria-label="Semantic resources">{matches.map(item => <li key={item}>
-        <Button variant="ghost" aria-pressed={item === resource} onClick={() => setResource(item)}>{item}</Button>
-      </li>)}</ul>
-    </section>
+    <StaticResourceTree paths={policy.resources} selected={resource ? [resource] : []} onChange={paths => setResource(paths[0] ?? '')}/>
     {resource && <section><h2>{resource}</h2><GrantForm key={resource} initial={grant ?? {resource, users: [], roles: [], row_sql: null}}
       request={request} reload={reload}/></section>}
   </div>
