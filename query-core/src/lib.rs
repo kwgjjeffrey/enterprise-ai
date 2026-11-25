@@ -25,42 +25,87 @@ pub struct Table {
 }
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct RowScope {
-    column: String,
-    attribute: String,
+    #[serde(default)]
+    projection: Option<Vec<String>>,
+    column: Option<String>,
+    attribute: Option<String>,
 }
 
 impl RowScope {
     pub fn parse(sql: &str, columns: &[String]) -> Result<Self, String> {
+        let invalid = || {
+            "Use SELECT * or a comma-separated list of registered columns FROM ${source}, optionally with WHERE column = ANY(:visiting_user.as_leader.org_id) or user_id.".to_owned()
+        };
         let words: Vec<_> = sql.split_whitespace().collect();
-        if let [select, "*", from, "${source}", where_word, column, "=", any] = words.as_slice()
-            && select.eq_ignore_ascii_case("select")
-            && from.eq_ignore_ascii_case("from")
-            && where_word.eq_ignore_ascii_case("where")
-            && columns.iter().any(|name| name == column)
-            && let Some(attribute) = any
-                .strip_prefix("ANY(:visiting_user.as_leader.")
-                .and_then(|s| s.strip_suffix(')'))
-            && matches!(attribute, "org_id" | "user_id")
-        {
-            return Ok(Self {
-                column: (*column).into(),
-                attribute: attribute.into(),
-            });
+        let Some((select, rest)) = words.split_first() else {
+            return Err(invalid());
+        };
+        if !select.eq_ignore_ascii_case("select") {
+            return Err(invalid());
         }
-        Err("Use SELECT * FROM ${source} WHERE column = ANY(:visiting_user.as_leader.org_id) with a registered column or the user_id attribute.".into())
+        let source = rest
+            .windows(2)
+            .position(|pair| pair[0].eq_ignore_ascii_case("from") && pair[1] == "${source}")
+            .ok_or_else(invalid)?;
+        let projection = if rest[..source] == ["*"] {
+            None
+        } else {
+            let names = rest[..source].join(" ");
+            let fields: Vec<_> = names.split(',').map(str::trim).map(str::to_owned).collect();
+            if fields
+                .iter()
+                .any(|field| field.is_empty() || !columns.contains(field))
+                || fields.iter().collect::<HashSet<_>>().len() != fields.len()
+            {
+                return Err(invalid());
+            }
+            Some(fields)
+        };
+        let (column, attribute) = match &rest[source + 2..] {
+            [] => (None, None),
+            [where_word, column, "=", any]
+                if where_word.eq_ignore_ascii_case("where")
+                    && columns.iter().any(|name| name == column) =>
+            {
+                let attribute = any
+                    .strip_prefix("ANY(:visiting_user.as_leader.")
+                    .and_then(|s| s.strip_suffix(')'))
+                    .filter(|value| matches!(*value, "org_id" | "user_id"))
+                    .ok_or_else(invalid)?;
+                (Some((*column).into()), Some(attribute.into()))
+            }
+            _ => return Err(invalid()),
+        };
+        Ok(Self {
+            projection,
+            column,
+            attribute,
+        })
+    }
+
+    fn visible_columns<'a>(&'a self, columns: &'a [String]) -> Result<&'a [String], String> {
+        let visible = self.projection.as_deref().unwrap_or(columns);
+        if visible.is_empty() || visible.iter().any(|column| !columns.contains(column)) {
+            return Err("The permission CTE refers to an unknown column.".into());
+        }
+        Ok(visible)
     }
 
     fn predicate(&self, columns: &[String]) -> Result<String, String> {
-        if !columns.contains(&self.column)
-            || !matches!(self.attribute.as_str(), "org_id" | "user_id")
-        {
-            return Err("The row policy refers to an unknown column or attribute.".into());
+        match (&self.column, &self.attribute) {
+            (None, None) => Ok(String::new()),
+            (Some(column), Some(attribute))
+                if columns.contains(column)
+                    && matches!(attribute.as_str(), "org_id" | "user_id") =>
+            {
+                Ok(format!(
+                    " WHERE {}::text = ANY(ARRAY(SELECT pg_catalog.jsonb_array_elements_text(pg_catalog.current_setting('ats.semantic_attributes', true)::jsonb -> 'as_leader' -> '{}')))",
+                    quoted(column),
+                    attribute
+                ))
+            }
+            _ => Err("The permission CTE refers to an unknown column or attribute.".into()),
         }
-        Ok(format!(
-            " WHERE {}::text = ANY(ARRAY(SELECT pg_catalog.jsonb_array_elements_text(pg_catalog.current_setting('ats.semantic_attributes', true)::jsonb -> 'as_leader' -> '{}')))",
-            quoted(&self.column),
-            self.attribute
-        ))
     }
 }
 
@@ -310,19 +355,20 @@ impl VisitorMut for Bind<'_> {
         if table.columns.is_empty() {
             return ControlFlow::Break("The table exposes no queryable columns.".into());
         }
-        let predicate = match table
-            .row_scope
-            .as_ref()
-            .map(|scope| scope.predicate(&table.columns))
-            .transpose()
-        {
-            Ok(predicate) => predicate.unwrap_or_default(),
-            Err(error) => return ControlFlow::Break(error),
+        let (columns, predicate) = match &table.row_scope {
+            Some(scope) => match scope.visible_columns(&table.columns).and_then(|columns| {
+                scope
+                    .predicate(&table.columns)
+                    .map(|predicate| (columns, predicate))
+            }) {
+                Ok(visible) => visible,
+                Err(error) => return ControlFlow::Break(error),
+            },
+            None => (table.columns.as_slice(), String::new()),
         };
         let projection = format!(
             "SELECT {} FROM {}.{}{predicate}",
-            table
-                .columns
+            columns
                 .iter()
                 .map(|c| quoted(c))
                 .collect::<Vec<_>>()
@@ -414,6 +460,24 @@ mod tests {
         table.row_scope = Some(RowScope::parse(editor, &table.columns).unwrap());
         let result = compile(r#"SELECT count(*) FROM "app/tables/jobs" AS a JOIN "app/tables/jobs" AS b ON a.id = b.id"#, &catalog).unwrap();
         assert_eq!(result.sql.matches("ats.semantic_attributes").count(), 2);
+    }
+
+    #[test]
+    fn permission_cte_can_hide_the_filter_column_and_reject_unknown_fields() {
+        let mut catalog = catalog();
+        let table = catalog.get_mut("app/tables/jobs").unwrap();
+        let policy = "SELECT title FROM ${source} WHERE id = ANY(:visiting_user.as_leader.user_id)";
+        assert!(RowScope::parse("SELECT id, id FROM ${source}", &table.columns).is_err());
+        assert!(RowScope::parse("SELECT secret FROM ${source}", &table.columns).is_err());
+        assert!(RowScope::parse("SELECT title FROM ${source}", &table.columns).is_ok());
+        table.row_scope = Some(RowScope::parse(policy, &table.columns).unwrap());
+        let result = compile(r#"SELECT * FROM "app/tables/jobs""#, &catalog).unwrap();
+        assert!(
+            result
+                .sql
+                .contains(r#"SELECT "title" FROM "scoped"."jobs" WHERE"#)
+        );
+        assert!(result.sql.contains(r#""id"::TEXT = ANY"#), "{}", result.sql);
     }
 
     #[test]
