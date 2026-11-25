@@ -1,4 +1,6 @@
 type: table
+# The ats_visible invocation source enforces the ATS actor’s business read scope.
+row_sql: SELECT * FROM ${source}
 description: Recruiting positions and hiring requirements Rows are restricted to the authenticated account’s
   job roles.
 columns:
@@ -43,23 +45,23 @@ columns:
   nullable: false
   description: Updated at
 - name: owner_id
-  type: uuid
+  type: text
   nullable: true
   description: Job owner; grants visibility.
 - name: hiring_manager_id
-  type: uuid
+  type: text
   nullable: true
   description: Hiring manager; grants visibility.
 - name: collaborator_ids
-  type: uuid[]
+  type: text[]
   nullable: false
   description: Collaborators; grants visibility.
 - name: resume_evaluator_ids
-  type: uuid[]
+  type: text[]
   nullable: false
   description: Resume evaluation defaults only; no access grant.
 - name: interviewer_ids
-  type: uuid[]
+  type: text[]
   nullable: false
   description: Preferred interviewers only; no access grant.
 - name: department_ref

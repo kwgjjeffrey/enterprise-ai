@@ -1,4 +1,6 @@
 type: table
+# The ats_visible invocation source enforces the ATS actor’s business read scope.
+row_sql: SELECT * FROM ${source}
 description: Interview recommendations and feedback linked to a scheduled interview
 columns:
 - name: id

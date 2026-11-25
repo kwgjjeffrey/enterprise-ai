@@ -1,4 +1,6 @@
 type: table
+# The ats_visible invocation source enforces the ATS actor’s business read scope.
+row_sql: SELECT * FROM ${source}
 description: Application archive, restore and archive-reason change history, one row per recorded change.
   Status is independent of recruiting stage. A reason-only edit retains the same from_status and to_status;
   it is not another archive event. Count archive transitions with from_status = 'active' and to_status

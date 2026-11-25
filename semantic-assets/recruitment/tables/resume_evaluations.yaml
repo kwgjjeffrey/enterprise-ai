@@ -1,4 +1,6 @@
 type: table
+# The ats_visible invocation source enforces the ATS actor’s business read scope.
+row_sql: SELECT * FROM ${source}
 description: "Resume evaluation decisions, authenticated reviewers and reasons"
 columns:
 - name: id
@@ -14,7 +16,7 @@ columns:
   type: text
   description: "Record notes"
 - name: reviewer_id
-  type: uuid
+  type: text
   description: "Authenticated evaluator account"
 - name: reviewer
   type: text

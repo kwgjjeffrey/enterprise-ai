@@ -1,4 +1,6 @@
 type: table
+# The ats_visible invocation source enforces the ATS actor’s business read scope.
+row_sql: SELECT * FROM ${source}
 description: Resume evaluation requests, including completed and withdrawn requests. Count distinct application_id
   for Evaluation Arranged, using created_at. Multiple reviewers are separate requests for one Application;
   later withdrawal does not erase the historical arrangement. Rows follow current Application permissions.
@@ -12,11 +14,11 @@ columns:
   nullable: false
   description: Related Application identifier
 - name: assignee_id
-  type: uuid
+  type: text
   nullable: false
   description: Current assigned evaluator account
 - name: assigned_by
-  type: uuid
+  type: text
   nullable: false
   description: Account that created this request
 - name: evaluation_id

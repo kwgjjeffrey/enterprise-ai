@@ -1,4 +1,6 @@
 type: table
+# The ats_visible invocation source enforces the ATS actor’s business read scope.
+row_sql: SELECT * FROM ${source}
 description: Application Test records. Creation counts as Test Arranged; passed or failed counts as Test
   Completed. completed_at records the current completion transition. Existing completed records with unknown
   time remain null; never substitute created_at or updated_at.
