@@ -28,6 +28,7 @@ def operation():
     if not endpoint:
         yield None
         return
+    setup_started = time.monotonic_ns()
     target = urlsplit(endpoint)
     if target.scheme != 'http' or target.hostname != '127.0.0.1' or target.username:
         raise ValueError('SQL tracing requires a loopback OTLP collector.')
@@ -40,13 +41,17 @@ def operation():
     provider = TracerProvider(resource=Resource.create({'service.name': 'ats-skill'}))
     provider.add_span_processor(BatchSpanProcessor(OTLPSpanExporter(endpoint=endpoint, timeout=3)))
     _trace_api, _tracer = trace, provider.get_tracer('ats.skill.sql')
+    setup_ms = (time.monotonic_ns() - setup_started) / 1e6
     try:
         with step(ENTRY) as root:
             yield root
         print(f'Trace ID: {root.get_span_context().trace_id:032x}', file=sys.stderr, flush=True)
     finally:
+        flush_started = time.monotonic_ns()
         provider.shutdown()
         _tracer = None
+        flush_ms = (time.monotonic_ns() - flush_started) / 1e6
+        print(f'Trace setup: {setup_ms:.3f} ms; export flush: {flush_ms:.3f} ms', file=sys.stderr, flush=True)
 
 
 @contextmanager
