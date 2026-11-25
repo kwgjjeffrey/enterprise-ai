@@ -37,7 +37,7 @@ export function PrincipalSelect({ options, users, roles, disabled, onChange }: P
         <span className="truncate">{label(key)}</span>
         <Combobox.ChipRemove aria-label={`Remove ${kind(key).toLowerCase()} ${label(key)}`} className="rounded p-0.5 hover:bg-accent"><X size={14}/></Combobox.ChipRemove>
       </Combobox.Chip>)}
-      <Combobox.Input placeholder="Search users or roles" className="min-w-24 flex-1 bg-transparent px-2 py-1 text-sm outline-none"/>
+      <Combobox.Input aria-label="Users and roles" placeholder="Search users or roles" className="min-w-24 flex-1 bg-transparent px-2 py-1 text-sm outline-none"/>
       <Combobox.Trigger aria-label="Show users and roles" className="rounded p-1 hover:bg-accent"><ChevronDown size={16}/></Combobox.Trigger>
     </Combobox.Chips>
     <Combobox.Portal>
