@@ -99,7 +99,7 @@ def main(argv=None):
     parser.add_argument('sql', help='One SELECT query; table references use quoted asset paths.')
     args = parser.parse_args(argv)
     if not args.sql.strip():
-        parser.error('Supply one nonempty SELECT query.')
+        return _main(args.sql)
     with sql_trace.operation() as root:
         result = _main(args.sql)
         if root is not None:
