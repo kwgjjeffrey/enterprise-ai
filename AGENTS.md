@@ -12,6 +12,7 @@
 - Talent is the first domain. Do not introduce tenant identifiers. `semantics/` is an independent generic service; recruiting assets live in `semantic-assets/`. Keep new interface copy in English until localization is designed.
 - Before handing off a user-facing change, verify the affected workflow in a browser against the real API. For chat changes, verify the Codex App Server connection, live events and history as applicable.
 - Delivery includes deployment: after completing and checking an ATS change, publish it directly to the established production environment and verify the affected workflow there before handing off. The user has authorized this as the default; do not wait for a separate publish request. Follow an explicit local-only or do-not-deploy instruction when provided.
+- For Semantics permissions, read [the access design](docs/semantics-access.md). Static grants use canonical asset or catalog paths. Preserve `access_grants` as the shared write source and keep business-record access with ATS. Future standalone permission points belong in the Semantics catalog as `access-resource` assets.
 - For semantic table registration, first read `semantic-assets/AGENTS.md` and `deploy/AGENTS.md`. Inspect the live schema, query view and reader grant before choosing a release path. Use `deploy/aliyun/semantics.py` for generation, checking and metadata-only publication; a metadata change alone must not trigger Rust, frontend, Runner or Skill builds.
 
 <!-- trace-skill:start -->

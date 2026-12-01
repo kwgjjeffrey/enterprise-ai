@@ -2,21 +2,43 @@
 
 The ATS process owns Semantics and uses the existing Semantics database through `SEMANTICS_DATABASE_URL`. Recruiting retains `DATABASE_URL`. Set `ATS_EMBEDDED_SEMANTICS_CONFIG` to its module configuration, with one trusted issuer and exact administrator subject IDs in `access`. The ATS sidebar exposes Permission Center at `/permissions`. The old Semantics listener is served by the same ATS process for compatibility with existing Agents. The separate service is inactive in production after cutover.
 
-Permission Center and the selected asset editor write the same asset grant records. A rule is CEL source, with `visiting_user.as_leader.org_id` and `visiting_user.as_leader.user_id` supplied as string lists. Direct users and matched roles grant access. Grants on a parent path apply to all descendant paths. A configured asset with no grants is restricted. Existing paths without a configured grant retain their existing visibility. The browser uses the copied Omni Button, Field, Input, Textarea and Tabs components. The editable resource lists accept canonical IDs separated by whitespace.
+## Asset identity and grant storage
 
-The authenticated administrator adapter accepts a complete attributes event through `PUT /api/semantics/access/users/{subject}` with body `{"as_leader":{"org_id":[],"user_id":[]}}`. This is the ownership boundary for organization attributes. An organization directory producer must supply those values for CEL rules to match. A change replaces one user's attributes and invalidates that user's projection together.
+Semantics asset definitions are authoritative for asset identity and metadata. The official catalog is published from repository files to `asset_definitions` with `origin = 'file'`. An asset path is its relative filename without `.yaml`. Catalog nodes are prefixes of these paths.
 
-Each cache row has a subject ID and JSONB map of identities to unique resource IDs. Grant, role and catalog changes invalidate cached rows in the publishing transaction. On a cache miss, consumers rebuild and insert that user's expanded resource set under the same transaction lock. Reads hit one row by primary key. The audit lookup reads the same projection and materializes it if it is missing.
+In the access model, a **resource** is an authorization target. Today that target is identified directly by the Semantics asset or catalog path. `access_grants.resource` stores that path. There is no Resource table, separately issued Resource ID, or mapping to synchronize. The Roles resource tree comes from the official asset paths and their prefixes. Runtime assets and business-record IDs are outside that tree and are rejected by the static grant writers.
 
-Row SQL accepts this query body with an exposed table column and either leadership attribute.
+`access_grants` is the single write source for direct grants on static assets and catalogs. Its `users` column holds direct user grants and its `roles` column holds direct role grants. Asset **Access Policy**, Permission Center **Assets**, and Permission Center **Roles** edit the same grant records. The UI uses searchable principal selection and a searchable catalog tree. Selecting a catalog saves its path. Descendant grants are derived at read time.
+
+Authorization matches any applicable direct-user or role grant on the path or its ancestors. If the path has at least one configured grant in that chain and none match, access is denied. A path with no configured grants in the chain retains default visibility. An empty grant restricts an asset only in the absence of a matching grant elsewhere in the chain. In particular, a grant to `all-users` on `recruitment` applies to every static descendant, including a descendant with an empty grant.
+
+## Membership, cache and business enforcement
+
+CEL belongs to `access_roles.rules`. The rule determines who belongs to a role. Explicit users in `access_roles.users` and users matched by CEL both qualify. The expression `true` matches all users evaluated by Access, including newly added users. Asset grants refer to roles and users. They carry no CEL membership expressions.
+
+The authenticated administrator adapter accepts a complete attributes update through `PUT /api/semantics/access/users/{subject}` with body `{"as_leader":{"org_id":[],"user_id":[]}}`. An organization directory producer must supply these string lists for attribute-based rules. The ATS integration does not currently include automatic organization-directory ingestion. Replacing attributes invalidates that user's cache entry.
+
+Each cache row is keyed by subject ID and stores a JSONB map such as `{"as_self":["recruitment","recruitment/tables/jobs"]}`. The cache includes expanded descendants and is a derived projection. Grant, role and catalog changes invalidate cached rows. Cache hits read by primary key. A miss rebuilds the subject under a per-subject transaction lock coordinated with the global policy barrier. The User resources audit uses the same projection.
+
+ATS page and registered HTTP entry points consult asset authorization. The business handlers also enforce record permissions. An asset grant for Jobs or Applications governs use of that semantic capability. ATS determines which individual job or application records the caller can see and which changes they can make.
+
+Table YAML may declare a read-only `row_sql` Permission CTE. ATS resolves the registered table, projects the permitted columns and applies the predicate under its constrained SQL reader identity. For example, Assessments uses:
 
 ```sql
-SELECT * FROM ${source} WHERE department_id = ANY(:visiting_user.as_leader.org_id)
+SELECT * FROM ${source}
+WHERE application_id IN (SELECT id FROM ${scope.applications})
 ```
 
-ATS compiles an access CTE inside each table projection, with the subject attributes bound through a transaction-local setting. It executes on the existing read-only SQL role, through the existing registered relation. Existing database access rules also apply. Legacy and canonical table paths use the same projection. Conditional forms beyond membership in a single attribute list require an extension to the shared compiler.
+The application scope resolves readable application IDs using the current authenticated ATS actor and the same reader relation as the API. Jobs has a corresponding job scope. The compiler also supports a registered column checked against `visiting_user.as_leader.org_id` or `user_id`. Database views remain an enforcement layer. The YAML in the repository is authoritative for official CTEs, and the online Access Policy editor displays them read-only.
 
-The ATS workspace checks declared page routes against the same cache. Registered HTTP operations are checked by the ATS backend before the domain handler. Existing business authorization still runs on each handler. Portable pages retain their original ownership and publication checks.
+## Runtime ownership and planned extensions
+
+Private runtime assets use paths such as `users/<user>/tables/<table>` and store `owner_issuer` and `owner_subject` in `asset_definitions`. The path addresses the asset. The authenticated owner identity determines access. The owner can see the asset in the catalog and their resource projection. Static grants and role assignment do not provide cross-user sharing.
+
+Two extensions were discussed and remain unimplemented:
+
+- **Standalone permission points.** Where a business action has no existing page, API or table asset to authorize, introduce a Semantics asset of type `access-resource`. Its canonical path would be the grant key. The asset would carry a description and no invocation, appear in the static resource tree, and work with the existing grant and cache model. Business code would explicitly check that path at execution. This keeps metadata in one catalog and avoids a separate Resource registry and synchronization pipeline.
+- **Owner-initiated private sharing.** The resource owner would share a particular asset from Semantics. Access would persist and enforce explicit recipient grants and provide audit and revocation. The initial design is user-to-user, read-only, with access evaluated as the recipient across browser, Agent and SQL. Shared pages and their private dependencies require separate authorization. Sharing a materialized private table shares its stored data. Sharing a live query or report lets the viewer's identity determine access to the source records.
 
 ## Cutover and recovery
 
