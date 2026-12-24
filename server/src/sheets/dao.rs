@@ -273,6 +273,12 @@ pub async fn rename(conn: &mut PgConnection, id: Uuid, name: &str) -> sqlx::Resu
     Ok(())
 }
 pub async fn archive(conn: &mut PgConnection, id: Uuid, archived: bool) -> sqlx::Result<()> {
+    if archived {
+        sqlx::query("DELETE FROM sheet_presence WHERE workbook_id=$1")
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+    }
     sqlx::query("UPDATE sheet_workbooks SET archived=$2 WHERE id=$1")
         .bind(id)
         .bind(archived)
@@ -287,6 +293,13 @@ pub async fn set_role(
     user: UserId,
     role: Role,
 ) -> Result<(), ApiError> {
+    if role != Role::Editor {
+        sqlx::query("DELETE FROM sheet_presence WHERE workbook_id=$1 AND user_id=$2")
+            .bind(id)
+            .bind(user)
+            .execute(&mut *conn)
+            .await?;
+    }
     if role == Role::Remove {
         let n = sqlx::query("DELETE FROM sheet_members WHERE workbook_id=$1 AND user_id=$2")
             .bind(id)
@@ -423,4 +436,113 @@ pub async fn record(
         users.push(user);
     }
     crate::realtime::notify(conn, "sheets", receipt.id, &users).await
+}
+
+pub async fn presence_access(
+    conn: &mut PgConnection,
+    actor: UserId,
+    id: Uuid,
+) -> Result<(UserId, i64), ApiError> {
+    sqlx::query_as(
+        "SELECT owner_id,revision FROM sheet_workbooks WHERE id=$1 AND NOT archived
+           AND (owner_id=$2 OR EXISTS (
+               SELECT FROM sheet_members WHERE workbook_id=$1 AND user_id=$2)) FOR SHARE",
+    )
+    .bind(id)
+    .bind(actor)
+    .fetch_optional(conn)
+    .await?
+    .ok_or(ApiError::NotFound("Workbook not found."))
+}
+
+pub async fn leave(
+    conn: &mut PgConnection,
+    id: Uuid,
+    actor: UserId,
+    client: Uuid,
+) -> sqlx::Result<bool> {
+    Ok(sqlx::query(
+        "DELETE FROM sheet_presence WHERE workbook_id=$1 AND user_id=$2 AND client_id=$3",
+    )
+    .bind(id)
+    .bind(actor)
+    .bind(client)
+    .execute(conn)
+    .await?
+    .rows_affected()
+        != 0)
+}
+
+pub async fn move_cursor(
+    conn: &mut PgConnection,
+    id: Uuid,
+    actor: UserId,
+    client: Uuid,
+    tab: Uuid,
+    range: &str,
+    moved: bool,
+) -> Result<bool, ApiError> {
+    let exists: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT FROM sheet_tabs WHERE workbook_id=$1 AND id=$2)")
+            .bind(id)
+            .bind(tab)
+            .fetch_one(&mut *conn)
+            .await?;
+    if !exists {
+        return Err(ApiError::Conflict("The worksheet is no longer available."));
+    }
+    // A background refresh must never displace a newer foreground tab.
+    // Unchanged refreshes avoid rewriting a row for seven seconds.
+    let changed = sqlx::query_scalar::<_, bool>(
+        "INSERT INTO sheet_presence AS p(workbook_id,user_id,client_id,tab_id,selection)
+         VALUES($1,$2,$3,$4,$5)
+         ON CONFLICT (workbook_id,user_id) DO UPDATE
+         SET client_id=$3,tab_id=$4,selection=$5,seen_at=statement_timestamp(),
+             moved_at=CASE WHEN (p.tab_id,p.selection) IS DISTINCT FROM ($4,$5)
+                         OR p.seen_at<statement_timestamp()-interval '25 seconds'
+                       THEN statement_timestamp() ELSE p.moved_at END
+         WHERE ($6 OR p.client_id=$3 OR p.seen_at<statement_timestamp()-interval '25 seconds')
+           AND ((p.client_id,p.tab_id,p.selection) IS DISTINCT FROM ($3,$4,$5)
+                OR p.seen_at<statement_timestamp()-interval '7 seconds')
+         RETURNING moved_at=seen_at",
+    )
+    .bind(id)
+    .bind(actor)
+    .bind(client)
+    .bind(tab)
+    .bind(range)
+    .bind(moved)
+    .fetch_optional(conn)
+    .await?;
+    Ok(changed.unwrap_or(false))
+}
+
+pub async fn selections(
+    conn: &mut PgConnection,
+    id: Uuid,
+    actor: UserId,
+    owner: UserId,
+) -> sqlx::Result<Vec<Selection>> {
+    // A crashed tab cannot keep a presence row visible. Cleanup is bounded
+    // and skips any row that another request is currently refreshing.
+    sqlx::query(
+        "DELETE FROM sheet_presence WHERE (workbook_id,user_id) IN
+         (SELECT workbook_id,user_id FROM sheet_presence
+          WHERE seen_at<statement_timestamp()-interval '25 seconds' LIMIT 32 FOR UPDATE SKIP LOCKED)"
+    ).execute(&mut *conn).await?;
+    sqlx::query_as(
+        "SELECT p.user_id,COALESCE(NULLIF(TRIM(u.display_name),''),u.id) AS name,
+                p.tab_id,p.selection AS range
+         FROM sheet_presence p JOIN auth_users u ON u.id=p.user_id
+         WHERE p.workbook_id=$1 AND p.user_id<>$2
+           AND p.seen_at>=statement_timestamp()-interval '25 seconds'
+           AND (p.user_id=$3 OR EXISTS (SELECT FROM sheet_members m
+               WHERE m.workbook_id=$1 AND m.user_id=p.user_id AND m.role='editor'))
+         ORDER BY p.user_id",
+    )
+    .bind(id)
+    .bind(actor)
+    .bind(owner)
+    .fetch_all(conn)
+    .await
 }

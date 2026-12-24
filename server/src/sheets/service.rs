@@ -79,6 +79,54 @@ pub async fn range(
     })
 }
 
+pub async fn presence(
+    pool: &PgPool,
+    actor: UserId,
+    id: Uuid,
+    input: Presence,
+) -> Result<Participants, ApiError> {
+    let mut tx = pool.begin().await?;
+    // Allow parallel heartbeats. Revocation and tab deletion take the write
+    // lock. Check the actual role again after waiting for it.
+    let (owner, revision) = dao::presence_access(&mut tx, actor, id).await?;
+    if owner != actor {
+        match dao::role(&mut tx, id, actor).await?.as_deref() {
+            Some("editor") => {}
+            Some(_) => return Err(ApiError::Forbidden("Only editors can share a selection.")),
+            None => return Err(ApiError::NotFound("Workbook not found.")),
+        }
+    }
+    let changed = if input.action == Movement::Leave {
+        dao::leave(&mut tx, id, actor, input.client_id).await?
+    } else {
+        let tab = input
+            .tab_id
+            .ok_or_else(|| ApiError::Invalid("Select a worksheet.".into()))?;
+        let range = input.range.unwrap_or_default();
+        parse_range(&range)?;
+        dao::move_cursor(
+            &mut tx,
+            id,
+            actor,
+            input.client_id,
+            tab,
+            &range.to_ascii_uppercase(),
+            input.action == Movement::Move,
+        )
+        .await?
+    };
+    let participants = dao::selections(&mut tx, id, actor, owner).await?;
+    if changed {
+        let users = participants.iter().map(|p| p.user_id).collect::<Vec<_>>();
+        crate::realtime::notify(&mut tx, "sheet-presence", id, &users).await?;
+    }
+    tx.commit().await?;
+    Ok(Participants {
+        revision,
+        participants,
+    })
+}
+
 pub fn address(row: i32, mut col: i32) -> String {
     let mut labels = Vec::with_capacity(3);
     while col > 0 {

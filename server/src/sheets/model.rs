@@ -81,6 +81,40 @@ pub struct Range {
     pub range: String,
 }
 
+#[derive(Deserialize, Default, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Movement {
+    #[default]
+    Move,
+    Refresh,
+    Leave,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Presence {
+    pub client_id: Uuid,
+    #[serde(default)]
+    pub action: Movement,
+    pub tab_id: Option<Uuid>,
+    pub range: Option<String>,
+}
+
+#[derive(Serialize, sqlx::FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct Selection {
+    pub user_id: UserId,
+    pub name: String,
+    pub tab_id: Uuid,
+    pub range: String,
+}
+
+#[derive(Serialize)]
+pub struct Participants {
+    pub revision: i64,
+    pub participants: Vec<Selection>,
+}
+
 #[derive(Serialize, Deserialize, Default, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Style {

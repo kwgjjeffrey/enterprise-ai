@@ -22,6 +22,10 @@ pub fn routes(pool: PgPool) -> Router {
         .route("/{id}", get(read))
         .route("/{id}/range", get(range))
         .route(
+            "/{id}/presence",
+            put(presence).layer(DefaultBodyLimit::max(1024)),
+        )
+        .route(
             "/{id}/changes",
             post(changes).layer(DefaultBodyLimit::max(4 * 1024 * 1024)),
         )
@@ -59,6 +63,14 @@ async fn range(
     Query(query): Query<Range>,
 ) -> Result<Json<RangeResult>, ApiError> {
     service::range(&pool, actor, id, query).await.map(Json)
+}
+async fn presence(
+    State(pool): State<PgPool>,
+    Extension(actor): Extension<UserId>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<Presence>,
+) -> Result<Json<Participants>, ApiError> {
+    service::presence(&pool, actor, id, input).await.map(Json)
 }
 async fn changes(
     State(pool): State<PgPool>,
