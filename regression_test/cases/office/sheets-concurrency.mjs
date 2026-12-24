@@ -1,4 +1,5 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { metrics, participants, together } from "../../support/office-concurrency.mjs";
 import { setTimeout as pause } from "node:timers/promises";
 import { officeFixture } from "../../support/office-fixtures.mjs";
 
@@ -33,54 +34,15 @@ export const REQUIREMENTS = {
   fixtures: { state: "ready" },
 };
 
-function metrics(times) {
-  const sorted = times.toSorted((a, b) => a - b);
-  return Object.fromEntries(
-    [50, 95, 100].map((p) => ["p" + p, Number(sorted[Math.ceil((p * sorted.length) / 100) - 1].toFixed(2))]),
-  );
-}
-
 export async function run(ctx) {
-  const { api, get, sql, origin, marker, key } = officeFixture(ctx);
+  const f = officeFixture(ctx);
+  const { api, get, sql, origin, marker, key } = f;
   const mutationId = randomUUID();
   const prefix = "cursor_" + marker + "_";
-  const editors = Array.from({ length: 24 }, (_, i) => ({
-    id: prefix + i,
-    session: randomBytes(32).toString("base64url"),
-    clientId: randomUUID(),
-  }));
-  const cleanup =
-    "BEGIN;DELETE FROM sheet_workbooks WHERE owner_id='" +
-    key("owner") +
-    "' AND created_by_mutation='" +
-    mutationId +
-    "';DELETE FROM auth_users WHERE issuer='https://fixture.example.test' AND starts_with(subject,'" +
-    prefix +
-    "') AND starts_with(id,'" +
-    prefix +
-    "');COMMIT;";
+  const { actors: editors, removeSql, remaining } = participants(f, 24);
+  const cleanup = `BEGIN;DELETE FROM sheet_workbooks WHERE owner_id='${key("owner")}'
+    AND created_by_mutation='${mutationId}';${removeSql}COMMIT;`;
   try {
-    // The local test issuer permits only its fixture emails. Each simulated editor
-    // has an independent immutable subject, actor ID, session, grant and cursor.
-    sql(
-      "BEGIN;" +
-        editors
-          .map(
-            ({ id, session }) =>
-              "INSERT INTO auth_users(id,issuer,subject,email,display_name) VALUES('" +
-              id +
-              "','https://fixture.example.test','" +
-              id +
-              "','collaborator@regression.example.test','Cursor participant');" +
-              "INSERT INTO auth_sessions(token_hash,user_id,provider_id,expires_at) VALUES('" +
-              createHash("sha256").update(session).digest("base64url") +
-              "','" +
-              id +
-              "','fixture',now()+interval '10 minutes');",
-          )
-          .join("") +
-        "COMMIT;",
-    );
     const book = await api("POST", "/api/sheets", {
       title: prefix,
       mutationId,
@@ -114,11 +76,6 @@ export async function run(ctx) {
       if (response.status !== expected)
         throw Error("Cursor returned HTTP " + response.status + " expected " + expected);
       return response.json();
-    }
-    async function together(work) {
-      const results = await Promise.allSettled(work);
-      const failure = results.find((r) => r.status === "rejected");
-      if (failure) throw failure.reason;
     }
     async function burst(round, times) {
       await together(
@@ -186,9 +143,5 @@ export async function run(ctx) {
   } finally {
     sql(cleanup);
   }
-  await ctx.assert(
-    "All temporary load identities were released",
-    sql("SELECT count(*) FROM auth_users WHERE starts_with(id,'" + prefix + "')"),
-    "0",
-  );
+  await ctx.assert("All temporary load identities were released", remaining(), "0");
 }

@@ -83,3 +83,5 @@ Local run `20261224T181443Z-1644ae01` passed all nine spreadsheet cases within t
 The GUI case isolates the assistant WebSocket transport and sends page invocations through the real mounted bridge. It exercises the actual calculation worker, authenticated API, database and live peer notifications. This test does not exercise model planning or the external Codex service.
 
 In the scale case the local test runner measured 1,328 ms from navigation through the first visible calculated total, 42 ms from submitting a cell through save and recalculation, 3 ms to read the single-cell delta and 23 ms to jump to the last populated row. These are single-run observations including runner overhead. Production latency and concurrent-load capacity require separate measurements.
+
+Run `20261224T184132Z-c330e58f` repeated the test with an optimized Rust server and the production frontend build on loopback. The same four measurements were 826 ms, 50 ms, 2.47 ms and 16 ms respectively. The [workspace tests](enterprise-workspace.md#verification-on-2026-12-24) also verified disjoint writes and a 16-way conflict on one cell while exercising the same shared service.
