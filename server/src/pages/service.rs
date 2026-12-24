@@ -357,17 +357,6 @@ pub async fn open(s: &Assets, path: &str) -> Result<Value, ApiError> {
         json!({"assetPath":path,"buildId":id,"version":version,"manifest":format!("/page-files/{id}/mf-manifest.json"),"page":page,"daemonUrl":std::env::var("ATS_PAGE_DAEMON_URL").unwrap_or_else(|_|"ws://127.0.0.1:4184/api/pages".into())}),
     )
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn file_paths_cannot_escape_a_build() {
-        for p in ["../x", "/x", "a/../b", "a//b", "a\\b", "a?b", "a#b"] {
-            assert!(!path_ok(p), "{p}")
-        }
-        assert!(path_ok("assets/Page-a12.js"));
-    }
-}
 
 pub async fn active_paths(
     pool: &sqlx::PgPool,
@@ -381,4 +370,16 @@ pub async fn active_paths(
     .bind(actor)
     .fetch_all(pool)
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn file_paths_cannot_escape_a_build() {
+        for p in ["../x", "/x", "a/../b", "a//b", "a\\b", "a?b", "a#b"] {
+            assert!(!path_ok(p), "{p}")
+        }
+        assert!(path_ok("assets/Page-a12.js"));
+    }
 }

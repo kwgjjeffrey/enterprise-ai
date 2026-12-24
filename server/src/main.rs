@@ -8,22 +8,29 @@ mod application;
 mod assessment;
 mod assets;
 mod auth;
+mod calendar;
 mod channel_source;
 mod department;
+mod documents;
 mod http;
 mod interview_arrangement;
 mod interview_feedback;
 mod job;
 mod lead;
+mod messages;
 mod offer;
 mod office;
 mod pages;
+mod people;
+mod realtime;
 mod resume_evaluation;
+mod sheets;
 mod sql;
 mod talent;
 mod telemetry;
 mod user_tables;
 mod video;
+mod workspace;
 
 // An operator-owned flag closes the cross-database cutover until both services
 // pass readiness. Unauthenticated GET probes remain available; writes never do.
@@ -101,7 +108,17 @@ async fn main() -> anyhow::Result<()> {
         .as_ref()
         .map(|module| assets::admin(module.admin.clone(), assets.application_origin()))
         .unwrap_or_default();
+    let office_apps = Router::new()
+        .merge(realtime::routes(&database_url, auth.clone()))
+        .merge(workspace::routes(assets.clone()))
+        .nest("/people", people::api::routes(assets.clone()))
+        .nest("/messages", messages::api::routes(assets.clone()))
+        .nest("/docs", documents::api::routes(pool.clone()))
+        .nest("/sheets", sheets::api::routes(pool.clone()))
+        .nest("/calendar", calendar::api::routes(pool.clone()))
+        .route_layer(axum::middleware::from_fn(realtime::require_actor));
     let resources = Router::new()
+        .merge(office_apps)
         .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(video::api::protected(video.clone()))
         .merge(resume_evaluation::tasks::routes(pool.clone())?)
