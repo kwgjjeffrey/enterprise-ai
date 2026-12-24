@@ -5,7 +5,7 @@ use crate::http::ApiError;
 use yrs::types::Attrs;
 use yrs::updates::decoder::Decode;
 use yrs::{
-    Any, Doc, Number, OffsetKind, Options, Out, ReadTxn, StateVector, Text, Transact, Update, Xml,
+    Any, Doc, OffsetKind, Options, Out, ReadTxn, StateVector, Text, Transact, Update, Xml,
     XmlElementPrelim, XmlElementRef, XmlFragment, XmlFragmentRef, XmlOut, XmlTextPrelim,
     XmlTextRef,
 };
@@ -318,7 +318,7 @@ fn accepts(parent: &str, child: &str, index: u32) -> bool {
 }
 
 fn bounded_integer(value: &Any, maximum: i64) -> bool {
-    matches!(value, Any::Number(Number::Int(n)) if (1..=maximum).contains(n))
+    matches!(value, Any::Number(n) if n.fract() == 0.0 && (1.0..=maximum as f64).contains(n))
 }
 
 fn validate_attributes<T: ReadTxn>(txn: &T, el: &XmlElementRef) -> Result<(), ApiError> {
