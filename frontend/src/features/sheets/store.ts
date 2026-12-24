@@ -171,6 +171,7 @@ export class WorkbookStore {
   start() {
     this.active = true;
     void this.refresh();
+    this.calc.warm();
     const online = () => {
       if (this.blocked && !this.blocked.conflict) this.retry();
     };

@@ -5,6 +5,9 @@ import type { Job } from "./calculation";
 import { message } from "./model";
 
 const ready = init({ module_or_path: wasmUrl });
+// Warm-up can fail before a workbook arrives. Preserve the rejection for the
+// first request without raising an unhandled error while the snapshot loads.
+void ready.catch(() => {});
 const calculator = new Calculator();
 
 self.onmessage = async ({ data: { id, job } }: MessageEvent<{ id: number; job: Job }>) => {

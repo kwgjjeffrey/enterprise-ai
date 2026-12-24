@@ -233,6 +233,15 @@ export const workbookPage: PageSchema = {
             role: value("Viewer or editor."),
           }),
         ),
+        participants: list(
+          "Other active editors and their latest selections. A cursor does not lock cells. Empty for viewers.",
+          object("Active editor.", {
+            userId: value("Account ID."),
+            name: value("Display name."),
+            tabId: value("Worksheet ID."),
+            range: value("Selected A1 range."),
+          }),
+        ),
         cells: list("Selected cells in row order, including blanks, capped at 1,000 per observation.", resultCell),
         truncated: flag("Select a smaller rectangle to inspect all cells."),
         sync: value("Current save or connection state. A pending or conflicting edit is not yet confirmed."),

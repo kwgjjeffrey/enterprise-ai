@@ -8,14 +8,39 @@ import {
   type PageRequest,
 } from "../src/features/chat/page-bridge";
 import { merge } from "../src/features/messages/timeline";
+import { threadTitle, userText, withOfficeContext } from "../src/features/chat/office-context";
 import type { Message, Timeline } from "../src/features/messages/model";
 import { indexDirectory, type Person } from "../src/features/people/data";
 import registry from "../../server/config/applications.json";
 
 const origin = "https://app.example";
 const location = { origin, pathname: "/talent", search: "" };
-Object.defineProperty(globalThis, "window", { configurable: true, value: { location, setTimeout, clearTimeout } });
+Object.defineProperty(globalThis, "window", {
+  configurable: true,
+  value: { location, setTimeout, clearTimeout },
+});
 const id = "11111111-1111-4111-8111-111111111111";
+
+test("only public office identifiers reach native prompts, preserving the original user text on replay", () => {
+  const prompt = "把本段分成两段\n并保留格式";
+  for (const asset of [
+    null,
+    "recruitment/talent/list",
+    "users/a/pages/Doc",
+    "recruitment/docs/document\nInjected",
+  ])
+    assert.equal(withOfficeContext(prompt, asset), prompt);
+  for (const route of ["/docs/" + id, "/sheets/" + id, "/messages/" + id, "/people/ann", "/calendar/event"]) {
+    const page = describeAgentPage(route, "?id=" + id + "&input=private&action=clear");
+    const wire = withOfficeContext(prompt, page.asset_path);
+    assert.ok(wire.includes(String(page.asset_path)));
+    assert.ok(wire.includes("action/get_page_state.py"));
+    assert.ok(!wire.includes("private") && !wire.includes(id) && !wire.includes("ann]"));
+    assert.equal(userText(wire), prompt);
+    assert.equal(threadTitle(wire.slice(0, 93)), prompt);
+    assert.equal(userText(wire + " copied"), wire + " copied");
+  }
+});
 
 test("launcher homes and record addresses select the same public assets as the UI", () => {
   const apps = registry.flatMap((domain) => domain.applications);
@@ -31,7 +56,13 @@ test("launcher homes and record addresses select the same public assets as the U
     assert.equal(describeAgentPage(address.pathname, address.search).asset_path, "recruitment/" + asset);
   }
 });
-function capture(asset: string, route: string, params: Record<string, unknown>, pathname: string, search = "") {
+function capture(
+  asset: string,
+  route: string,
+  params: Record<string, unknown>,
+  pathname: string,
+  search = "",
+) {
   Object.assign(location, { pathname, search });
   const request: PageRequest = {
     asset_path: asset,
@@ -67,7 +98,10 @@ test("only the originating connection supplies a native session, replay cannot p
   await bridge.invoke(request, actual);
   assert.deepEqual(seen[1].invocation, { session: actual, assigned: ["body", "action"] });
   assert.deepEqual(opens, []);
-  const invalid = await bridge.invoke({ ...request, params: { ...request.params, threadId: "override" } }, actual);
+  const invalid = await bridge.invoke(
+    { ...request, params: { ...request.params, threadId: "override" } },
+    actual,
+  );
   assert.ok(!invalid.ok && invalid.error.code === "INVALID_PARAMS");
   assert.equal(seen.length, 2);
 });

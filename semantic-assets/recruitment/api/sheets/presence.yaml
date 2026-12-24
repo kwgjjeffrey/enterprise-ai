@@ -1,0 +1,67 @@
+type: function
+description: Publish or refresh an editor's transient selection in a shared workbook. Used by live
+  editing clients. It never saves cell data or changes a workbook revision. Prefer the active
+  workbook Page to inspect other editors' current selections.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      format: uuid
+      description: Workbook ID.
+    clientId:
+      type: string
+      format: uuid
+      description: Random ID for the active browser tab. Leave only releases that client's position.
+    action:
+      type: string
+      enum: [move, refresh, leave]
+      description: Move claims the position. A refresh cannot displace another active tab.
+    tabId:
+      type: string
+      format: uuid
+      description: Worksheet ID in this workbook. Required except when leaving.
+    range:
+      type: string
+      maxLength: 21
+      description: Selected A1 cell or rectangle, up to 10,000 cells. Required except when leaving.
+  required: [id, clientId, action]
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    revision:
+      type: integer
+      minimum: 1
+      description: Saved workbook revision observed during this refresh.
+    participants:
+      type: array
+      description: Other editors with active selections, excluding all sessions of the caller.
+      items:
+        type: object
+        properties:
+          userId:
+            type: string
+            description: Registered editor account.
+          name:
+            type: string
+            description: Name from the signed-in account.
+          tabId:
+            type: string
+            format: uuid
+            description: Current worksheet ID.
+          range:
+            type: string
+            description: Uppercase A1 cell or range.
+        required: [userId, name, tabId, range]
+        additionalProperties: false
+  required: [revision, participants]
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/sheets/{id}/presence
+  path_params: [id]
+  query: []

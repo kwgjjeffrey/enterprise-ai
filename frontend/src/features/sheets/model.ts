@@ -126,6 +126,22 @@ export const topLeft = (a: Area) => address(a.start.row, a.start.col);
 export function rangeName(a: Area) {
   return a.size === 1 ? topLeft(a) : topLeft(a) + ":" + address(a.end.row, a.end.col);
 }
+// A shared link denotes a position in an existing workbook. Never copy the
+// current query string, cell content, pending action or personal chat fragment.
+export function workbookLink(origin: string, id: string, tabId: string, selection: Area) {
+  const url = new URL("/sheets/" + encodeURIComponent(id), origin);
+  url.searchParams.set("tabId", tabId);
+  url.searchParams.set("range", rangeName(selection));
+  return url.href;
+}
+export function linkedSelection(search: string, tabs: Tab[]) {
+  const query = new URLSearchParams(search);
+  if (!query.has("tabId") && !query.has("range")) return;
+  const tabId = query.get("tabId") ?? tabs[0]?.id;
+  if (!tabs.some((tab) => tab.id === tabId)) throw new Error("The linked worksheet is no longer available.");
+  const target = area(query.get("range") ?? "A1");
+  return { tabId, range: rangeName(target) };
+}
 export function addresses(a: Area, limit = a.size) {
   const items: string[] = [];
   for (let row = a.start.row; row <= a.end.row && items.length < limit; row++)

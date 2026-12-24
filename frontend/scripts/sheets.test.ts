@@ -7,8 +7,10 @@ import {
   address,
   area,
   changedFields,
+  linkedSelection,
   point,
   rangeName,
+  workbookLink,
   type Cell,
   type Style,
 } from "../src/features/sheets/model";
@@ -18,7 +20,9 @@ import { sheetsPage, workbookPage } from "../src/features/sheets/schema";
 import { accept, defaults, observe } from "../src/lib/pages/contract";
 import { describeAgentPage } from "../src/features/chat/page-bridge";
 
-initSync({ module: readFileSync(new URL("../node_modules/@ironcalc/wasm-xlsx/wasm_bg.wasm", import.meta.url)) });
+initSync({
+  module: readFileSync(new URL("../node_modules/@ironcalc/wasm-xlsx/wasm_bg.wasm", import.meta.url)),
+});
 const tabs = [
   { id: "tab-a", name: "Costs" },
   { id: "tab-b", name: "Summary" },
@@ -31,7 +35,23 @@ test("sparse A1 bounds and range projection", () => {
   for (let col = 1; col <= 1024; col++) assert.deepEqual(point(address(100_000, col)), { row: 100_000, col });
   assert.equal(rangeName(area("d8:c2")), "C2:D8");
   assert.equal(area("B3").size, 1);
-  for (const value of ["A0", "AMK1", "B100001", "D4:", "A1:A10001", "A1:B2:C3"]) assert.throws(() => area(value));
+  for (const value of ["A0", "AMK1", "B100001", "D4:", "A1:A10001", "A1:B2:C3"])
+    assert.throws(() => area(value));
+});
+
+test("sharing a selection uses stable tab IDs and cannot carry drafts or assistant sessions", () => {
+  const url = new URL(
+    workbookLink("https://example.test/sheets/book?input=private#thread", "book", "tab-b", area("d8:c2")),
+  );
+  assert.equal(url.href, "https://example.test/sheets/book?tabId=tab-b&range=C2%3AD8");
+  assert.deepEqual(linkedSelection(url.search + "&action=clear&input=unsafe", tabs), {
+    tabId: "tab-b",
+    range: "C2:D8",
+  });
+  assert.deepEqual(linkedSelection("?range=B6", tabs), { tabId: "tab-a", range: "B6" });
+  assert.equal(linkedSelection("?input=unsafe&action=save", tabs), undefined);
+  assert.throws(() => linkedSelection("?tabId=removed&range=A1", tabs));
+  assert.throws(() => linkedSelection("?range=A1:AMJ100000", tabs));
 });
 
 test("formatting sends sparse fields and clearing explicitly replaces the requested field", () => {
@@ -214,13 +234,25 @@ test("Agent sees the same selected workbook, inputs and projected displays", () 
     },
     sheets: tabs,
     members: [],
+    participants: [{ userId: "editor", name: "Lee", tabId: "tab-b", range: "A2:B4", clientId: "hidden" }],
     cells: [
-      { address: "A1", input: "=1+2", display: "3", type: "number", style: {}, spill: false, extra: "private" },
+      {
+        address: "A1",
+        input: "=1+2",
+        display: "3",
+        type: "number",
+        style: {},
+        spill: false,
+        extra: "private",
+      },
     ],
     truncated: false,
     sync: "Saved",
     calculationError: "",
   });
+  assert.deepEqual((observed.state as any).participants, [
+    { userId: "editor", name: "Lee", tabId: "tab-b", range: "A2:B4" },
+  ]);
   assert.deepEqual((observed.state as any).cells[0], {
     address: "A1",
     input: "=1+2",

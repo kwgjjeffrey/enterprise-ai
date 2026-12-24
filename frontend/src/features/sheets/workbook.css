@@ -85,6 +85,18 @@
 .sheet-members {
   gap: 0;
 }
+.sheet-top .sheet-participants {
+  padding-inline: 7px;
+  color: var(--sheet-green);
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.sheet-presence-dot {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
 .sheet-members > span {
   display: grid;
   place-items: center;
@@ -299,6 +311,7 @@
   outline-offset: -2px;
 }
 .sheet-grid .sheet-cell {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
@@ -311,6 +324,13 @@
 }
 .sheet-cell[data-in-range] {
   box-shadow: inset 0 0 0 9999px #2b9d6816;
+}
+.sheet-peer-range {
+  position: absolute;
+  inset: 0;
+  border: solid currentColor;
+  background-color: color-mix(in srgb, currentColor 6%, transparent);
+  pointer-events: none;
 }
 .sheet-cell[data-result="error"] {
   color: var(--sheet-error);

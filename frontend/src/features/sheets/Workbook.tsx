@@ -17,6 +17,7 @@ import {
   RotateCw,
   Trash2,
   UserPlus,
+  UsersRound,
   X,
 } from "lucide-react";
 import type { DataGridHandle } from "react-data-grid";
@@ -32,7 +33,8 @@ import {
 import { safeCsvValue, serializeDelimited } from "./delimited";
 import { type Panel, WorkbookDialog } from "./Dialogs";
 import { Grid } from "./Grid";
-import { address, addresses, point, rectangle } from "./model";
+import { address, addresses, area, point, rectangle, workbookLink } from "./model";
+import { selectionColor } from "./presence";
 import { Find, FormulaBar, Toolbar } from "./Toolbar";
 import { useWorkbook, type WorkbookController } from "./use-workbook";
 import "./workbook.css";
@@ -173,8 +175,7 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
   }
   function copyLink() {
     perform(async () => {
-      // Conversation fragments are personal. Never include them in a shared URL.
-      await navigator.clipboard.writeText(window.location.origin + "/sheets/" + id);
+      await navigator.clipboard.writeText(workbookLink(window.location.origin, id, tabId, selected));
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     });
@@ -202,7 +203,8 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
       setFinding(true);
     }
   }
-  const index = store.blocked || store.error ? "warning" : store.pending || store.savingStructure ? "saving" : "ok";
+  const index =
+    store.blocked || store.error ? "warning" : store.pending || store.savingStructure ? "saving" : "ok";
   return (
     <section className="sheet-workbook" aria-label={"Workbook " + book.title} onKeyDown={keys}>
       <header className="sheet-top">
@@ -233,19 +235,62 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
         </span>
         {book.role === "viewer" && <span className="sheet-viewer">View only</span>}
         <span className="flex-1" />
-        {book.members.length > 0 && (
-          <span className="sheet-members" title={book.members.map((m) => m.name).join(", ")}>
-            {book.members.slice(0, 3).map((person) => (
-              <span key={person.id}>{person.name[0]?.toUpperCase()}</span>
-            ))}
-            {book.members.length > 3 && <span>+{book.members.length - 3}</span>}
-          </span>
+        {c.participants.length > 0 ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" size="sm" className="sheet-participants" />}
+              aria-label="Active editors"
+              title={c.participants.map((p) => p.name + " · " + p.range).join(", ")}
+            >
+              <UsersRound />
+              {c.participants.length}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="sheet-menu">
+              {c.participants.map((p) => (
+                <DropdownMenuItem
+                  key={p.userId}
+                  disabled={c.draft || form.pending}
+                  onClick={() => c.select(area(p.range), p.tabId)}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="sheet-presence-dot"
+                    style={{ backgroundColor: selectionColor(p.userId) }}
+                  />
+                  <span className="truncate">{p.name}</span>
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    {book.tabs.find((t) => t.id === p.tabId)?.name} · {p.range}
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          book.members.length > 0 && (
+            <span className="sheet-members" title={book.members.map((m) => m.name).join(", ")}>
+              {book.members.slice(0, 3).map((person) => (
+                <span key={person.id}>{person.name[0]?.toUpperCase()}</span>
+              ))}
+              {book.members.length > 3 && <span>+{book.members.length - 3}</span>}
+            </span>
+          )
         )}
-        <Button variant="ghost" size="icon-sm" title="Copy link" aria-label="Copy workbook link" onClick={copyLink}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          title={copied ? "Link copied" : "Copy link to " + tab.name + " · " + c.values.range}
+          aria-label="Copy workbook link"
+          onClick={copyLink}
+        >
           {copied ? <Check /> : <Link2 />}
         </Button>
         {owner && (
-          <Button variant="default" size="sm" onClick={(e) => open("share", e.currentTarget)} disabled={disabled}>
+          <Button
+            variant="default"
+            size="sm"
+            onClick={(e) => open("share", e.currentTarget)}
+            disabled={disabled}
+          >
             <UserPlus />
             Share
           </Button>

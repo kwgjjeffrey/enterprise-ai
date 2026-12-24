@@ -40,34 +40,56 @@ const clipboardKey = "application/x-ats-sheet-selection";
 function ColumnTitle({ col, label }: { col: number; label: string }) {
   const { selected } = useContext(GridContext)!;
   return (
-    <span data-active-column={(col >= selected.start.col && col <= selected.end.col) || undefined}>{label}</span>
+    <span data-active-column={(col >= selected.start.col && col <= selected.end.col) || undefined}>
+      {label}
+    </span>
   );
 }
 
 function CellContent({ row, col }: Point) {
-  const { store, tabId, selected } = useContext(GridContext)!;
+  const { store, tabId, selected, cursors } = useContext(GridContext)!;
   const addr = address(row, col);
   const { style } = store.get(tabId, addr);
   const result = store.result(tabId, addr);
+  const waiting = result.type === "pending" && result.display.startsWith("=");
+  const hint = waiting ? (store.calculationError ? "Calculation unavailable" : "Calculating…") : undefined;
   const highlighted = belongs(selected, row, col);
+  const peer = cursors.find((item) => belongs(item.area, row, col));
+  const label = peer && peer.name + " · " + peer.range;
   return (
     <span
       className="sheet-cell"
       data-sheet-cell={addr}
       data-result={result.type}
       data-in-range={highlighted || undefined}
-      title={result.display || undefined}
+      aria-busy={waiting && store.calculating ? true : undefined}
+      title={label ?? hint ?? (result.display || undefined)}
       style={{
         fontWeight: style.bold ? 650 : undefined,
         fontStyle: style.italic ? "italic" : undefined,
         textDecoration:
-          [style.underline && "underline", style.strike && "line-through"].filter(Boolean).join(" ") || undefined,
+          [style.underline && "underline", style.strike && "line-through"].filter(Boolean).join(" ") ||
+          undefined,
         color: style.color,
         backgroundColor: style.fill,
         textAlign: style.align ?? (result.type === "number" ? "right" : undefined),
       }}
     >
-      {result.display}
+      {waiting ? (store.calculationError ? "—" : "…") : result.display}
+      {peer && (
+        <span
+          aria-label={label}
+          role="img"
+          className="sheet-peer-range"
+          style={{
+            color: peer.color,
+            borderTopWidth: row === peer.area.start.row ? 2 : 0,
+            borderBottomWidth: row === peer.area.end.row ? 2 : 0,
+            borderLeftWidth: col === peer.area.start.col ? 2 : 0,
+            borderRightWidth: col === peer.area.end.col ? 2 : 0,
+          }}
+        />
+      )}
     </span>
   );
 }
@@ -133,7 +155,8 @@ function columnSet(frozen: boolean, editable: boolean, narrow: boolean): Column<
 
 type Copied = { token: string; values: Cell[]; start: Point };
 const bounded = (n: number, max: number) => Math.max(1, Math.min(max, n));
-const inputTarget = (target: EventTarget) => target instanceof HTMLElement && !!target.closest("input,textarea");
+const inputTarget = (target: EventTarget) =>
+  target instanceof HTMLElement && !!target.closest("input,textarea");
 
 export function Grid({
   controller,
@@ -170,7 +193,8 @@ export function Grid({
     }
     anchor.current = next;
     cursor.current = selected.end;
-    if (active.current === tabId && position.current?.row === next.row && position.current.col === next.col) return;
+    if (active.current === tabId && position.current?.row === next.row && position.current.col === next.col)
+      return;
     active.current = tabId;
     position.current = next;
     programmatic.current = true;
@@ -255,7 +279,8 @@ export function Grid({
         className="sheet-grid"
         onMouseOver={(event) => {
           if (!dragging.current || !(event.buttons & 1)) return;
-          const target = (event.target as HTMLElement).closest<HTMLElement>("[data-sheet-cell]")?.dataset.sheetCell;
+          const target = (event.target as HTMLElement).closest<HTMLElement>("[data-sheet-cell]")?.dataset
+            .sheetCell;
           if (target) expand(point(target));
         }}
       >
@@ -297,6 +322,10 @@ export function Grid({
           onCellCopy={(_, event) => {
             if (inputTarget(event.target)) return;
             event.preventDefault();
+            if (store.calculating || store.calculationError) {
+              report(new Error("Calculate the workbook before copying cells."));
+              return;
+            }
             const token = crypto.randomUUID();
             copied.current = {
               token,

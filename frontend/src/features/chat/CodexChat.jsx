@@ -1,16 +1,17 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { ChevronDownIcon, Link2, PlusIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRoot, CollapsibleTrigger, CollapsibleContent } from "@/components/assistant-ui/elements/collapsible-root";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 import { invalidateReads } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
 import { LocalPathContext, useChatDraft } from "./draft-context";
 import { groupToolMessages, imageInput } from './message-content';
+import { contextLabel, threadTitle, userText, withOfficeContext } from "./office-context";
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
 import { DisplayToUserCards } from './DisplayToUserCards';
@@ -32,11 +33,23 @@ function ComposerAgentSelector() {
   );
 }
 
-const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
+function ComposerContext() {
+  const { pathname, search } = useLocation();
+  const label = contextLabel(describeAgentPage(pathname, search).asset_path);
+  return <>
+    <ComposerAddAttachment />
+    {label && <span className="chat-page-context" title="Your assistant can use this page with your permissions.">
+      <Link2 aria-hidden="true" size={13} />{label}
+    </span>}
+  </>;
+}
+const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerContext, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
 
 function toThreadMessage({ id, role, content }) {
-  return { id, role, content };
+  return { id, role, content: role === "user" ? content.map((part) =>
+    part.type === "text" ? { ...part, text: userText(part.text) } : part
+  ) : content };
 }
 
 function upsert(messages, entry) {
@@ -208,7 +221,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "threads") {
-          setThreads(event.threads);
+          setThreads(event.threads.map((item) => ({ ...item, title: threadTitle(item.title) })));
           if (restoreThread && restoreThread === selectedRef.current && !activeTurn.current) {
             if (event.threads.some(({ id }) => id === restoreThread)) {
               setMessages([]);
@@ -371,9 +384,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         throw new Error('Wait until the conversation is connected and ready to send.');
     } catch(error){setFeedback(error.message);throw error;}
     const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
-    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text, images,
-      pageContext: describeAgentPage(window.location.pathname, window.location.search), userId,
-    }));
+    const pageContext = describeAgentPage(window.location.pathname, window.location.search);
+    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null,
+      text: withOfficeContext(text, pageContext.asset_path), images, pageContext, userId }));
     activeTurn.current = true;
     setMessages((current) => [...current, entry]);
     setFeedback("");
@@ -415,7 +428,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
   const ready = connection === "ready";
   const sessionTitle = threads.find(({ id }) => id === selected)?.title
-    || messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text
+    || userText(messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text ?? "")
     || (selected ? "Conversation" : "New chat");
   const switchingDisabled = Boolean(run) || loadingHistory;
   return (

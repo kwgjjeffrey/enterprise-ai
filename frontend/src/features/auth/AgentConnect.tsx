@@ -18,7 +18,9 @@ export function AgentConnect({ session }: { session?: SessionControls }) {
   }
   return <main className="auth-page"><Card className="auth-card">
     <CardHeader><CardTitle><h1>Connect your local agent</h1></CardTitle>
-      <p>Allow Recruitment Superpower on this computer to access recruiting data and operate pages with your account.</p>
+      <p>Allow Recruitment Superpower on this computer to act with your workspace permissions.
+        It can read and edit documents, spreadsheets, events, staff profiles and recruiting records, and read and send messages.</p>
+      <p>Signing out of Enterprise AI revokes your connected agents’ access.</p>
     </CardHeader>
     <CardContent className="workflow-form">
       {session&&<p className="workflow-muted">{session.user.displayName} · {session.user.email}</p>}

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLocation } from "react-router-dom";
 import { useApi } from "@/lib/api";
 import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { useOfficeDraft } from "@/lib/office-draft";
@@ -10,6 +11,7 @@ import {
   address,
   addresses,
   area,
+  linkedSelection,
   message,
   rangeName,
   styled,
@@ -22,6 +24,7 @@ import {
 } from "./model";
 import { sheetsPage, workbookPage } from "./schema";
 import { WorkbookStore } from "./store";
+import { useSheetPresence } from "./presence";
 
 interface Values {
   tabId: string;
@@ -51,6 +54,8 @@ export function useWorkbook(id: string, userId: string) {
   const [store] = useState(() => new WorkbookStore(id, userId));
   const version = useSyncExternalStore(store.subscribe, store.snapshot);
   const [notice, setNotice] = useState("");
+  const { search } = useLocation();
+  const openedLink = useRef<string | undefined>(undefined);
   const basis = useRef<Basis>(original(store, "", "A1"));
   const refreshTimer = useRef<number | undefined>(undefined);
   const navigate = useViewNavigation();
@@ -135,6 +140,7 @@ export function useWorkbook(id: string, userId: string) {
         workbook: book,
         sheets: book.tabs,
         members: book.members,
+        participants,
         sync,
         cells: addresses(selected, 1000).map((addr) => ({
           ...store.get(tabId, addr),
@@ -198,9 +204,25 @@ export function useWorkbook(id: string, userId: string) {
   const addr = topLeft(selected);
   const current = store.get(tabId, addr);
   const draft = values.input !== current.input;
+  const { participants, cursors } = useSheetPresence(store, form.ready && !!tab, tabId, values.range);
   useOfficeDraft(
     Boolean(store.pending || store.savingStructure || (book && form.ready && draft && store.editable)),
   );
+
+  // Resolve only after membership and the real worksheet IDs have loaded.
+  // Subsequent WebSocket refreshes must leave a newer human/Agent selection alone.
+  useLayoutEffect(() => {
+    if (!book || !form.ready || openedLink.current === search) return;
+    openedLink.current = search;
+    try {
+      const position = linkedSelection(search, book.tabs);
+      if (!position) return;
+      if (draft) throw new Error("Finish editing this cell before opening another selection.");
+      form.change(position);
+    } catch (error) {
+      setNotice(message(error));
+    }
+  }, [search, book, form.ready, draft]);
 
   useLayoutEffect(() => {
     if (!book || !form.ready) return;
@@ -265,6 +287,8 @@ export function useWorkbook(id: string, userId: string) {
     book,
     choices,
     people,
+    participants,
+    cursors,
     tab,
     tabId,
     selected,

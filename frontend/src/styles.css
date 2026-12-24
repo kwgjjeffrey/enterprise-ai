@@ -243,6 +243,18 @@
 .chat-new-conversation { border-radius: 50%; }
 .chat-agent-select { max-width: 112px; min-height: 28px; padding: 3px 6px; gap: 4px; border-color: transparent; background: transparent; box-shadow: none; font-size: 12px; }
 .chat-agent-select:hover { background: var(--muted); }
+.chat-page-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--primary);
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+}
 .chat-connect-agent { display: flex; justify-content: flex-end; margin-top: 12px; }
 .chat-reconnect-controls { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 12px; }
 .chat-history-panel { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; height: min(var(--chat-history-compact, 340px), 340px, 42dvh); overflow: clip; background: #f0f4ee; transition: height 180ms ease; }

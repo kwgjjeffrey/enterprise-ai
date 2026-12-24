@@ -2,7 +2,9 @@
 
 ## Workbooks and collaboration
 
-Open `/sheets` to create a private spreadsheet, choose Team budget, Project tracker or Hiring plan, or import an XLSX, CSV or TSV file. The library filters by ownership and searches titles. Use **Share** to grant someone viewer or editor access to the whole workbook. Copying the URL leaves the sharing list unchanged and excludes the current assistant thread.
+Open `/sheets` to create a private spreadsheet, choose Team budget, Project tracker or Hiring plan, or import an XLSX, CSV or TSV file. The library filters by ownership and searches titles. Use **Share** to grant someone viewer or editor access to the whole workbook. **Copy workbook link** includes the active worksheet ID and range and excludes drafts and the assistant thread. Sharing that link does not change permissions.
+
+Editors see each other's active ranges. Open **Active editors** and choose a person to jump to their selection, including on another worksheet. Each account has a single active position in the workbook. Moving the selection in a second tab transfers that position. Viewers cannot see or publish these positions. Only saved changes affect workbook revisions.
 
 An editor can change cells, titles and worksheets. Only the owner can manage access or move a workbook to trash. A viewer can read, copy and export. A trashed workbook is visible only in the owner's trash. Restoring it reinstates the previous sharing list. Every API request is checked against the authenticated account and workbook membership. An unrelated account receives the same missing-workbook response as for an unknown ID.
 
@@ -33,14 +35,15 @@ A draft such as `{"range":"D6","input":"=B6-C6"}` changes the visible formula ba
 
 Other actions include `clear`, `fill`, `style`, `sortAscending`, `sortDescending`, `rename`, `addTab`, `renameTab`, `deleteTab`, `share` and `archive`. For instance, apply `{"range":"C2:D2","format":"currency","action":"style"}` and inspect the visible result. A pending or conflicting value remains unconfirmed until a successful save.
 
-The seven [API assets](../semantic-assets/recruitment/api/sheets) expose library queries, creation, snapshots, bounded range reads, cell changes, structure and access. API reads expose sparse inputs and styles. The live page provides calculated displays. Direct writes include a fresh `mutationId` and the last observed `expectedRevision`, except that creation only needs the ID. A cell patch can include input, style or both. Omit an unchanged field, send an empty string to clear input, or send an empty style object to clear formatting.
+The eight [API assets](../semantic-assets/recruitment/api/sheets) expose library queries, creation, snapshots, bounded range reads, cell changes, structure, access and editor presence. API reads expose sparse inputs and styles. The live page provides calculated displays. Direct content writes include a fresh `mutationId` and the last observed `expectedRevision`, except that creation only needs the ID. A cell patch can include input, style or both. Omit an unchanged field, send an empty string to clear input, or send an empty style object to clear formatting.
 
 ## Storage, synchronization and calculation
 
 - [PostgreSQL](../server/migrations/0039_sheets.sql) stores workbook metadata, stable tab IDs, members, sparse cells, revisions and operation receipts. Snapshot reads use repeatable read. Mutations lock the workbook, recheck access, apply the batch and record the receipt in the same transaction. Replaying a request with an identical operation ID and body returns its original result.
 - Changes to separate cells can merge despite concurrent edits. A conflicting cell rejects the entire batch. Structural changes and sharing require the exact current revision. A clear leaves a revision marker for the 512-revision synchronization window. Older cursors and oversized change sets receive full snapshots.
 - PostgreSQL notifies affected accounts at commit. The shared event socket tells clients which workbook to reread. A reconnect reconciles the latest accessible snapshot. The browser stages cell edits in an ordered queue and protects pending work during navigation. After a lost response, retries use the original mutation ID. **Review changes** compares the pending and saved cells before either version is accepted. A second race can trigger another review. Cell patches are journaled in IndexedDB before transmission. An authenticated reopen on the same device compares an abandoned batch with the saved workbook. Matching values retire the batch without replay. Other changes require explicit review. Web Locks prevent a second tab from claiming a live writer when available. Retry receipts and pending rows are scoped to the responsible account. Formatting-only changes preserve concurrent input. Recovery does not cover keystrokes that have not entered the queue, structural changes, a disabled storage API or removal of browser data.
-- The installed `react-data-grid` virtualizes rows and columns. `@ironcalc/wasm-xlsx` 0.9.1 runs in a dedicated worker for formula evaluation, dependencies, array results, reference translation and XLSX import and export. The worker updates the changed inputs, recalculates, and sends explicitly changed cells and changed dependents. A failed or slow calculation can be retried from the original inputs. Locale and time zone are English and UTC. Volatile results can differ between sessions.
+- Selection updates go to the editor-only presence endpoint. They contain a client ID and coordinates. The client coalesces movement, refreshes positions on notifications and sends heartbeats while visible. Positions are kept in an unlogged table and expire after 25 seconds without a refresh. A role change removes access. Active editor names and ranges are also available to the active Page controller.
+- The installed `react-data-grid` virtualizes rows and columns. `@ironcalc/wasm-xlsx` 0.9.1 runs in a dedicated worker for formula evaluation, dependencies, array results, reference translation and XLSX import and export. The worker updates the changed inputs, recalculates, and sends explicitly changed cells and changed dependents. The worker starts while the snapshot loads. Pending formulas show an ellipsis in the grid and cannot be copied as computed results. A failed or slow calculation can be retried from the original inputs. Locale and time zone are English and UTC. Volatile results can differ between sessions.
 
 ## Controls and compatibility
 
@@ -53,13 +56,13 @@ The original installed Omni builder skill was unavailable during implementation.
 | Single edit or API range | 10,000 cells, up to 4 MiB per edit request |
 | File import | 8 MiB source file and 20 MiB creation request. Unhide all worksheets before importing. |
 | Interchange | XLSX carries supported formulas, data and basic styles. CSV exports displayed values. CSV and TSV imports keep formula-like text literal. |
-| Outside current coverage | Complete Excel function compatibility, charts, pivots, merged layouts, macros, external workbook links and round-tripping every source format. Opening a workbook still requires a connection. Live collaborator cursors are outside this release. |
+| Outside current coverage | Complete Excel function compatibility, charts, pivots, merged layouts, macros, external workbook links and round-tripping every source format. Opening a workbook still requires a connection. |
 
 ## Verification
 
 Run `cargo test --locked -p ats-server sheets::` in the repository root and `npx --no-install tsx --test scripts/sheets.test.ts` in `frontend`. The checks use the real WASM module. Browser and API regressions require disposable accounts, a loopback server and an isolated ATS database. Select the `office/sheets` module in the project's Agent Dev Suite configuration.
 
-The combined local run `20261224T144225Z-d11c038e` passed all four cases and 66 assertions. The case-owned workbooks were removed and a scoped query confirmed zero residual rows.
+Local run `20261224T170659Z-4ab656f8` passed the eight spreadsheet cases below within the office suite.
 
 | Case | Checks |
 | --- | --- |
@@ -67,8 +70,11 @@ The combined local run `20261224T144225Z-d11c038e` passed all four cases and 66 
 | `ats.office.sheets.controls` | Viewer restrictions, live promotion and revocation, keyboard menu activation, worksheet validation, formatting and reload, CSV export and phone import error |
 | `ats.office.sheets.gui` | Desktop and 390 px layouts, range copy and paste, keyboard editing, formula fill, undo and redo, Agent drafts and writes, live peer edits, both conflict choices, lost responses, XLSX round-trip and restore |
 | `ats.office.sheets.recovery` | Interrupted tab, account isolation, review, discard, field preservation and lost acknowledgement |
+| `ats.office.sheets.concurrency` | Sequential writes with and without 24 editors sending cursor updates, receipt checks and revocation |
+| `ats.office.sheets.links` | Range links, failed calculation recovery, pending result protection, mobile opening and Agent selection |
+| `ats.office.sheets.presence` | Role, expiry, two-tab ownership, selection sharing, cross-sheet jump, keyboard and narrow screens |
 | `ats.office.sheets.scale` | 90,000 inputs and 10,000 formulas, bounded rendered grid, single-cell delta, capacity rollback and jump to the 10,000th calculated row |
 
 The GUI case isolates the assistant WebSocket transport and sends page invocations through the real mounted bridge. It exercises the actual calculation worker, authenticated API, database and live peer notifications. This test does not exercise model planning or the external Codex service.
 
-On this local run the test runner measured 929 ms to create the large workbook, 1,841 ms from navigation through the first visible calculated total, 53 ms from submitting a cell through save and recalculation, 3.3 ms to read the single-cell delta and 29 ms to jump to the last populated row. These are single-run observations including runner overhead. Production latency and concurrent-load capacity require separate measurements.
+In the scale case the local test runner measured 1,841 ms from navigation through the first visible calculated total, 52 ms from submitting a cell through save and recalculation, 3 ms to read the single-cell delta and 19 ms to jump to the last populated row. These are single-run observations including runner overhead. Production latency and concurrent-load capacity require separate measurements.

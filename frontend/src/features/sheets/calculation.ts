@@ -24,8 +24,20 @@ export class Calculation {
       if (data.error || !data.result) request.reject(new Error(data.error || "Calculation failed."));
       else request.resolve(data.result);
     };
-    worker.onerror = () => this.stop("Could not start spreadsheet calculations. Reload to retry.");
+    worker.onerror = () => {
+      if (this.worker === worker) this.stop("Could not start spreadsheet calculations. Reload to retry.");
+    };
     return worker;
+  }
+
+  // Fetch and compile the formula engine while the first snapshot travels.
+  // A blocked worker is reported through the normal calculation retry path.
+  warm() {
+    try {
+      this.worker ??= this.start();
+    } catch {
+      // The first update will make a fresh attempt and surface any error.
+    }
   }
 
   run<T extends Result>(job: Job) {

@@ -117,6 +117,10 @@ returns:
   members[].id: Account ID.
   members[].name: Display name.
   members[].role: Viewer or editor.
+  participants[].userId: Account ID.
+  participants[].name: Display name.
+  participants[].tabId: Worksheet ID.
+  participants[].range: Selected A1 range.
   cells[].address: Worksheet-local A1 address.
   cells[].input: Raw input, including the leading = for formulas.
   cells[].display: Calculated and formatted display text.
