@@ -497,7 +497,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           {connection === "offline" && (
             <>
               <h2>Connect {agentName}</h2>
-              <p className="chat-help">Start the local daemon to chat with your Agent.</p>
+              <p className="chat-help">Start the local agent, then allow this site to access your local network if the browser asks.</p>
               {setup}
             </>
           )}

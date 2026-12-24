@@ -169,3 +169,51 @@ test("department membership follows the hierarchy independently of a cross-team 
   assert.deepEqual(detail.managerChain, ["manager", "director"]);
   assert.deepEqual(detail.departmentPath, ["lab", "research"]);
 });
+
+test("a timed-out controller is notified locally and the tab accepts the next call", async t => {
+  const asset = "recruitment/messages/conversation";
+  const pathname = "/messages/" + id;
+  const { bridge, request } = capture(asset, "/messages/:id", { action: "send", body: "Only once" }, pathname);
+  const key = bindingKey(asset, "main", pathname);
+  let expire: () => void;
+  t.mock.method(window, "setTimeout", (callback: () => void) => {
+    expire = callback;
+    return 1;
+  });
+  for (const method of ["get_state", "apply_params"] as const) {
+    let aborted = false;
+    bridge.register(key, (command, waiting) => new Promise(resolve => {
+      assert.equal("signal" in command, false);
+      assert.ok(waiting && !waiting.aborted);
+      waiting.addEventListener("abort", () => {
+        aborted = true;
+        resolve(pageError("CANCELLED", "No dispatch after expiry."));
+      });
+    }));
+    const result = bridge.invoke({ ...request, method });
+    await Promise.resolve();
+    expire!();
+    assert.equal((await result).error?.code, "PAGE_TIMEOUT");
+    assert.ok(aborted);
+    bridge.register(key, () => pageError("REACHED", "Next call reached the page."));
+    assert.equal((await bridge.invoke(request)).error?.code, "REACHED");
+  }
+});
+
+test("an invalid state projection resolves with an error and releases the page", async () => {
+  const asset = "recruitment/docs/document";
+  const pathname = "/docs/" + id;
+  const { bridge, request } = capture(asset, "/docs/:id", { id }, pathname);
+  const key = bindingKey(asset, "main", pathname);
+  bridge.register(key, () => ({
+    ok: true,
+    phase: "observed",
+    asset_path: asset,
+    view: "main",
+    params: { id },
+    state: {},
+  }));
+  assert.equal((await bridge.invoke(request)).error?.code, "INVALID_OUTPUT");
+  bridge.register(key, () => pageError("REACHED", "Next call reached the page."));
+  assert.equal((await bridge.invoke(request)).error?.code, "REACHED");
+});

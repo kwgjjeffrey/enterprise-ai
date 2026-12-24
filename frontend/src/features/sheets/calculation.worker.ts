@@ -4,15 +4,16 @@ import { Calculator, readXlsx, shifted } from "./engine";
 import type { Job } from "./calculation";
 import { message } from "./model";
 
-const ready = init({ module_or_path: wasmUrl });
-// Warm-up can fail before a workbook arrives. Preserve the rejection for the
-// first request without raising an unhandled error while the snapshot loads.
-void ready.catch(() => {});
+// Keep native streaming compilation and the browser's compiled module cache.
+// The owner sends the first job only after this acknowledgement.
+void init({ module_or_path: wasmUrl }).then(
+  () => self.postMessage({ startup: "ready" }),
+  () => self.postMessage({ startup: "failed" }),
+);
 const calculator = new Calculator();
 
-self.onmessage = async ({ data: { id, job } }: MessageEvent<{ id: number; job: Job }>) => {
+self.onmessage = ({ data: { id, job } }: MessageEvent<{ id: number; job: Job }>) => {
   try {
-    await ready;
     const result =
       job.type === "update"
         ? calculator.update(job.tabs, job.cells, job.full)

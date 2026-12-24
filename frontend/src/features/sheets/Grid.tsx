@@ -49,9 +49,9 @@ function ColumnTitle({ col, label }: { col: number; label: string }) {
 function CellContent({ row, col }: Point) {
   const { store, tabId, selected, cursors } = useContext(GridContext)!;
   const addr = address(row, col);
-  const { style } = store.get(tabId, addr);
+  const { style, input } = store.get(tabId, addr);
   const result = store.result(tabId, addr);
-  const waiting = result.type === "pending" && result.display.startsWith("=");
+  const waiting = result.type === "pending" && input.startsWith("=");
   const hint = waiting ? (store.calculationError ? "Calculation unavailable" : "Calculating…") : undefined;
   const highlighted = belongs(selected, row, col);
   const peer = cursors.find((item) => belongs(item.area, row, col));

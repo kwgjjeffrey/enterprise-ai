@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { DocumentScreen } from "@/screens";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Archive,
@@ -27,7 +28,6 @@ import { docPage, docsPage } from "./schema";
 import { errorMessage, write, type Item, type Receipt, type Result } from "./network";
 import "./docs.css";
 
-const DocumentScreen = lazy(() => import("./Document"));
 const templates = [
   { key: "blank", name: "Blank document", title: "", Icon: FilePlus2 },
   { key: "meeting", name: "Meeting notes", title: "Meeting notes", Icon: NotebookPen },
@@ -358,14 +358,6 @@ export function Docs({ userId }: { userId?: string }) {
   if (!userId) return <p className="docs-empty">Sign in to open Docs.</p>;
   if (!id) return <Library />;
   return (
-    <Suspense
-      fallback={
-        <p className="docs-empty" role="status">
-          Opening document…
-        </p>
-      }
-    >
-      <DocumentScreen key={userId + "/" + id} id={id} userId={userId} />
-    </Suspense>
+    <DocumentScreen key={userId + "/" + id} id={id} userId={userId} />
   );
 }

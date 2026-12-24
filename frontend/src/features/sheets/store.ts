@@ -103,7 +103,12 @@ export class WorkbookStore {
   private needsRead = false;
   private reading = false;
   private writing = false;
-  private calc = new Calculation();
+  private calc = new Calculation(() => {
+    if (this.active && this.calculating) this.emit();
+  });
+  get loadingFormulas() {
+    return this.calc.loading;
+  }
   private calculationId = 0;
   private queue: Pending[] = [];
   private readonly journal?: SheetJournal;
@@ -192,7 +197,10 @@ export class WorkbookStore {
     const found = this.outcomes.get(tabId + ":" + addr);
     if (found) return found;
     const input = this.get(tabId, addr).input;
-    return { tabId, address: addr, type: input ? "pending" : "blank", display: input, spill: false };
+    // Preserve the formula in input only. Even a state read after an
+    // interrupted download must not report it as the calculated value.
+    const display = input.startsWith("=") ? "" : input;
+    return { tabId, address: addr, type: input ? "pending" : "blank", display, spill: false };
   }
   *populated(tabId: string) {
     for (const c of this.data.values()) if (c.tabId === tabId) yield c;

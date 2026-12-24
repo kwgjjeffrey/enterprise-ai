@@ -70,6 +70,7 @@ export ATS_TEST_ORIGIN=http://127.0.0.1:4620
 export ATS_TEST_SEMANTICS_ORIGIN=http://127.0.0.1:4622
 export VITE_ATS_DAEMON_URL=ws://127.0.0.1:4654/api/chat
 cargo build --locked -p ats-server
+npm --prefix page-runtime ci
 npm --prefix frontend ci
 npm --prefix frontend run typecheck
 npm --prefix frontend run test:pages

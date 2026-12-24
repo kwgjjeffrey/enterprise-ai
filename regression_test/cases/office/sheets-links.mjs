@@ -92,6 +92,14 @@ export async function run(ctx) {
     interrupt();
     await button("Retry").waitFor();
     await ctx.assert("A failed calculation is explicitly unavailable", await cell.textContent(), "—");
+    const failed = await bridge.invoke("recruitment/sheets/workbook", "/sheets/:id");
+    const first = failed.state.cells[0];
+    await ctx.assert(
+      "The Agent receives the input and the load error, with no inferred formula result",
+      [first.input, first.type, first.display, Boolean(failed.state.calculationError)],
+      ["=Source!B3*5", "pending", "", true],
+    );
+    await button("Close assistant").click();
     await button("Retry").click();
     await cell.filter({ hasText: /^40$/ }).waitFor();
     await button("Copy workbook link").click();

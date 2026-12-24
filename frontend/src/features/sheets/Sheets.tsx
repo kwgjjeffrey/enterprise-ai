@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Workbook } from "@/screens";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -36,7 +37,6 @@ import { createBook, listBooks, restoreBook } from "./store";
 import { templateData, templateTitles } from "./templates";
 import "./sheets.css";
 
-const Workbook = lazy(() => import("./Workbook"));
 const modified = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" });
 const time = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
 
@@ -495,15 +495,7 @@ export function Sheets({ userId }: { userId?: string }) {
       </div>
     );
   return id ? (
-    <Suspense
-      fallback={
-        <div role="status" className="sheet-empty">
-          Opening spreadsheet…
-        </div>
-      }
-    >
-      <Workbook key={id + userId} id={id} userId={userId} />
-    </Suspense>
+    <Workbook key={id + userId} id={id} userId={userId} />
   ) : (
     <Library />
   );

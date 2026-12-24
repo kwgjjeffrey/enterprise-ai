@@ -13,6 +13,8 @@ Use the grid icon in the upper left to open the switcher. The current workspace 
 
 The [app registry](../server/config/applications.json) supplies the stable domain IDs, display labels, ordering, home routes and Page asset paths. The server filters entries using the authenticated subject's scope and page grants. Empty domains disappear. The sidebar and switcher share this result. Deep links still go through page checks, and API calls through the normal Semantics permission middleware and object-specific authorization. Discovery is available at `GET /api/workspace/apps`.
 
+The sign-in entry uses a small [route map](../frontend/src/lib/pages/entry-routes.generated.ts) generated from the Page catalog. After authentication, the browser loads the workspace and the requested [screen](../frontend/src/screens.ts) in parallel. The assistant and editor code load on demand. If a screen download fails, use **Retry** or switch apps. A [build check](../frontend/scripts/screen-chunks.mjs) follows static imports in the emitted bundles to prevent an office screen from pulling in recruiting screens or other app entry points.
+
 ## Accounts and reporting lines
 
 OIDC users, approved-account rules, immutable account IDs, sessions and role grants remain platform services. A local ATS demo may allow anonymous access to recruiting. Office data always requires a signed-in identity. Use the existing Permission Center for asset grants. Record-level rules also apply when a grant allows an operation.
@@ -56,7 +58,9 @@ Each app's `schema.ts` defines typed parameters, visible observations and named 
 
 The assistant shows a badge for the connected Page. When submitting text, the client appends the allowlisted public asset ID and bridge instructions to the native turn. This annotation contains no document contents, current selection, URL or account ID. The native history includes the annotation. The embedded chat displays the original user text. The assistant can explicitly read data in the connected session, and the selected model provider can receive the returned content. A selected object and a live signed-in account are still required for record actions.
 
-The following examples are parameters for the indicated Page actions. Read the current selection, object and revision before writing. Verify the resulting receipt and read back the updated state. A timeout can mean the server committed but the reply was lost.
+The signed client runs on the user's device. When Chrome requests local network access, allow it for the trusted workspace origin to connect to the loopback service. Denying this permission leaves the web applications usable without the local assistant.
+
+The following examples are parameters for the indicated Page actions. Read the current selection, object and revision before writing. Verify the resulting receipt and read back the updated state. At the 11-second Page deadline a waiting controller stops before dispatching an action. The form can restore the previous draft if the pending Agent draft is still unchanged. A write already submitted to the server may have committed even if the reply was lost. Read back before retrying.
 
 | Page | Example parameters |
 | --- | --- |

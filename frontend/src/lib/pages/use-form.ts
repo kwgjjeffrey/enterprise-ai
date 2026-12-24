@@ -61,6 +61,11 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
   useViewBinding({ page, view: name, params: values,
     patch: patchValues,
     apply: params => { setDraft({ identity, values: params }); setFailure(""); },
+    restoreDraft: (applied, previous) => {
+      // A newer edit or another page owns its own draft.
+      setDraft(current => current.identity === identity && current.values === applied
+        ? { identity, values: previous } : current);
+    },
     loaded: () => {
       if (!available) return undefined;
       const observed = typeof loaded === "function" ? loaded() : loaded;

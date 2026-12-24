@@ -2,9 +2,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import tailwindcss from "@tailwindcss/vite";
+import { checkScreenChunks, screenChunks } from "./scripts/screen-chunks.mjs";
 
 export default defineConfig({
-  plugins: [tailwindcss()],
+  plugins: [tailwindcss(), checkScreenChunks()],
+  build: { rolldownOptions: { output: { codeSplitting: screenChunks } } },
   define: { __ATS_REVISION__: JSON.stringify(process.env.ATS_CODE_REVISION || execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim()) },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },

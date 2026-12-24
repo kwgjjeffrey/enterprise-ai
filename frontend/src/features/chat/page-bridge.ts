@@ -21,7 +21,9 @@ export type PageResult =
       | {phase:"executed";result:object;state?:never}
     ))
   | { ok: false; error: { code: string; message: string } };
-type Handler = (request: PageRequest) => Promise<PageResult> | PageResult;
+// Local-only signal for work waiting on the mounted controller. It never
+// enters a Page contract, native wire request, or an in-flight server write.
+type Handler = (request: PageRequest, waiting?: AbortSignal) => Promise<PageResult> | PageResult;
 export function describePage(pathname: string, search = "") {
   const matches = (pages as readonly PageSchema[]).flatMap(page => surfaceEntries(page).flatMap(([view, definition]) => {
     const params = matchView(page, view, pathname, search);
@@ -73,8 +75,14 @@ export function createPageBridge(open: (url: string) => void) {
     return new Promise(resolve => {
       let settled = false;
       const finish = (result: PageResult) => { if (settled) return; settled = true; window.clearTimeout(timeout); pending = undefined; busy = false; try { resolve(project(result)); } catch (error) { resolve(pageError('INVALID_OUTPUT', String(error))); } };
-      const timeout = window.setTimeout(() => finish(pageError('PAGE_TIMEOUT', 'The current page did not finish loading.')), 11000);
-      const run = (handler: Handler) => { Promise.resolve().then(() => handler(request)).then(finish, error => finish(pageError('PAGE_ERROR', String(error)))); };
+      const waiting = new AbortController();
+      const timeout = window.setTimeout(() => {
+        waiting.abort();
+        finish(pageError('PAGE_TIMEOUT', 'The current page did not finish loading.'));
+      }, 11000);
+      const run = (handler: Handler) => {
+        Promise.resolve().then(() => handler(request, waiting.signal)).then(finish, error => finish(pageError('PAGE_ERROR', String(error))));
+      };
       const handler = handlers.get(key);
       if (handler) run(handler);
       else pending = { key, pathname, run, cancel: () => finish(pageError('PAGE_CHANGED', 'The page changed during the read.')) };
@@ -151,12 +159,26 @@ export function createPageBridge(open: (url: string) => void) {
         const finish = (result: PageResult) => {
           if (settled) return; settled = true; window.clearTimeout(timeout); pending = undefined; busy = false;
           if(!result.ok){resolve(result);return;}
-          const params=publicParameters(page,mapped.target,name,result.params);
-          if(result.phase==="executed")resolve({...result,asset_path:requestedAsset,params});
-          else resolve({...result,asset_path:requestedAsset,params,state:provide({...view,returns:publicObservationSchema(page,mapped.target,name)},result.state)});
+          try {
+            const params = publicParameters(page, mapped.target, name, result.params);
+            if (result.phase === "executed") resolve({ ...result, asset_path: requestedAsset, params });
+            else resolve({
+              ...result, asset_path: requestedAsset, params,
+              state: provide({ ...view, returns: publicObservationSchema(page, mapped.target, name) }, result.state),
+            });
+          } catch (error) {
+            resolve(pageError("INVALID_OUTPUT", String(error)));
+          }
         };
-        const timeout = window.setTimeout(() => finish(pageError("PAGE_TIMEOUT", "The page did not finish the operation in time. Read its state before retrying a write.")), 11000);
-        const run = (handler: Handler) => { Promise.resolve().then(() => handler(request)).then(finish, error => finish(pageError("PAGE_ERROR", error instanceof Error ? error.message : "The page operation failed."))); };
+        const waiting = new AbortController();
+        const timeout = window.setTimeout(() => {
+          waiting.abort();
+          finish(pageError("PAGE_TIMEOUT", "The page did not finish the operation in time. Read its state before retrying a write."));
+        }, 11000);
+        const run = (handler: Handler) => {
+          Promise.resolve().then(() => handler(request, waiting.signal)).then(finish, error =>
+            finish(pageError("PAGE_ERROR", error instanceof Error ? error.message : "The page operation failed.")));
+        };
         const key = bindingKey(page.asset_path, name, bindingRoute(view,pathname,navigation.toString()));
         const handler = handlers.get(key);
         if (handler) run(handler);

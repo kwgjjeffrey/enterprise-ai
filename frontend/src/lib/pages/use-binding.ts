@@ -7,10 +7,11 @@ import {surface,ownerView} from "./schema";
 import { bindingRoute } from "./routes";
 type Pending = { invocation: PageInvocation; from: string; expected: string; action?: string; running?: boolean; resolve: (result: PageResult) => void };
 /** Shared accept/provide lifecycle for URL state and controlled form drafts. */
-export function useViewBinding({ page, view:name, params, patch, apply, loaded, error, run, enabled = true }: {
+export function useViewBinding({ page, view:name, params, patch, apply, restoreDraft, loaded, error, run, enabled = true }: {
   page: PageSchema; view: string; params: Record<string, unknown>;
   patch: (patch: Record<string, unknown>, invocation?: PageInvocation) => Record<string, unknown>;
   apply: (params: Record<string, unknown>) => void;
+  restoreDraft?: (applied: Record<string, unknown>, previous: Record<string, unknown>) => void;
   loaded?: object | (() => object | undefined); error?: string; run?: (action: string, invocation: PageInvocation) => Promise<object>; enabled?: boolean;
 }) {
   const bridge = usePageBridge();
@@ -21,7 +22,8 @@ export function useViewBinding({ page, view:name, params, patch, apply, loaded, 
   const pending = useRef<Pending | null>(null);
   const [request, setRequest] = useState<Pending | null>(null);
   const finish = (result: PageResult) => { const p = pending.current; if (p) { pending.current = null; p.resolve(result); } };
-  const handle = useEffectEvent((message: PageRequest) => {
+  const handle = useEffectEvent((message: PageRequest, waiting?: AbortSignal) => {
+    if (waiting?.aborted) return pageError("PAGE_TIMEOUT", "The page request expired.");
     if (pending.current) return pageError("PAGE_BUSY", "This view is processing another request.");
     if (message.asset_path !== page.asset_path || (message.editor??message.view) !== name) return pageError("UNKNOWN_VIEW", "The request does not match the active view.");
     const { action:requestedAction, submit, ...values } = message.params;
@@ -32,14 +34,32 @@ export function useViewBinding({ page, view:name, params, patch, apply, loaded, 
       next = message.method === "get_state" ? params : patch(values, message.invocation ?? {});
     } catch (failure) { return pageError("INVALID_PARAMS", (failure as Error).message); }
     return new Promise<PageResult>(resolve => {
-      const value: Pending = { invocation: message.invocation ?? {}, from: key, expected: JSON.stringify(next), action: action as string | undefined, resolve };
-      pending.current = value; setRequest(value);
+      // Waiting for editor state can outlive the bridge deadline. Never
+      // dispatch a pending action after the caller received a timeout.
+      const expire = () => {
+        if (pending.current !== value || value.running) return;
+        if (message.method === "apply_params") restoreDraft?.(next, params);
+        finish(pageError("PAGE_TIMEOUT", "The page request expired before execution."));
+      };
+      const value: Pending = {
+        invocation: message.invocation ?? {},
+        from: key,
+        expected: JSON.stringify(next),
+        action: action as string | undefined,
+        resolve(result) {
+          waiting?.removeEventListener("abort", expire);
+          resolve(result);
+        },
+      };
+      pending.current = value;
+      waiting?.addEventListener("abort", expire, { once: true });
+      setRequest(value);
       if (message.method === "apply_params") apply(next);
     });
   });
   useEffect(() => {
     if (!enabled) return;
-    return bridge?.register(bindingKey(page.asset_path, name, route), message => handle(message));
+    return bridge?.register(bindingKey(page.asset_path, name, route), (message, waiting) => handle(message, waiting));
   }, [bridge, page, name, route, enabled]);
   useEffect(() => () => {
     // A save can legitimately navigate after committing. Its own promise supplies the result.

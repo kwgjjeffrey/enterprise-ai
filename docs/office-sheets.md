@@ -58,11 +58,15 @@ The original installed Omni builder skill was unavailable during implementation.
 | Interchange | XLSX carries supported formulas, data and basic styles. CSV exports displayed values. CSV and TSV imports keep formula-like text literal. |
 | Outside current coverage | Complete Excel function compatibility, charts, pivots, merged layouts, macros, external workbook links and round-tripping every source format. Opening a workbook still requires a connection. |
 
+## Worker deadlines
+
+The initial WASM download and compilation have their own 180-second deadline. The worker processes one job at a time. Each job has 15 seconds once it starts, or 45 seconds for an import. Queued work does not spend that budget. A pending result appears as an ellipsis in the grid and an empty display value in the Agent observation. The formula bar retains the input. A separate browser check held the real module for 17.65 seconds, saved a human edit during the delay and verified the resulting formula after release and reload.
+
 ## Verification
 
 Run `cargo test --locked -p ats-server sheets::` in the repository root and `npx --no-install tsx --test scripts/sheets.test.ts` in `frontend`. The checks use the real WASM module. Browser and API regressions require disposable accounts, a loopback server and an isolated ATS database. Select the `office/sheets` module in the project's Agent Dev Suite configuration.
 
-Local run `20261224T170659Z-4ab656f8` passed the eight spreadsheet cases below within the office suite.
+Local run `20261224T181443Z-1644ae01` passed all nine spreadsheet cases within the office suite.
 
 | Case | Checks |
 | --- | --- |
@@ -74,7 +78,8 @@ Local run `20261224T170659Z-4ab656f8` passed the eight spreadsheet cases below w
 | `ats.office.sheets.links` | Range links, failed calculation recovery, pending result protection, mobile opening and Agent selection |
 | `ats.office.sheets.presence` | Role, expiry, two-tab ownership, selection sharing, cross-sheet jump, keyboard and narrow screens |
 | `ats.office.sheets.scale` | 90,000 inputs and 10,000 formulas, bounded rendered grid, single-cell delta, capacity rollback and jump to the 10,000th calculated row |
+| `ats.office.sheets.startup` | Hold the real WASM download past 15 seconds, preserve a concurrent human edit, expire a waiting Agent write, then explicitly retry and reload |
 
 The GUI case isolates the assistant WebSocket transport and sends page invocations through the real mounted bridge. It exercises the actual calculation worker, authenticated API, database and live peer notifications. This test does not exercise model planning or the external Codex service.
 
-In the scale case the local test runner measured 1,841 ms from navigation through the first visible calculated total, 52 ms from submitting a cell through save and recalculation, 3 ms to read the single-cell delta and 19 ms to jump to the last populated row. These are single-run observations including runner overhead. Production latency and concurrent-load capacity require separate measurements.
+In the scale case the local test runner measured 1,328 ms from navigation through the first visible calculated total, 42 ms from submitting a cell through save and recalculation, 3 ms to read the single-cell delta and 23 ms to jump to the last populated row. These are single-run observations including runner overhead. Production latency and concurrent-load capacity require separate measurements.

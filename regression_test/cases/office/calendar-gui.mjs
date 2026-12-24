@@ -544,18 +544,23 @@ export async function run(ctx) {
     await saved("Cancel event", base + "/" + mobile.id, "DELETE", 200);
     await button("Close event").waitFor({ state: "hidden" });
     await api(base + "/" + mobile.id, "GET", undefined, 404);
-    await p.route(
-      "**/api/calendar/events?*",
-      (route) =>
-        route.fulfill({
-          status: 503,
-          contentType: "application/json",
-          body: JSON.stringify({ message: "Schedule temporarily unavailable" }),
-        }),
-      { times: 1 },
-    );
-    await p.goto(url);
-    await p.getByRole("alert").filter({ hasText: "Schedule temporarily unavailable" }).waitFor();
+    // Opening the event socket also refreshes this range. Hold the outage
+    // through that reconciliation so it cannot race the explicit Retry.
+    const schedulePath = "**/api/calendar/events?*";
+    const outage = (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ message: "Schedule temporarily unavailable" }),
+      });
+    await p.route(schedulePath, outage);
+    try {
+      await p.goto(url);
+      await p.getByRole("alert").filter({ hasText: "Schedule temporarily unavailable" }).waitFor();
+      await ctx.assert("An unavailable schedule exposes a recovery action", await button("Retry").isEnabled(), true);
+    } finally {
+      await p.unroute(schedulePath, outage);
+    }
     await button("Retry").click();
     await meeting(ownTitle).waitFor();
     await ctx.assert("Retry restores the real calendar", await p.getByRole("alert").count(), 0);

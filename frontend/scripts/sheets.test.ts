@@ -262,3 +262,69 @@ test("Agent sees the same selected workbook, inputs and projected displays", () 
     spill: false,
   });
 });
+
+test("cold startup and queue wait do not spend a formula's execution budget", async (t) => {
+  const { Calculation } = await import("../src/features/sheets/calculation");
+  const agents: WorkerStub[] = [];
+  class WorkerStub {
+    onmessage?: (event: { data: object }) => void;
+    sent: number[] = [];
+    stopped = false;
+    constructor() {
+      agents.push(this);
+    }
+    postMessage({ id }: { id: number }) {
+      this.sent.push(id);
+    }
+    emit(data: object) {
+      this.onmessage?.({ data });
+    }
+    terminate() {
+      this.stopped = true;
+    }
+  }
+  const originals = ["Worker", "window"].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  t.after(() => {
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
+      else Reflect.deleteProperty(globalThis, key);
+    }
+  });
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  Object.assign(globalThis, { Worker: WorkerStub, window: globalThis });
+  const engine = new Calculation();
+  const job = { type: "update" as const, tabs, cells: [], full: true };
+  engine.warm();
+  const first = engine.run(job);
+  const second = engine.run(job);
+  t.mock.timers.tick(40_000);
+  assert.equal(engine.loading, true);
+  assert.deepEqual(agents[0].sent, []);
+  agents[0].emit({ startup: "ready" });
+  assert.deepEqual(agents[0].sent, [1]);
+  t.mock.timers.tick(11_000);
+  agents[0].emit({ id: 1, result: [] });
+  assert.deepEqual(await first, []);
+  t.mock.timers.tick(11_000);
+  agents[0].emit({ id: 2, result: [] });
+  assert.deepEqual(await second, []);
+  assert.deepEqual(agents[0].sent, [1, 2]);
+
+  const hung = assert.rejects(engine.run(job), /calculation took too long/);
+  const queued = assert.rejects(engine.run(job), /calculation took too long/);
+  t.mock.timers.tick(15_000);
+  await Promise.all([hung, queued]);
+  assert.equal(agents[0].stopped, true);
+
+  const stalled = assert.rejects(engine.run(job), /Could not load/);
+  agents[0].emit({ startup: "ready" });
+  assert.deepEqual(agents[1].sent, []);
+  t.mock.timers.tick(180_000);
+  await stalled;
+  assert.equal(agents[1].stopped, true);
+  const retry = engine.run(job);
+  agents[2].emit({ startup: "ready" });
+  agents[2].emit({ id: 6, result: [] });
+  assert.deepEqual(await retry, []);
+  engine.stop();
+});

@@ -448,7 +448,11 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="sheet-stats" aria-label="Selection summary">
-          {store.calculating ? <span>Calculating…</span> : <Stats c={c} />}
+          {store.calculating ? (
+            <span role="status">{store.loadingFormulas ? "Loading formulas…" : "Calculating…"}</span>
+          ) : (
+            <Stats c={c} />
+          )}
           <span className="sheet-address">{selected.size > 1 ? selected.size + " cells" : c.addr}</span>
         </div>
       </footer>
