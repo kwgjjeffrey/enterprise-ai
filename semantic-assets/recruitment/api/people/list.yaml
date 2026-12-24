@@ -1,0 +1,133 @@
+type: function
+description: Read registered people and the department tree. Existing sign-in accounts appear
+  even before their first assignment.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    people:
+      type: array
+      description: Registered accounts and their current assignments.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Immutable registered account ID.
+            maxLength: 48
+            pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+          displayName:
+            type: string
+            description: Display name.
+          email:
+            type: string
+            description: Verified work email.
+          avatarUrl:
+            type:
+              - string
+              - "null"
+            description: Account profile image.
+          departmentId:
+            type:
+              - string
+              - "null"
+            description: Department UUID from the directory. Null means unassigned.
+            format: uuid
+          managerId:
+            type:
+              - string
+              - "null"
+            description: Direct manager account ID. Null means no manager.
+            maxLength: 48
+            pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+          title:
+            type: string
+            description: Job title.
+            maxLength: 120
+          location:
+            type: string
+            description: Work location.
+            maxLength: 120
+          employeeNumber:
+            type: string
+            description: Case-insensitive unique employee number, or empty to clear.
+            maxLength: 64
+          revision:
+            type: integer
+            description: Committed record revision.
+            minimum: 0
+        required:
+          - id
+          - displayName
+          - email
+          - avatarUrl
+          - departmentId
+          - managerId
+          - title
+          - location
+          - employeeNumber
+          - revision
+        additionalProperties: false
+    departments:
+      type: object
+      properties:
+        revision:
+          type: integer
+          description: Committed record revision.
+          minimum: 0
+        nodes:
+          type: array
+          description: Department hierarchy.
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: Department UUID.
+                format: uuid
+              name:
+                type: string
+                description: Display name.
+              parentId:
+                type:
+                  - string
+                  - "null"
+                description: Department UUID from the directory. Null means unassigned.
+                format: uuid
+              fullPath:
+                type: array
+                description: Department IDs, ordered from root to self.
+                items:
+                  type: string
+                  description: Department UUID.
+                  format: uuid
+            required:
+              - id
+              - name
+              - parentId
+              - fullPath
+            additionalProperties: false
+      required:
+        - revision
+        - nodes
+      additionalProperties: false
+    canEdit:
+      type: boolean
+      description: Whether this user can maintain assignments.
+  required:
+    - people
+    - departments
+    - canEdit
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/people
+  path_params: []
+  query: []

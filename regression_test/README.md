@@ -56,3 +56,32 @@ For HTTPS production acceptance, the browser must allow this site's connection t
 The display-to-user cases use the same chat-local API/fixture/Semantics profile and an isolated runtime on 4654. Install the signed candidate into an external immutable version store with its own registered entry; bind that store as displayRuntimeHome (default /tmp/display-to-user-local-runtime). Keep the normal production runtime on 4184. Set ATS_SEMANTICS_ORIGIN to the fixture service and RECRUITMENT_BROWSER_COMMAND to support/authorize_mf_fixture.py. Never register the source checkout as an installed Skill.
 
 Plan/run ats.chat.display-to-user first, then ats.chat.display-compatibility. The second case reads only the owned runtime's operation metadata to identify the first case's session. It verifies the recorded long output and the shared catalog grid. Both use actual Codex App Server and authenticated read-only SQL; malformed XML is an explicitly printed protocol error fixture. No business fixture records are created. Stop only the owned runtime and prepare.py helpers afterwards.
+
+## Enterprise workspace
+
+The `enterprise-local` profile uses an isolated PostgreSQL instance with pgvector on loopback port 54468. Start that instance first, with an account allowed to create the disposable databases. The embedded Semantics profile is required for the directory administrator and grant checks. Both ordinary and enterprise profiles use API port 4620 and login port 4621. Stop the other local profile first.
+
+```sh
+export TRACE_SKILL="$HOME/.codex/skills/trace"
+export ATS_REGRESSION_HOME=/tmp/ats-enterprise/local
+export PGHOST=127.0.0.1 PGPORT=54468
+export ATS_TEST_DATABASE_URL=postgresql://127.0.0.1:54468/ats_domain_enterprise
+export ATS_TEST_ORIGIN=http://127.0.0.1:4620
+export ATS_TEST_SEMANTICS_ORIGIN=http://127.0.0.1:4622
+export VITE_ATS_DAEMON_URL=ws://127.0.0.1:4654/api/chat
+cargo build --locked -p ats-server
+npm --prefix frontend ci
+npm --prefix frontend run typecheck
+npm --prefix frontend run test:pages
+npm --prefix frontend run test:office
+npm --prefix frontend run build
+python3 regression_test/support/prepare.py start --embedded
+sh "$TRACE_SKILL/setup/run.sh" regression_test/cli.mjs cases --repo "$PWD" --environment enterprise-local --modules office
+sh "$TRACE_SKILL/setup/run.sh" regression_test/cli.mjs plan --repo "$PWD" --environment enterprise-local --modules office --selectedOnly true
+sh "$TRACE_SKILL/setup/run.sh" regression_test/cli.mjs run --repo "$PWD" --environment enterprise-local --modules office --selectedOnly true
+python3 regression_test/support/prepare.py stop
+```
+
+The GUI tests use the installed Chrome and disposable login helper. Office tests create their own conversations, documents, workbooks, events, profiles and temporary departments. Their assistant transport is controlled for deterministic browser requests. Validate native authentication, live Agent turns and resuming history separately with the signed local installation, an isolated home and the loopback fixture opener. Never point a fixture at production.
+
+For the optional recruiting channel-source GUI case, compile the independent Runner, set `ATS_PAGE_RUNNER_DIR`, `ATS_PAGE_FILES`, `ATS_INTERNAL_API_ORIGIN` and the isolated `ATS_PAGE_DAEMON_URL` before server startup. Use the installed Builder's funnel template and the case-owned daemon to publish into the isolated environment. Save the local response at the profile's `funnelPublicationFile`. This extra report is not required by the office cases. Restore production build settings before packaging a real release.

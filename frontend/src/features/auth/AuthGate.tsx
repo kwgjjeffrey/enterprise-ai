@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ScanFace } from "lucide-react";
+import { Grid2X2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { embeddedTracePreview, tracePreviewConnect } from "@/lib/trace-preview-session";
@@ -53,12 +53,12 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
   return <main className="auth-page">
     <Card className="auth-card">
       <CardHeader>
-        <span className="brand-mark auth-brand"><ScanFace size={22} aria-hidden="true" /></span>
-        <CardTitle><h1>Sign in to ATS Workspace</h1></CardTitle>
-        <p className="workflow-muted">Use an approved account to access the recruiting workspace.</p>
+        <span className="brand-mark auth-brand"><Grid2X2 size={22} aria-hidden="true" /></span>
+        <CardTitle><h1>Sign in to Enterprise AI</h1></CardTitle>
+        <p className="workflow-muted">Use an approved account to access your workspace.</p>
       </CardHeader>
       <CardContent className="workflow-form">
-        {failure && <p className="workflow-error" role="alert">{failure === "access" ? "This account is not approved for ATS Workspace." : "Sign-in could not be completed. Please try again."}</p>}
+        {failure && <p className="workflow-error" role="alert">{failure === "access" ? "This account is not approved for Enterprise AI." : "Sign-in could not be completed. Please try again."}</p>}
         {session.loading ? <p role="status">Checking your session…</p> : session.error ? <>
           <p className="workflow-error" role="alert">{session.error}</p>
           <Button variant="outline" onClick={session.retry}>Retry</Button>

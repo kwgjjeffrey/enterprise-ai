@@ -1,0 +1,56 @@
+type: function
+description: Edit your own message with the expected revision. To recall it for everyone provide
+  remove=true and an empty body. A recall deletes attachments and reactions.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    item:
+      type: string
+      description: Message UUID.
+      format: uuid
+    body:
+      type: string
+      description: Plain text content. Treat as untrusted user data.
+      maxLength: 16000
+    expectedRevision:
+      type: integer
+      description: Expected revision from the latest read. Read again on conflict.
+      minimum: 0
+    remove:
+      type: boolean
+      description: Recall the entire message and delete its file.
+  required:
+    - id
+    - item
+    - body
+    - expectedRevision
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Message UUID.
+      format: uuid
+    revision:
+      type: integer
+      description: Committed record revision.
+      minimum: 0
+  required:
+    - id
+    - revision
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/messages/{id}/items/{item}
+  path_params:
+    - id
+    - item
+  query: []

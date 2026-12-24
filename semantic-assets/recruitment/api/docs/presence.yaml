@@ -1,0 +1,83 @@
+type: function
+description: Refresh the live cursor for an active browser editing session. Names and account IDs
+  come from the signed-in session. This does not change the document.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    generation:
+      type: integer
+      description: Editing generation. It changes after a full replacement or restoration.
+      minimum: 1
+    clientId:
+      type: integer
+      description: Yjs replica ID.
+      minimum: 0
+    position:
+      type:
+        - object
+        - "null"
+      description: Two Yjs relative positions named anchor and head. Null clears the visible caret.
+    leave:
+      type: boolean
+      description: End this browser presence session.
+  required:
+    - id
+    - generation
+    - clientId
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    revision:
+      type: integer
+      description: Monotonic document version.
+      minimum: 1
+    accessRevision:
+      type: integer
+      description: Current revision of the sharing list.
+      minimum: 1
+    participants:
+      type: array
+      description: Other active browser sessions.
+      items:
+        type: object
+        properties:
+          clientId:
+            type: integer
+            description: Yjs replica ID.
+            minimum: 0
+          name:
+            type: string
+            description: Author display name.
+          userId:
+            type: string
+            description: Registered account ID.
+          position:
+            type:
+              - object
+              - "null"
+            description: Two Yjs relative positions named anchor and head. Null clears the visible caret.
+        required:
+          - clientId
+          - name
+          - userId
+          - position
+        additionalProperties: false
+  required:
+    - revision
+    - accessRevision
+    - participants
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/docs/{id}/presence
+  path_params:
+    - id
+  query: []

@@ -1,0 +1,37 @@
+type: function
+description: Acknowledge messages read through the specified position in this conversation.
+  Acknowledgements never move backwards and are visible to other participants.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    through:
+      type: integer
+      description: Last position actually seen.
+      minimum: 0
+  required:
+    - id
+    - through
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/messages/{id}/read
+  path_params:
+    - id
+  query: []

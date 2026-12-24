@@ -1,0 +1,413 @@
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  CloudCheck,
+  Download,
+  Ellipsis,
+  FileSpreadsheet,
+  FileText,
+  Link2,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  RotateCw,
+  Trash2,
+  UserPlus,
+  X,
+} from "lucide-react";
+import type { DataGridHandle } from "react-data-grid";
+import { Tabs } from "@/components/omni/navigation";
+import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { safeCsvValue, serializeDelimited } from "./delimited";
+import { type Panel, WorkbookDialog } from "./Dialogs";
+import { Grid } from "./Grid";
+import { address, addresses, point, rectangle } from "./model";
+import { Find, FormulaBar, Toolbar } from "./Toolbar";
+import { useWorkbook, type WorkbookController } from "./use-workbook";
+import "./workbook.css";
+
+function download(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename.replace(/[/\\:*?"<>|]/g, "-");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+function exportCsv({ store, tabId, tab }: WorkbookController) {
+  let rows = 1,
+    cols = 1;
+  for (const cell of store.displayed(tabId)) {
+    const p = point(cell.address);
+    rows = Math.max(rows, p.row);
+    cols = Math.max(cols, p.col);
+  }
+  if (rows * cols > 1_000_000)
+    throw new Error("This worksheet is too wide or long for CSV. Download XLSX instead.");
+  const data = Array.from({ length: rows }, (_, i) =>
+    Array.from({ length: cols }, (_, j) => {
+      const item = store.result(tabId, address(i + 1, j + 1));
+      return safeCsvValue(item.display, item.type === "number");
+    }),
+  );
+  download(
+    new Blob(["\uFEFF", serializeDelimited(data, ",")], { type: "text/csv;charset=utf-8" }),
+    tab!.name + ".csv",
+  );
+}
+
+function Stats({ c }: { c: WorkbookController }) {
+  if (c.selected.size === 1) return <span>{c.book!.cellCount.toLocaleString("en")} populated cells</span>;
+  let count = 0,
+    sum = 0,
+    numeric = 0;
+  for (const addr of addresses(c.selected)) {
+    const result = c.store.result(c.tabId, addr);
+    if (result.display) count++;
+    if (result.type !== "number") continue;
+    const value = Number(result.display.replace(/[$,%]/g, ""));
+    if (Number.isFinite(value)) {
+      sum += value / (result.display.endsWith("%") ? 100 : 1);
+      numeric++;
+    }
+  }
+  const decimal = new Intl.NumberFormat("en", { maximumFractionDigits: 6 });
+  return (
+    <>
+      <span>Count {count}</span>
+      {numeric > 0 && (
+        <>
+          <span>Average {decimal.format(sum / numeric)}</span>
+          <span>Sum {decimal.format(sum)}</span>
+        </>
+      )}
+    </>
+  );
+}
+
+export default function Workbook({ id, userId }: { id: string; userId: string }) {
+  const c = useWorkbook(id, userId);
+  const { store, book, tab, tabId, form, perform, sync, selected, notice, setNotice } = c;
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [frozen, setFrozen] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  const menu = useRef<HTMLButtonElement>(null);
+  const tabMenu = useRef<HTMLButtonElement>(null);
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    tabStrip.current
+      ?.querySelector('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tabId]);
+  const grid = useRef<DataGridHandle>(null);
+  const { hash } = useLocation();
+  const back = (
+    <Link
+      className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+      aria-label="All spreadsheets"
+      title="All spreadsheets"
+      to={{ pathname: "/sheets", hash }}
+    >
+      <ArrowLeft />
+    </Link>
+  );
+  if (!book && store.error)
+    return (
+      <div className="sheet-empty" role="alert">
+        <CircleAlert />
+        {store.error}
+        <div className="flex gap-2">
+          {back}
+          <Button onClick={() => void store.refresh()} variant="outline">
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  if (!book || !form.ready || !tab)
+    return (
+      <div className="sheet-empty" role="status">
+        Opening spreadsheet…
+      </div>
+    );
+  const owner = book.role === "owner";
+  const disabled = !store.editable || !!store.pending || form.pending;
+  const canDownload = !store.calculating && !store.calculationError && !exporting;
+  function open(panel: Panel, target: HTMLElement | null) {
+    trigger.current = target;
+    setNotice("");
+    const values: Record<string, unknown> = {};
+    if (panel === "rename") values.name = book!.title;
+    if (panel === "renameTab") values.name = tab!.name;
+    if (panel === "addTab") {
+      let i = 1;
+      const names = new Set(book!.tabs.map((sheet) => sheet.name.toLowerCase()));
+      while (names.has("sheet" + i)) i++;
+      values.name = "Sheet" + i;
+    }
+    if (panel === "share") Object.assign(values, { userId: null, role: "viewer" });
+    if (panel === "paste") values.pasteText = "";
+    form.change(values);
+    setPanel(panel);
+  }
+  function close(saved = false) {
+    setPanel(null);
+    if (!saved) form.change({ name: "", pasteText: "", userId: null, role: "viewer" });
+  }
+  function copyLink() {
+    perform(async () => {
+      // Conversation fragments are personal. Never include them in a shared URL.
+      await navigator.clipboard.writeText(window.location.origin + "/sheets/" + id);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    });
+  }
+  function exportXlsx() {
+    perform(async () => {
+      setExporting(true);
+      try {
+        const bytes = await store.download();
+        download(
+          new Blob([new Uint8Array(bytes)], {
+            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          }),
+          book!.title + ".xlsx",
+        );
+      } finally {
+        setExporting(false);
+      }
+    });
+  }
+  function keys(event: KeyboardEvent) {
+    if (panel) return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      setFinding(true);
+    }
+  }
+  const index = store.blocked || store.error ? "warning" : store.pending || store.savingStructure ? "saving" : "ok";
+  return (
+    <section className="sheet-workbook" aria-label={"Workbook " + book.title} onKeyDown={keys}>
+      <header className="sheet-top">
+        {back}
+        <span className="sheet-file-icon">
+          <FileSpreadsheet size={19} />
+        </span>
+        <Button
+          className="sheet-doc-title"
+          variant="ghost"
+          aria-label={"Rename " + book.title}
+          title={book.title}
+          disabled={disabled}
+          onClick={(e) => open("rename", e.currentTarget)}
+        >
+          <span>{book.title}</span>
+          <Pencil />
+        </Button>
+        <span className="sheet-save" data-state={index} role="status">
+          {index === "warning" ? (
+            <CircleAlert />
+          ) : index === "saving" ? (
+            <LoaderCircle className="animate-spin" />
+          ) : (
+            <CloudCheck />
+          )}
+          <span>{sync}</span>
+        </span>
+        {book.role === "viewer" && <span className="sheet-viewer">View only</span>}
+        <span className="flex-1" />
+        {book.members.length > 0 && (
+          <span className="sheet-members" title={book.members.map((m) => m.name).join(", ")}>
+            {book.members.slice(0, 3).map((person) => (
+              <span key={person.id}>{person.name[0]?.toUpperCase()}</span>
+            ))}
+            {book.members.length > 3 && <span>+{book.members.length - 3}</span>}
+          </span>
+        )}
+        <Button variant="ghost" size="icon-sm" title="Copy link" aria-label="Copy workbook link" onClick={copyLink}>
+          {copied ? <Check /> : <Link2 />}
+        </Button>
+        {owner && (
+          <Button variant="default" size="sm" onClick={(e) => open("share", e.currentTarget)} disabled={disabled}>
+            <UserPlus />
+            Share
+          </Button>
+        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            ref={menu}
+            aria-label="Workbook menu"
+            render={<Button size="icon-sm" variant="ghost" />}
+          >
+            <Ellipsis />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="sheet-menu">
+            <DropdownMenuItem disabled={disabled} onClick={() => open("rename", menu.current)}>
+              <Pencil />
+              Rename spreadsheet
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={exportXlsx} disabled={!canDownload}>
+              <Download />
+              Download XLSX
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => perform(() => exportCsv(c))} disabled={!canDownload}>
+              <FileText />
+              Download sheet as CSV
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => store.recalculate()}>
+              <RotateCw />
+              Recalculate
+            </DropdownMenuItem>
+            {owner && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  disabled={disabled}
+                  onClick={() => open("archive", menu.current)}
+                >
+                  <Trash2 />
+                  Move to trash
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      <Toolbar
+        controller={c}
+        frozen={frozen}
+        toggleFrozen={() => setFrozen((value) => !value)}
+        find={() => setFinding((v) => !v)}
+        paste={() => open("paste", document.activeElement as HTMLElement)}
+      />
+      <FormulaBar controller={c} grid={grid} />
+      {finding && <Find controller={c} close={() => setFinding(false)} />}
+      {store.blocked ? (
+        <div className="sheet-warning" role="alert">
+          <CircleAlert />
+          <span>
+            {store.blocked.message}{" "}
+            {store.recoveryError
+              ? "Keep this tab open until your changes are saved."
+              : "Your edits are still here."}
+          </span>
+          {!store.blocked.conflict && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setNotice("");
+                form.change({});
+                store.retry();
+              }}
+            >
+              Retry
+            </Button>
+          )}
+          <Button size="sm" variant="outline" onClick={(e) => open("review", e.currentTarget)}>
+            Review changes
+          </Button>
+        </div>
+      ) : store.error || store.calculationError ? (
+        <div className="sheet-warning" role="alert">
+          <CircleAlert />
+          <span>{store.error || store.calculationError}</span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => (store.error ? void store.refresh() : store.recalculate())}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : (
+        !panel &&
+        (notice || form.error) && (
+          <div className="sheet-warning" role="alert">
+            <CircleAlert />
+            <span>{notice || form.error}</span>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Dismiss"
+              onClick={() => {
+                setNotice("");
+                form.change({});
+              }}
+            >
+              <X />
+            </Button>
+          </div>
+        )
+      )}
+      <Grid key={tabId} controller={c} grid={grid} frozen={frozen} />
+      <footer className="sheet-bottom">
+        <Button
+          aria-label="Add worksheet"
+          title="Add worksheet"
+          size="icon-sm"
+          variant="ghost"
+          disabled={disabled || book.tabs.length >= 32}
+          onClick={(e) => open("addTab", e.currentTarget)}
+        >
+          <Plus />
+        </Button>
+        <div ref={tabStrip} className="sheet-tabs">
+          <Tabs
+            label="Worksheets"
+            items={book.tabs.map((sheet) => ({ value: sheet.id, label: sheet.name, content: null }))}
+            value={tabId}
+            onChange={(next) => c.select(rectangle({ row: 1, col: 1 }), next)}
+          />
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            ref={tabMenu}
+            render={<Button variant="ghost" size="icon-sm" />}
+            aria-label="Worksheet menu"
+            title="Worksheet menu"
+          >
+            <ChevronDown />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" className="sheet-menu">
+            <DropdownMenuItem disabled={disabled} onClick={() => open("renameTab", tabMenu.current)}>
+              <Pencil />
+              Rename worksheet
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              disabled={disabled || book.tabs.length < 2}
+              onClick={() => open("deleteTab", tabMenu.current)}
+            >
+              <Trash2 />
+              Delete worksheet
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <div className="sheet-stats" aria-label="Selection summary">
+          {store.calculating ? <span>Calculating…</span> : <Stats c={c} />}
+          <span className="sheet-address">{selected.size > 1 ? selected.size + " cells" : c.addr}</span>
+        </div>
+      </footer>
+      {panel && <WorkbookDialog c={c} panel={panel} close={close} target={trigger} />}
+    </section>
+  );
+}

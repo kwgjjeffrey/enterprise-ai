@@ -1,0 +1,137 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  bindingKey,
+  createPageBridge,
+  describeAgentPage,
+  pageError,
+  type PageRequest,
+} from "../src/features/chat/page-bridge";
+import { merge } from "../src/features/messages/timeline";
+import type { Message, Timeline } from "../src/features/messages/model";
+import { indexDirectory, type Person } from "../src/features/people/data";
+import registry from "../../server/config/applications.json";
+
+const origin = "https://app.example";
+const location = { origin, pathname: "/talent", search: "" };
+Object.defineProperty(globalThis, "window", { configurable: true, value: { location, setTimeout, clearTimeout } });
+const id = "11111111-1111-4111-8111-111111111111";
+
+test("launcher homes and record addresses select the same public assets as the UI", () => {
+  const apps = registry.flatMap((domain) => domain.applications);
+  for (const app of apps) assert.equal(describeAgentPage(app.home).asset_path, app.asset);
+  for (const [asset, route] of Object.entries({
+    "people/profile": "/people/alice",
+    "messages/conversation": "/messages/" + id,
+    "docs/document": "/docs/" + id,
+    "sheets/workbook": "/sheets/" + id,
+    "calendar/event": "/calendar/event?id=" + id,
+  })) {
+    const address = new URL(route, origin);
+    assert.equal(describeAgentPage(address.pathname, address.search).asset_path, "recruitment/" + asset);
+  }
+});
+function capture(asset: string, route: string, params: Record<string, unknown>, pathname: string, search = "") {
+  Object.assign(location, { pathname, search });
+  const request: PageRequest = {
+    asset_path: asset,
+    view: "main",
+    params,
+    method: "apply_params",
+    target: { origin, route, handler: asset },
+    invocation: { session: { threadId: "forged", agent: "workbuddy" }, assigned: ["forged"] },
+  };
+  const opens: string[] = [];
+  const seen: PageRequest[] = [];
+  const bridge = createPageBridge((path) => {
+    opens.push(path);
+    throw Error("Unexpected navigation");
+  });
+  bridge.register(bindingKey(asset, "main", pathname + search), (request) => {
+    seen.push(request);
+    return pageError("OBSERVED", "Reached the registered editor.");
+  });
+  return { request, opens, seen, bridge };
+}
+test("only the originating connection supplies a native session, replay cannot provide one", async () => {
+  const { request, opens, seen, bridge } = capture(
+    "recruitment/messages/conversation",
+    "/messages/:id",
+    { body: "Hello", action: "send" },
+    "/messages/" + id,
+  );
+  await bridge.invoke(request);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].invocation?.session, undefined);
+  const actual = { agent: "codex" as const, threadId: "active" };
+  await bridge.invoke(request, actual);
+  assert.deepEqual(seen[1].invocation, { session: actual, assigned: ["body", "action"] });
+  assert.deepEqual(opens, []);
+  const invalid = await bridge.invoke({ ...request, params: { ...request.params, threadId: "override" } }, actual);
+  assert.ok(!invalid.ok && invalid.error.code === "INVALID_PARAMS");
+  assert.equal(seen.length, 2);
+});
+test("editing a calendar event keeps its query locator and never changes another appointment", async () => {
+  const { request, opens, seen, bridge } = capture(
+    "recruitment/calendar/event",
+    "/calendar/event",
+    { title: "Updated meeting" },
+    "/calendar/event",
+    "?id=" + id,
+  );
+  await bridge.invoke(request);
+  assert.equal(seen.length, 1);
+  assert.deepEqual(opens, []);
+  const other = "22222222-2222-4222-8222-222222222222";
+  await bridge.invoke({ ...request, params: { id: other } });
+  assert.deepEqual(opens, ["/calendar/event?id=" + other]);
+  assert.equal(seen.length, 1);
+});
+const message = (seq: number, body = "Body") => ({ seq, body }) as Message;
+const timeline = (items: Message[], delta = false) =>
+  ({ id, items, delta, earlier: false, later: false }) as Timeline;
+test("deltas update loaded quotes and reactions without reviving old history or growing the DOM", () => {
+  const previous = timeline(Array.from({ length: 120 }, (_, index) => message(index + 41)));
+  const next = merge(
+    previous,
+    timeline([message(25), message(161), message(140, "Edited"), message(161, "Latest")], true),
+  );
+  assert.equal(next.items.length, 120);
+  assert.equal(next.items[0].seq, 42);
+  assert.equal(next.items.at(-1)?.body, "Latest");
+  assert.equal(next.items.find((row) => row.seq === 140)?.body, "Edited");
+  assert.equal(next.earlier, true);
+  assert.equal(previous.items[0].seq, 41);
+  const full = timeline([message(199)]);
+  assert.equal(merge(next, full), full);
+  const other = { ...full, id: "different", delta: true };
+  assert.equal(merge(next, other), other);
+});
+test("department membership follows the hierarchy independently of a cross-team manager", () => {
+  const people = [
+    ["director", null, null],
+    ["manager", "director", "design"],
+    ["member", "manager", "research"],
+  ].map(([id, managerId, departmentId]) => ({ id, managerId, departmentId }) as Person);
+  const index = indexDirectory({
+    canEdit: true,
+    people,
+    departments: {
+      revision: 1,
+      nodes: [
+        { id: "design", name: "Design", parentId: null, fullPath: ["design"] },
+        { id: "lab", name: "Lab", parentId: null, fullPath: ["lab"] },
+        { id: "research", name: "Research", parentId: "lab", fullPath: ["lab", "research"] },
+      ],
+    },
+  });
+  assert.deepEqual(
+    index.roots.map((node) => node.count),
+    [1, 1],
+  );
+  assert.deepEqual(index.details(people[0]).directReports, ["manager"]);
+  assert.deepEqual(index.details(people[0]).allReports, ["manager", "member"]);
+  const detail = index.details(people[2]);
+  assert.deepEqual(detail.managerChain, ["manager", "director"]);
+  assert.deepEqual(detail.departmentPath, ["lab", "research"]);
+});

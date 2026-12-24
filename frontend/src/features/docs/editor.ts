@@ -1,0 +1,127 @@
+import type { Editor } from "@tiptap/react";
+import { StarterKit } from "@tiptap/starter-kit";
+import { Placeholder } from "@tiptap/extension-placeholder";
+import { Collaboration } from "@tiptap/extension-collaboration";
+import { CollaborationCaret } from "@tiptap/extension-collaboration-caret";
+import { TableKit } from "@tiptap/extension-table";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import type { DocumentSync } from "./collaboration";
+import { userColor } from "./presence";
+
+function safeUrl(href: string) {
+  try {
+    return !/[\x00-\x1F\x7F]/.test(href) && ["http:", "https:", "mailto:", "tel:"].includes(new URL(href).protocol);
+  } catch {
+    return false;
+  }
+}
+
+export function extensions(sync: DocumentSync, userId: string) {
+  const user = sync.snapshot().info.members.find((person) => person.userId === userId);
+  return [
+    StarterKit.configure({
+      undoRedo: false,
+      link: {
+        openOnClick: false,
+        defaultProtocol: "https",
+        isAllowedUri: (href, ctx) => safeUrl(href) && ctx.defaultValidate(href),
+      },
+    }),
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    TableKit.configure({ table: { resizable: true } }),
+    Placeholder.configure({ placeholder: "Start writing…" }),
+    Collaboration.configure({ document: sync.doc }),
+    CollaborationCaret.configure({
+      provider: { awareness: sync.awareness },
+      user: { name: user?.name ?? userId, color: userColor(userId) },
+    }),
+  ];
+}
+
+export function editorText(editor: Editor) {
+  // Match the server's semantic projection. Lists and tables wrap paragraphs
+  // in several structural nodes, which must not introduce extra blank lines.
+  const lines: string[] = [];
+  editor.state.doc.descendants((node) => {
+    if (node.isTextblock || node.type.name === "horizontalRule") {
+      lines.push(
+        node.textBetween(0, node.content.size, "", (child) => (child.type.name === "hardBreak" ? "\n" : "")),
+      );
+      return false;
+    }
+    return true;
+  });
+  return lines.join("\n");
+}
+
+/** A click followed immediately by Enter or deletion can precede the browser's
+ * asynchronous selectionchange. Respect the new native caret instead of
+ * applying the command to a previous nonempty selection. */
+export function reconcileCaret(editor: Editor, event: KeyboardEvent) {
+  if (
+    event.isComposing ||
+    editor.view.composing ||
+    editor.state.selection.empty ||
+    !["Enter", "Backspace", "Delete"].includes(event.key)
+  )
+    return;
+  const caret = editor.view.dom.ownerDocument.getSelection();
+  if (
+    !caret?.isCollapsed ||
+    !caret.anchorNode ||
+    caret.anchorNode.nodeType !== Node.TEXT_NODE ||
+    !editor.view.dom.contains(caret.anchorNode)
+  )
+    return;
+  const pos = editor.view.posAtDOM(caret.anchorNode, caret.anchorOffset);
+  if (pos >= 0 && pos <= editor.state.doc.content.size) editor.commands.setTextSelection(pos);
+}
+
+export function selection(editor: Editor) {
+  const { from, to } = editor.state.selection;
+  return { from, to, text: editor.state.doc.textBetween(from, to, "\n") };
+}
+
+export function headings(editor: Editor) {
+  const outline: { level: number; text: string; position: number }[] = [];
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name === "heading" && node.textContent) {
+      outline.push({ level: Number(node.attrs.level), text: node.textContent, position: pos + 1 });
+    }
+    return !node.isTextblock;
+  });
+  return outline;
+}
+
+export function editSelection(
+  editor: Editor,
+  kind: "bold" | "heading" | "link" | "replaceSelection",
+  value: string,
+) {
+  const { from, to } = selection(editor);
+  const chain = editor.chain().focus();
+  let ok = false;
+  if (kind === "heading") ok = chain.toggleHeading({ level: 2 }).run();
+  else if (kind === "link") {
+    const href = value.trim();
+    if (!safeUrl(href)) throw new Error("Enter a complete HTTP, HTTPS, email or telephone URL.");
+    if (from === to && !editor.isActive("link")) {
+      ok = chain.insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+    } else ok = chain.extendMarkRange("link").setLink({ href }).run();
+  } else {
+    if (from === to) throw new Error("Select text in the document first.");
+    if (kind === "bold") ok = chain.toggleBold().run();
+    else if (value.includes("\n")) {
+      const lines = value.split(/\r?\n/).map((text) => ({
+        type: "paragraph",
+        content: text ? [{ type: "text", text }] : [],
+      }));
+      ok = chain.insertContentAt({ from, to }, lines).run();
+    } else {
+      editor.view.dispatch(editor.state.tr.insertText(value, from, to));
+      ok = true;
+    }
+  }
+  if (!ok) throw new Error("This change is not available at the current selection.");
+}

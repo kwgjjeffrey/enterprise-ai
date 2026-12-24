@@ -45,7 +45,7 @@ def stop():
                 time.sleep(.1)
     RECEIPT.unlink(missing_ok=True)
 
-parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['start','stop']);parser.add_argument('--web-dir',default=str(ROOT/'frontend/dist'));args=parser.parse_args()
+parser=argparse.ArgumentParser();parser.add_argument('operation',choices=['start','stop']);parser.add_argument('--embedded',action='store_true',help='Use the production-style embedded Semantics service with the isolated owner as administrator');parser.add_argument('--web-dir',default=str(ROOT/'frontend/dist'));args=parser.parse_args()
 if args.operation=='stop':stop();print(json.dumps({'stopped':True}));raise SystemExit()
 assert DB.rsplit('/',1)[-1].startswith('ats_domain_'),'Use an isolated domain regression database'
 if RECEIPT.exists() and ready(ORIGIN+'/api/health') and ready(FIXTURE_ORIGIN+'/health') and ready(SEMANTICS_ORIGIN+'/health'):
@@ -72,19 +72,26 @@ subprocess.run(['psql',sem_db,'-c','CREATE EXTENSION IF NOT EXISTS vector'],chec
 sem_config=PRIVATE/'semantics.json'
 sem_config.write_text(json.dumps({'listen':urlparse(SEMANTICS_ORIGIN).netloc,'asset_dir':str(ROOT/'semantic-assets'),
     'issuers':[{'issuer':ORIGIN,'audience':SEMANTICS_ORIGIN,'public_key':str(public_key),'asset_prefixes':['recruitment','users'],'introspection_url':ORIGIN+'/api/auth/agent/me'}],
-    'targets':{'recruitment':ORIGIN},'embedding':None,'browser_auth':None}))
+    'targets':{'recruitment':ORIGIN},'embedding':None,'browser_auth':None,
+    'access':{'issuer':ORIGIN,'administrators':['owner']} if args.embedded else None}))
 web=Path(args.web_dir).resolve();assert (web/'index.html').is_file(),'Supply an existing unmodified frontend build with --web-dir'
 env={**os.environ,'DATABASE_URL':DB,'ATS_AUTH_CONFIG':str(file),'ATS_SERVER_ADDR':urlparse(ORIGIN).netloc,'ATS_FRONTEND_DIR':str(web),'ATS_VIDEO_SECRET':'isolated-domain-regression-secret-20261116','ATS_VIDEO_ORIGIN':ORIGIN}
 env.update({'ATS_AGENT_PRIVATE_KEY':str(private_key),'ATS_AGENT_PUBLIC_KEY':str(public_key),'ATS_SEMANTICS_ORIGIN':SEMANTICS_ORIGIN,'ATS_SEMANTICS_API_ORIGIN':SEMANTICS_ORIGIN})
 env.pop('ATS_REQUIRE_AUTH',None)
+env.pop('ATS_EMBEDDED_SEMANTICS_CONFIG',None)
+if args.embedded:
+    env.update({'ATS_EMBEDDED_SEMANTICS_CONFIG':str(sem_config),'SEMANTICS_DATABASE_URL':sem_db})
 log=(PRIVATE/'server.log').open('a');gateway_log=(PRIVATE/'gateway.log').open('a')
 server=subprocess.Popen([os.environ.get('ATS_TEST_SERVER_BINARY',str(ROOT/'target/debug/ats-server'))],cwd=ROOT,env=env,stdout=log,stderr=log,start_new_session=True)
 receipt={'server':server.pid};RECEIPT.write_text(json.dumps(receipt));RECEIPT.chmod(0o600)
 try:
     wait(ORIGIN+'/api/health',server)
-    semantics_log=(PRIVATE/'semantics.log').open('a')
-    semantics=subprocess.Popen([str(ROOT/'target/debug/semantics-service')],cwd=ROOT,env={**env,'SEMANTICS_CONFIG':str(sem_config),'SEMANTICS_DATABASE_URL':sem_db},stdout=semantics_log,stderr=semantics_log,start_new_session=True)
-    receipt['semantics']=semantics.pid;RECEIPT.write_text(json.dumps(receipt));wait(SEMANTICS_ORIGIN+'/health',semantics)
+    if args.embedded:
+        wait(SEMANTICS_ORIGIN+'/health',server)
+    else:
+        semantics_log=(PRIVATE/'semantics.log').open('a')
+        semantics=subprocess.Popen([str(ROOT/'target/debug/semantics-service')],cwd=ROOT,env={**env,'SEMANTICS_CONFIG':str(sem_config),'SEMANTICS_DATABASE_URL':sem_db},stdout=semantics_log,stderr=semantics_log,start_new_session=True)
+        receipt['semantics']=semantics.pid;RECEIPT.write_text(json.dumps(receipt));wait(SEMANTICS_ORIGIN+'/health',semantics)
     subprocess.run(['psql',DB,'-v','application_role='+os.environ.get('USER',''),'-f',str(ROOT/'deploy/aliyun/configure-sql-reader.sql')],check=True,stdout=subprocess.DEVNULL)
     subprocess.run(['python3',str(ROOT/'regression_test/support/fixture.py'),'bootstrap'],env=env,check=True,stdout=subprocess.DEVNULL)
     gateway=subprocess.Popen(['python3',str(ROOT/'regression_test/support/fixture.py'),'serve'],cwd=ROOT,env=env,stdout=gateway_log,stderr=gateway_log,start_new_session=True)

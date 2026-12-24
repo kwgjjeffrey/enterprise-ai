@@ -1,0 +1,73 @@
+type: function
+description: Rename a workbook (name), add a sheet (name), rename a sheet (tabId and name), delete a
+  sheet (tabId), or archive/restore a workbook (no other fields, owner only). Renaming updates direct
+  sheet references. A referenced sheet or the last worksheet cannot be deleted.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    mutationId:
+      type: string
+      description: A fresh UUID for this operation. Retries after an uncertain response must use the
+        identical UUID and payload.
+      format: uuid
+    expectedRevision:
+      type: integer
+      description: Revision just read from this workbook. On conflict read again and compare before retrying.
+      minimum: 1
+    action:
+      type: string
+      description: Requested change.
+      enum:
+        - rename
+        - addTab
+        - renameTab
+        - deleteTab
+        - archive
+        - restore
+    name:
+      type: string
+      description: New title or worksheet name, limited to 180 or 31 characters respectively.
+    tabId:
+      type: string
+      description: Stable worksheet ID from workbook.tabs. A worksheet name is not an ID.
+      format: uuid
+  required:
+    - id
+    - mutationId
+    - expectedRevision
+    - action
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    revision:
+      type: integer
+      description: Monotonic workbook revision, shared across tabs and membership changes.
+    tabId:
+      type:
+        - string
+        - "null"
+      format: uuid
+      description: Worksheet affected, first worksheet after creation, or null for workbook-level actions.
+  required:
+    - id
+    - revision
+    - tabId
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/sheets/{id}/structure
+  path_params:
+    - id
+  query: []

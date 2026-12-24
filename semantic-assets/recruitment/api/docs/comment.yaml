@@ -1,0 +1,46 @@
+type: function
+description: Add a comment as the authenticated editor, optionally quoting the selected text.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    operationId:
+      type: string
+      description: Unique operation UUID. Reuse it only to retry the same write.
+      format: uuid
+    body:
+      type: string
+      description: Comment body.
+      minLength: 1
+      maxLength: 4000
+    quote:
+      type: string
+      description: Optional text quoted from the selection.
+      maxLength: 1000
+  required:
+    - id
+    - operationId
+    - body
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document comment UUID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/docs/{id}/comments
+  path_params:
+    - id
+  query: []

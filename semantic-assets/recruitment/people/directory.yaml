@@ -1,0 +1,58 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Find people by name, email, staff number, title or work location. Filter by department
+  to include its descendants, or by the current user's reporting tree.
+params:
+  q:
+    type: string
+    description: Search people.
+  scope:
+    type: string
+    description: Show.
+    values:
+      - value: all
+        description: Everyone
+      - value: team
+        description: My team
+      - value: unassigned
+        description: No department
+  departmentId:
+    type: string
+    description: Stable department ID. Read departments from recruitment/settings/departments; use
+      configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+      includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.departments. Each choice has value and label; assign value to this parameter.
+  page:
+    type: integer
+    description: Page of up to 60 people.
+returns:
+  items[].id: Immutable account identifier.
+  items[].displayName: Verified display name.
+  items[].email: Verified work email.
+  items[].avatarUrl: Profile image, if available.
+  items[].departmentId: Assigned department UUID, or null.
+  items[].managerId: Direct manager's account ID, or null.
+  items[].title: Job title.
+  items[].location: Work location.
+  items[].employeeNumber: Staff identifier.
+  items[].revision: Last saved profile revision, zero before the first assignment.
+  total: Number of matching people.
+  canEdit: Whether the signed-in user can maintain personnel records.
+  departments.revision: Optimistic concurrency revision.
+  departments.nodes[].id: Stable department UUID.
+  departments.nodes[].name: Display name, unique within its parent.
+  departments.nodes[].parentId: Parent UUID or null for root.
+  departments.nodes[].fullPath[]: Department UUID.
+  options.departments[].value: Value to assign.
+  options.departments[].label: Label shown by the page.
+invocation:
+  kind: page
+  target: recruitment
+  route: /people
+  handler: recruitment/people/directory
+  default_section: main
+  surface: main
+  navigation: {}

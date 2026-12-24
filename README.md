@@ -1,6 +1,6 @@
-# ATS Workspace
+# Enterprise AI workspace
 
-An applicant tracking workspace for Talent, Jobs, Applications and Leads. Applications share the Talent profile and add stage history and recruiting activities. The optional assistant sidebar connects to the user's local Codex App Server.
+The [workspace guide](docs/enterprise-workspace.md) covers the application switcher, Directory, Messages, [Docs](docs/office-docs.md), [Sheets](docs/office-sheets.md) and [Calendar](docs/office-calendar.md). ATS continues to manage Talent, Jobs, Applications and Leads. The assistant sidebar connects the current record to a local Agent session.
 
 | Directory | Responsibility |
 | --- | --- |

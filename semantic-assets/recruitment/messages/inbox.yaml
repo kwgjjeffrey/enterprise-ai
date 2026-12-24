@@ -1,0 +1,85 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Find private conversations, search message text or file names, and start direct chats
+  or named groups. Use the conversation UUID with recruitment/messages/conversation to read the room
+  or reply.
+params:
+  q:
+    type: string
+    description: Search conversations and messages.
+  filter:
+    type: string
+    description: Conversations.
+    values:
+      - value: all
+        description: All
+      - value: unread
+        description: Unread
+      - value: group
+        description: Groups
+  kind:
+    type: string
+    description: Conversation.
+    values:
+      - value: direct
+        description: Direct
+      - value: group
+        description: Group
+  name:
+    type: string
+    description: Group name.
+  memberIds:
+    type: array
+    description: Registered user accounts. The creator is included automatically. Choose one other
+      person for a direct conversation.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Registered user identifier.
+returns:
+  values.q: Search conversations and messages.
+  values.filter: Conversations.
+  values.kind: Conversation.
+  values.name: Group name.
+  values.memberIds[]: Registered user identifier.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  rooms[].id: Conversation UUID.
+  rooms[].kind: direct or group.
+  rooms[].name: Conversation name.
+  rooms[].ownerId: Creator's account ID.
+  rooms[].peerId: Other account for direct messages.
+  rooms[].memberCount: Number of members.
+  rooms[].lastSeq: Most recent position.
+  rooms[].unread: Your unread count.
+  rooms[].pinned: Pinned in your list.
+  rooms[].muted: Excluded from your badge.
+  rooms[].preview: Latest text preview or file name.
+  rooms[].lastSender: Last sender's name.
+  rooms[].activityAt: Latest activity in Unix milliseconds.
+  matches[].senderId: Responsible account ID.
+  matches[].identity: self for a person, agent for an assistant.
+  matches[].agent: Assistant name on an assisted message, including delegated sends.
+  matches[].id: Message UUID.
+  matches[].seq: Position of a message within its conversation.
+  matches[].sentAt: Sent time in Unix milliseconds.
+  matches[].roomId: Conversation UUID.
+  matches[].snippet: Matching text.
+  matches[].fileName: Matching attachment name, when applicable.
+actions:
+  create:
+    description: Open the existing direct chat or create a conversation. Provide kind, memberIds and a
+      name for a group. Members of a group can see its history.
+    returns:
+      id: Conversation UUID.
+      created: Whether a new room was created.
+invocation:
+  kind: page
+  target: recruitment
+  route: /messages
+  handler: recruitment/messages/inbox
+  default_section: main
+  surface: main
+  navigation: {}

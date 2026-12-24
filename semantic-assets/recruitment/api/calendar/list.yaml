@@ -1,0 +1,160 @@
+type: function
+description: List appointments and invitations visible to the signed-in user in 1–93 days. The upper
+  date is exclusive. Repeat instances share an ID. Default filter omits declined invitations. Narrow
+  the window if truncated.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    from:
+      type: string
+      description: First visible date, inclusive. Use YYYY-MM-DD.
+      format: date
+    to:
+      type: string
+      description: First date outside the window. Use YYYY-MM-DD.
+      format: date
+    timeZone:
+      type: string
+      description: IANA time zone such as Asia/Shanghai or America/New_York.
+    filter:
+      type: string
+      description: All except declined, organized, all invited including declined, awaiting a response, or
+        declined only.
+      enum:
+        - all
+        - organized
+        - invited
+        - pending
+        - declined
+    q:
+      type: string
+      description: Case-insensitive text in the title, venue or agenda.
+      maxLength: 120
+  required:
+    - from
+    - to
+    - timeZone
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    items:
+      type: array
+      description: Occurrences intersecting the requested window, ordered by start.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Stable event or series ID. All occurrences of the same series share this ID.
+            format: uuid
+          revision:
+            type: integer
+            description: Organizer revision. Pass it as expectedRevision for a change or RSVP. On conflict,
+              reopen the event first.
+          organizerId:
+            type: string
+            description: Immutable registered account ID.
+          title:
+            type: string
+            description: Event subject.
+            minLength: 1
+            maxLength: 240
+          location:
+            type: string
+            description: Physical venue or meeting link.
+            maxLength: 512
+          startDate:
+            type: string
+            description: Local occurrence start date, also the key to skip that occurrence. Use YYYY-MM-DD.
+            format: date
+          endDate:
+            type: string
+            description: Local end date. Inclusive for all-day events. Use YYYY-MM-DD.
+            format: date
+          startsAt:
+            type: integer
+            description: Inclusive UTC start in Unix milliseconds.
+          endsAt:
+            type: integer
+            description: Exclusive UTC end in Unix milliseconds.
+          allDay:
+            type: boolean
+            description: True for floating all-day dates. False for timed events.
+          timeZone:
+            type: string
+            description: IANA time zone such as Asia/Shanghai or America/New_York.
+          color:
+            type: string
+            description: Event color.
+            enum:
+              - jade
+              - blue
+              - violet
+              - coral
+              - amber
+              - rose
+              - slate
+          recurrence:
+            type: string
+            description: Wall-clock repeat pattern. Missing dates and future clock gaps are skipped.
+            enum:
+              - none
+              - daily
+              - weekdays
+              - weekly
+              - biweekly
+              - monthly
+              - yearly
+          response:
+            type: string
+            description: The signed-in user's role or response.
+            enum:
+              - organizer
+              - pending
+              - accepted
+              - tentative
+              - declined
+          availability:
+            type: string
+            description: Whether the appointment blocks that time for scheduling.
+            enum:
+              - busy
+              - free
+        required:
+          - id
+          - revision
+          - organizerId
+          - title
+          - location
+          - startDate
+          - endDate
+          - startsAt
+          - endsAt
+          - allDay
+          - timeZone
+          - color
+          - recurrence
+          - response
+          - availability
+        additionalProperties: false
+    truncated:
+      type: boolean
+      description: True if more than 1,000 occurrences match.
+  required:
+    - items
+    - truncated
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/calendar/events
+  path_params: []
+  query:
+    - from
+    - to
+    - timeZone
+    - filter
+    - q

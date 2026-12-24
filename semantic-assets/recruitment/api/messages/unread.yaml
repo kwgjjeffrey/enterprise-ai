@@ -1,0 +1,25 @@
+type: function
+description: Count unread messages across the current account’s unmuted conversations.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    count:
+      type: integer
+      description: Total unread messages for this account.
+      minimum: 0
+  required:
+    - count
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/messages/unread
+  path_params: []
+  query: []

@@ -1,0 +1,294 @@
+/* The app registry owns the labels and grouping. The glyph belongs to the
+   navigation, so the same color and shape follow each app at every size. */
+[data-application="docs"] {
+  --app-fg: #3263bc;
+  --app-bg: #e9f0ff;
+}
+[data-application="sheets"] {
+  --app-fg: #16845c;
+  --app-bg: #dff4e9;
+}
+[data-application="calendar"] {
+  --app-fg: #b24f39;
+  --app-bg: #ffebe5;
+}
+[data-application="messages"] {
+  --app-fg: #4e56bf;
+  --app-bg: #edecff;
+}
+[data-application="people"] {
+  --app-fg: #926314;
+  --app-bg: #fcf1d9;
+}
+[data-application="ats"] {
+  --app-fg: #21573d;
+  --app-bg: #e4efe6;
+}
+.workspace-nav {
+  min-height: 0;
+}
+#workspace-directory {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.workspace-nav .app-trigger {
+  position: relative;
+  height: 40px;
+  min-width: 0;
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 0 3px 0 0;
+  text-align: left;
+  border: 0;
+}
+.workspace-nav .app-trigger.is-compact,
+.app-trigger.is-compact {
+  flex: none;
+  width: 36px;
+  padding: 0;
+  justify-content: center;
+}
+.app-trigger-mark {
+  display: grid;
+  width: 35px;
+  height: 35px;
+  flex: none;
+  place-items: center;
+  border-radius: 11px;
+  background: #23593f;
+  color: white;
+  box-shadow:
+    inset 0 1px #ffffff2e,
+    0 2px 4px #16392716;
+}
+.app-trigger-mark svg {
+  width: 19px;
+  height: 19px;
+}
+.app-trigger:is(:hover, [aria-expanded="true"]) .app-trigger-mark {
+  background: #1c4834;
+}
+[data-slot="dropdown-menu-content"].app-switcher {
+  width: min(278px, calc(100vw - 24px));
+  padding: 7px;
+  border-radius: 15px;
+  box-shadow:
+    0 10px 40px #143b2321,
+    0 1px 3px #12351b19;
+}
+.app-switcher-heading {
+  padding: 8px 10px 10px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.app-switcher [data-slot="dropdown-menu-label"] {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.app-switcher [data-slot="dropdown-menu-separator"] {
+  margin: 6px 8px;
+}
+.app-switcher .app-picker-item {
+  cursor: pointer;
+  min-height: 42px;
+  gap: 11px;
+  padding: 6px 10px;
+  text-decoration: none;
+  font-weight: 520;
+  border-radius: 9px;
+}
+.app-switcher .app-picker-item:is([data-highlighted], :hover) {
+  background: #eff4ef;
+}
+.app-switcher .app-tile {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  border-radius: 8px;
+}
+.app-switcher .app-tile svg {
+  color: inherit;
+  width: 17px;
+  height: 17px;
+}
+.app-unread-dot {
+  position: absolute;
+  top: 0;
+  left: 28px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #cf4f37;
+  box-shadow: 0 0 0 2px white;
+}
+.app-count {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 16px;
+  padding-inline: 4px;
+  height: 16px;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 650;
+  color: white;
+  background: #c75139;
+  border-radius: 12px;
+}
+.workspace-shell[data-office="true"] {
+  --navigation-width: 76px;
+  --workspace-header-height: 49px;
+  background: #fff;
+}
+.workspace-shell[data-office="true"] .workspace-nav {
+  padding: 7px 7px 12px;
+  gap: 17px;
+  background: #f6f8f6;
+  border-color: #e3e8e3;
+}
+.workspace-shell[data-office="true"] .workspace-nav-header {
+  justify-content: center;
+  height: 36px;
+}
+.workspace-shell[data-office="true"] .workspace-nav .app-trigger-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.workspace-shell[data-office="true"] .workspace-header {
+  background: white;
+  padding-inline: 20px;
+}
+.workspace-shell[data-office="true"] .workspace-main {
+  padding: 0;
+  min-height: 0;
+}
+.workspace-shell[data-office="true"] .breadcrumbs {
+  font-size: 14px;
+}
+#workspace-directory.app-rail {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 14px;
+  overflow-x: hidden;
+  align-items: stretch;
+}
+.app-rail > div {
+  display: grid;
+  gap: 6px;
+}
+.app-rail > div + div::before {
+  content: "";
+  height: 1px;
+  margin: 0 10px 8px;
+  background: #dfe6e0;
+}
+.app-rail-link {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  place-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 53px;
+  color: #58645d;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-size: 10px;
+  line-height: 1.15;
+  border-radius: 11px;
+}
+.app-rail-link:hover {
+  color: var(--app-fg);
+  background: #ebefec;
+}
+.app-rail-link[aria-current] {
+  color: var(--app-fg);
+  background: var(--app-bg);
+  font-weight: 650;
+}
+.app-rail-link .app-count {
+  position: absolute;
+  top: 2px;
+  right: 5px;
+}
+.app-rail-link:focus-visible {
+  outline-offset: -2px;
+}
+.mobile-app-switch {
+  display: none;
+}
+.office-ask {
+  color: #25533c;
+  font-weight: 580;
+}
+@media (max-width: 720px) {
+  .workspace-shell[data-office="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    --workspace-header-height: 48px;
+  }
+  .workspace-shell[data-office="true"] .workspace-nav {
+    display: none;
+  }
+  .workspace-shell[data-office="true"] :is(.workspace-body, .workspace-assistant) {
+    grid-area: 1/1;
+  }
+  .workspace-shell[data-office="true"] .workspace-header {
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 5px 12px;
+  }
+  .mobile-app-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mobile-app-switch .app-trigger {
+    position: relative;
+    width: 31px;
+    height: 31px;
+  }
+  .mobile-app-switch .app-trigger-mark {
+    width: 29px;
+    height: 29px;
+    border-radius: 9px;
+  }
+  .mobile-app-switch .app-trigger-mark svg {
+    width: 17px;
+    height: 17px;
+  }
+  .workspace-shell[data-office="true"] .breadcrumbs {
+    flex: 1;
+  }
+  .workspace-shell[data-office="true"] .breadcrumbs span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.office-mobile-account {
+  display: none;
+}
+@media (max-width: 720px) {
+  .office-mobile-account {
+    display: block;
+  }
+  .office-mobile-account > div {
+    padding: 0;
+    border: 0;
+  }
+  .office-mobile-account [data-slot="button"] {
+    height: 32px;
+    width: 32px;
+  }
+}

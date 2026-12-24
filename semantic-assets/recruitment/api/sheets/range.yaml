@@ -1,0 +1,125 @@
+type: function
+description: Read nonempty or formatted cells in a bounded worksheet rectangle. Omitted addresses are
+  blank. For calculated displays use the live recruitment/sheets/workbook page with tabId and range.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    tabId:
+      type: string
+      description: Stable worksheet ID from workbook.tabs. A worksheet name is not an ID.
+      format: uuid
+    range:
+      type: string
+      description: A1 address or top-left:bottom-right rectangle of at most 10,000 cells, e.g. A1:C25.
+  required:
+    - id
+    - tabId
+    - range
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    tabId:
+      type: string
+      description: Stable worksheet ID from workbook.tabs. A worksheet name is not an ID.
+      format: uuid
+    range:
+      type: string
+      description: A1 address or top-left:bottom-right rectangle of at most 10,000 cells, e.g. A1:C25.
+    revision:
+      type: integer
+      description: Monotonic workbook revision, shared across tabs and membership changes.
+    cells:
+      type: array
+      description: Sparse raw inputs and styles. Formula results are available on recruitment/sheets/workbook.
+      items:
+        type: object
+        properties:
+          tabId:
+            type: string
+            description: Stable worksheet ID from workbook.tabs. A worksheet name is not an ID.
+            format: uuid
+          address:
+            type: string
+            description: A1 reference without a sheet prefix, from A1 through AMJ100000.
+          input:
+            type: string
+            description: Raw input including leading = for a formula, apostrophe to force text, or empty string to
+              clear.
+            maxLength: 32767
+          style:
+            type: object
+            properties:
+              bold:
+                type: boolean
+                description: Bold text.
+              italic:
+                type: boolean
+                description: Italic text.
+              underline:
+                type: boolean
+                description: Underline text.
+              strike:
+                type: boolean
+                description: Strike through text.
+              align:
+                type: string
+                description: Horizontal alignment.
+                enum:
+                  - left
+                  - center
+                  - right
+              format:
+                type: string
+                description: Number display format.
+                enum:
+                  - number
+                  - currency
+                  - percent
+                  - date
+                  - integer
+                  - decimal
+              color:
+                type: string
+                description: "RGB color, e.g. #145C43."
+                pattern: ^#[0-9a-fA-F]{6}$
+              fill:
+                type: string
+                description: "RGB color, e.g. #145C43."
+                pattern: ^#[0-9a-fA-F]{6}$
+            required: []
+            additionalProperties: false
+            description: Complete style. Omit the field to preserve existing formatting. Use {} to clear
+              formatting.
+        required:
+          - tabId
+          - address
+          - input
+          - style
+        additionalProperties: false
+  required:
+    - id
+    - tabId
+    - range
+    - revision
+    - cells
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/sheets/{id}/range
+  path_params:
+    - id
+  query:
+    - tabId
+    - range

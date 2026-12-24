@@ -1,0 +1,74 @@
+type: function
+description: Read up to 200 recent comments, with unresolved ones first. Each comment can include
+  the selection that was quoted when it was created.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    items:
+      type: array
+      description: Comments on this document.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Document comment UUID.
+            format: uuid
+          actorId:
+            type: string
+            description: Author account ID.
+          name:
+            type: string
+            description: Author display name.
+          revision:
+            type: integer
+            description: Monotonic document version.
+            minimum: 1
+          body:
+            type: string
+            description: Comment body.
+            minLength: 1
+            maxLength: 4000
+          quote:
+            type: string
+            description: Optional text quoted from the selection.
+            maxLength: 1000
+          resolved:
+            type: boolean
+            description: Whether the comment is resolved.
+          createdAt:
+            type: integer
+            description: Unix milliseconds when the comment was added.
+            minimum: 1
+        required:
+          - id
+          - actorId
+          - name
+          - revision
+          - body
+          - quote
+          - resolved
+          - createdAt
+        additionalProperties: false
+  required:
+    - items
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/docs/{id}/comments
+  path_params:
+    - id
+  query: []

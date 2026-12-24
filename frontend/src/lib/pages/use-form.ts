@@ -4,14 +4,14 @@ import { accept, assertSubmission, assertValue, defaults } from "./contract";
 import { useViewBinding } from "./use-binding";
 import type { PageSchema, PageView, Params } from "./schema";
 import {surface} from "./schema";
-import { describePage } from "../../features/chat/page-bridge";
-export type PageActions = Record<string, (values: Record<string, unknown>) => Promise<object>>;
+import { describePage, type PageInvocation } from "../../features/chat/page-bridge";
+export type PageActions = Record<string, (values: Record<string, unknown>, invocation?: PageInvocation) => Promise<object>>;
 export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch }: {
   page: PageSchema; view: string; initial?: Record<string, unknown>; ready?: boolean; error?: string;
   actions: PageActions; loaded?: object | (() => object | undefined); enabled?: boolean;
   options?: () => Record<string, ReadonlyArray<{value:string;label:string}>>;
   /** Business-dependent defaults are applied identically to controls and Agent patches. */
-  preparePatch?: (patch: Record<string, unknown>, current: Record<string, unknown>) => Record<string, unknown>;
+  preparePatch?: (patch: Record<string, unknown>, current: Record<string, unknown>, invocation?: PageInvocation) => Record<string, unknown>;
 }) {
   const view = surface(page,name);
   const path = useParams();
@@ -35,15 +35,15 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
   });
   const values = draft.values;
   const available = ready && draft.identity === identity;
-  const patchValues = (patch: Record<string, unknown>) => {
+  const patchValues = (patch: Record<string, unknown>, invocation?: PageInvocation) => {
     const current = latest.current;
-    return accept(current.view, current.values as Params<PageView>, current.preparePatch?.(patch, current.values) ?? patch);
+    return accept(current.view, current.values as Params<PageView>, current.preparePatch?.(patch, current.values, invocation) ?? patch);
   };
   const change = (patch: Record<string, unknown>) => {
     try { const next = patchValues(patch); setDraft({ identity, values: next }); setFailure(""); }
     catch (failure) { setFailure((failure as Error).message); }
   };
-  async function run(name: string, patch?: Record<string, unknown>) {
+  async function run(name: string, patch?: Record<string, unknown>, invocation?: PageInvocation) {
     const current = latest.current;
     if (patch) { current.values = patchValues(patch); setDraft({identity,values:current.values}); }
     if (!current.ready || error) throw new Error(error ?? "The form is not ready.");
@@ -52,7 +52,7 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
     lock.current = true; setPending(true); setFailure("");
     try {
       if (name === "save") assertSubmission(current.view, current.values);
-      const result = await current.actions[name](current.values);
+      const result = await current.actions[name](current.values, invocation);
       assertValue(current.view.actions[name].returns, result);
       return result;
     } catch (failure) { if (mounted.current) setFailure((failure as Error).message); throw failure; }
@@ -66,7 +66,7 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
       const observed = typeof loaded === "function" ? loaded() : loaded;
       if (loaded !== undefined && observed === undefined) return undefined;
       return { values, pending, error: failure, options: options?.() ?? {}, ...observed };
-    }, error, run,
+    }, error, run: (action, invocation) => run(action, undefined, invocation),
     enabled: enabled && active.asset_path === page.asset_path && (active.editor??active.view) === name && (draft.identity === identity || Boolean(error)),
   });
   return { view, values, change, pending, error: failure || error || "", ready: available, run, getOptions: () => options?.() ?? {},

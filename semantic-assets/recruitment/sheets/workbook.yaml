@@ -1,0 +1,244 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read and edit a shared spreadsheet. Set tabId and range to select cells and inspect
+  their inputs and calculated displays. Changes require an explicit action. Check the returned
+  revision and read again to see recalculation.
+params:
+  id:
+    type: string
+    description: Workbook ID.
+  tabId:
+    type: string
+    description: Worksheet ID. Omit to keep the active tab.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.tabs. Each
+      choice has value and label; assign value to this parameter.
+  range:
+    type: string
+    description: A1 or top-left:bottom-right range, e.g. B2:E12. Use up to 10,000 cells, through AMJ100000.
+  input:
+    type: string
+    description: Formula bar draft for the first selected cell. Start a formula with =, or prefix
+      literal text with an apostrophe.
+  pasteText:
+    type: string
+    description: Paste tab-separated rows at the top-left of the selection. Separate rows by newlines,
+      and include = for formulas.
+  format:
+    type: string
+    description: Format.
+    values:
+      - value: bold
+        description: Bold
+      - value: italic
+        description: Italic
+      - value: underline
+        description: Underline
+      - value: strike
+        description: Strikethrough
+      - value: left
+        description: Align left
+      - value: center
+        description: Center
+      - value: right
+        description: Align right
+      - value: general
+        description: Automatic
+      - value: number
+        description: Number
+      - value: currency
+        description: Currency
+      - value: percent
+        description: Percent
+      - value: date
+        description: Date
+      - value: decimal
+        description: Two decimals
+      - value: integer
+        description: Integer
+      - value: color
+        description: Text color
+      - value: fill
+        description: Fill color
+      - value: clear
+        description: Clear formatting
+  color:
+    type: string
+    description: "Hex RGB value for color or fill, e.g. #24583F."
+  name:
+    type: string
+    description: New workbook title or worksheet name. A sheet name may contain at most 31 characters.
+  userId:
+    type: string
+    description: Account to grant, change or remove access for. The owner can manage all sheets together.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  role:
+    type: string
+    description: Access.
+    values:
+      - value: viewer
+        description: Viewer
+      - value: editor
+        description: Editor
+      - value: remove
+        description: Remove access
+requires:
+  - id
+returns:
+  values.tabId: Worksheet ID. Omit to keep the active tab.
+  values.range: A1 or top-left:bottom-right range, e.g. B2:E12. Use up to 10,000 cells, through AMJ100000.
+  values.input: Formula bar draft for the first selected cell. Start a formula with =, or prefix
+    literal text with an apostrophe.
+  values.pasteText: Paste tab-separated rows at the top-left of the selection. Separate rows by
+    newlines, and include = for formulas.
+  values.format: Format.
+  values.color: "Hex RGB value for color or fill, e.g. #24583F."
+  values.name: New workbook title or worksheet name. A sheet name may contain at most 31 characters.
+  values.userId: Account to grant, change or remove access for. The owner can manage all sheets together.
+  values.role: Access.
+  options.tabs[].value: Value to assign.
+  options.tabs[].label: Label shown by the page.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  workbook.id: Workbook ID.
+  workbook.title: Workbook title.
+  workbook.ownerId: Owner account ID.
+  workbook.ownerName: Owner name.
+  workbook.role: Your role in this workbook, owner, editor or viewer.
+  workbook.updatedBy: Account that last changed this workbook.
+  workbook.updatedAt: Last change, in Unix milliseconds.
+  workbook.cellCount: Number of cells with data or formatting across all sheets.
+  workbook.archived: In the owner’s trash.
+  workbook.revision: Version shared by the sheets and collaborators of this workbook.
+  sheets[].id: Worksheet ID.
+  sheets[].name: Tab name.
+  members[].id: Account ID.
+  members[].name: Display name.
+  members[].role: Viewer or editor.
+  cells[].address: Worksheet-local A1 address.
+  cells[].input: Raw input, including the leading = for formulas.
+  cells[].display: Calculated and formatted display text.
+  cells[].type: Blank, text, number, logical, error or pending.
+  cells[].style.bold: Bold.
+  cells[].style.italic: Italic.
+  cells[].style.underline: Underline.
+  cells[].style.strike: Strikethrough.
+  cells[].style.color: Text RGB color.
+  cells[].style.fill: Cell background RGB color.
+  cells[].style.align: Horizontal alignment.
+  cells[].style.format: Number format.
+  cells[].spill: This display comes from an array formula in another cell.
+  truncated: Select a smaller rectangle to inspect all cells.
+  sync: Current save or connection state. A pending or conflicting edit is not yet confirmed.
+  calculationError: Calculation failure, or empty for a healthy workbook.
+actions:
+  save:
+    description: Save input into the first selected cell, preserving formatting. Empty input clears its
+      contents.
+    requires:
+      - id
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  paste:
+    description: Paste pasteText at the selection’s upper-left, up to 10,000 cells. The entire paste
+      succeeds or fails together.
+    requires:
+      - pasteText
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  clear:
+    description: Clear the selected cells, keeping styles.
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  fill:
+    description: Copy the first selected row through the rest of the range, adjusting relative formula
+      references.
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  style:
+    description: Apply format to the selection. Bold, italic, underline and strikethrough toggle. Text
+      color and fill use the color parameter.
+    requires:
+      - format
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  sortAscending:
+    description: Sort the selected rows by the first selected column, ascending. Exclude any header from
+      your range.
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  sortDescending:
+    description: Sort the selected rows by the first selected column, descending. Exclude any header
+      from your range.
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  rename:
+    description: Rename this workbook using name.
+    requires:
+      - name
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  addTab:
+    description: Append and open a new worksheet using name.
+    requires:
+      - name
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  renameTab:
+    description: Rename the active worksheet and update direct formula references.
+    requires:
+      - name
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  deleteTab:
+    description: Permanently delete the active worksheet. The last sheet and sheets referenced by
+      formulas cannot be removed.
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  share:
+    description: As owner, set role for userId on the entire workbook. Use remove to revoke access.
+    requires:
+      - userId
+      - role
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+  archive:
+    description: As owner, move this workbook to trash and suspend shared access until restored.
+    returns:
+      id: Workbook ID.
+      revision: Version shared by the sheets and collaborators of this workbook.
+      tabId: Worksheet affected, or null for workbook changes.
+invocation:
+  kind: page
+  target: recruitment
+  route: /sheets/:id
+  handler: recruitment/sheets/workbook
+  default_section: main
+  surface: main
+  navigation: {}

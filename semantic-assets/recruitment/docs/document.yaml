@@ -1,0 +1,198 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read or edit the open collaborative Docs document. Read document.text and selection
+  before editing. Changes apply to the same document and named access list used by the editor. Use
+  append or replaceText for a targeted change. A full replacement removes all formatting, while
+  restoration preserves historical formatting.
+params:
+  id:
+    type: string
+    description: Document UUID.
+  title:
+    type: string
+    description: Document title.
+  text:
+    type: string
+    description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+      alone never modifies a document.
+  find:
+    type: string
+    description: An exact phrase occurring once in one line. Include enough text to disambiguate it.
+  personId:
+    type: string
+    description: Account to share with or remove.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  role:
+    type: string
+    description: Access.
+    values:
+      - value: viewer
+        description: Can view
+      - value: editor
+        description: Can edit
+      - value: remove
+        description: Remove access
+  version:
+    type: integer
+    description: Revision to preview or restore.
+  comment:
+    type: string
+    description: Comment.
+  url:
+    type: string
+    description: HTTP, HTTPS, email or telephone URL for the selected text.
+requires:
+  - id
+returns:
+  values.title: Document title.
+  values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+    alone never modifies a document.
+  values.find: An exact phrase occurring once in one line. Include enough text to disambiguate it.
+  values.personId: Account to share with or remove.
+  values.role: Access.
+  values.version: Revision to preview or restore.
+  values.comment: Comment.
+  values.url: HTTP, HTTPS, email or telephone URL for the selected text.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  document.id: Document UUID.
+  document.title: Document title.
+  document.role: Your document access level, owner, editor or viewer.
+  document.revision: Persisted document revision.
+  document.accessRevision: Revision of this document's sharing list.
+  document.members[].userId: Registered account ID.
+  document.members[].name: Display name.
+  document.members[].role: Current access level.
+  document.archived: Whether this document is archived.
+  document.text: Live editor text with block boundaries, including local changes.
+  document.synced: All local edits have been acknowledged by the server.
+  document.commentCount: Number of open comments.
+  document.headings[].level: Heading level.
+  document.headings[].text: Heading text.
+  document.headings[].position: Position in the editor.
+  selection.from: Start position.
+  selection.to: End position.
+  selection.text: Selected text.
+  comments[].id: Document comment UUID.
+  comments[].name: Comment author.
+  comments[].quote: Quoted selection.
+  comments[].body: Comment text.
+  comments[].resolved: Whether this comment is resolved.
+  versions[].revision: Persisted document revision.
+  versions[].kind: Change type.
+  versions[].title: Document title.
+  versions[].name: Editor.
+  versions[].changedAt: Edit time in Unix milliseconds.
+actions:
+  rename:
+    description: Change the title only.
+    requires:
+      - title
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  append:
+    description: Append new paragraphs, preserving existing rich content.
+    requires:
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  replaceText:
+    description: Replace the unique phrase in find with text. Empty text removes the phrase. Retains
+      surrounding formatting.
+    requires:
+      - find
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  replaceSelection:
+    description: Replace only the current nonempty editor selection with plain text.
+    requires:
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  replace:
+    description: Replace the entire body with plain text. Removes existing rich formatting and starts a
+      new editing generation.
+    requires:
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  bold:
+    description: Toggle bold on the current selection.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  heading:
+    description: Toggle the current paragraph between a level-two heading and body text.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  link:
+    description: Turn the selected text into a link, or insert the URL when there is no selection.
+    requires:
+      - url
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  share:
+    description: Owner only. Share with a named account, change its role, or revoke its access.
+    requires:
+      - personId
+      - role
+    returns:
+      id: Document UUID.
+      accessRevision: Revision of this document's sharing list.
+      members[].userId: Registered account ID.
+      members[].name: Display name.
+      members[].role: Current access level.
+  comment:
+    description: Add a comment as the current account. Quotes up to 1000 characters of the selection.
+    requires:
+      - comment
+    returns:
+      id: Document comment UUID.
+  restore:
+    description: Restore a previous revision's title and rich content as a new version. Existing history
+      is retained.
+    requires:
+      - version
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  archive:
+    description: Owner only. Archive this document and suspend collaborator access.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  reopen:
+    description: Owner only. Reopen an archived document with the same access list.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+invocation:
+  kind: page
+  target: recruitment
+  route: /docs/:id
+  handler: recruitment/docs/document
+  default_section: main
+  surface: main
+  navigation: {}

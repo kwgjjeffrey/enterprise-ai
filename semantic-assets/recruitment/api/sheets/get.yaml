@@ -1,0 +1,195 @@
+type: function
+description: Read the permitted workbook, tabs, collaborators and sparse cell inputs. Omit since for a
+  full snapshot. For incremental sync, replace metadata and discard deleted tabs; empty input and
+  style together mark cleared cells. A full response replaces all data.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    since:
+      type: integer
+      description: Last complete workbook revision for incremental synchronization.
+      minimum: 1
+  required:
+    - id
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    title:
+      type: string
+      description: Workbook title.
+      minLength: 1
+      maxLength: 180
+    ownerId:
+      type: string
+      description: Immutable workspace account ID.
+    ownerName:
+      type: string
+      description: Owner display name.
+    role:
+      type: string
+      description: Access of the signed-in account.
+      enum:
+        - owner
+        - editor
+        - viewer
+    updatedBy:
+      type: string
+      description: Immutable workspace account ID.
+    updatedAt:
+      type: integer
+      description: Last edit, UTC Unix milliseconds.
+    revision:
+      type: integer
+      description: Monotonic workbook revision, shared across tabs and membership changes.
+    cellCount:
+      type: integer
+      description: Number of nonempty or formatted cells across all worksheets.
+    archived:
+      type: boolean
+      description: In owner’s trash. Only the owner can restore.
+    tabs:
+      type: array
+      description: Worksheets in display order.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Stable worksheet ID from workbook.tabs. A worksheet name is not an ID.
+            format: uuid
+          name:
+            type: string
+            description: Worksheet name.
+        required:
+          - id
+          - name
+        additionalProperties: false
+    members:
+      type: array
+      description: Collaborators, excluding the owner.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Immutable workspace account ID.
+          name:
+            type: string
+            description: Collaborator display name.
+          role:
+            type: string
+            description: Collaborator access.
+            enum:
+              - viewer
+              - editor
+        required:
+          - id
+          - name
+          - role
+        additionalProperties: false
+    cells:
+      type: array
+      description: Sparse raw inputs and styles. Formula results are available on recruitment/sheets/workbook.
+      items:
+        type: object
+        properties:
+          tabId:
+            type: string
+            description: Stable worksheet ID from workbook.tabs. A worksheet name is not an ID.
+            format: uuid
+          address:
+            type: string
+            description: A1 reference without a sheet prefix, from A1 through AMJ100000.
+          input:
+            type: string
+            description: Raw input including leading = for a formula, apostrophe to force text, or empty string to
+              clear.
+            maxLength: 32767
+          style:
+            type: object
+            properties:
+              bold:
+                type: boolean
+                description: Bold text.
+              italic:
+                type: boolean
+                description: Italic text.
+              underline:
+                type: boolean
+                description: Underline text.
+              strike:
+                type: boolean
+                description: Strike through text.
+              align:
+                type: string
+                description: Horizontal alignment.
+                enum:
+                  - left
+                  - center
+                  - right
+              format:
+                type: string
+                description: Number display format.
+                enum:
+                  - number
+                  - currency
+                  - percent
+                  - date
+                  - integer
+                  - decimal
+              color:
+                type: string
+                description: "RGB color, e.g. #145C43."
+                pattern: ^#[0-9a-fA-F]{6}$
+              fill:
+                type: string
+                description: "RGB color, e.g. #145C43."
+                pattern: ^#[0-9a-fA-F]{6}$
+            required: []
+            additionalProperties: false
+            description: Complete style. Omit the field to preserve existing formatting. Use {} to clear
+              formatting.
+        required:
+          - tabId
+          - address
+          - input
+          - style
+        additionalProperties: false
+    full:
+      type: boolean
+      description: True means this is a complete snapshot, even if since was supplied.
+  required:
+    - id
+    - title
+    - ownerId
+    - ownerName
+    - role
+    - updatedBy
+    - updatedAt
+    - revision
+    - cellCount
+    - archived
+    - tabs
+    - members
+    - cells
+    - full
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/sheets/{id}
+  path_params:
+    - id
+  query:
+    - since

@@ -1,17 +1,17 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { bindingKey, pageError, usePageBridge, type PageRequest, type PageResult } from "../../features/chat/page-bridge";
+import { bindingKey, pageError, usePageBridge, type PageInvocation, type PageRequest, type PageResult } from "../../features/chat/page-bridge";
 import { observe, assertValue } from "./contract";
 import type { PageSchema } from "./schema";
 import {surface,ownerView} from "./schema";
 import { bindingRoute } from "./routes";
-type Pending = { from: string; expected: string; action?: string; running?: boolean; resolve: (result: PageResult) => void };
+type Pending = { invocation: PageInvocation; from: string; expected: string; action?: string; running?: boolean; resolve: (result: PageResult) => void };
 /** Shared accept/provide lifecycle for URL state and controlled form drafts. */
 export function useViewBinding({ page, view:name, params, patch, apply, loaded, error, run, enabled = true }: {
   page: PageSchema; view: string; params: Record<string, unknown>;
-  patch: (patch: Record<string, unknown>) => Record<string, unknown>;
+  patch: (patch: Record<string, unknown>, invocation?: PageInvocation) => Record<string, unknown>;
   apply: (params: Record<string, unknown>) => void;
-  loaded?: object | (() => object | undefined); error?: string; run?: (action: string) => Promise<object>; enabled?: boolean;
+  loaded?: object | (() => object | undefined); error?: string; run?: (action: string, invocation: PageInvocation) => Promise<object>; enabled?: boolean;
 }) {
   const bridge = usePageBridge();
   const { pathname, search } = useLocation();
@@ -29,10 +29,10 @@ export function useViewBinding({ page, view:name, params, patch, apply, loaded, 
     let next: Record<string, unknown>;
     try {
       if (action !== undefined && (typeof action !== "string" || !view.actions?.[action] || !run)) throw new Error("This action is unavailable.");
-      next = message.method === "get_state" ? params : patch(values);
+      next = message.method === "get_state" ? params : patch(values, message.invocation ?? {});
     } catch (failure) { return pageError("INVALID_PARAMS", (failure as Error).message); }
     return new Promise<PageResult>(resolve => {
-      const value: Pending = { from: key, expected: JSON.stringify(next), action: action as string | undefined, resolve };
+      const value: Pending = { invocation: message.invocation ?? {}, from: key, expected: JSON.stringify(next), action: action as string | undefined, resolve };
       pending.current = value; setRequest(value);
       if (message.method === "apply_params") apply(next);
     });
@@ -55,7 +55,7 @@ export function useViewBinding({ page, view:name, params, patch, apply, loaded, 
     try { observation = observe(page,name,observed); } catch (failure) { finish(pageError("INVALID_OUTPUT", (failure as Error).message)); return; }
     if (!request.action) { finish({ ok: true, asset_path: page.asset_path, view: ownerView(page,name), ...(page.editors?.[name]?{action:name}:{}), params,phase:"observed",...observation }); return; }
     request.running = true;
-    void run!(request.action).then(result => {
+    void run!(request.action, request.invocation).then(result => {
       assertValue(view.actions![request.action!].returns, result);
       finish({ ok: true, asset_path: page.asset_path, view: ownerView(page,name), ...(page.editors?.[name]?{action:name}:{}), params,phase:"executed",result });
     }).catch(failure => finish(pageError("ACTION_FAILED", failure instanceof Error ? failure.message : "The operation failed.")));

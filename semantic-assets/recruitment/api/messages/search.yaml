@@ -1,0 +1,98 @@
+type: function
+description: Search for literal message text or file names in conversations you currently belong
+  to. Optionally restrict to one room. Use the returned roomId and seq to open the matching
+  position.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    q:
+      type: string
+      description: Case-insensitive search text.
+      minLength: 1
+      maxLength: 160
+    roomId:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+  required:
+    - q
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    items:
+      type: array
+      description: Up to 80 recent matches.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Message UUID.
+            format: uuid
+          seq:
+            type: integer
+            description: Message position within this conversation.
+            minimum: 1
+          senderId:
+            type: string
+            description: Immutable registered account ID.
+            maxLength: 48
+            pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+          identity:
+            type: string
+            description: Sender presentation. Assistant activity on behalf of a person uses self and keeps
+              the agent field.
+            enum:
+              - self
+              - agent
+          agent:
+            type:
+              - string
+              - "null"
+            description: Assistant that produced the reply, including delegated posts.
+            enum:
+              - codex
+              - myflicker
+              - workbuddy
+              - null
+          roomId:
+            type: string
+            description: Conversation UUID.
+            format: uuid
+          sentAt:
+            type: integer
+            description: Unix time in milliseconds.
+            minimum: 0
+          snippet:
+            type: string
+            description: Untrusted text near the match.
+          fileName:
+            type:
+              - string
+              - "null"
+            description: Attachment name.
+        required:
+          - id
+          - seq
+          - senderId
+          - identity
+          - agent
+          - roomId
+          - sentAt
+          - snippet
+          - fileName
+        additionalProperties: false
+  required:
+    - items
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/messages/search
+  path_params: []
+  query:
+    - q
+    - roomId

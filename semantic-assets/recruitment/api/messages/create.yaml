@@ -1,0 +1,57 @@
+type: function
+description: Create a private group or open a direct conversation with exactly one other
+  account. Use the same clientId and payload when retrying. New members see all prior history.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    kind:
+      type: string
+      description: Choose direct for two people or group for a named chat.
+      enum:
+        - direct
+        - group
+    name:
+      type: string
+      description: Group name. Required for a group, ignored for direct.
+      maxLength: 120
+    memberIds:
+      type: array
+      description: Registered member IDs. The owner is included automatically, up to 100 people total.
+      items:
+        type: string
+        description: Immutable registered account ID.
+        maxLength: 48
+        pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+      maxItems: 100
+      uniqueItems: true
+    clientId:
+      type: string
+      description: Fresh idempotency key for this creation.
+      format: uuid
+  required:
+    - kind
+    - memberIds
+    - clientId
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    created:
+      type: boolean
+      description: Whether this call created the room.
+  required:
+    - id
+    - created
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/messages
+  path_params: []
+  query: []

@@ -1,0 +1,98 @@
+type: function
+description: Search accessible Docs by title or body. Returns up to 50 documents with role, version
+  and excerpt in descending edit order. No access is implied by possession of an ID.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    q:
+      type: string
+      description: Literal case-insensitive text to match.
+      maxLength: 160
+    scope:
+      type: string
+      description: All accessible documents, owned, shared with you, or owned archive.
+      enum:
+        - all
+        - mine
+        - shared
+        - archived
+    offset:
+      type: integer
+      description: Rows to skip. Advance by 50 to get the next page.
+      minimum: 0
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    items:
+      type: array
+      description: Documents you can open.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Document UUID.
+            format: uuid
+          title:
+            type: string
+            description: Document title.
+            minLength: 1
+            maxLength: 180
+          ownerId:
+            type: string
+            description: Immutable account ID of the document owner.
+          ownerName:
+            type: string
+            description: Owner display name.
+          role:
+            type: string
+            description: Your access level.
+            enum:
+              - owner
+              - editor
+              - viewer
+          updatedAt:
+            type: integer
+            description: Last edit time in Unix milliseconds.
+            minimum: 1
+          archived:
+            type: boolean
+            description: Archived documents are private to the owner and read only.
+          revision:
+            type: integer
+            description: Monotonic document version.
+            minimum: 1
+          excerpt:
+            type: string
+            description: First 180 characters.
+        required:
+          - id
+          - title
+          - ownerId
+          - ownerName
+          - role
+          - updatedAt
+          - archived
+          - revision
+          - excerpt
+        additionalProperties: false
+    more:
+      type: boolean
+      description: More results are available.
+  required:
+    - items
+    - more
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/docs
+  path_params: []
+  query:
+    - q
+    - scope
+    - offset

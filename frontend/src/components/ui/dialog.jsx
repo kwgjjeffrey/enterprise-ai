@@ -9,7 +9,19 @@ import { XIcon } from "lucide-react"
 function Dialog({
   ...props
 }) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  // Omni options can be mounted in the dialog's own portal. An Escape
+  // consumed by their listbox closes only that layer and returns focus to
+  // the trigger, even when the option library uses a document listener.
+  function onOpenChange(open, details) {
+    const target = details.event?.target
+    if (!open && details.reason === "escape-key" && target instanceof Element &&
+        target.closest('[role="listbox"]')) {
+      details.cancel()
+      return
+    }
+    props.onOpenChange?.(open, details)
+  }
+  return <DialogPrimitive.Root data-slot="dialog" {...props} onOpenChange={onOpenChange} />
 }
 
 function DialogTrigger({

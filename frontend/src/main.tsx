@@ -15,8 +15,8 @@ import { type ReactNode } from "react";
 import { lazy, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { PortalRootProvider } from "./components/omni/portal";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, matchPath, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, FileText, FolderOpen, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, ScanFace, Settings as SettingsIcon, ShieldCheck, UserRoundPlus, UsersRound } from "lucide-react";
+import { createBrowserRouter, RouterProvider, matchPath, Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { BriefcaseBusiness, Database, ChevronRight, ClipboardList, FileText, FolderOpen, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, Settings as SettingsIcon, ShieldCheck, UserRoundPlus, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MyTasks } from "./features/activity/Tasks";
 import { TalentDetail } from "./features/talent/TalentDetail";
@@ -34,6 +34,9 @@ import { AgentConnect } from "./features/auth/AgentConnect";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import "./styles.css";
+import { AppRail, AppSwitcher, DraftGuard, applicationAt, useApplications } from "./features/workspace/Applications";
+import { OfficeHeader } from "./features/workspace/OfficeHeader";
+import { useUnread } from "./features/workspace/use-unread";
 import {PortablePage} from './features/pages/PortablePage';
 import {CustomPages} from './features/pages/CustomPages';
 import {customPageDirectory} from './features/pages/custom-pages';
@@ -74,6 +77,11 @@ function SemanticsScreen({ userId, accessAdmin }: { userId?: string; accessAdmin
   return <WorkspaceSkeleton label="Loading Semantics"/>;
 }
 const AssistantPanel = lazy(() => import("./features/chat/AssistantPanel").then(({ AssistantPanel }) => ({ default: AssistantPanel })));
+const Docs = lazy(() => import("./features/docs/Docs").then(({ Docs }) => ({ default: Docs })));
+const Sheets = lazy(() => import("./features/sheets/Sheets").then(({ Sheets }) => ({ default: Sheets })));
+const Calendar = lazy(() => import("./features/calendar/Calendar").then(({ Calendar }) => ({ default: Calendar })));
+const People = lazy(() => import("./features/people/People").then(({ People }) => ({ default: People })));
+const Messages = lazy(() => import("./features/messages/Messages").then(({ Messages }) => ({ default: Messages })));
 const VideoEntry = lazy(() => import("./features/video/VideoInterview").then(({ VideoEntry }) => ({ default: VideoEntry })));
 
 function SemanticPageAccess({ children, initial }: { children: ReactNode; initial?: PageAccess | null }) {
@@ -121,6 +129,12 @@ function Workspace({ session }: { session?: SessionControls }) {
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
   const accessAdmin = session?.accessAdmin ?? false;
   const customPages = customPageDirectory(session);
+  const activeApp = applicationAt(location.pathname);
+  const office = activeApp.id !== "ats";
+  const apps = useApplications(session?.user.id);
+  const hasMessages = apps.domains.some(domain => domain.applications.some(app => app.id === "messages"));
+  const unread = useUnread(hasMessages ? session?.user.id : undefined);
+  const launcher = { active: activeApp, ...apps, unread };
   useLayoutEffect(() => {
     if (embeddedTracePreview && session?.user.id) authorizeTracePreview();
   }, [session?.user.id]);
@@ -181,8 +195,8 @@ function Workspace({ session }: { session?: SessionControls }) {
   useEffect(() => pageBridge.routeChanged(location.pathname), [pageBridge, location.pathname]);
 
   useEffect(() => {
-    document.title = (isDetail ? detailLabel : section.label) + " · ATS Workspace";
-  }, [isDetail, detailLabel, section.label]);
+    document.title = (office ? activeApp.name : isDetail ? detailLabel : section.label) + " · Enterprise AI";
+  }, [office, activeApp, isDetail, detailLabel, section.label]);
 
   useEffect(() => {
     if (!moveAssistantFocus.current) return;
@@ -205,7 +219,10 @@ function Workspace({ session }: { session?: SessionControls }) {
   </Button>;
   const navAction = navCollapsed ? "Expand navigation" : "Collapse navigation";
 
+  const userId = session?.user.id;
   const screens: Record<ScreenId,ReactNode> = {
+    docs:<Docs userId={userId}/>, sheets:<Sheets userId={userId}/>, calendar:<Calendar userId={userId}/>,
+    messages:<Messages userId={userId}/>, people:<People userId={userId}/>,
     "custom-pages":<CustomPages directory={customPages}/>,
     "semantics":<SemanticsScreen userId={session?.user.id} accessAdmin={accessAdmin}/>,
     "settings":<Settings/>,
@@ -217,58 +234,61 @@ function Workspace({ session }: { session?: SessionControls }) {
     "job-list":<JobList/>,"job-detail":<JobDetail/>,"job-editor":<EditJob/>,
     "lead-list":<LeadList/>,"lead-profile":<LeadDetail/>,"lead-editor":<EditLead/>,
   };
-  return <ChatDraftContext.Provider value={{pending:promptDraft,insert:document=>{setPromptDraft({id:crypto.randomUUID(),document});openAssistant();},consumed:id=>setPromptDraft(current=>current?.id===id?null:current)}}><PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={navCollapsed}>
+  return <ChatDraftContext.Provider value={{pending:promptDraft,insert:document=>{setPromptDraft({id:crypto.randomUUID(),document});openAssistant();},consumed:id=>setPromptDraft(current=>current?.id===id?null:current)}}><PageBridgeContext.Provider value={pageBridge}><div className="workspace-shell" data-office={office} data-minutes-open={new URLSearchParams(location.search).get("editor")==="minutes"} data-assistant={assistantOpen} data-nav-collapsed={office || navCollapsed}>
+    <DraftGuard/>
     <a href="#main-content" className="skip-link" onClick={(event) => {
       event.preventDefault();
       document.getElementById("main-content")?.focus();
     }}>Skip to content</a>
     <aside className="workspace-nav" aria-label="Workspace navigation">
       <div className="workspace-nav-header">
-        <Link to={talentLink} className="workspace-brand" aria-label="ATS Workspace">
-          <span className="brand-mark"><ScanFace size={21} strokeWidth={1.65} aria-hidden="true" /></span>
-          <span className="brand-text"><strong>ATS Workspace</strong><small>Recruiting</small></span>
-        </Link>
-        <Button type="button" size="icon-sm" variant="ghost" title={navAction} aria-label={navAction}
+        <AppSwitcher {...launcher} compact={office || navCollapsed}/>
+        {!office && <Button type="button" size="icon-sm" variant="ghost" title={navAction} aria-label={navAction}
           aria-expanded={!navCollapsed} aria-controls="workspace-directory" onClick={() => setNavCollapsed((collapsed) => !collapsed)}>
           {navCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-        </Button>
+        </Button>}
       </div>
-      <nav id="workspace-directory" aria-label="Main navigation">
+      {office ? <AppRail {...launcher}/> : <nav id="workspace-directory" aria-label="Main navigation">
         {sections.filter(section => section.path !== "/permissions" || accessAdmin).map(({ path, label, icon: Icon }) => <div key={path}><Link to={{ pathname: path, hash: location.hash }}
           aria-current={section.path === path ? (isDetail ? "location" : "page") : undefined} className="workspace-nav-link" aria-label={label}>
           <Icon size={17} aria-hidden="true" /><span>{label}</span>
         </Link>{path==='/custom-pages'&&customPages.pages.length>0&&<div className="custom-pages-nav" role="group" aria-label="Custom pages">
           {customPages.pages.map(page=><Link key={page.assetPath} to={{pathname:page.route,hash:location.hash}} className="workspace-nav-link" aria-current={location.pathname===page.route?'page':undefined} aria-label={page.name}><FileText size={15} aria-hidden="true"/><span>{page.name}</span></Link>)}
         </div>}</div>)}
-      </nav>
-      {session && <AccountMenu session={session} collapsed={navCollapsed} />}
+      </nav>}
+      {session && <AccountMenu session={session} collapsed={office || navCollapsed} />}
     </aside>
 
     <div className="workspace-body">
       <header className="workspace-header">
+        {office && <div className="mobile-app-switch"><AppSwitcher {...launcher} compact/></div>}
         <nav className="breadcrumbs" aria-label="Breadcrumb">
-          {isDetail ? <><Link to={{ pathname: section.path, hash: location.hash, search: location.search }}>{section.label}</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{detailLabel}</span></>
+          {office ? (activeApp.home === location.pathname
+            ? <span aria-current="page">{activeApp.name}</span>
+            : <Link className="font-semibold" to={{pathname:activeApp.home, hash:location.hash}}>{activeApp.name}</Link>) : isDetail ? <><Link to={{ pathname: section.path, hash: location.hash, search: location.search }}>{section.label}</Link><ChevronRight size={13} aria-hidden="true" /><span aria-current="page">{detailLabel}</span></>
             : <span aria-current="page">{section.label}</span>}
         </nav>
-        <div className="workspace-header-actions">
+        {office ? <OfficeHeader trigger={assistantTrigger} expanded={assistantOpen} open={openAssistant}/> : <div className="workspace-header-actions">
           <PageAgentActions />
           <CreateMenu />
           {!assistantOpen && <Button ref={assistantTrigger} type="button" variant="outline" size="sm" onClick={openAssistant}
             aria-expanded={false} aria-controls="workspace-assistant">
             <PanelRight data-icon="inline-start" aria-hidden="true" />Assistant
           </Button>}
-        </div>
+        </div>}
+        {office && session && <div className="office-mobile-account"><AccountMenu session={session} collapsed/></div>}
       </header>
       <main id="main-content" className="workspace-main" tabIndex={-1}>
         <PortablePage key={session?.user.id} active={portablePage}/>
-        {!portablePage && <Routes>
+        {!portablePage && <Suspense fallback={<WorkspaceSkeleton label={"Opening " + activeApp.name}/>}>
+        {office && !session ? <div className="talent-content"><h1>Sign in to use {activeApp.name}</h1><p>Open a workspace with an approved account.</p></div> : <Routes>
           <Route path="/permissions" element={accessAdmin ? <AccessCenter request={permissionRequest}/> : <p role="alert">Permission administration is restricted.</p>}/>
           <Route path="/mf/*" element={null}/>
           {pageRoutes.map(route=><Route key={route.path} path={route.path} element={route.screen === "semantics" ? screens[route.screen] : <SemanticPageAccess initial={initialPageAccess}>{screens[route.screen]}</SemanticPageAccess>}/>)}
           <Route path="/applications/new" element={<Navigate to="/talent/new" replace/>}/>
           <Route path="/semantics/import" element={<Navigate to={{pathname:'/semantics',hash:location.hash}} replace/>}/>
           <Route path="*" element={<Navigate to={talentLink} replace/>}/>
-        </Routes>}
+        </Routes>}</Suspense>}
       </main>
     </div>
     <aside ref={assistantPanel} tabIndex={-1} className="workspace-assistant" id="workspace-assistant" hidden={!assistantOpen} aria-label="Agent assistant">
@@ -288,7 +308,20 @@ const firstPage = pageRoutes.find(route => matchPath({path:route.path,end:true},
 if (firstPage?.screen === "semantics") void loadSemantics().catch(() => {});
 const firstPageAccess = firstPage && firstPage.screen !== "semantics" ? window.location.pathname + window.location.search : undefined;
 prefetchInitialPage(window.location.pathname === "/" ? "talent-list" : firstPage?.screen);
-createRoot(document.getElementById("root")!).render(<PortalRootProvider el={document.getElementById("root")}><BrowserRouter><Suspense fallback={<WorkspaceSkeleton label="Loading workspace"/>}><Routes>
-  <Route path={videoPage.invocation.route} element={<VideoEntry/>}/>
-  <Route path="*" element={<AuthGate initialPage={firstPageAccess}>{(session) => window.location.pathname === "/agent/connect" ? <AgentConnect session={session} /> : <Workspace session={session} />}</AuthGate>}/>
-</Routes></Suspense></BrowserRouter></PortalRootProvider>);
+const router = createBrowserRouter([{ path: "*", element:
+  <Suspense fallback={<WorkspaceSkeleton label="Loading workspace"/>}>
+    <Routes>
+      <Route path={videoPage.invocation.route} element={<VideoEntry/>}/>
+      <Route path="*" element={<AuthGate initialPage={firstPageAccess}>{session =>
+        window.location.pathname === "/agent/connect"
+          ? <AgentConnect session={session} />
+          : <Workspace key={session?.user.id ?? "public"} session={session} />
+      }</AuthGate>}/>
+    </Routes>
+  </Suspense>
+}]);
+createRoot(document.getElementById("root")!).render(
+  <PortalRootProvider el={document.getElementById("root")}>
+    <RouterProvider router={router}/>
+  </PortalRootProvider>
+);

@@ -6,7 +6,12 @@ import { bindingRoute, fillRoute, matchView, viewRoute } from "../../lib/pages/r
 import type { PageSchema } from "../../lib/pages/schema";
 import {surface,surfaceEntries,ownerView} from "../../lib/pages/schema";
 
+// Runtime provenance is never an editable page parameter. The receiving chat
+// connection supplies it out of band. Replaying a display card has no session.
+export type NativeSession = { agent: "codex" | "myflicker" | "workbuddy"; threadId: string };
+export type PageInvocation = { session?: NativeSession; assigned?: readonly string[] };
 export type PageRequest = {
+  invocation?: PageInvocation;
   editor?:string; asset_path: string; method: "apply_params" | "get_state"; params: Record<string, unknown>; view: string;
   target: { origin: string; route: string; handler: string; navigation?: Record<string, string> };
 };
@@ -82,7 +87,8 @@ export function createPageBridge(open: (url: string) => void) {
       if (pending?.key === key) { const next = pending; pending = undefined; next.run(handler); }
       return () => { if (handlers.get(key) === handler) handlers.delete(key); };
     },
-    invoke(request: PageRequest) {
+    invoke(request: PageRequest, session?: NativeSession) {
+      request = { ...request, invocation: { session, assigned: Object.keys(request.params ?? {}) } };
       if (request.method === 'get_state') return readCurrent(request);
       if(request.target?.handler==='mf-page'){
         const pathname='/mf/'+request.asset_path;
@@ -120,9 +126,10 @@ export function createPageBridge(open: (url: string) => void) {
         if(submit!==undefined&&(!editor||typeof submit!=="boolean"))throw new Error("submit is only valid for a page action editor.");
         if (action !== undefined && !editor && (!view.actions || typeof action !== "string" || !Object.hasOwn(view.actions, action)))
           throw new Error("Unknown page action.");
-        const source = matchView(page, name, window.location.pathname, window.location.search) ?? {};
+        const matched = matchView(page, name, window.location.pathname, window.location.search);
+        const source = matched ?? {};
         const checked = accept(view, defaults(view), patch);
-        const values = { ...defaults(view), ...(Object.keys(source).length ? readParams(view,new URLSearchParams(window.location.search)) : {}), ...source,
+        const values = { ...defaults(view), ...(matched ? readParams(view,new URLSearchParams(window.location.search)) : {}), ...source,
           ...Object.fromEntries(Object.keys(patch).map(key => [key,checked[key]])) };
         for (const [name, value] of Object.entries(source)) if (view.params.properties[name] && !Object.hasOwn(patch, name) && value) assertValue(view.params.properties[name], value);
         for (const name of view.query ?? []) if (view.mode === "form" && view.params.required.includes(name) && view.params.properties[name].ui?.widget === "hidden" && !values[name])

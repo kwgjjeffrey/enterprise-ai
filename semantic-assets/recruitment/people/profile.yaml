@@ -1,0 +1,79 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read a person's reporting chain, direct and indirect reports and department hierarchy.
+  Workspace administrators may explicitly save assignment changes. Identity and sign-in come from
+  the existing verified account.
+params:
+  personId:
+    type: string
+    description: Employee account ID.
+  title:
+    type: string
+    description: Job title.
+  departmentId:
+    type: string
+    description: Stable department ID. Read departments from recruitment/settings/departments; use
+      configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+      includes every descendant via the stored fullPath IDs.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read
+      state.options.departments. Each choice has value and label; assign value to this parameter.
+  managerId:
+    type: string
+    description: Registered manager account. Null clears the reporting assignment.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  employeeNumber:
+    type: string
+    description: Employee number.
+  location:
+    type: string
+    description: Work location.
+requires:
+  - personId
+returns:
+  values.title: Job title.
+  values.departmentId: Stable department ID. Read departments from recruitment/settings/departments;
+    use configuration.nodes[].id, never a display name. Null clears the selection. A list filter
+    includes every descendant via the stored fullPath IDs.
+  values.managerId: Registered manager account. Null clears the reporting assignment.
+  values.employeeNumber: Employee number.
+  values.location: Work location.
+  options.departments[].value: Value to assign.
+  options.departments[].label: Label shown by the page.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  person.id: Immutable account identifier.
+  person.displayName: Verified display name.
+  person.email: Verified work email.
+  person.avatarUrl: Profile image, if available.
+  person.departmentId: Assigned department UUID, or null.
+  person.managerId: Direct manager's account ID, or null.
+  person.title: Job title.
+  person.location: Work location.
+  person.employeeNumber: Staff identifier.
+  person.revision: Last saved profile revision, zero before the first assignment.
+  canEdit: Whether the signed-in user can maintain personnel records.
+  departmentPath[]: Department IDs from top level to the employee's own department.
+  managerChain[]: Manager IDs from the immediate manager to the most senior manager.
+  directReports[]: Direct report IDs.
+  allReports[]: All direct and indirect report IDs, nearest first.
+actions:
+  save:
+    description: Save the visible fields if the record has not changed. Use null to unassign a manager
+      or department.
+    requires:
+      - personId
+    returns:
+      id: Account ID.
+      revision: New revision.
+invocation:
+  kind: page
+  target: recruitment
+  route: /people/:personId
+  handler: recruitment/people/profile
+  default_section: main
+  surface: main
+  navigation: {}

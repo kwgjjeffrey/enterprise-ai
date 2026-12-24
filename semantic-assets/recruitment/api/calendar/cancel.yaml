@@ -1,0 +1,37 @@
+type: function
+description: Cancel the whole event or series for all participants as its organizer. Use skip to
+  cancel one occurrence.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Stable event or series ID. All occurrences of the same series share this ID.
+      format: uuid
+    expectedRevision:
+      type: integer
+      description: Organizer revision. Pass it as expectedRevision for a change or RSVP. On conflict,
+        reopen the event first.
+  required:
+    - id
+    - expectedRevision
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Stable event or series ID. All occurrences of the same series share this ID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: DELETE
+  path: /api/calendar/events/{id}
+  path_params:
+    - id
+  query: []

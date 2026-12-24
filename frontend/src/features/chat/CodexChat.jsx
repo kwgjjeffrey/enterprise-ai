@@ -183,7 +183,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "page.invoke") {
-          Promise.resolve().then(() => pageBridge?.invoke(event.request))
+          const origin = activeTurn.current && selectedRef.current
+            ? { agent, threadId: selectedRef.current } : undefined;
+          Promise.resolve().then(() => pageBridge?.invoke(event.request, origin))
             .catch(() => pageError("PAGE_ERROR", "The page could not handle the request."))
             .then((result) => {
               if (disposed || socket.readyState !== WebSocket.OPEN) return;
@@ -213,8 +215,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
               setLoadingHistory(true);
               socket.send(JSON.stringify({ type: "read", threadId: selectedRef.current }));
             } else {
-              setThread("");
+              // A message link can point to a native conversation on another device.
+              // Keep its locator intact and never substitute an unrelated session.
               setLoadingHistory(false);
+              setFeedback("This session is unavailable on this device. Open it where the reply was created or start a new chat.");
             }
           }
           restoreThread = "";

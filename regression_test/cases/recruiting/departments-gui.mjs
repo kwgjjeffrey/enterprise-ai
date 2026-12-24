@@ -11,7 +11,7 @@ export async function run(ctx){
  let channel;const pending=new Map();let number=0;
  // Only transport is synthetic. The real mounted controller, validation, actions,
  // loaded API data and accept/provide are exercised by normal page.invoke events.
- await p.routeWebSocket('ws://127.0.0.1:4184/**',ws=>{channel=ws;ws.onClose(()=>{if(channel===ws)channel=undefined;});ws.onMessage(data=>{const e=JSON.parse(data);if(e.type==='page.result'){pending.get(e.requestId)?.(e.result);pending.delete(e.requestId);}});ws.send(JSON.stringify({type:'ready',authenticated:true,pageBridge:true}));});
+ await p.routeWebSocket(/^ws:\/\/127\.0\.0\.1:\d+\/api\/chat(?:\?|$)/,ws=>{channel=ws;ws.onClose(()=>{if(channel===ws)channel=undefined;});ws.onMessage(data=>{const e=JSON.parse(data);if(e.type==='page.result'){pending.get(e.requestId)?.(e.result);pending.delete(e.requestId);}});ws.send(JSON.stringify({type:'ready',authenticated:true,pageBridge:true}));});
  async function invoke(asset,route,params={},method='get_state'){
   if(!channel){await p.getByRole('button',{name:'Assistant',exact:true}).click();for(let i=0;i<50&&!channel;i++)await p.waitForTimeout(50);}
   const requestId='departments-'+(++number),result=new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Page-channel response timed out')),15000);pending.set(requestId,value=>{clearTimeout(timer);resolve(value);});});channel.send(JSON.stringify({type:'page.invoke',requestId,request:{asset_path:asset,view:'main',method,params,target:{origin,route,handler:asset}}}));return result;
@@ -27,9 +27,9 @@ export async function run(ctx){
   await p.getByRole('button',{name:'Close assistant',exact:true}).click();
   await p.goto(origin+'/jobs/new');await p.getByRole('textbox',{name:'Job title',exact:true}).fill(marker+' job');
   let trigger=await open('Department');const row=p.getByRole('treeitem',{name:marker,exact:true});await row.waitFor();await trigger.press('ArrowDown');await p.keyboard.press('ArrowRight');await p.getByRole('treeitem',{name:'Search',exact:true}).waitFor();await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');
-  ctx.assert('Selection returns focus',await trigger.evaluate(el=>el===document.activeElement),true);
+  await trigger.and(p.locator(':focus')).waitFor();ctx.assert('Selection returns focus',await trigger.evaluate(el=>el===document.activeElement),true);
   ctx.assert('Keyboard selects child and displays its full name',await trigger.locator('..').innerText(),marker+' / Search');
-  await open('Department');await p.keyboard.press('Escape');ctx.assert('Escape returns focus to tree trigger',await trigger.evaluate(el=>el===document.activeElement),true);
+  await open('Department');await p.keyboard.press('Escape');await trigger.and(p.locator(':focus')).waitFor();ctx.assert('Escape returns focus to tree trigger',await trigger.evaluate(el=>el===document.activeElement),true);
   await trigger.press('Delete');ctx.assert('Keyboard clears optional department',await trigger.locator('..').innerText(),'Select Department');
   await pick('Department',marker+' / Search / Ranking');
   const response=p.waitForResponse(r=>r.url().endsWith('/api/jobs')&&r.request().method()==='POST');await p.getByRole('button',{name:'Create job',exact:true}).click();const job=await (await response).json();jobs.push(job.id);await p.waitForURL('**/jobs/'+job.id);ctx.assert('Job JSONB persisted from visible form',job.departmentRef.fullPath,[root,child,leaf]);

@@ -1,0 +1,66 @@
+type: function
+description: Grant, change or remove access to this workbook for one account, as the owner. This
+  shares every worksheet and never changes ownership.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    mutationId:
+      type: string
+      description: A fresh UUID for this operation. Retries after an uncertain response must use the
+        identical UUID and payload.
+      format: uuid
+    expectedRevision:
+      type: integer
+      description: Revision just read from this workbook. On conflict read again and compare before retrying.
+      minimum: 1
+    userId:
+      type: string
+      description: Immutable workspace account ID.
+    role:
+      type: string
+      description: The new access level or remove to revoke access.
+      enum:
+        - editor
+        - viewer
+        - remove
+  required:
+    - id
+    - mutationId
+    - expectedRevision
+    - userId
+    - role
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    revision:
+      type: integer
+      description: Monotonic workbook revision, shared across tabs and membership changes.
+    tabId:
+      type:
+        - string
+        - "null"
+      format: uuid
+      description: Worksheet affected, first worksheet after creation, or null for workbook-level actions.
+  required:
+    - id
+    - revision
+    - tabId
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/sheets/{id}/access
+  path_params:
+    - id
+  query: []

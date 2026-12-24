@@ -1,0 +1,76 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Search Docs by title or body, open a document by its ID, or create a private document
+  with a title and optional initial text.
+params:
+  q:
+    type: string
+    description: Search documents.
+  scope:
+    type: string
+    description: Documents.
+    values:
+      - value: all
+        description: All
+      - value: mine
+        description: Owned by me
+      - value: shared
+        description: Shared with me
+      - value: archived
+        description: Archive
+  page:
+    type: integer
+    description: Current result page, starting at 1.
+  title:
+    type: string
+    description: Document title.
+  text:
+    type: string
+    description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+      alone never modifies a document.
+  template:
+    type: string
+    description: Template.
+    values:
+      - value: blank
+        description: Blank document
+      - value: meeting
+        description: Meeting notes
+      - value: brief
+        description: Project brief
+returns:
+  values.q: Search documents.
+  values.scope: Documents.
+  values.page: Current result page, starting at 1.
+  values.title: Document title.
+  values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+    alone never modifies a document.
+  values.template: Template.
+  items[].id: Document UUID.
+  items[].title: Document title.
+  items[].ownerId: Owner account ID.
+  items[].ownerName: Owner name.
+  items[].role: Your document access level, owner, editor or viewer.
+  items[].updatedAt: Last edit time in Unix milliseconds.
+  items[].revision: Persisted document revision.
+  items[].archived: Whether this document is archived.
+  items[].excerpt: Opening text.
+  more: Another page is available.
+actions:
+  create:
+    description: Create and open a private document. Optionally include text.
+    requires:
+      - title
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+invocation:
+  kind: page
+  target: recruitment
+  route: /docs
+  handler: recruitment/docs/list
+  default_section: main
+  surface: main
+  navigation: {}

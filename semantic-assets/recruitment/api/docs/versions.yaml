@@ -1,0 +1,110 @@
+type: function
+description: Read the 50 latest version headers, or request one revision to preview its historical
+  text and title. To restore use edit with kind restore and the current document revision.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    before:
+      type: integer
+      description: Return revisions below this exclusive upper bound.
+      minimum: 1
+    snapshot:
+      type: boolean
+      description: Include the Yjs V1 snapshot when previewing one revision for offline recovery.
+    revision:
+      type: integer
+      description: Monotonic document version.
+      minimum: 1
+  required:
+    - id
+  additionalProperties: false
+outputSchema:
+  oneOf:
+    - type: object
+      properties:
+        items:
+          type: array
+          description: History, latest first.
+          items:
+            type: object
+            properties:
+              revision:
+                type: integer
+                description: Monotonic document version.
+                minimum: 1
+              title:
+                type: string
+                description: Document title.
+                minLength: 1
+                maxLength: 180
+              actorId:
+                type: string
+                description: Author account ID.
+              name:
+                type: string
+                description: Author display name.
+              kind:
+                type: string
+                description: Kind of change.
+              changedAt:
+                type: integer
+                description: Unix milliseconds when the change was saved.
+                minimum: 1
+            required:
+              - revision
+              - title
+              - actorId
+              - name
+              - kind
+              - changedAt
+            additionalProperties: false
+        more:
+          type: boolean
+          description: More results are available.
+      required:
+        - items
+        - more
+      additionalProperties: false
+    - type: object
+      properties:
+        id:
+          type: string
+          description: Document UUID.
+          format: uuid
+        title:
+          type: string
+          description: Document title.
+          minLength: 1
+          maxLength: 180
+        snapshot:
+          type: string
+          description: Base64 Yjs V1 snapshot when requested.
+        text:
+          type: string
+          description: Plain text. Line breaks create new paragraphs. Maximum 1 MiB of UTF-8 text.
+        revision:
+          type: integer
+          description: Monotonic document version.
+          minimum: 1
+      required:
+        - id
+        - title
+        - text
+        - revision
+      additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/docs/{id}/versions
+  path_params:
+    - id
+  query:
+    - before
+    - revision
+    - snapshot

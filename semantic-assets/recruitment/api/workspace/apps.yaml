@@ -1,0 +1,63 @@
+type: function
+description: List applications visible to this account, grouped by business domain, in launcher
+  order. Every page checks access again when opened.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    domains:
+      type: array
+      description: Nonempty domains.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Domain key.
+          name:
+            type: string
+            description: Domain label.
+          applications:
+            type: array
+            description: Visible applications.
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                  description: Application key.
+                name:
+                  type: string
+                  description: Application label.
+                home:
+                  type: string
+                  description: Browser path of the application home.
+                asset:
+                  type: string
+                  description: Semantic asset for its home page.
+              required:
+                - id
+                - name
+                - home
+                - asset
+              additionalProperties: false
+        required:
+          - id
+          - name
+          - applications
+        additionalProperties: false
+  required:
+    - domains
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/workspace/apps
+  path_params: []
+  query: []
