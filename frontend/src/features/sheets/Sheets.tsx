@@ -16,5 +16,5 @@ export function Sheets({ userId }: { userId?: string }) {
         </Link>
       </div>
     );
-  return id ? <Workbook key={id + userId} id={id} userId={userId} /> : <DocumentLibrary legacy />;
+  return id ? <Workbook key={id + userId} id={id} userId={userId} /> : <DocumentLibrary userId={userId} legacy />;
 }

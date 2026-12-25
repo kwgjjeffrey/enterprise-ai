@@ -4,6 +4,12 @@ Open **Docs** at `/docs`. **New document** opens a blank document with the caret
 
 Select text to format it, attach a quoted comment, or use **Ask assistant** on the same page. The editor supports headings, lists, tasks, quotes, code, inline styles, links, tables, undo and redo. **Document options** includes text and HTML downloads, printing, a copyable link and the owner’s archive action. Open **Version history** to inspect an earlier title and text and restore that revision with its original formatting. Restoring appends a new revision.
 
+### Start typing while a blank document opens
+
+Click **New document** and type in the body. While **Creating…** is visible you can enter plain text. The formatting bar appears when the authenticated collaborative editor is ready. **Saved** means the server has acknowledged the edits. A connection error keeps your text and offers **Retry**. If you leave during creation, use **Resume draft** in the same browser tab. A retry uses the same creation ID.
+
+The body starts in the library form's text field. In parallel with the editor import, the client creates a private document. It then checks the exact page, reads the authorized Yjs snapshot and checks the local journal together. An in-memory ticket carries the result to that user and document once. Composition finishes before the editor takes over. A single transaction preserves literal text, line breaks and selection direction. A conflicting nonempty document leaves a recoverable draft. The tab copy expires once the journal or the server has the text.
+
 ### Comment on a selection
 
 Select text, then click **Comment** beside the selection or press Ctrl/⌘+Alt+M. The composer opens below the passage or flips above near the bottom of the editor. The text stays highlighted while you write. If the selection spans more than one screen, the controls stay within the visible editor as you scroll. Type a note and use **Post comment** or Ctrl/⌘+Enter. The comments panel opens on the saved conversation. Use **Resolve comment** or **Reopen comment** there.

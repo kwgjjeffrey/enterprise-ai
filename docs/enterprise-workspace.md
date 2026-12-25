@@ -36,6 +36,14 @@ Use **New document**, **New spreadsheet** or a template to go straight into the 
 
 Enter sends, Shift+Enter adds a line, and composition events are respected. Attach one file of up to 10 MiB. Members can search message and attachment names, jump to a result, quote replies and react. An author can edit their own text or recall the message. Recall removes the text, file and reactions and clears quoted previews. File downloads check membership and use attachment disposition.
 
+### Typing, search and delivery
+
+Use ⌘/Ctrl+K to find a person, chat or message. Choose with the arrow keys and Enter. Alt+↑/↓ switches chats. Right-click a conversation to pin or mute it without marking it read. Within a conversation, ⌘/Ctrl+F searches that room. Enter and Shift+Enter step through matches. Escape returns to the composer. The same query and matches are available through the conversation Page.
+
+Right-click a message or tap it on mobile to see its actions. Swipe to reply on mobile. Press ↑ in an empty composer to edit the last eligible message. The emoji picker inserts at the selection. You can preview a raster image before sending.
+
+Each chat and test perspective has its own draft and delivery queue. After Enter you can type again immediately. A failed post holds later sends in that queue until you retry or discard it. Retries reuse the original ID. The server returns that ID only to the sender so a live update can confirm a post even when the response was lost. A refresh can recover text in the same tab, subject to browser storage. Unconfirmed text requires an explicit retry. Files stay in memory across chats and need reattaching after a refresh.
+
 ### Comparing senders
 
 Choose a contact marked **Mock** or **New test group**, then choose **Compare**. On desktop, both sides appear together. Use **Switch** to try another member in the group. On a phone, the comparison replaces the owner view until closed. Each side has its own draft, read position, sender and reply target. Finish the comparison draft before switching.

@@ -61,5 +61,6 @@ export function screen<Props extends object>(
   Deferred.preload = () => {
     void start().catch(() => {});
   };
+  Deferred.ready = start;
   return Deferred;
 }

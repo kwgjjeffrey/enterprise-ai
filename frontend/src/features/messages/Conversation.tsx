@@ -1,6 +1,7 @@
 import {
   Fragment,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -32,19 +33,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useChatDraft } from "@/features/chat/draft-context";
-import { useOfficeDraft } from "@/lib/office-draft";
+import { useOfficeResource } from "@/lib/office-resource";
 import { usePageForm } from "@/lib/pages/use-form";
-import {
-  address,
-  agentName,
-  day,
-  displaySize,
-  type Message,
-  type Room,
-  sameDay,
-  upload,
-  write,
-} from "./model";
+import { address, agentName, day, displaySize, type Hit, type Message, type Room, sameDay } from "./model";
+import { deliver } from "./delivery";
+import { useMessaging } from "./mailbox";
+import { PendingMessage } from "./PendingMessage";
+import { FindInChat } from "./FindInChat";
+import { EmojiButton } from "./EmojiButton";
+import { ImageAttachment } from "./ImageAttachment";
 import { roomPage } from "./schema";
 import { RoomHeader } from "./RoomHeader";
 import { MessageRow } from "./MessageRow";
@@ -53,13 +50,14 @@ import { useReceipts, useTimeline } from "./use-timeline";
 type Props = {
   testContacts: RegisteredPerson[];
   id: string;
+  preparing: boolean;
+  at?: number;
   userId: string;
   room?: Room;
   refreshRooms: () => void;
   loaded: boolean;
   error?: string;
 };
-type Receipt = { id: string; roomId: string; seq: number };
 function seek(value: string | null) {
   const number = Number(value);
   return Number.isSafeInteger(number) && number > 0 ? number : 0;
@@ -81,6 +79,8 @@ export function Conversation(props: Props) {
 }
 function Chat({
   id,
+  preparing,
+  at,
   userId,
   room,
   refreshRooms,
@@ -92,20 +92,41 @@ function Chat({
 }: Props & { testPeer?: RegisteredPerson; compare?: (next?: string) => void }) {
   const { hash, search } = useLocation();
   const { insert } = useChatDraft();
-  const history = useTimeline(id, seek(new URLSearchParams(search).get("at")), testPeer?.id);
-  const { data, load, refresh, target } = history;
+  const { mailbox } = useMessaging();
+  const outbox = mailbox.box(id, testPeer?.id);
+  const draft = mailbox.draft(id, testPeer?.id);
+  const position = at ?? (preparing ? 0 : seek(new URLSearchParams(search).get("at")));
+  const history = useTimeline(id, position, room, testPeer?.id);
+  const { load, refresh, target } = history;
+  const data = preparing ? undefined : history.data;
+  const [showFind, setShowFind] = useState(false);
+  const [lookup, setLookup] = useState("");
+  const results = useOfficeResource<{ items: Hit[] }>(
+    lookup && !testPeer ? "/api/messages/search?" + new URLSearchParams({ roomId: id, q: lookup }) : null,
+  );
+  let finding = false;
   const viewport = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const uploadControl = useRef<HTMLInputElement>(null);
   const [atEnd, setAtEnd] = useState(true);
+  const pinnedToEnd = useRef(true);
+  const keepPosition = (node: HTMLDivElement) => {
+    const end = node.scrollHeight - node.scrollTop - node.clientHeight < 44;
+    pinnedToEnd.current = end;
+    setAtEnd(end);
+  };
   const [highlight, setHighlight] = useState(0);
-  const [file, setFile] = useState<File>();
+  const [file, setFile] = useState<File | undefined>(draft?.file);
   const [fileError, setFileError] = useState("");
   const [drop, setDrop] = useState(false);
-  const requestKey = useRef<{ key: string; clientId: string; file?: File }>(undefined);
+  const requestKey = useRef<{ key: string; clientId: string }>(undefined);
   const sentToEnd = useRef(false);
   const previousTarget = useRef<typeof target>(undefined);
+  const editLast = useRef<(() => void) | null>(null);
   const initialRead = useRef<number>(undefined);
+  const earlierAnchor = useRef<number>(undefined);
+  const loadingEarlier = useRef(false);
+  const promptedFocus = useRef(false);
   const blocked = history.denied || (loaded && !room);
   const unavailable = blocked ? "This conversation is no longer available." : history.error || error;
   const first = data?.items[0]?.seq;
@@ -116,29 +137,83 @@ function Chat({
   }, [refresh, refreshRooms]);
   const jump = useCallback(
     (seq: number) => {
+      const node = viewport.current?.querySelector('[data-seq="' + seq + '"]');
+      if (node) {
+        node.scrollIntoView({ block: "center" });
+        setHighlight(seq);
+        return;
+      }
       void load({ around: seq }).catch(() => {});
     },
     [load],
   );
+  useEffect(() => {
+    if (!highlight) return;
+    const timer = window.setTimeout(() => setHighlight(0), 3600);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
+  useEffect(() => {
+    if (testPeer || preparing) return;
+    const shortcut = (event: globalThis.KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || document.querySelector('[role="dialog"]')) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        setShowFind(true);
+        document.querySelector<HTMLInputElement>(".im-find-chat input")?.select();
+      }
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [testPeer, preparing]);
   const [visible, setVisible] = useState(false);
   useLayoutEffect(() => {
     const node = viewport.current;
     if (!node) return;
-    const observer = new ResizeObserver(() => setVisible(Boolean(node.clientWidth && node.clientHeight)));
+    const observer = new ResizeObserver(() => {
+      const rendered = Boolean(node.clientWidth && node.clientHeight);
+      setVisible(rendered);
+      if (!rendered) return;
+      // Attachment thumbnails, a growing composer and the mobile keyboard
+      // can all change the visible end without a new timeline response.
+      if (pinnedToEnd.current && !data?.later) node.scrollTop = node.scrollHeight;
+      keepPosition(node);
+    });
     observer.observe(node);
+    if (node.firstElementChild) observer.observe(node.firstElementChild);
     return () => observer.disconnect();
-  }, [Boolean(data), blocked, Boolean(room)]);
+  }, [Boolean(data), blocked, Boolean(room), data?.later]);
   useReceipts(id, userId, data, visible && atEnd && !blocked && !data?.later, testPeer?.id);
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el || !data) return;
-    if (initialRead.current === undefined)
-      initialRead.current = data.members.find((n) => n.id === userId)?.readSeq ?? 0;
-    if (target && previousTarget.current !== target) {
+    const opening = initialRead.current === undefined;
+    if (opening) initialRead.current = data.members.find((n) => n.id === userId)?.readSeq ?? 0;
+    const unread = (initialRead.current ?? 0) + 1;
+    if (opening && !position && unread <= data.lastSeq && !testPeer) {
+      previousTarget.current = target;
+      const marker = el.querySelector('[data-seq="' + unread + '"]');
+      if (marker) {
+        el.scrollTop = Math.max(
+          0,
+          marker.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 68,
+        );
+      } else if (unread < (first ?? 1)) {
+        pinnedToEnd.current = false;
+        setAtEnd(false);
+        void load({ around: unread }).catch(() => {});
+        return;
+      }
+    } else if (target && previousTarget.current !== target) {
       previousTarget.current = target;
       if (target.edge === "center") {
         el.querySelector('[data-seq="' + target.seq + '"]')?.scrollIntoView({ block: "center" });
         setHighlight(target.seq);
+      } else if (target.edge === "first") {
+        const original = el.querySelector('[data-seq="' + target.seq + '"]');
+        if (original && earlierAnchor.current !== undefined)
+          el.scrollTop += original.getBoundingClientRect().top - earlierAnchor.current;
+        else original?.scrollIntoView({ block: "start" });
+        earlierAnchor.current = undefined;
       } else {
         el.scrollTop = el.scrollHeight;
         setHighlight(0);
@@ -147,18 +222,22 @@ function Chat({
       el.scrollTop = el.scrollHeight;
     }
     sentToEnd.current = false;
-    setAtEnd(el.scrollHeight - el.scrollTop - el.clientHeight < 44);
-  }, [data, target, room?.id]);
+    keepPosition(el);
+  }, [data, target, room?.id, outbox.items.length]);
   const form = usePageForm({
     page: roomPage,
-    enabled: !testPeer,
+    enabled: !testPeer && !preparing,
+    queued: ["send"],
+    initial: { id, body: draft?.body ?? "", replyTo: draft?.replyTo ?? "" },
     view: "main",
     ready: Boolean(data && room && !blocked),
     error: unavailable || undefined,
     loaded: () =>
-      data && room
+      data && room && !finding
         ? {
             room,
+            ...(find && results.error ? { error: results.error } : {}),
+            matches: results.data?.items ?? [],
             members: data.members,
             earlier: data.earlier,
             later: data.later,
@@ -169,7 +248,11 @@ function Chat({
     preparePatch: (patch, current, invocation) => {
       if (!invocation) return patch;
       if (Object.hasOwn(patch, "body")) {
-        if (file || (current.body && current.body !== patch.body))
+        if (
+          file ||
+          (current.body && current.body !== patch.body) ||
+          (current.replyTo && current.replyTo !== patch.replyTo)
+        )
           throw new Error("A message draft is open. Finish or discard it first.");
         if (invocation.assigned?.includes("action") && !invocation.session)
           throw new Error("Send from an active assistant session.");
@@ -180,7 +263,14 @@ function Chat({
     actions: {
       earlier: async () => {
         if (!first || first <= 1) throw new Error("You are at the beginning of this conversation.");
-        return load({ before: first });
+        const original = viewport.current?.querySelector('[data-seq="' + first + '"]');
+        earlierAnchor.current = original?.getBoundingClientRect().top;
+        loadingEarlier.current = true;
+        try {
+          return await load({ before: first });
+        } finally {
+          loadingEarlier.current = false;
+        }
       },
       latest: async () => load("latest"),
       locate: async (values) => {
@@ -194,38 +284,35 @@ function Chat({
         const body = String(values.body).trim();
         const attachment = invocation ? undefined : file;
         if (!body && !attachment) throw new Error("Write a message first.");
-        const origin = invocation?.session;
-        const identity = invocation
-          ? invocation.assigned?.includes("identity")
-            ? values.identity
-            : "agent"
-          : "self";
-        const post = { body, identity, origin, replyTo: values.replyTo || null };
-        const key = JSON.stringify(post);
-        if (!requestKey.current || requestKey.current.key !== key || requestKey.current.file !== attachment) {
-          requestKey.current = { key, clientId: crypto.randomUUID(), file: attachment };
+        const replyTo = String(values.replyTo || "");
+        const clear = () => {
+          form.change({ body: "", replyTo: "", identity: "agent" });
+          setFile(undefined);
+          setFileError("");
+          setHighlight(0);
+          sentToEnd.current = true;
+          if (data?.later) void load("latest").catch(() => {});
+        };
+        if (!invocation) {
+          const queued = outbox.send({ body, replyTo, file: attachment, parent });
+          clear();
+          composer.current?.focus({ preventScroll: true });
+          try {
+            return await queued;
+          } finally {
+            refreshAll();
+          }
         }
-        const result = await write<Receipt>(
-          address(id) + "/send",
-          {
-            ...post,
-            clientId: requestKey.current.clientId,
-            attachment: attachment ? await upload(attachment) : undefined,
-          },
-          "POST",
-          testPeer?.id,
-        );
+        const identity =
+          invocation.assigned?.includes("identity") && values.identity === "self" ? "self" : "agent";
+        const post = { body, identity, origin: invocation.session, replyTo: replyTo || null } as const;
+        const key = JSON.stringify(post);
+        if (requestKey.current?.key !== key) requestKey.current = { key, clientId: crypto.randomUUID() };
+        const receipt = await deliver(id, post, requestKey.current.clientId);
         requestKey.current = undefined;
-        form.change({ body: "", replyTo: "", identity: "agent" });
-        setFile(undefined);
-        setFileError("");
-        setHighlight(0);
-        sentToEnd.current = true;
-        if (data?.later) void load("latest").catch(() => {});
-        else refresh();
-        refreshRooms();
-        if (!invocation) requestAnimationFrame(() => composer.current?.focus());
-        return result;
+        clear();
+        refreshAll();
+        return receipt;
       },
     },
   });
@@ -237,10 +324,50 @@ function Chat({
   }, []);
   const body = String(form.values.body);
   const replyId = String(form.values.replyTo);
-  const parent = data?.items.find((item) => item.id === replyId);
+  const parent =
+    data?.items.find((item) => item.id === replyId) ??
+    (draft?.parent?.id === replyId ? draft.parent : undefined);
   const dirty = Boolean(body.trim() || file);
-  useOfficeDraft(!blocked && (dirty || form.pending));
   const available = form.ready && !form.pending && !blocked;
+  const find = String(form.values.find).trim();
+  finding = find !== lookup || Boolean(lookup && !results.data && !results.error);
+  const closeFind = () => {
+    form.change({ find: "" });
+    setShowFind(false);
+    composer.current?.focus();
+  };
+  useEffect(() => {
+    if (!find) {
+      setLookup("");
+      return;
+    }
+    setShowFind(true);
+    const timer = window.setTimeout(() => setLookup(find), 140);
+    return () => clearTimeout(timer);
+  }, [find]);
+  useLayoutEffect(() => {
+    if (blocked) return;
+    mailbox.saveDraft(id, testPeer?.id, { body, replyTo: replyId, file, parent });
+  }, [mailbox, id, testPeer?.id, body, replyId, file, parent, blocked]);
+  useLayoutEffect(() => {
+    if (
+      promptedFocus.current ||
+      testPeer ||
+      !room ||
+      blocked ||
+      !composer.current ||
+      !window.matchMedia("(pointer: fine)").matches
+    )
+      return;
+    promptedFocus.current = true;
+    const active = document.activeElement;
+    if (active === document.body || (active?.closest(".im-root") && !active.closest(".im-find")))
+      composer.current.focus({ preventScroll: true });
+  }, [room, blocked, testPeer, data]);
+  useEffect(() => {
+    if (blocked) return;
+    if (outbox.items.some((item) => item.state === "sent")) refresh();
+  }, [blocked, outbox, outbox.items.filter((item) => item.state === "sent").at(-1)?.clientId, refresh]);
   const choose = (files: FileList | null) => {
     if (!files?.length || !available) return;
     if (files.length > 1) {
@@ -256,7 +383,7 @@ function Chat({
     setFileError("");
     composer.current?.focus();
   };
-  if (blocked || !room || !data)
+  if (blocked || !room || (!data && unavailable))
     return (
       <section className="im-loading">
         <p role={unavailable ? "alert" : "status"}>{unavailable || "Opening chat…"}</p>
@@ -282,16 +409,32 @@ function Chat({
         </div>
       </section>
     );
-  const memberMap = new Map(data.members.map((m) => [m.id, m.displayName]));
-  const others = data.members.filter((m) => m.id !== userId);
-  const testMembers = data.members.filter((m) => testContacts.some((t) => t.id === m.id));
+  const members = data?.members ?? [];
+  const memberMap = new Map(members.map((m) => [m.id, m.displayName]));
+  const others = members.filter((m) => m.id !== userId);
+  const testMembers = members.filter((m) => testContacts.some((t) => t.id === m.id));
   const testRoom =
     testMembers.length > 0 &&
-    testMembers.length === data.members.length - 1 &&
-    data.members.some((m) => m.id === room.ownerId);
-  const peerChangeLocked = Boolean(dirty || replyId || form.pending);
+    testMembers.length === members.length - 1 &&
+    members.some((m) => m.id === room.ownerId);
+  const peerChangeLocked = form.pending;
   const subject = testPeer && room.kind === "direct" ? (memberMap.get(room.ownerId) ?? room.name) : room.name;
-  const unreadAt = (initialRead.current ?? data.members.find((m) => m.id === userId)?.readSeq ?? 0) + 1;
+  const editableId = data?.items
+    .filter((item) => item.senderId === userId && !item.removed && !item.agent && item.body)
+    .at(-1)?.id;
+  const unreadAt = (initialRead.current ?? members.find((m) => m.id === userId)?.readSeq ?? 0) + 1;
+  const typeEmoji = (value: string) => {
+    const node = composer.current;
+    if (!node) return;
+    const start = node.selectionStart;
+    const next = body.slice(0, start) + value + body.slice(node.selectionEnd);
+    if (next.length > 16000) return;
+    form.change({ body: next });
+    requestAnimationFrame(() => {
+      node.focus();
+      node.setSelectionRange(start + value.length, start + value.length);
+    });
+  };
   const ask = () =>
     insert({
       type: "doc",
@@ -371,11 +514,25 @@ function Chat({
       ) : (
         <RoomHeader
           room={room}
-          members={data.members}
+          members={members}
+          loading={!data}
+          find={() => (showFind ? closeFind() : setShowFind(true))}
+          finding={showFind}
           userId={userId}
           refresh={refreshAll}
           testContacts={testRoom ? testContacts : []}
           compare={compare && testRoom ? () => compare(testMembers[0].id) : undefined}
+        />
+      )}
+      {!testPeer && showFind && data && (
+        <FindInChat
+          form={form}
+          matches={finding ? [] : (results.data?.items ?? [])}
+          error={results.error}
+          searching={finding}
+          close={closeFind}
+          jump={jump}
+          members={memberMap}
         />
       )}
       {unavailable && (
@@ -387,97 +544,136 @@ function Chat({
         </p>
       )}
       <div className="im-history">
-        <div
-          ref={viewport}
-          className="im-scroll"
-          role="log"
-          aria-label="Conversation history"
-          aria-live="polite"
-          aria-relevant="additions"
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            setAtEnd(el.scrollHeight - el.scrollTop - el.clientHeight < 44);
-          }}
-        >
-          <div className="im-stream">
-            {data.earlier && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="im-page"
-                disabled={form.pending}
-                onClick={() => form.invoke("earlier")}
-              >
-                <ArrowUp />
-                Earlier messages
-              </Button>
-            )}
-            {!data.items.length && (
-              <div className="im-no-messages">
-                <MessageCircle size={33} strokeWidth={1.5} />
-                <h3>{subject}</h3>
-                <p>
-                  {testRoom
-                    ? testPeer
-                      ? "Send a reply from this test contact."
-                      : "This chat is private to you. Compare both sides here."
-                    : room.kind === "group"
-                      ? "Everyone in the group can read this chat."
-                      : "Only the two of you can read this chat."}
-                </p>
-              </div>
-            )}
-            {data.items.map((m, index) => (
-              <Fragment key={m.id}>
-                {(!index || !sameDay(m.sentAt, data.items[index - 1].sentAt)) && (
-                  <div className="im-day">{day(m.sentAt)}</div>
+        {!data ? (
+          <div className="im-placeholder" role="status" aria-label="Opening conversation">
+            <i />
+            <i />
+            <i />
+          </div>
+        ) : (
+          <>
+            <div
+              ref={viewport}
+              className="im-scroll"
+              role="log"
+              aria-label="Conversation history"
+              aria-live="polite"
+              aria-relevant="additions"
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                keepPosition(el);
+                if (
+                  el.scrollTop < 55 &&
+                  el.scrollHeight > el.clientHeight + 120 &&
+                  data.earlier &&
+                  !loadingEarlier.current &&
+                  !form.pending &&
+                  !highlight
+                )
+                  form.invoke("earlier");
+              }}
+            >
+              <div className="im-stream">
+                {data.earlier && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="im-page"
+                    disabled={form.pending}
+                    onClick={() => form.invoke("earlier")}
+                  >
+                    <ArrowUp />
+                    Earlier messages
+                  </Button>
                 )}
-                {m.seq === unreadAt &&
-                  m.senderId !== userId &&
-                  initialRead.current !== undefined &&
-                  unreadAt > 1 && <div className="im-unread">New messages</div>}
-                <MessageRow
-                  roomId={id}
-                  testContact={testPeer?.id}
-                  message={m}
-                  mine={m.senderId === userId}
-                  highlight={highlight === m.seq}
-                  quoteAuthor={m.reply ? memberMap.get(m.reply.senderId) : undefined}
-                  peers={others.length}
-                  readCount={
-                    m.senderId === userId ? others.filter((person) => person.readSeq >= m.seq).length : 0
-                  }
-                  refresh={refreshAll}
-                  quote={quote}
-                  jump={jump}
-                />
-              </Fragment>
-            ))}
-            {data.later && last && (
+                {!data.items.length && !outbox.items.length && (
+                  <div className="im-no-messages">
+                    <MessageCircle size={33} strokeWidth={1.5} />
+                    <h3>{subject}</h3>
+                    <p>
+                      {testRoom
+                        ? testPeer
+                          ? "Send a reply from this test contact."
+                          : "This chat is private to you. Compare both sides here."
+                        : room.kind === "group"
+                          ? "Everyone in the group can read this chat."
+                          : "Only the two of you can read this chat."}
+                    </p>
+                  </div>
+                )}
+                {data.items.map((m, index) => (
+                  <Fragment key={m.id}>
+                    {(!index || !sameDay(m.sentAt, data.items[index - 1].sentAt)) && (
+                      <div className="im-day">{day(m.sentAt)}</div>
+                    )}
+                    {m.seq === unreadAt && m.senderId !== userId && (
+                      <div className="im-unread">New messages</div>
+                    )}
+                    <MessageRow
+                      editRef={editableId === m.id ? editLast : undefined}
+                      testSender={testContacts.some((t) => t.id === m.senderId)}
+                      grouped={Boolean(
+                        index &&
+                        m.seq !== unreadAt &&
+                        !m.removed &&
+                        !m.editedAt &&
+                        !data.items[index - 1].removed &&
+                        m.senderId === data.items[index - 1].senderId &&
+                        m.identity === data.items[index - 1].identity &&
+                        !m.agent &&
+                        !data.items[index - 1].agent &&
+                        sameDay(m.sentAt, data.items[index - 1].sentAt) &&
+                        m.sentAt - data.items[index - 1].sentAt < 180000,
+                      )}
+                      roomId={id}
+                      testContact={testPeer?.id}
+                      message={m}
+                      mine={m.senderId === userId}
+                      highlight={highlight === m.seq}
+                      quoteAuthor={m.reply ? memberMap.get(m.reply.senderId) : undefined}
+                      peers={others.length}
+                      readCount={
+                        m.senderId === userId ? others.filter((person) => person.readSeq >= m.seq).length : 0
+                      }
+                      refresh={refreshAll}
+                      quote={quote}
+                      jump={jump}
+                    />
+                  </Fragment>
+                ))}
+                {!data.later &&
+                  outbox.items.map((item) => <PendingMessage key={item.clientId} item={item} box={outbox} />)}
+                {data.later && last && (
+                  <Button
+                    className="im-page"
+                    size="sm"
+                    variant="outline"
+                    disabled={form.pending}
+                    onClick={() => jump(last + 1)}
+                  >
+                    <ArrowDown />
+                    Newer messages
+                  </Button>
+                )}
+              </div>
+            </div>
+            {(data.later || !atEnd) && (
               <Button
-                className="im-page"
+                className="im-latest"
                 size="sm"
                 variant="outline"
                 disabled={form.pending}
-                onClick={() => jump(last + 1)}
+                onClick={() => {
+                  if (!data.later && viewport.current)
+                    viewport.current.scrollTop = viewport.current.scrollHeight;
+                  else form.invoke("latest");
+                }}
               >
                 <ArrowDown />
-                Newer messages
+                {room.unread > 0 ? room.unread + " new" : "Latest"}
               </Button>
             )}
-          </div>
-        </div>
-        {(data.later || !atEnd) && (
-          <Button
-            className="im-latest"
-            size="sm"
-            variant="outline"
-            disabled={form.pending}
-            onClick={() => form.invoke("latest")}
-          >
-            <ArrowDown />
-            Latest
-          </Button>
+          </>
         )}
       </div>
       <div className="im-compose-area">
@@ -516,6 +712,7 @@ function Chat({
           )}
           {file && (
             <div className="im-reference">
+              <ImageAttachment file={file} />
               <FileText size={15} />
               <span>{file.name}</span>
               <small>{displaySize(file.size)}</small>
@@ -534,13 +731,13 @@ function Chat({
           <Textarea
             ref={composer}
             className="im-text"
-            rows={2}
+            rows={1}
             aria-label={testPeer ? "Message as " + testPeer.displayName : "Message"}
             placeholder={testPeer ? "Reply as " + testPeer.displayName : "Message " + room.name}
             maxLength={form.view.params.properties.body.maxLength}
             value={body}
             onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.change({ body: e.target.value })}
-            disabled={!available}
+            disabled={form.pending || blocked}
             onPaste={(event: ClipboardEvent<HTMLTextAreaElement>) => {
               if (event.clipboardData.files.length) {
                 event.preventDefault();
@@ -553,9 +750,17 @@ function Chat({
                 event.preventDefault();
                 if (!event.repeat && available && dirty) form.invoke("send");
               } else if (event.key === "Escape" && replyId) form.change({ replyTo: "" });
+              else if (event.key === "Escape" && showFind) closeFind();
+              else if (event.key === "ArrowUp" && !dirty && !replyId && !event.altKey && !event.shiftKey) {
+                if (editLast.current) {
+                  event.preventDefault();
+                  editLast.current();
+                }
+              }
             }}
           />
           <div className="im-tools">
+            <EmojiButton disabled={!available} insert={typeEmoji} />
             <Input
               type="file"
               className="hidden"
@@ -592,7 +797,13 @@ function Chat({
                 Summarize
               </Button>
             )}
-            <span>{body.length > 15500 ? body.length + " / 16000" : "Shift + Enter for a new line"}</span>
+            <span>
+              {!data
+                ? "Opening chat…"
+                : body.length > 15500
+                  ? body.length + " / 16000"
+                  : "Shift + Enter for a new line"}
+            </span>
             <Button type="submit" className="im-send" size="sm" disabled={!available || !dirty}>
               <SendHorizontal />
               Send

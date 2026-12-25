@@ -31,6 +31,7 @@ export type Hit = Sender & {
 };
 export type Message = Sender & {
   id: string;
+  clientId?: string | null;
   seq: number;
   revision: number;
   senderName: string;
@@ -77,9 +78,16 @@ export const displaySize = (size: number) =>
       : (size / 1048576).toFixed(1) + " MB";
 export const testHeaders = (contact?: string): Record<string, string> =>
   contact ? { "X-Message-Test-Contact": contact } : {};
-export function write<T>(url: string, data: unknown, method: "POST" | "PUT" = "POST", contact?: string) {
+export function write<T>(
+  url: string,
+  data: unknown,
+  method: "POST" | "PUT" = "POST",
+  contact?: string,
+  signal?: AbortSignal,
+) {
   return request<T>(url, {
     method,
+    signal,
     invalidate: false,
     headers: { "Content-Type": "application/json", ...testHeaders(contact) },
     body: JSON.stringify(data),

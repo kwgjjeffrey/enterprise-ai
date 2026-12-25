@@ -2,7 +2,8 @@ import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "@tiptap/y-tiptap";
 import { Awareness } from "y-protocols/awareness";
 import { ApiError, request } from "@/lib/api";
-import { forget, record, recover, type JournalEntry } from "./journal";
+import { forget, record, type JournalEntry } from "./journal";
+import { documentRead, readOpening, type Opening } from "./opening";
 import {
   documentPath,
   errorMessage,
@@ -76,18 +77,19 @@ export class DocumentSync {
     this.doc.on("update", this.enqueue);
   }
 
-  static async open(id: string, userId: string, signal: AbortSignal) {
-    const info = await request<Replica>(documentPath(id) + "?since=0", { signal });
-    if (info.id !== id || !info.members.some((person) => person.userId === userId)) {
-      throw new Error("Your account has changed. Reload before editing.");
-    }
-    let unavailable = false;
-    const rows = await recover(JSON.stringify([userId, id])).catch(() => {
-      unavailable = true;
-      return [];
-    });
+  static fromOpening({ info, userId, rows, storageUnavailable }: Opening) {
+    return new DocumentSync(info, userId, rows, storageUnavailable);
+  }
+
+  static async open(id: string, userId: string, signal: AbortSignal, ticket?: unknown) {
+    const data = await (documentRead.take(ticket, id, userId, signal) ?? readOpening(id, userId, signal));
     signal.throwIfAborted();
-    return new DocumentSync(info, userId, rows, unavailable);
+    return DocumentSync.fromOpening(data);
+  }
+
+  async journaled() {
+    await Promise.all(this.pendingWrites);
+    return !this.current.storageUnavailable;
   }
 
   subscribe = (listener: () => void) => {

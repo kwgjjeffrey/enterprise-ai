@@ -53,10 +53,10 @@ const original = (store: WorkbookStore, tabId: string, addr: string): Basis => (
 });
 
 export function useWorkbook(id: string, userId: string) {
-  const [store] = useState(() => new WorkbookStore(id, userId));
+  const { search, state } = useLocation();
+  const [store] = useState(() => new WorkbookStore(id, userId, state?.fileTicket));
   const version = useSyncExternalStore(store.subscribe, store.snapshot);
   const [notice, setNotice] = useState("");
-  const { search } = useLocation();
   const openedLink = useRef<string | undefined>(undefined);
   const basis = useRef<Basis>(original(store, "", "A1"));
   const cellEditor = useRef<((commit?: boolean, focus?: boolean) => void) | null>(null);

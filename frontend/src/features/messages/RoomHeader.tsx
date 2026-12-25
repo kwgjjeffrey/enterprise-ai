@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowLeft, Bell, BellOff, Ellipsis, Info, Pin, PinOff, UsersRound } from "lucide-react";
+import { ArrowLeft, Ellipsis, Info, Search, UsersRound } from "lucide-react";
+import { RoomPreferences } from "./ChatMenu";
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +22,8 @@ import type { RegisteredPerson } from "@/components/omni/people-source";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import { useAction } from "@/lib/api";
 import { useOfficeConnection } from "@/lib/office-events";
-import { RoomIcon } from "./Inbox";
+import { RoomIcon, follow } from "./Inbox";
+import { useMessaging } from "./mailbox";
 import { address, type Member, type Room, write } from "./model";
 import { groupName, memberIds } from "./schema";
 
@@ -139,32 +141,28 @@ function RoomInfo({ room, members, userId, refresh, close, testContacts }: Props
   );
 }
 
-export function RoomHeader(props: Props) {
+export function RoomHeader(props: Props & { find: () => void; finding: boolean; loading: boolean }) {
   const [info, setInfo] = useState(false);
-  const { room, members, refresh } = props;
+  const { room, members } = props;
   const { hash } = useLocation();
   const status = useOfficeConnection();
-  const preferences = useAction();
-  const change = (field: "muted" | "pinned") =>
-    void preferences.run(async () => {
-      await write(
-        address(room.id) + "/preferences",
-        { muted: room.muted, pinned: room.pinned, [field]: !room[field] },
-        "PUT",
-      );
-      refresh();
-    });
+  const { open } = useMessaging();
   return (
     <>
       <header className="im-header">
-        <Link to={"/messages" + hash} className="im-back" aria-label="Back to chats">
+        <Link
+          to={"/messages" + hash}
+          className="im-back"
+          aria-label="Back to chats"
+          onClick={(e) => follow(e, () => open())}
+        >
           <ArrowLeft size={20} />
         </Link>
         <RoomIcon room={room} size={36} />
         <div>
           <h2>{room.name}</h2>
           <small>
-            {room.kind === "group" ? members.length + " members" : "Direct message"}
+            {room.kind === "group" ? (members.length || room.memberCount) + " members" : "Direct message"}
             {room.muted && " · Muted"}
             {status !== "online" && (status === "offline" ? " · Offline" : " · Connecting…")}
           </small>
@@ -176,6 +174,18 @@ export function RoomHeader(props: Props) {
         )}
         <Button
           variant="ghost"
+          size="icon"
+          aria-label="Search this chat"
+          title="Search this chat"
+          disabled={props.loading}
+          onClick={props.find}
+          aria-pressed={props.finding}
+        >
+          <Search />
+        </Button>
+        <Button
+          disabled={props.loading}
+          variant="ghost"
           onClick={() => setInfo(true)}
           aria-label="Chat details"
           title="Chat details"
@@ -185,7 +195,7 @@ export function RoomHeader(props: Props) {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
-            disabled={preferences.pending}
+            disabled={props.loading}
             aria-label="Chat options"
             title="Chat options"
             render={<Button variant="ghost" size="icon" />}
@@ -197,36 +207,10 @@ export function RoomHeader(props: Props) {
               <Info />
               Chat details
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => change("pinned")}>
-              {room.pinned ? (
-                <>
-                  <PinOff />
-                  Unpin chat
-                </>
-              ) : (
-                <>
-                  <Pin />
-                  Pin chat
-                </>
-              )}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => change("muted")}>
-              {room.muted ? (
-                <>
-                  <Bell />
-                  Unmute
-                </>
-              ) : (
-                <>
-                  <BellOff />
-                  Mute
-                </>
-              )}
-            </DropdownMenuItem>
+            <RoomPreferences room={room} />
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      {preferences.error && <p role="alert">{preferences.error}</p>}
       {info && <RoomInfo {...props} close={() => setInfo(false)} />}
     </>
   );

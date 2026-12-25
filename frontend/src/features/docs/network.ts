@@ -55,13 +55,18 @@ export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "C
 // Document edits have an acknowledgement and a scoped invalidation event.
 // Evicting the entire ATS read cache for a caret movement would also unmount
 // unrelated forms and cancel concurrent reads.
-export function write<T>(path: string, method: "PUT" | "POST", data: unknown, keepalive = false) {
+export function write<T>(
+  path: string,
+  method: "PUT" | "POST",
+  data: unknown,
+  options: Pick<RequestInit, "signal" | "keepalive"> = {},
+) {
   return request<T>(path, {
     method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
     invalidate: false,
-    keepalive,
+    ...options,
   });
 }
 

@@ -6,12 +6,15 @@ import type { PageSchema, PageView, Params } from "./schema";
 import {surface} from "./schema";
 import { describePage, type PageInvocation } from "../../features/chat/page-bridge";
 export type PageActions = Record<string, (values: Record<string, unknown>, invocation?: PageInvocation) => Promise<object>>;
-export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch }: {
+export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch, queued }: {
   page: PageSchema; view: string; initial?: Record<string, unknown>; ready?: boolean; error?: string;
   actions: PageActions; loaded?: object | (() => object | undefined); enabled?: boolean;
   options?: () => Record<string, ReadonlyArray<{value:string;label:string}>>;
   /** Business-dependent defaults are applied identically to controls and Agent patches. */
   preparePatch?: (patch: Record<string, unknown>, current: Record<string, unknown>, invocation?: PageInvocation) => Record<string, unknown>;
+  /** Human submissions with their own ordered queue, per-item errors and retry UI.
+   * The action still validates a real receipt. Agent invocations always await it exclusively. */
+  queued?: readonly string[];
 }) {
   const view = surface(page,name);
   const path = useParams();
@@ -49,14 +52,20 @@ export function usePageForm({ page, view: name, initial = {}, ready = true, erro
     if (!current.ready || error) throw new Error(error ?? "The form is not ready.");
     if (lock.current) throw new Error("An operation is already in progress.");
     if (!current.view.actions?.[name] || !current.actions[name]) throw new Error("This page action is unavailable.");
-    lock.current = true; setPending(true); setFailure("");
+    const background = !invocation && queued?.includes(name);
+    if (!background) { lock.current = true; setPending(true); }
+    setFailure("");
     try {
       if (name === "save") assertSubmission(current.view, current.values);
       const result = await current.actions[name](current.values, invocation);
       assertValue(current.view.actions[name].returns, result);
       return result;
-    } catch (failure) { if (mounted.current) setFailure((failure as Error).message); throw failure; }
-    finally { lock.current = false; if (mounted.current) setPending(false); }
+    } catch (failure) {
+      const cancelled = failure instanceof DOMException && failure.name === "AbortError";
+      if (!background && !cancelled && mounted.current) setFailure((failure as Error).message);
+      throw failure;
+    }
+    finally { if (!background) { lock.current = false; if (mounted.current) setPending(false); } }
   }
   useViewBinding({ page, view: name, params: values,
     patch: patchValues,

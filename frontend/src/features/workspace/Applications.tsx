@@ -31,7 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOfficeResource } from "@/lib/office-resource";
-import { usePendingDrafts } from "@/lib/office-draft";
+import { blocksDraftNavigation, usePendingDrafts } from "@/lib/office-draft";
 import "./applications.css";
 
 type Application = (typeof registry)[number]["applications"][number];
@@ -163,7 +163,7 @@ export function DraftGuard() {
   const dirty = usePendingDrafts();
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty &&
+      dirty && blocksDraftNavigation(nextLocation.pathname) &&
       (currentLocation.pathname !== nextLocation.pathname ||
         (currentLocation.pathname === "/calendar/event" &&
           new URLSearchParams(currentLocation.search).get("id") !==

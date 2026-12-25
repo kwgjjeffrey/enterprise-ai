@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -29,8 +29,10 @@ import { useOfficeDraft } from "@/lib/office-draft";
 import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { usePageForm, type FormController } from "@/lib/pages/use-form";
 import { DocumentSync, recoveredDocuments } from "./collaboration";
+import { forgetInput, takeOpening, type FirstInput } from "./opening";
 import { captureTarget, draftKey, useCommentMarks, type Draft, type CommentTarget } from "./annotations";
 import {
+  acceptFirstInput,
   commentQuote,
   editorText,
   editSelection,
@@ -86,7 +88,7 @@ const dialogCopy: Record<Modal, [string, string]> = {
 
 const noComments: Comment[] = [];
 
-function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: string; reload: () => void }) {
+function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; userId: string; reload: () => void; input?: FirstInput }) {
   const state = useSyncExternalStore(sync.subscribe, sync.snapshot);
   const { info, dirty, blocked } = state;
   const { hash, state: route } = useLocation();
@@ -97,7 +99,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     {
       extensions: editorExtensions,
       editable: sync.editable,
-      autofocus: route?.created && sync.editable ? "start" : false,
+      autofocus: !input && route?.created && sync.editable ? "start" : false,
       shouldRerenderOnTransaction: false,
       editorProps: {
         attributes: { class: "docs-prose", "aria-label": "Document content", spellcheck: "true" },
@@ -105,6 +107,28 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     },
     [sync],
   );
+  const [unmerged, setUnmerged] = useState(false);
+  const transferred = useRef(false);
+  useLayoutEffect(() => {
+    if (!editor || !input || transferred.current) return;
+    transferred.current = true;
+    if (!sync.editable || !acceptFirstInput(editor, input)) {
+      setUnmerged(Boolean(input.text));
+      return;
+    }
+    // A retry can succeed after the first flush failed while IndexedDB
+    // was unavailable. Wait for either durable storage or a clean replica.
+    const clear = () => {
+      stop();
+      forgetInput(userId, input.key);
+    };
+    const stop = sync.subscribe(() => {
+      if (!sync.snapshot().dirty && !sync.snapshot().superseded) clear();
+    });
+    void sync.journaled().then((safe) => { if (safe) clear(); });
+    void sync.flush().catch(() => {});
+    return stop;
+  }, [editor, sync, userId, input]);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
   const [menu, setMenu] = useState(false);
@@ -690,6 +714,10 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
           {localAction.error || form.error}
         </p>
       )}
+      {unmerged && input && <div className="docs-alert" role="alert">
+        The document changed. Your draft was kept separately.
+        <Button variant="outline" size="sm" onClick={() => download("Draft.txt", input.text)}>Download draft</Button>
+      </div>}
       <div className="docs-canvas">
         <div className="docs-scroll" ref={setScrollTarget}>
           <article className="docs-paper">
@@ -983,8 +1011,10 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
 
 export default function DocumentScreen({ id, userId }: { id: string; userId: string }) {
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<{ sync?: DocumentSync; error?: string }>({});
-  const { hash } = useLocation();
+  const [state, setState] = useState<{ sync?: DocumentSync; input?: FirstInput; error?: string }>({});
+  const { hash, state: route } = useLocation();
+  const ticket = useRef(route?.accessTicket);
+  const fileTicket = useRef(route?.fileTicket);
   const reload = useMemo(
     () => () => {
       setState({});
@@ -992,10 +1022,16 @@ export default function DocumentScreen({ id, userId }: { id: string; userId: str
     },
     [],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     const abort = new AbortController();
     let current: DocumentSync | undefined;
-    void DocumentSync.open(id, userId, abort.signal)
+    const staged = takeOpening(ticket.current, id, userId);
+    if (staged) {
+      current = DocumentSync.fromOpening(staged.opening);
+      setState({ sync: current, input: staged.input });
+      return () => current?.close();
+    }
+    void DocumentSync.open(id, userId, abort.signal, fileTicket.current)
       .then((sync) => {
         if (abort.signal.aborted) {
           sync.close();
@@ -1012,7 +1048,7 @@ export default function DocumentScreen({ id, userId }: { id: string; userId: str
       current?.close();
     };
   }, [id, userId, attempt]);
-  if (state.sync) return <ReadyDocument sync={state.sync} userId={userId} reload={reload} />;
+  if (state.sync) return <ReadyDocument sync={state.sync} userId={userId} reload={reload} input={state.input} />;
   if (state.error)
     return (
       <div className="docs-empty" role="alert">

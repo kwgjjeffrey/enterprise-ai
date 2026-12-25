@@ -1,5 +1,6 @@
 import { SheetJournal, type LocalChange } from "./journal";
 import { ApiError, request } from "@/lib/api";
+import { initialOfficeRead } from "@/lib/initial-office-read";
 import { Calculation, type Translation } from "./calculation";
 import {
   address,
@@ -53,6 +54,8 @@ async function write(path: string, data: object, method = "POST"): Promise<Recei
 export function createBook(title: string, tabs?: InitialTab[], mutationId = crypto.randomUUID()) {
   return write("/api/sheets", { title, tabs, mutationId });
 }
+export const spreadsheetRead = initialOfficeRead((id, _actor, signal) =>
+  request<Snapshot>("/api/sheets/" + encodeURIComponent(id), { signal, timeoutMs: 30_000 }));
 export function restoreBook(id: string, revision: number) {
   return write("/api/sheets/" + id + "/structure", {
     action: "restore",
@@ -135,6 +138,7 @@ export class WorkbookStore {
   constructor(
     readonly id: string,
     private readonly actor?: string,
+    private readonly fileTicket?: unknown,
   ) {
     if (actor) this.journal = new SheetJournal(actor, id);
   }
@@ -312,11 +316,13 @@ export class WorkbookStore {
     const controller = (this.controller = new AbortController());
     const base = this.meta?.revision;
     try {
-      const data = await request<Snapshot>(this.path + (base ? "?since=" + base : ""), {
+      const opening = !base && this.actor ? spreadsheetRead.take(this.fileTicket, this.id, this.actor, controller.signal) : undefined;
+      const data = await (opening ?? request<Snapshot>(this.path + (base ? "?since=" + base : ""), {
         signal: controller.signal,
         timeoutMs: 30_000,
-      });
+      }));
       if (!this.active || controller.signal.aborted) return;
+      if (data.id !== this.id) throw new Error("Unexpected spreadsheet response.");
       if (this.pending || this.savingStructure || base !== this.meta?.revision) this.needsRead = true;
       else {
         // Only an authenticated snapshot can unlock recovery on this device.

@@ -1,7 +1,8 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
 // Only presence is shared. The draft itself stays in the editor.
-const editors = new Set<symbol>();
+type KeepsDraft = (pathname: string) => boolean;
+const editors = new Map<symbol, KeepsDraft | undefined>();
 const listeners = new Set<() => void>();
 function beforeUnload(event: BeforeUnloadEvent) {
   if (!editors.size) return;
@@ -13,17 +14,21 @@ function changed() {
   else window.removeEventListener("beforeunload", beforeUnload);
   listeners.forEach((listener) => listener());
 }
-export function useOfficeDraft(unsaved: boolean) {
+export function blocksDraftNavigation(pathname: string) {
+  for (const keeps of editors.values()) if (!keeps?.(pathname)) return true;
+  return false;
+}
+export function useOfficeDraft(unsaved: boolean, keeps?: KeepsDraft) {
   useLayoutEffect(() => {
     if (!unsaved) return;
     const token = Symbol();
-    editors.add(token);
+    editors.set(token, keeps);
     changed();
     return () => {
       editors.delete(token);
       changed();
     };
-  }, [unsaved]);
+  }, [unsaved, keeps]);
 }
 
 export function usePendingDrafts() {

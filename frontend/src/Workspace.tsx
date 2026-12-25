@@ -1,5 +1,5 @@
 import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
-import { request } from "@/lib/api";
+import { createPageTransition, pageAccess, PageTransition, usePageTransition } from "@/lib/page-transition";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
 import { embeddedTracePreview } from "./lib/trace-preview-session";
 import { authorizeTracePreview } from "./lib/trace-preview";
@@ -59,9 +59,16 @@ const AssistantPanel = screen(
 function SemanticPageAccess({ children, initial }: { children: ReactNode; initial?: PageAccess | null }) {
   const location = useLocation();
   const uri = location.pathname + location.search;
-  const [decision, setDecision] = useState<PageAccess | undefined>(() =>
+  const transition = usePageTransition();
+  const [checked, setDecision] = useState<PageAccess | undefined>(() =>
     initial?.uri === uri ? initial : undefined,
   );
+  const prepared = transition.read(uri, location.state?.accessTicket);
+  const decision = prepared ?? checked;
+  useLayoutEffect(() => {
+    transition.clear();
+    if (prepared) setDecision(prepared);
+  }, [location.key, transition, prepared]);
   const previous = decision ? new URL(decision.uri, window.location.origin) : undefined;
   const navigation = (search: string) => new Map(new URLSearchParams(search));
   const oldQuery = navigation(previous?.search ?? "");
@@ -75,10 +82,8 @@ function SemanticPageAccess({ children, initial }: { children: ReactNode; initia
   useEffect(() => {
     if (covered) return;
     const controller = new AbortController();
-    request<PageAccess>(`/api/semantics/page-access?${new URLSearchParams({ uri })}`, {
-      signal: controller.signal,
-    })
-      .then((response) => setDecision({ ...response, uri }))
+    pageAccess(uri, controller.signal)
+      .then((response) => { if (!controller.signal.aborted) setDecision(response); })
       .catch((error) => {
         if (!controller.signal.aborted)
           setDecision({
@@ -118,6 +123,7 @@ const sections = [
 
 export function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
+  const [transition] = useState(createPageTransition);
   const firstLocation = useRef<typeof location | null>(location);
   if (firstLocation.current !== location) firstLocation.current = null;
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
@@ -419,6 +425,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
                       <p>Open a workspace with an approved account.</p>
                     </div>
                   ) : (
+                    <PageTransition.Provider value={transition}>
                     <Routes>
                       <Route
                         path="/permissions"
@@ -453,6 +460,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
                       />
                       <Route path="*" element={<Navigate to={talentLink} replace />} />
                     </Routes>
+                    </PageTransition.Provider>
                   )}
                 </Suspense>
               )}

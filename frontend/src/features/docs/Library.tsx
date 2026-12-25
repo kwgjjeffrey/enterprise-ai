@@ -21,16 +21,19 @@ import {
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
+import { usePageTransition } from "@/lib/page-transition";
 import { useOfficeEvents } from "@/lib/office-events";
 import { readParams } from "@/lib/pages/contract";
 import { usePageForm } from "@/lib/pages/use-form";
 import { pageUrl } from "@/lib/pages/navigation";
 import { sheetsPage, workbookPage } from "../sheets/schema";
-import { createBook, restoreBook } from "../sheets/store";
+import { createBook, restoreBook, spreadsheetRead } from "../sheets/store";
 import { templateData, templateTitles } from "../sheets/templates";
 import { ImportSpreadsheet } from "../sheets/Import";
 import type { Template } from "../sheets/model";
 import { docPage, docsPage } from "./schema";
+import { FirstPage, type Creation } from "./FirstPage";
+import { documentRead, forgetInput, interruptedInputs, readOpening, stageOpening } from "./opening";
 import { documentPath, errorMessage, write, type Item, type Receipt, type Result } from "./network";
 import "./docs.css";
 
@@ -52,11 +55,13 @@ const today = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit"
 
 function DocumentRow({
   item,
+  open,
   hash,
   restore,
   busy,
 }: {
   item: LibraryItem;
+  open: () => void;
   hash: string;
   restore: () => void;
   busy: boolean;
@@ -111,16 +116,31 @@ function DocumentRow({
       </Button>
     </div>
   ) : (
-    <Link to={{ pathname: fileUrl(item.kind, item.id), hash }} className="docs-row">
+    <Link
+      to={{ pathname: fileUrl(item.kind, item.id), hash }}
+      className="docs-row"
+      onPointerEnter={sheet ? Workbook.preload : DocumentScreen.preload}
+      onFocus={sheet ? Workbook.preload : DocumentScreen.preload}
+      onClick={(event) => {
+        if (event.button || event.metaKey || event.altKey || event.shiftKey || event.ctrlKey) return;
+        event.preventDefault();
+        open();
+      }}
+    >
       {content}
       <ChevronRight size={15} aria-hidden="true" />
     </Link>
   );
 }
 
-export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
+export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; userId: string }) {
   const location = useLocation();
   const navigate = useNavigate();
+  const transition = usePageTransition();
+  const [creation, setCreation] = useState<Creation>();
+  const [drafts, setDrafts] = useState(() => interruptedInputs(userId));
+  const resume = useRef<string>(undefined);
+  const opening = useRef<AbortController>(undefined);
   const contract = legacy ? sheetsPage : docsPage;
   const keys = legacy
     ? {
@@ -145,7 +165,10 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
   const mounted = useRef(true);
   let loaded: Files | undefined;
   function enter(kind: Kind, id: string, created = false) {
-    if (mounted.current) navigate(fileUrl(kind, id) + window.location.hash, { state: { created } });
+    if (!mounted.current) return;
+    (kind === "document" ? DocumentScreen : Workbook).preload();
+    const fileTicket = (kind === "document" ? documentRead : spreadsheetRead).start(id, userId);
+    navigate(fileUrl(kind, id) + window.location.hash, { state: { created, fileTicket } });
   }
   function target(values: Record<string, unknown>) {
     const match = loaded?.items.filter((item) => item.id === values[keys.id]);
@@ -153,12 +176,66 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
     return match[0];
   }
   function create(kind: Kind) {
-    return async (values: Record<string, unknown>) => {
+    return async (values: Record<string, unknown>, invocation?: unknown) => {
       const template = String(values[keys[kind]]);
       const defaultTitle =
         templates.find((t) => t.key === template)?.name ??
         (kind === "spreadsheet" ? "Untitled spreadsheet" : "Untitled document");
       const title = String(values.title).trim() || defaultTitle;
+      if (!invocation && kind === "document" && template === "blank") {
+        const key = resume.current ?? crypto.randomUUID();
+        resume.current = key;
+        const cancel = new AbortController();
+        opening.current = cancel;
+        const draft = { key, title, cancel };
+        setCreation(draft);
+        try {
+          DocumentScreen.preload();
+          const saved = await write<Receipt>(
+            "/api/docs",
+            "POST",
+            {
+              title,
+              text: "",
+              template,
+              operationId: key,
+            },
+            { signal: cancel.signal },
+          );
+          if (cancel.signal.aborted) return saved;
+          const path = fileUrl(kind, saved.id);
+          const [access, replica] = await Promise.all([
+            transition.prepare(path, cancel.signal),
+            readOpening(saved.id, userId, cancel.signal),
+            DocumentScreen.ready(),
+          ]);
+          cancel.signal.throwIfAborted();
+          if (replica.info.ownerId !== userId || replica.info.archived || replica.info.role !== "owner")
+            throw new Error("This document is no longer editable.");
+          setCreation({
+            ...draft,
+            ready: {
+              path,
+              enter(input) {
+                const accessTicket = access();
+                stageOpening(accessTicket, replica, input);
+                navigate(path + window.location.hash, { state: { created: true, accessTicket } });
+              },
+            },
+          });
+          return saved;
+        } catch (error) {
+          if (!cancel.signal.aborted)
+            setCreation({
+              ...draft,
+              error:
+                error instanceof TypeError
+                  ? "Couldn’t connect. Your draft is still here."
+                  : errorMessage(error),
+            });
+          throw error;
+        }
+      }
       const payload = JSON.stringify([kind, title, template, values.text]);
       if (operation.current?.payload !== payload) operation.current = { payload, key: crypto.randomUUID() };
       const key = operation.current.key;
@@ -179,6 +256,7 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
   }
   const form = usePageForm({
     page: contract,
+    enabled: !creation,
     view: "main",
     initial,
     loaded: () => {
@@ -186,7 +264,7 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
       const { more, ...data } = loaded;
       return { ...data, hasMore: more };
     },
-    error: results?.error,
+    error: creation ? undefined : results?.error,
     preparePatch: (patch, current) =>
       [keys.search, "scope", "kind"].some((field) => field in patch && patch[field] !== current[field])
         ? { [keys.cursor]: first, ...patch }
@@ -242,6 +320,7 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      opening.current?.abort();
       window.clearTimeout(throttled.current);
     };
   }, []);
@@ -271,13 +350,34 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
 
   const supported = results?.data?.creatable ?? [];
   const canDocument = supported.includes("document");
+  useEffect(() => {
+    if (canDocument) DocumentScreen.preload();
+  }, [canDocument]);
   const canSheet = supported.includes("spreadsheet");
   const available = templates.filter((t) => supported.includes(t.kind));
-  function start(kind: Kind, template = "blank") {
+  function start(kind: Kind, template = "blank", text = "") {
     const action =
       kind === "document" ? (legacy ? "createDocument" : "create") : legacy ? "create" : "createSpreadsheet";
-    void form.run(action, { [keys[kind]]: template, title: "", text: "" }).catch(() => {});
+    void form.run(action, { [keys[kind]]: template, title: "", text }).catch(() => {});
   }
+  if (creation)
+    return (
+      <FirstPage
+        userId={userId}
+        creation={creation}
+        text={String(form.values.text)}
+        change={(text) => form.change({ text })}
+        retry={() => start("document", "blank", String(form.values.text))}
+        back={() => {
+          creation.cancel.abort();
+          resume.current = undefined;
+          setDrafts(interruptedInputs(userId));
+          setCreation(undefined);
+          form.change({ text: "" });
+          reloadSoon();
+        }}
+      />
+    );
   return (
     <div className="docs-app docs-library">
       <div className="docs-library-body">
@@ -299,13 +399,45 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
               </Button>
             )}
             {canSheet && (
-              <Button disabled={form.pending} variant="outline" onClick={() => start("spreadsheet")}>
+              <Button
+                disabled={form.pending}
+                variant="outline"
+                onPointerEnter={Workbook.preload}
+                onFocus={Workbook.preload}
+                onClick={() => start("spreadsheet")}
+              >
                 <FileSpreadsheet />
                 New spreadsheet
               </Button>
             )}
           </div>
         </div>
+        {canDocument &&
+          drafts.map((recovery) => (
+            <div className="docs-alert" key={recovery.key}>
+              <span>Unsaved draft · {recovery.text.slice(0, 60)}</span>
+              <Button
+                size="sm"
+                disabled={form.pending}
+                onClick={() => {
+                  resume.current = recovery.key;
+                  start("document", "blank", recovery.text);
+                }}
+              >
+                Resume draft
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  forgetInput(userId, recovery.key);
+                  setDrafts(interruptedInputs(userId));
+                }}
+              >
+                Discard draft
+              </Button>
+            </div>
+          ))}
         {form.error && !results?.error && (
           <p className="docs-error" role="alert">
             {form.error}
@@ -320,6 +452,7 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
                 className="docs-template"
                 data-kind={kind}
                 data-template={key}
+                onPointerEnter={kind === "document" ? DocumentScreen.preload : Workbook.preload}
                 disabled={form.pending}
                 onClick={() => start(kind, key)}
               >
@@ -397,6 +530,7 @@ export function DocumentLibrary({ legacy = false }: { legacy?: boolean }) {
                 <DocumentRow
                   key={item.kind + item.id}
                   item={item}
+                  open={() => enter(item.kind, item.id)}
                   hash={location.hash}
                   busy={form.pending}
                   restore={() => void form.run("restore", { [keys.id]: item.id }).catch(() => {})}

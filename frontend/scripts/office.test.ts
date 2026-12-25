@@ -7,7 +7,7 @@ import {
   pageError,
   type PageRequest,
 } from "../src/features/chat/page-bridge";
-import { merge } from "../src/features/messages/timeline";
+import { merge, prepend } from "../src/features/messages/timeline";
 import { threadTitle, userText, withOfficeContext } from "../src/features/chat/office-context";
 import type { Message, Timeline } from "../src/features/messages/model";
 import { indexDirectory, type Person } from "../src/features/people/data";
@@ -140,6 +140,29 @@ test("deltas update loaded quotes and reactions without reviving old history or 
   assert.equal(merge(next, full), full);
   const other = { ...full, id: "different", delta: true };
   assert.equal(merge(next, other), other);
+});
+test("paging up preserves the visible boundary and only joins adjacent snapshots of the same chat", () => {
+  const window = (start: number, size: number) => ({
+    ...timeline(Array.from({ length: size }, (_, index) => message(start + index))),
+    lastSeq: 180,
+    revision: 8,
+    later: start + size <= 180,
+    earlier: start > 1,
+  });
+  const tail = window(121, 60);
+  const joined = prepend(tail, window(61, 60));
+  assert.equal(joined.items.length, 120);
+  assert.equal(joined.items[60], tail.items[0]);
+  assert.equal(joined.later, false);
+  const beginning = window(1, 60);
+  const capped = prepend(joined, beginning);
+  assert.equal(capped.earlier, false);
+  assert.equal(capped.later, true);
+  assert.equal(capped.items.length, 120);
+  assert.equal(capped.items.at(-1)?.seq, 120);
+  assert.equal(prepend(tail, beginning), beginning);
+  assert.equal(prepend({ ...joined, id: "other" }, beginning), beginning);
+  assert.equal(prepend({ ...joined, revision: 7 }, beginning), beginning);
 });
 test("department membership follows the hierarchy independently of a cross-team manager", () => {
   const people = [

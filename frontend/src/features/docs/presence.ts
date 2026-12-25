@@ -101,7 +101,7 @@ export function usePresence(sync: DocumentSync, enabled: boolean) {
       document.removeEventListener("visibilitychange", wake);
       const state = sync.snapshot();
       if (navigator.onLine && !state.superseded && !state.info.archived && state.blocked !== "denied") {
-        void write(path, "PUT", { ...base, leave: true }, true).catch(() => {});
+        void write(path, "PUT", { ...base, leave: true }, { keepalive: true }).catch(() => {});
       }
     };
   }, [sync, enabled]);

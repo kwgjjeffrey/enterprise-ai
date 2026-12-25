@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, request } from "@/lib/api";
 import { useOfficeEvents } from "@/lib/office-events";
-import { merge } from "./timeline";
-import { address, testHeaders, type Timeline, write } from "./model";
+import { merge, prepend } from "./timeline";
+import { address, testHeaders, type Timeline, type Room, write } from "./model";
+import { useMessaging } from "./mailbox";
 
 type Position = { before: number } | { around: number } | "latest";
-export function useTimeline(id: string, at: number, testContact?: string) {
-  const [data, setData] = useState<Timeline>();
+export function useTimeline(id: string, at: number, room?: Room, testContact?: string) {
+  const { mailbox } = useMessaging();
+  const [data, setData] = useState<Timeline | undefined>(() =>
+    !at ? mailbox.tail(room, testContact) : undefined,
+  );
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const [target, setTarget] = useState<{ seq: number; edge: "first" | "last" | "center" }>();
-  const last = useRef<Timeline>(undefined);
+  const last = useRef<Timeline | undefined>(data);
   const active = useRef<AbortController>(undefined);
   const queued = useRef(false);
   const timer = useRef<number>(undefined);
@@ -29,7 +33,10 @@ export function useTimeline(id: string, at: number, testContact?: string) {
         query = "around" in position ? "?around=" + position.around : "?before=" + position.before;
       } else if (!position && current) {
         query = current.later
-          ? "?before=" + ((current.items.at(-1)?.seq ?? 0) + 1)
+          ? "?before=" +
+            ((current.items.at(-1)?.seq ?? 0) + 1) +
+            "&limit=" +
+            Math.max(60, current.items.length)
           : "?sinceRevision=" + current.revision;
       }
       try {
@@ -38,7 +45,10 @@ export function useTimeline(id: string, at: number, testContact?: string) {
           headers: testHeaders(testContact),
         });
         if (control.signal.aborted) throw new Error("Page changed.");
-        const next = merge(current, result);
+        if (result.id !== id) throw new Error("Unexpected conversation response.");
+        const older = position && position !== "latest" && "before" in position;
+        const next = older && current ? prepend(current, result) : merge(current, result);
+        mailbox.receive(next, testContact);
         last.current = next;
         setError("");
         setDenied(false);
@@ -47,12 +57,15 @@ export function useTimeline(id: string, at: number, testContact?: string) {
         const final = next.items.at(-1)?.seq ?? 0;
         if (position && position !== "latest" && "around" in position)
           setTarget({ seq: position.around, edge: "center" });
+        else if (older && current && current.items[0] && next.items.some((m) => m.id === current.items[0].id))
+          setTarget({ seq: current.items[0].seq, edge: "first" });
         else if (position || !current) setTarget({ seq: final, edge: "last" });
         return { first, last: final };
       } catch (error) {
         if (control.signal.aborted) throw error;
         if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
           last.current = undefined;
+          mailbox.forget(id, testContact);
           setData(undefined);
           setDenied(true);
         }
@@ -68,7 +81,7 @@ export function useTimeline(id: string, at: number, testContact?: string) {
         }
       }
     },
-    [id, testContact],
+    [id, testContact, mailbox],
   );
   const refresh = useCallback(() => {
     if (!mounted.current) return;
@@ -86,7 +99,9 @@ export function useTimeline(id: string, at: number, testContact?: string) {
   });
   useEffect(() => {
     mounted.current = true;
-    void load(at > 0 ? { around: at } : "latest").catch(() => {});
+    void load(at > 0 ? { around: at } : last.current && !last.current.later ? undefined : "latest").catch(
+      () => {},
+    );
     return () => {
       mounted.current = false;
       clearTimeout(timer.current);

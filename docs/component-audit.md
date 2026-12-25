@@ -644,6 +644,18 @@ Run `20261224T181443Z-1644ae01` passed 19 office cases and 381 assertions. The [
 
 Run `20261224T184132Z-c330e58f` passed 20 office cases and 395 assertions with the production frontend artifact and an optimized local server. The additional case verified live updates to a group in Chrome during concurrent writes to all four products. The [release record](../packaging/verification/enterprise-workspace-2026-12-24.json) separates those local results from the public browser checks.
 
+### Immediate document input and message delivery on 2026-12-25
+
+The installed Omni renderer provides search text, filters, member selection and message edits. Its field catalog has no collaborative editor handoff, native emoji catalog, image lightbox or pointer context menu. No mother component was modified.
+
+| Surface | Source and checks |
+| --- | --- |
+| [New document](../frontend/src/features/docs/FirstPage.tsx) | Shared shadcn Textarea, Button and the library form's text value until Tiptap takes over. Verified native caret, literal markup, composition, mobile loss and retry, restored selection and persisted text. |
+| [Conversation](../frontend/src/features/messages/Conversation.tsx) | Existing shadcn Textarea and Button, authenticated attachment Input and Dialog, Base UI ContextMenu with shared menu items, Popover and lazy emoji-picker-react with native emoji. Tested Escape, keyboard edit, tap and swipe, cursor insertion, photo preview and independent drafts on a phone and desktop. |
+| [Inbox](../frontend/src/features/messages/Inbox.tsx) and [chat search](../frontend/src/features/messages/FindInChat.tsx) | Omni search and the existing account source. Keyboard selection, menu pin and mute without opening, failed search while sending and Page state were checked against real HTTP. |
+
+The Textarea primitive remains unchanged for the assistant fallback. The shared Page form queues only manual chat sends. Agent actions still await a server receipt. Run `20261225T065858Z-6a0d068c` ended with 105 passing assertions across five office cases.
+
 ### Selection, formula entry and office navigation on 2026-12-25
 
 The [final release check](../packaging/verification/enterprise-editors-2026-12-25.json) ran all 24 office cases on the production web artifact. Run `20261225T023054Z-8f20e78c` passed 479 assertions in its first round. Public Chrome measurements on 1440 px and 390 px viewports put the action and composer 9 CSS pixels from the selected passage. The phone test also covered a selection taller than the viewport and a focused draft during scrolling. The name box passed 100 rapid jumps between A1 and AMJ100000 on the public site. The calendar grid revealed an off-hours occurrence in the viewer's zone and preserved manual navigation while editing.

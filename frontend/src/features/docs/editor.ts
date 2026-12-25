@@ -1,4 +1,6 @@
 import type { Editor } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
+import type { FirstInput } from "./opening";
 import { StarterKit } from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { Collaboration } from "@tiptap/extension-collaboration";
@@ -55,6 +57,27 @@ export function editorText(editor: Editor) {
     return true;
   });
   return lines.join("\n");
+}
+
+// Textarea offsets and ProseMirror offsets are both UTF-16. Each paragraph
+// boundary replaces one LF with two node tokens. Never parse pasted text as HTML.
+export function acceptFirstInput(editor: Editor, input: FirstInput) {
+  const { state, view } = editor;
+  const { text, start, end, backward } = input;
+  const tr = state.tr;
+  if (!editor.isEmpty && editorText(editor) !== text) return false;
+  if (text && editor.isEmpty) {
+    const paragraphs = text.split("\n").map((line) =>
+      state.schema.nodes.paragraph.create(null, line ? state.schema.text(line) : null));
+    tr.replaceWith(0, state.doc.content.size, paragraphs);
+  }
+  const position = (offset: number) => offset + text.slice(0, offset).split("\n").length;
+  tr.setSelection(TextSelection.create(tr.doc, position(backward ? end : start), position(backward ? start : end)));
+  view.dispatch(tr);
+  view.focus();
+  const scroll = view.dom.closest(".docs-scroll");
+  if (scroll) scroll.scrollTop = input.scroll;
+  return true;
 }
 
 /** A click followed immediately by Enter or deletion can precede the browser's

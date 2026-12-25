@@ -1,4 +1,5 @@
-import { memo, useState } from "react";
+import { memo, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { ContextMenu } from "@base-ui/react/context-menu";
 import { Link, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -48,6 +49,8 @@ import {
   write,
 } from "./model";
 import { roomPage } from "./schema";
+import { ChatMenuPopup } from "./ChatMenu";
+import { ImageAttachment } from "./ImageAttachment";
 
 function Content({ body }: { body: string }) {
   return (
@@ -69,6 +72,9 @@ type RowProps = {
   roomId: string;
   testContact?: string;
   message: Message;
+  grouped: boolean;
+  testSender: boolean;
+  editRef?: Ref<() => void>;
   mine: boolean;
   quoteAuthor?: string;
   highlight: boolean;
@@ -82,6 +88,9 @@ export const MessageRow = memo(function MessageRow({
   roomId,
   testContact,
   message: m,
+  grouped,
+  testSender,
+  editRef,
   mine,
   quoteAuthor,
   highlight,
@@ -98,6 +107,7 @@ export const MessageRow = memo(function MessageRow({
   const [picker, setPicker] = useState(false);
   const [draft, setDraft] = useState({ body: "", revision: 0 });
   const [copied, setCopied] = useState(false);
+  const swipe = useRef<{ x: number; y: number }>(undefined);
   const path = address(roomId) + "/items/" + m.id;
   const canModify = mine && !m.removed;
   const robot = m.identity === "agent";
@@ -149,8 +159,46 @@ export const MessageRow = memo(function MessageRow({
     setDraft({ body: m.body, revision: m.revision });
     setPanel(action);
   }
+  useImperativeHandle(editRef, () => () => open("edit"), [m]);
+  const actions = (
+    <>
+      {!testContact && (
+        <DropdownMenuItem onClick={respond}>
+          <Sparkles />
+          Ask assistant
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onClick={() => quote(m)}>
+        <Reply />
+        Reply
+      </DropdownMenuItem>
+      {m.body && (
+        <DropdownMenuItem onClick={() => copy(m.body)}>
+          <Copy />
+          Copy text
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem onClick={() => copy(window.location.origin + chatUrl(roomId) + "?at=" + m.seq)}>
+        <Link2 />
+        Copy link
+      </DropdownMenuItem>
+      {canModify && (
+        <DropdownMenuItem onClick={() => open("edit")}>
+          <Pencil />
+          Edit
+        </DropdownMenuItem>
+      )}
+      {canModify && (
+        <DropdownMenuItem variant="destructive" onClick={() => open("recall")}>
+          <Undo2 />
+          Recall
+        </DropdownMenuItem>
+      )}
+    </>
+  );
   return (
     <article
+      data-grouped={grouped}
       className="im-row"
       data-seq={m.seq}
       data-mine={mine}
@@ -158,19 +206,25 @@ export const MessageRow = memo(function MessageRow({
       aria-label={actor + ", " + time(m.sentAt)}
     >
       <div className="im-line">
-        <Link
-          to={"/people/" + encodeURIComponent(m.senderId) + hash}
-          className="im-sender"
-          title={"View " + m.senderName}
-        >
-          {robot ? (
-            <span className="im-bot-icon">
-              <Bot size={21} />
-            </span>
-          ) : (
+        {testSender ? (
+          <span className="im-sender" title={m.senderName}>
             <PersonAvatar name={m.senderName} src={m.avatarUrl} size={34} />
-          )}
-        </Link>
+          </span>
+        ) : (
+          <Link
+            to={"/people/" + encodeURIComponent(m.senderId) + hash}
+            className="im-sender"
+            title={"View " + m.senderName}
+          >
+            {robot ? (
+              <span className="im-bot-icon">
+                <Bot size={21} />
+              </span>
+            ) : (
+              <PersonAvatar name={m.senderName} src={m.avatarUrl} size={34} />
+            )}
+          </Link>
+        )}
         <div className="im-content">
           <div className="im-byline">
             <strong>{actor}</strong>
@@ -185,32 +239,76 @@ export const MessageRow = memo(function MessageRow({
           {m.removed ? (
             <p className="im-recalled">Message recalled</p>
           ) : (
-            <div className="im-bubble" data-agent={robot}>
-              {m.reply && (
-                <Button
-                  variant="ghost"
-                  className="im-quote"
-                  title="Jump to original message"
-                  onClick={() => jump(m.reply!.seq)}
-                >
-                  <strong>
-                    {m.reply.identity === "agent" ? agentName(m.reply.agent) : quoteAuthor || "Message"}
-                  </strong>
-                  <span>{m.reply.removed ? "Message recalled" : m.reply.body}</span>
-                </Button>
-              )}
-              {m.body && <Content body={m.body} />}
-              {m.attachment && (
-                <a className="im-download" href={path + "/file"} download={m.attachment.name}>
-                  <FileText size={22} />
-                  <span>
-                    <strong>{m.attachment.name}</strong>
-                    <small>{displaySize(m.attachment.size)}</small>
-                  </span>
-                  <Download size={15} />
-                </a>
-              )}
-            </div>
+            <ContextMenu.Root>
+              <ContextMenu.Trigger
+                className="im-bubble"
+                data-agent={robot}
+                tabIndex={0}
+                title={grouped ? time(m.sentAt) : undefined}
+                onPointerDown={(event) => {
+                  if (
+                    event.pointerType !== "touch" ||
+                    !event.isPrimary ||
+                    (event.target as HTMLElement).closest("a,button")
+                  )
+                    return;
+                  swipe.current = { x: event.clientX, y: event.clientY };
+                }}
+                onPointerMove={(event) => {
+                  if (!swipe.current) return;
+                  const dy = Math.abs(event.clientY - swipe.current.y);
+                  const dx = event.clientX - swipe.current.x;
+                  if (dy > 32) swipe.current = undefined;
+                  else if (Math.abs(dx) > 12) {
+                    event.currentTarget.style.translate = Math.max(-40, Math.min(dx * 0.6, 40)) + "px";
+                    return;
+                  }
+                  event.currentTarget.style.translate = "";
+                }}
+                onPointerCancel={(event) => {
+                  swipe.current = undefined;
+                  event.currentTarget.style.translate = "";
+                }}
+                onPointerUp={(event) => {
+                  const start = swipe.current;
+                  swipe.current = undefined;
+                  event.currentTarget.style.translate = "";
+                  if (!start) return;
+                  const dx = Math.abs(event.clientX - start.x);
+                  if (dx > 55 && Math.abs(event.clientY - start.y) < 32) {
+                    event.preventDefault();
+                    quote(m);
+                  } else if (dx < 8) event.currentTarget.focus({ preventScroll: true });
+                }}
+              >
+                {m.reply && (
+                  <Button
+                    variant="ghost"
+                    className="im-quote"
+                    title="Jump to original message"
+                    onClick={() => jump(m.reply!.seq)}
+                  >
+                    <strong>
+                      {m.reply.identity === "agent" ? agentName(m.reply.agent) : quoteAuthor || "Message"}
+                    </strong>
+                    <span>{m.reply.removed ? "Message recalled" : m.reply.body}</span>
+                  </Button>
+                )}
+                {m.body && <Content body={m.body} />}
+                {m.attachment && <ImageAttachment file={m.attachment} path={path + "/file"} />}
+                {m.attachment && (
+                  <a className="im-download" href={path + "/file"} download={m.attachment.name}>
+                    <FileText size={22} />
+                    <span>
+                      <strong>{m.attachment.name}</strong>
+                      <small>{displaySize(m.attachment.size)}</small>
+                    </span>
+                    <Download size={15} />
+                  </a>
+                )}
+              </ContextMenu.Trigger>
+              <ChatMenuPopup>{actions}</ChatMenuPopup>
+            </ContextMenu.Root>
           )}
           {!m.removed && (
             <div className="im-footer">
@@ -304,40 +402,7 @@ export const MessageRow = memo(function MessageRow({
                 <Ellipsis />
               </DropdownMenuTrigger>
               <DropdownMenuContent align={mine ? "end" : "start"} className="im-menu">
-                {!testContact && (
-                  <DropdownMenuItem onClick={respond}>
-                    <Sparkles />
-                    Ask assistant
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={() => quote(m)}>
-                  <Reply />
-                  Reply
-                </DropdownMenuItem>
-                {m.body && (
-                  <DropdownMenuItem onClick={() => copy(m.body)}>
-                    <Copy />
-                    Copy text
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem
-                  onClick={() => copy(window.location.origin + chatUrl(roomId) + "?at=" + m.seq)}
-                >
-                  <Link2 />
-                  Copy link
-                </DropdownMenuItem>
-                {canModify && (
-                  <DropdownMenuItem onClick={() => open("edit")}>
-                    <Pencil />
-                    Edit
-                  </DropdownMenuItem>
-                )}
-                {canModify && (
-                  <DropdownMenuItem variant="destructive" onClick={() => open("recall")}>
-                    <Undo2 />
-                    Recall
-                  </DropdownMenuItem>
-                )}
+                {actions}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

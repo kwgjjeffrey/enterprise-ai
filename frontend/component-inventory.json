@@ -30,6 +30,7 @@
       "OfficeHeader",
       "PageAgentActions",
       "PageBridgeContext.Provider",
+      "PageTransition.Provider",
       "PanelLeftClose",
       "PanelLeftOpen",
       "PanelRight",
@@ -1733,6 +1734,24 @@
       "@/components/ui/popover"
     ]
   },
+  "src/features/docs/FirstPage.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "Button",
+      "CloudOff",
+      "LoaderCircle",
+      "Textarea",
+      "article",
+      "div",
+      "h1",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/textarea"
+    ]
+  },
   "src/features/docs/Library.tsx": {
     "source": "business composition",
     "controls": [
@@ -1743,6 +1762,7 @@
       "DocumentRow",
       "FileSpreadsheet",
       "FileText",
+      "FirstPage",
       "FolderOpen",
       "Icon",
       "ImportSpreadsheet",
@@ -2014,6 +2034,23 @@
       "@/components/workflow"
     ]
   },
+  "src/features/messages/ChatMenu.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Bell",
+      "BellOff",
+      "ContextMenu.Popup",
+      "ContextMenu.Portal",
+      "ContextMenu.Positioner",
+      "DropdownMenuItem",
+      "Pin",
+      "PinOff"
+    ],
+    "imports": [
+      "@/components/ui/dropdown-menu",
+      "@base-ui/react/context-menu"
+    ]
+  },
   "src/features/messages/Conversation.tsx": {
     "source": "business composition",
     "controls": [
@@ -2026,13 +2063,17 @@
       "DropdownMenuContent",
       "DropdownMenuItem",
       "DropdownMenuTrigger",
+      "EmojiButton",
       "FileText",
+      "FindInChat",
       "Fragment",
+      "ImageAttachment",
       "Input",
       "Link",
       "MessageCircle",
       "MessageRow",
       "Paperclip",
+      "PendingMessage",
       "PersonAvatar",
       "RoomHeader",
       "SendHorizontal",
@@ -2044,6 +2085,7 @@
       "h2",
       "h3",
       "header",
+      "i",
       "p",
       "section",
       "small",
@@ -2058,25 +2100,89 @@
       "@/components/ui/textarea"
     ]
   },
+  "src/features/messages/EmojiButton.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "EmojiPicker",
+      "Picker",
+      "Popover",
+      "PopoverContent",
+      "PopoverTrigger",
+      "Smile",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/popover"
+    ]
+  },
+  "src/features/messages/FindInChat.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ChevronDown",
+      "ChevronUp",
+      "Highlight",
+      "Search",
+      "SemanticControl",
+      "X",
+      "div",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/messages/ImageAttachment.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "Preview",
+      "a",
+      "img",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
   "src/features/messages/Inbox.tsx": {
     "source": "business composition",
     "controls": [
       "BellOff",
       "Button",
       "ChatLink",
+      "ChatMenuPopup",
+      "Contact",
+      "ContextMenu.Root",
+      "ContextMenu.Trigger",
       "Dialog",
       "DialogContent",
       "DialogDescription",
       "DialogFooter",
       "DialogHeader",
       "DialogTitle",
+      "Highlight",
       "Link",
       "MessageCircleMore",
-      "MessagesSquare",
       "PersonAvatar",
       "Pin",
       "Recent",
       "RoomIcon",
+      "RoomPreferences",
       "Search",
       "SemanticControl",
       "SquarePen",
@@ -2084,13 +2190,16 @@
       "UsersRound",
       "X",
       "aside",
+      "b",
       "div",
       "form",
       "h1",
       "h2",
       "h3",
       "header",
+      "kbd",
       "label",
+      "mark",
       "p",
       "section",
       "small",
@@ -2102,7 +2211,8 @@
       "@/components/omni/people-source",
       "@/components/semantic-control",
       "@/components/ui/button",
-      "@/components/ui/dialog"
+      "@/components/ui/dialog",
+      "@base-ui/react/context-menu"
     ]
   },
   "src/features/messages/MessageRow.tsx": {
@@ -2111,9 +2221,12 @@
       "ArrowUpRight",
       "Bot",
       "Button",
+      "ChatMenuPopup",
       "Check",
       "CheckCheck",
       "Content",
+      "ContextMenu.Root",
+      "ContextMenu.Trigger",
       "Copy",
       "Dialog",
       "DialogContent",
@@ -2128,6 +2241,7 @@
       "DropdownMenuTrigger",
       "Ellipsis",
       "FileText",
+      "ImageAttachment",
       "Link",
       "Link2",
       "Pencil",
@@ -2156,7 +2270,8 @@
       "@/components/ui/button",
       "@/components/ui/dialog",
       "@/components/ui/dropdown-menu",
-      "@/components/ui/popover"
+      "@/components/ui/popover",
+      "@base-ui/react/context-menu"
     ]
   },
   "src/features/messages/Messages.tsx": {
@@ -2164,21 +2279,41 @@
     "controls": [
       "Conversation",
       "Inbox",
+      "Messaging.Provider",
       "NewChat",
       "Welcome",
-      "div"
+      "div",
+      "p"
     ],
     "imports": [
       "./schema",
       "@/components/omni/people-source"
     ]
   },
+  "src/features/messages/PendingMessage.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "CircleAlert",
+      "Clock3",
+      "FileText",
+      "ImageAttachment",
+      "LoaderCircle",
+      "article",
+      "div",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
   "src/features/messages/RoomHeader.tsx": {
     "source": "business composition",
     "controls": [
       "ArrowLeft",
-      "Bell",
-      "BellOff",
       "Button",
       "Dialog",
       "DialogContent",
@@ -2194,10 +2329,10 @@
       "Info",
       "Link",
       "PersonAvatar",
-      "Pin",
-      "PinOff",
       "RoomIcon",
       "RoomInfo",
+      "RoomPreferences",
+      "Search",
       "SemanticControl",
       "UsersRound",
       "div",

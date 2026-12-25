@@ -490,7 +490,26 @@
 .docs-prose:focus-visible {
   outline: none;
 }
-.docs-prose {
+.docs-first-tools {
+  flex: 0 0 41px;
+  border-bottom: 1px solid var(--docs-line);
+}
+.docs-paper .docs-instant[data-slot] {
+  display: block;
+  width: 100%;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 16px;
+}
+.docs-instant::placeholder {
+  color: #98a79f;
+}
+.docs-prose, .docs-paper .docs-instant[data-slot] {
   min-height: max(510px, calc(100dvh - 340px));
   line-height: 1.76;
   font-size: 16px;
@@ -950,7 +969,7 @@
   .docs-paper {
     padding: 31px 20px 48px;
   }
-  .docs-prose {
+  .docs-prose, .docs-paper .docs-instant[data-slot] {
     font-size: 15px;
   }
   .docs-row {

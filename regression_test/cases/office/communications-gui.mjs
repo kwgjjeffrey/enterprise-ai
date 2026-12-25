@@ -12,7 +12,7 @@ export const META = {
   "priority": "critical",
   "origin": "requirement",
   "status": "active",
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 2, 27 assertions, observations and cleanup. Checked Nested picker does not close the group draft, Only the chosen members are present, Empty messages are disabled.",
+  "statusReason": "Reviewed Run 20261225T065858Z-6a0d068c Round 3, 27 assertions, expected lost acknowledgement, cleanup and four captures including mobile and assisted replies. Checked echo recovery leaves the next draft intact.",
   "effects": "isolated-write",
   "locks": [
     "write:office-unread"
@@ -132,12 +132,14 @@ export async function run(ctx) {
     const retry = "Retry safely " + marker;
     await box("Message").fill(retry);
     await button("Send").click();
-    await p.locator(".im-compose-area [role=alert]").waitFor();
-    await check("A lost response keeps the draft", await box("Message").inputValue(), retry);
-    await button("Send").click();
-    await p.waitForFunction(() => document.querySelector(".im-text")?.value === "");
+    await box("Message").fill("Next draft");
+    await row(retry).waitFor();
+    await p.locator(".im-outgoing").waitFor({ state: "detached" });
+    await check("A lost response is confirmed by its live echo without touching the next draft",
+      [lost, await box("Message").inputValue()], [true, "Next draft"]);
+    await box("Message").fill("");
     await check(
-      "Retry does not duplicate the post",
+      "A lost response never duplicates a committed post",
       (await history()).items.filter((m) => m.body === retry).length,
       1,
     );
