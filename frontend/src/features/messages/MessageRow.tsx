@@ -231,9 +231,6 @@ export const MessageRow = memo(function MessageRow({
             {m.agent && (
               <span className="im-provenance">{robot ? "for " + m.senderName : "via " + name}</span>
             )}
-            <time dateTime={new Date(m.sentAt).toISOString()} title={new Date(m.sentAt).toLocaleString()}>
-              {time(m.sentAt)}
-            </time>
             {m.editedAt && !m.removed && <small>edited</small>}
           </div>
           {m.removed ? (
@@ -244,7 +241,6 @@ export const MessageRow = memo(function MessageRow({
                 className="im-bubble"
                 data-agent={robot}
                 tabIndex={0}
-                title={grouped ? time(m.sentAt) : undefined}
                 onPointerDown={(event) => {
                   if (
                     event.pointerType !== "touch" ||
@@ -310,7 +306,7 @@ export const MessageRow = memo(function MessageRow({
               <ChatMenuPopup>{actions}</ChatMenuPopup>
             </ContextMenu.Root>
           )}
-          {!m.removed && (
+          {!m.removed && (m.reactions.length > 0 || session || copied) && (
             <div className="im-footer">
               {m.reactions.map((item) => (
                 <Button
@@ -344,69 +340,73 @@ export const MessageRow = memo(function MessageRow({
                   Copied
                 </span>
               )}
-              {mine && peers > 0 && (
-                <span className="im-receipt" title={readCount + " of " + peers + " read"}>
-                  {readCount > 0 ? (
-                    <>
-                      <CheckCheck size={14} />
-                      {readCount === peers ? "Read" : readCount + " read"}
-                    </>
-                  ) : (
-                    <>
-                      <Check size={13} />
-                      Sent
-                    </>
-                  )}
-                </span>
-              )}
             </div>
           )}
           {task.error && !panel && <p role="alert">{task.error}</p>}
         </div>
-        {!m.removed && (
-          <div className="im-quick" role="group" aria-label="Message actions">
-            <Popover open={picker} onOpenChange={setPicker}>
-              <PopoverTrigger
-                aria-label="React"
-                title="React"
-                render={<Button size="icon-sm" variant="ghost" />}
-              >
-                <SmilePlus />
-              </PopoverTrigger>
-              <PopoverContent side="top" className="im-reactions" aria-label="Reactions">
-                {Object.entries(reactions).map(([key, emoji]) => (
-                  <Button
-                    key={key}
-                    variant="ghost"
-                    size="icon"
-                    aria-label={key}
-                    title={key}
-                    disabled={task.pending}
-                    aria-pressed={m.reactions.some((item) => item.reaction === key && item.mine)}
-                    onClick={() => react(key as Reaction)}
-                  >
-                    {emoji}
-                  </Button>
-                ))}
-              </PopoverContent>
-            </Popover>
-            <Button variant="ghost" size="icon-sm" onClick={() => quote(m)} title="Reply" aria-label="Reply">
-              <Reply />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="More actions"
-                title="More actions"
-                render={<Button variant="ghost" size="icon-sm" />}
-              >
-                <Ellipsis />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align={mine ? "end" : "start"} className="im-menu">
-                {actions}
-              </DropdownMenuContent>
-            </DropdownMenu>
+        <div className="im-quick" role="group" aria-label="Message actions">
+          <div className="im-message-info">
+            <time dateTime={new Date(m.sentAt).toISOString()} title={new Date(m.sentAt).toLocaleString()}>
+              {time(m.sentAt)}
+            </time>
+            {mine && !m.removed && readCount > 0 && (
+              <span className="im-receipt" title={readCount + " of " + peers + " read"}>
+                <CheckCheck size={13} />
+                {readCount === peers ? "Read" : readCount + " read"}
+              </span>
+            )}
           </div>
-        )}
+          {!m.removed && (
+            <>
+              <Popover open={picker} onOpenChange={setPicker}>
+                <PopoverTrigger
+                  aria-label="React"
+                  title="React"
+                  render={<Button size="icon-sm" variant="ghost" />}
+                >
+                  <SmilePlus />
+                </PopoverTrigger>
+                <PopoverContent side="top" className="im-reactions" aria-label="Reactions">
+                  {Object.entries(reactions).map(([key, emoji]) => (
+                    <Button
+                      key={key}
+                      variant="ghost"
+                      size="icon"
+                      aria-label={key}
+                      title={key}
+                      disabled={task.pending}
+                      aria-pressed={m.reactions.some((item) => item.reaction === key && item.mine)}
+                      onClick={() => react(key as Reaction)}
+                    >
+                      {emoji}
+                    </Button>
+                  ))}
+                </PopoverContent>
+              </Popover>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => quote(m)}
+                title="Reply"
+                aria-label="Reply"
+              >
+                <Reply />
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="More actions"
+                  title="More actions"
+                  render={<Button variant="ghost" size="icon-sm" />}
+                >
+                  <Ellipsis />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align={mine ? "end" : "start"} className="im-menu">
+                  {actions}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
+        </div>
       </div>
       {canModify && panel && (
         <Dialog

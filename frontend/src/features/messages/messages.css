@@ -648,7 +648,6 @@
   font-weight: 575;
   color: #38433e;
 }
-.im-byline time,
 .im-byline small {
   font-size: 11px;
   color: #79867f;
@@ -817,6 +816,7 @@
   box-shadow: 0 2px 6px #172d2410;
   border-radius: 10px;
   display: flex;
+  align-items: center;
   color: #596561;
   opacity: 0;
   transition: opacity 0.12s;
@@ -824,6 +824,31 @@
 .im-row:is(:hover, :focus-within) .im-quick,
 .im-quick:has([aria-expanded="true"]) {
   opacity: 1;
+}
+.im-message-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 7px;
+  color: var(--im-soft);
+  font-size: 11px;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  visibility: hidden;
+}
+.im-row:has(:focus-visible) .im-message-info {
+  visibility: visible;
+}
+@media (hover: hover) {
+  .im-row:hover .im-message-info {
+    visibility: visible;
+  }
+}
+@media (hover: none) {
+  .im-row:focus-within .im-message-info {
+    visibility: visible;
+  }
 }
 .im-reactions[data-slot="popover-content"] {
   flex-direction: row;
@@ -872,7 +897,10 @@
 .im-session:hover {
   text-decoration: underline;
 }
-.im-receipt svg {
+.im-receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   color: #47835d;
 }
 .im-compose-area {

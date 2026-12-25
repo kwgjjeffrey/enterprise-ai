@@ -1,4 +1,4 @@
-import { CircleAlert, Clock3, Check, FileText, LoaderCircle } from "lucide-react";
+import { CircleAlert, Clock3, FileText, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageAttachment } from "./ImageAttachment";
 import type { Deliveries, Outgoing } from "./delivery";
@@ -25,38 +25,35 @@ export function PendingMessage({ item, box }: { item: Outgoing; box: Deliveries 
           </>
         )}
       </div>
-      <div className="im-delivery" role={failed ? "alert" : "status"}>
-        {failed ? (
-          <>
-            <CircleAlert size={14} />
-            <span>{item.error}</span>
-            <Button variant="ghost" size="xs" onClick={() => box.retry(item)}>
-              Retry
-            </Button>
-            <Button variant="ghost" size="xs" onClick={() => box.discard(item)}>
-              Discard
-            </Button>
-          </>
-        ) : item.state === "queued" ? (
-          <>
-            <Clock3 size={12} />
-            Queued
-            <Button variant="ghost" size="xs" onClick={() => box.discard(item)}>
-              Cancel
-            </Button>
-          </>
-        ) : item.state === "sent" ? (
-          <>
-            <Check size={12} />
-            Sent
-          </>
-        ) : (
-          <>
-            <LoaderCircle size={12} className="animate-spin" />
-            Sending…
-          </>
-        )}
-      </div>
+      {item.state !== "sent" && (
+        <div className="im-delivery" role={failed ? "alert" : "status"}>
+          {failed ? (
+            <>
+              <CircleAlert size={14} />
+              <span>{item.error}</span>
+              <Button variant="ghost" size="xs" onClick={() => box.retry(item)}>
+                Retry
+              </Button>
+              <Button variant="ghost" size="xs" onClick={() => box.discard(item)}>
+                Discard
+              </Button>
+            </>
+          ) : item.state === "queued" ? (
+            <>
+              <Clock3 size={12} />
+              Queued
+              <Button variant="ghost" size="xs" onClick={() => box.discard(item)}>
+                Cancel
+              </Button>
+            </>
+          ) : (
+            <>
+              <LoaderCircle size={12} className="animate-spin" />
+              Sending…
+            </>
+          )}
+        </div>
+      )}
     </article>
   );
 }

@@ -644,6 +644,10 @@ Run `20261224T181443Z-1644ae01` passed 19 office cases and 381 assertions. The [
 
 Run `20261224T184132Z-c330e58f` passed 20 office cases and 395 assertions with the production frontend artifact and an optimized local server. The additional case verified live updates to a group in Chrome during concurrent writes to all four products. The [release record](../packaging/verification/enterprise-workspace-2026-12-24.json) separates those local results from the public browser checks.
 
+### Message timestamps on 2026-12-25
+
+The existing message action strip shows the native time and read details on hover, keyboard focus or touch. The sender's successful delivery has no label or check in either the pending row or history. Failure and retry, reactions, copy feedback and assistant links keep their existing controls. The inventory removes the successful check icon from PendingMessage. An isolated direct chat with a mock contact verified incoming, outgoing and grouped messages, identical bubble positions on hover and mouseout, reload and tap dismissal at 390 px.
+
 ### Immediate document input and message delivery on 2026-12-25
 
 The installed Omni renderer provides search text, filters, member selection and message edits. Its field catalog has no collaborative editor handoff, native emoji catalog, image lightbox or pointer context menu. No mother component was modified.

@@ -2294,7 +2294,6 @@
     "source": "business composition",
     "controls": [
       "Button",
-      "Check",
       "CircleAlert",
       "Clock3",
       "FileText",
