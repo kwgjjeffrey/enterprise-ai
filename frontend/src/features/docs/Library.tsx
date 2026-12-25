@@ -350,9 +350,6 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
 
   const supported = results?.data?.creatable ?? [];
   const canDocument = supported.includes("document");
-  useEffect(() => {
-    if (canDocument) DocumentScreen.preload();
-  }, [canDocument]);
   const canSheet = supported.includes("spreadsheet");
   const available = templates.filter((t) => supported.includes(t.kind));
   function start(kind: Kind, template = "blank", text = "") {

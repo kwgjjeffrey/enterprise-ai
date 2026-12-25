@@ -329,6 +329,30 @@ function Chat({
     (draft?.parent?.id === replyId ? draft.parent : undefined);
   const dirty = Boolean(body.trim() || file);
   const available = form.ready && !form.pending && !blocked;
+  // The composer can receive Enter before either page access or history
+  // completes. Hold that exact intent only in this mounted chat. A change
+  // to the text, quote or sender, navigation or any read error cancels it.
+  const [waiting, setWaiting] = useState<{ body: string; replyId: string; file?: File }>();
+  const submit = () => {
+    if (!dirty || waiting || form.pending || blocked || unavailable) return;
+    if (available) form.invoke("send");
+    else setWaiting({ body, replyId, file });
+  };
+  useLayoutEffect(() => {
+    if (!waiting) return;
+    if (
+      waiting.body !== body ||
+      waiting.replyId !== replyId ||
+      waiting.file !== file ||
+      unavailable ||
+      blocked
+    ) {
+      setWaiting(undefined);
+    } else if (available && !preparing && data?.members.some((member) => member.id === userId)) {
+      setWaiting(undefined);
+      form.invoke("send");
+    }
+  }, [waiting, body, replyId, file, unavailable, blocked, available, preparing, data, userId, form]);
   const find = String(form.values.find).trim();
   finding = find !== lookup || Boolean(lookup && !results.data && !results.error);
   const closeFind = () => {
@@ -682,9 +706,26 @@ function Chat({
           className="im-composer"
           onSubmit={(e) => {
             e.preventDefault();
-            if (available && dirty) form.invoke("send");
+            submit();
           }}
         >
+          {waiting && (
+            <div className="im-reference" role="status">
+              <span>Sending when this chat opens…</span>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                aria-label="Cancel pending send"
+                onClick={() => {
+                  setWaiting(undefined);
+                  composer.current?.focus();
+                }}
+              >
+                Cancel
+              </Button>
+            </div>
+          )}
           {replyId && (
             <div className="im-reference">
               <span>
@@ -748,8 +789,9 @@ function Chat({
               if (event.nativeEvent.isComposing || event.keyCode === 229) return;
               if (event.key === "Enter" && !event.shiftKey && !event.altKey) {
                 event.preventDefault();
-                if (!event.repeat && available && dirty) form.invoke("send");
-              } else if (event.key === "Escape" && replyId) form.change({ replyTo: "" });
+                if (!event.repeat) submit();
+              } else if (event.key === "Escape" && waiting) setWaiting(undefined);
+              else if (event.key === "Escape" && replyId) form.change({ replyTo: "" });
               else if (event.key === "Escape" && showFind) closeFind();
               else if (event.key === "ArrowUp" && !dirty && !replyId && !event.altKey && !event.shiftKey) {
                 if (editLast.current) {
@@ -804,7 +846,12 @@ function Chat({
                   ? body.length + " / 16000"
                   : "Shift + Enter for a new line"}
             </span>
-            <Button type="submit" className="im-send" size="sm" disabled={!available || !dirty}>
+            <Button
+              type="submit"
+              className="im-send"
+              size="sm"
+              disabled={!dirty || preparing || blocked || form.pending || Boolean(waiting || unavailable)}
+            >
               <SendHorizontal />
               Send
             </Button>

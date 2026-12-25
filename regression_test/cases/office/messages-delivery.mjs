@@ -25,7 +25,7 @@ export const META = {
     "frontend/src/lib/page-transition.ts",
     "server/src/messages"
   ],
-  "statusReason": "Reviewed Run 20261225T065858Z-6a0d068c Round 3, 17 assertions, held and failed delivery captures, controlled connection loss and cleanup. Per-room ordering, reload, pin, keyboard search and Agent state verified."
+  "statusReason": "Reviewed Run 20261225T073815Z-cdd8a36f Round 1, 20 assertions, queued and failed captures, simulated network errors and owned cleanup. Early Enter waits for permission and Escape cancels it. Retry preserves the next draft."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -106,10 +106,18 @@ export async function run(ctx) {
       [await composer.inputValue(), await log.count(), await button("Send").isDisabled()],
       [same, 0, true],
     );
+    await composer.press("Enter");
+    await button("Cancel pending send").waitFor();
+    await composer.press("Escape");
+    await check("Escape cancels the pending intent without losing text", [sent.length, await composer.inputValue()], [0, same]);
+    await composer.press("Enter");
+    await button("Cancel pending send").waitFor();
+    await check("Early Enter never sends before permission", sent.length, 0);
     allow();
     await log.waitFor();
     await page.unroute(accessPath, defer);
-    await composer.press("Enter");
+    await page.locator(".im-outgoing").first().waitFor();
+    await check("Opening the room submits the early keystroke once", await composer.inputValue(), "");
     await composer.fill(same);
     await composer.press("Enter");
     await composer.fill(third);

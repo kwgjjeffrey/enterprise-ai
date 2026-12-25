@@ -9,7 +9,7 @@ import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { entryRoutes } from "./lib/pages/entry-routes.generated";
 import { screen } from "./lib/screen";
-import { DocumentScreen, screens, Workbook } from "./screens";
+import { screens, Workbook } from "./screens";
 import "./styles.css";
 
 initializePerformance();
@@ -28,10 +28,7 @@ prefetchInitialPage(initial);
 // and just the requested screen in parallel. Permissions still gate mounting.
 const Workspace = screen("workspace", () => {
   if (initial) screens[initial].preload();
-  if (firstPage?.path.includes(":id")) {
-    if (initial === "docs") DocumentScreen.preload();
-    if (initial === "sheets") Workbook.preload();
-  }
+  if (firstPage?.path.includes(":id") && initial === "sheets") Workbook.preload();
   return import("./Workspace").then((m) => m.Workspace);
 });
 const VideoEntry = screens["video-interview"];

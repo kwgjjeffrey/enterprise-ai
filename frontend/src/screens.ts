@@ -6,7 +6,12 @@ import { screen } from "./lib/screen";
 export const screens = {
   messages: screen("Messages", () => import("./features/messages/Messages").then((m) => m.Messages)),
   people: screen("Directory", () => import("./features/people/People").then((m) => m.People)),
-  docs: screen("Docs", () => import("./features/docs/Docs").then((m) => m.Docs)),
+  docs: screen("Docs", () => {
+    // Let the editor download alongside the library, before the catalog
+    // returns. An editor failure must not delay or hide the file list.
+    DocumentScreen.preload();
+    return import("./features/docs/Docs").then((m) => m.Docs);
+  }),
   sheets: screen("Sheets", () => import("./features/sheets/Sheets").then((m) => m.Sheets)),
   calendar: screen("Calendar", () => import("./features/calendar/Calendar").then((m) => m.Calendar)),
   semantics: screen("Semantics", () => import("./features/semantics/Semantics").then((m) => m.Semantics)),
