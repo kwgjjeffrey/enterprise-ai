@@ -1,4 +1,5 @@
 import { Model, getTokens } from "@ironcalc/wasm-xlsx";
+import { changesFormat, FormatSources } from "./formats";
 import {
   address,
   columnName,
@@ -96,12 +97,13 @@ export class Calculator {
   private previous = new Map<string, CellResult>();
   private spills = new Map<string, CellResult>();
   private tabIndexes = new Map<string, number>();
+  private formatSources = new FormatSources();
   private mutations = 0;
 
   // Only dry-run bounded, scalar drafts. Never write an unfinished formula
   // to the active model or run speculative full-book calculations at scale.
   private previewBytes?: Uint8Array;
-  private preview(index: number, cell: { row: number; col: number }, input: string) {
+  private preview(index: number, target: Cell, input: string) {
     if (!this.model || this.cells.size > 2000 || this.formulas.size > 250 || input.length > 500) return;
     for (const { token } of getTokens(input)) {
       if (typeof token === "object") {
@@ -118,7 +120,8 @@ export class Calculator {
     if (this.previewBytes.length > 524288) return;
     const scratch = Model.fromBytes(this.previewBytes, "en");
     try {
-      scratch.setUserInput(index, cell.row, cell.col, input);
+      const cell = point(target.address);
+      write(scratch, index, { ...target, input }, true);
       return {
         display: scratch.getFormattedCellValue(index, cell.row, cell.col).slice(0, 180),
         error: scratch.getCellType(index, cell.row, cell.col) === 16,
@@ -138,7 +141,8 @@ export class Calculator {
       input,
       Array.from(input.slice(0, caret)).length,
     );
-    return { ...result, preview: preview ? this.preview(index, cell, preview) : undefined };
+    const target = this.cells.get(key({ tabId, address })) ?? { tabId, address, input: "", style: {} };
+    return { ...result, preview: preview ? this.preview(index, target, preview) : undefined };
   }
   update(tabs: Tab[], edits: Cell[], full: boolean) {
     this.previewBytes = undefined;
@@ -148,6 +152,7 @@ export class Calculator {
       this.previous.clear();
       this.spills.clear();
       this.tabIndexes = new Map(tabs.map((tab, i) => [tab.id, i]));
+      this.formatSources.reset(tabs);
     }
     // The engine owns undo records internally. A bounded periodic rebuild
     // releases old records; user-visible undo is version checked separately.
@@ -160,18 +165,24 @@ export class Calculator {
     const model = this.model!;
     model.pauseEvaluation();
     const dirty = new Map<string, Cell>();
+    const units = new Set<string>();
     for (const cell of edits) {
       const id = key(cell);
+      const previous = this.cells.get(id);
+      if (!replace && changesFormat(previous, cell)) units.add(id);
+      if (cell.input.startsWith("=") || previous?.input.startsWith("=")) this.formatSources.update(id, cell);
       if (empty(cell)) this.cells.delete(id);
       else this.cells.set(id, cell);
       if (cell.input.startsWith("=")) this.formulas.set(id, cell);
       else this.formulas.delete(id);
       dirty.set(id, cell);
     }
-    for (const item of replace ? this.cells.values() : dirty.values()) {
+    const writes = replace ? this.cells : new Map(dirty);
+    if (!replace && units.size) this.formatSources.affected(units, writes, this.cells);
+    for (const item of this.formatSources.ordered(writes)) {
       write(model, this.tabIndexes.get(item.tabId)!, item, !replace);
     }
-    if (!replace) this.mutations += edits.length;
+    if (!replace) this.mutations += writes.size;
     model.resumeEvaluation();
     model.evaluate();
     model.flushSendQueue();

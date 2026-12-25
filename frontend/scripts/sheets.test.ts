@@ -171,6 +171,54 @@ test("sharing a selection uses stable tab IDs and cannot carry drafts or assista
   assert.throws(() => linkedSelection("?range=A1:AMJ100000", tabs));
 });
 
+test("formula units survive unordered snapshots, dependent ranges and cross-sheet references", () => {
+  const source = cell("C2", "1690", 0, { format: "currency" });
+  const average = cell("H9", "=AVERAGE($C$2)");
+  const total = cell("A1", "=SUM(H9:H10)");
+  const other = cell("A1", "=Costs!A1", 1);
+  const inputs = [source, average, total, other];
+  const calc = new Calculator();
+  let checked = 0;
+  function visit(order: Cell[]) {
+    if (order.length !== inputs.length) {
+      for (const next of inputs) if (!order.includes(next)) visit([...order, next]);
+      return;
+    }
+    const values = calc.update(tabs, order, true);
+    assert.equal(values.length, 4);
+    for (const entry of values) assert.equal(entry.display, "$1,690.00", entry.tabId + "!" + entry.address);
+    ++checked;
+  }
+  visit([]);
+  assert.equal(checked, 24);
+});
+
+test("peer format changes update auto formats, respect overrides and forget old references", () => {
+  const calc = new Calculator();
+  const auto = cell("B1", "=A1");
+  const follow = cell("A2", "=B1", 0);
+  const manual = cell("C1", "=B1", 0, { format: "integer" });
+  const price = cell("A1", "1690", 0, { format: "currency" });
+  calc.update(tabs, [manual, follow, auto], true);
+  const update = (...edits: Cell[]) =>
+    Object.fromEntries(calc.update(tabs, edits, false).map((c) => [c.address, c.display]));
+  assert.deepEqual(update(price), { A1: "$1,690.00", B1: "$1,690.00", A2: "$1,690.00", C1: "1,690" });
+  assert.deepEqual(update(cell("A1", "1690")), { A1: "1690", B1: "1690", A2: "1690" });
+  assert.equal(update(price).A2, "$1,690.00");
+  assert.equal(update(cell("B1", "=A3"), cell("A3", "0.25", 0, { format: "percent" })).A2, "25.00%");
+  assert.deepEqual(update(cell("A1", "")), { A1: "" });
+  assert.equal(update(cell("A3", "0.25")).A2, "0.25");
+  assert.equal(update(cell("B1", "7")).A2, "7");
+  assert.deepEqual(update(cell("A3", "9", 0, { format: "currency" })), { A3: "$9.00" });
+});
+
+test("a formula preview uses the same fresh formatting as a committed replacement", () => {
+  const calc = new Calculator();
+  calc.update(tabs, [cell("C2", "1690", 0, { format: "currency" }), cell("H9", "=C2")], true);
+  assert.equal(calc.complete("tab-a", "H9", "=6+2", 4, "=6+2").preview?.display, "8");
+  assert.equal(calc.update(tabs, [cell("H9", "=6+2")], false)[0].display, "8");
+});
+
 test("formatting sends sparse fields and clearing explicitly replaces the requested field", () => {
   const before = cell("A1", "=B3", 0, { bold: true });
   assert.deepEqual(changedFields(before, cell("A1", "=B3", 0, { italic: true })), {
