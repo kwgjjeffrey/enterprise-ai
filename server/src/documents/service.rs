@@ -355,8 +355,21 @@ pub async fn add_comment(
     if input.body.contains('\0') || input.quote.contains('\0') {
         return Err(invalid("The comment contains an invalid character."));
     }
+    if input.position.is_some() != input.generation.is_some()
+        || input
+            .position
+            .as_ref()
+            .is_some_and(|position| input.quote.trim().is_empty() || !valid_position(position))
+    {
+        return Err(invalid("Invalid comment selection."));
+    }
     let (mut tx, header) = dao::open(pool, id, actor, true).await?;
     editable(&header)?;
+    if input.generation.is_some_and(|g| g != header.generation) {
+        return Err(ApiError::Conflict(
+            "The document was replaced. Select the passage again.",
+        ));
+    }
     let comment = dao::add_comment(&mut tx, &header, actor, input).await?;
     tx.commit().await?;
     Ok(json!({"id":comment}))

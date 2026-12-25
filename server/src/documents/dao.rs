@@ -331,10 +331,14 @@ pub async fn comment_count(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<i6
 pub async fn comments(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<CommentItem>> {
     sqlx::query_as(
         "SELECT c.id,c.actor_id,coalesce(nullif(btrim(u.display_name),''),u.email) AS name,
-                c.body,c.quote,c.revision,c.resolved,(extract(epoch FROM c.created_at)*1000)::bigint AS created_at
+                c.body,c.quote,c.generation,c.position,c.revision,c.resolved,
+                (extract(epoch FROM c.created_at)*1000)::bigint AS created_at
            FROM office_document_comments c JOIN auth_users u ON u.id=c.actor_id
-          WHERE c.document_id=$1 ORDER BY c.resolved,c.created_at DESC LIMIT 200"
-    ).bind(id).fetch_all(conn).await
+          WHERE c.document_id=$1 ORDER BY c.resolved,c.created_at DESC LIMIT 200",
+    )
+    .bind(id)
+    .fetch_all(conn)
+    .await
 }
 
 pub async fn add_comment(
@@ -344,11 +348,16 @@ pub async fn add_comment(
     input: Comment,
 ) -> Result<Uuid, ApiError> {
     let id = sqlx::query_scalar(
-        "INSERT INTO office_document_comments(document_id,actor_id,operation_id,revision,body,quote)
-         VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(document_id,actor_id,operation_id) DO UPDATE SET id=office_document_comments.id
-         WHERE office_document_comments.body=excluded.body AND office_document_comments.quote=excluded.quote RETURNING id"
+        "INSERT INTO office_document_comments(document_id,actor_id,operation_id,revision,body,quote,generation,position)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+         ON CONFLICT(document_id,actor_id,operation_id) DO UPDATE SET id=office_document_comments.id
+         WHERE office_document_comments.body=excluded.body AND office_document_comments.quote=excluded.quote
+           AND office_document_comments.generation IS NOT DISTINCT FROM excluded.generation
+           AND office_document_comments.position IS NOT DISTINCT FROM excluded.position
+         RETURNING id"
     ).bind(header.id).bind(actor).bind(input.operation_id).bind(header.revision)
-        .bind(input.body).bind(input.quote).fetch_optional(&mut *conn).await?
+        .bind(input.body).bind(input.quote).bind(input.generation).bind(input.position)
+        .fetch_optional(&mut *conn).await?
         .ok_or(ApiError::Conflict("This comment ID has already been used."))?;
     announce(conn, header.id, None).await?;
     Ok(id)

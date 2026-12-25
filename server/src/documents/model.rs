@@ -72,6 +72,8 @@ pub struct Comment {
     pub body: String,
     #[serde(default)]
     pub quote: String,
+    pub generation: Option<i64>,
+    pub position: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -160,6 +162,10 @@ pub struct CommentItem {
     pub name: String,
     pub body: String,
     pub quote: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub generation: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub position: Option<Value>,
     pub revision: i64,
     pub resolved: bool,
     pub created_at: i64,

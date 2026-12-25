@@ -21,6 +21,13 @@ inputSchema:
       type: string
       description: Optional text quoted from the selection.
       maxLength: 1000
+    generation:
+      type: integer
+      minimum: 1
+      description: Active document generation. Supply only with position and a nonempty quote.
+    position:
+      type: object
+      description: Yjs relative positions named anchor and head from a synchronized editor. Use the document page comment action to capture the current selection automatically. Omit both position and generation for a quote-only comment.
   required:
     - id
     - operationId

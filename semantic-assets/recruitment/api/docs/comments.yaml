@@ -44,6 +44,13 @@ outputSchema:
             type: string
             description: Optional text quoted from the selection.
             maxLength: 1000
+          generation:
+            type: integer
+            minimum: 1
+            description: Document generation containing the selection. Later replacements keep the quote without locating it.
+          position:
+            type: object
+            description: Optional Yjs relative positions named anchor and head. The editor resolves them within this generation.
           resolved:
             type: boolean
             description: Whether the comment is resolved.
