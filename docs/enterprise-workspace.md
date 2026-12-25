@@ -106,6 +106,10 @@ Run the [isolated office regression suite](../regression_test/README.md#enterpri
 
 ## Verification on 2026-12-25
 
+The [document input and message delivery record](../packaging/verification/enterprise-input-2026-12-25.json) includes before and after timings and the final release hashes. On the test Mac's default network, median click-to-focus for a blank document fell from 2,160 ms to 6 ms across three attempts per build. Rich editing took 1.16 to 3.70 seconds and confirmed saving took 2.63 to 5.17 seconds. The fresh browser still took 38.45 seconds to reach the first click on that connection and 1.38 seconds on a direct connection. These measurements describe one client.
+
+If you press Enter while a conversation opens, the composer shows a pending send. Escape cancels it and leaves the text intact. The send requires both access and membership. The final browser checks also covered two identical messages, a quoted reply, pinning, search and draft recovery on a narrow screen. All temporary accounts, mock rooms and documents were removed.
+
 The [editor release record](../packaging/verification/enterprise-editors-2026-12-25.json) includes the application, Page Runner and Semantics hashes, the ten updated asset paths, local test counts and production checks. The final web bundle passed all 24 office cases and 479 assertions in a single run against an isolated database. The [scale check](../regression_test/cases/office/sheets-scale.mjs) opened a 100,000-cell workbook through its first calculated total in 848 ms. A single edit through save and recalculation took 49 ms. These are local measurements.
 
 Separate live Codex App Server checks used isolated accounts to post a comment on a selection, calculate the active cell, extend a selected appointment and reopen the assistant thread behind two quoted replies. Public Chrome checks used temporary accounts for desktop and touch layouts, including edits by a second user. All temporary records and sessions were retired. The three designated test contacts remain available for private comparisons.
