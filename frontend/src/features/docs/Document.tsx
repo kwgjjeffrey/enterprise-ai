@@ -118,14 +118,19 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
   const [scrollTarget, setScrollTarget] = useState<HTMLDivElement | null>(null);
   const menuOptions = useMemo(
     () => ({
-      strategy: "fixed" as const,
-      placement: "top-start" as const,
-      flip: { padding: 12 },
-      shift: { padding: 12 },
+      // Tiptap mounts the bubble as absolute before its first measurement.
+      // Keep the same offset parent on the first selection and every update.
+      strategy: "absolute" as const,
+      placement: "bottom-start" as const,
+      flip: { padding: 18, boundary: scrollTarget ?? undefined },
+      // A selection may span more than a viewport. Keep the controls reachable
+      // at the nearest edge, including while scrolling with a draft focused.
+      shift: { padding: 18, crossAxis: true, boundary: scrollTarget ?? undefined },
+      hide: inlineTarget ? false : { boundary: scrollTarget ?? undefined },
       offset: 9,
       scrollTarget: scrollTarget ?? undefined,
     }),
-    [scrollTarget],
+    [scrollTarget, inlineTarget],
   );
   // One page action owns the active comment. Keep drafts from other quotes
   // local to this document and out of both the CRDT and the agent's input.
@@ -187,6 +192,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     info.generation,
     showComments && !blocked ? comments.data?.items : noComments,
     activeComment,
+    inlineTarget,
   );
   useEffect(() => {
     if (!activeComment || !comments.data || panel !== "comments") return;

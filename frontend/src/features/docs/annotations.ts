@@ -77,16 +77,17 @@ export function useCommentMarks(
   generation: number,
   items: Comment[] | undefined,
   active: string | null,
+  composing: CommentTarget | null,
 ) {
   const [located, setLocated] = useState<Set<string>>(() => new Set());
   useEffect(() => {
-    if (!editor || editor.isDestroyed || !items) return;
+    if (!editor || editor.isDestroyed) return;
     let timer: number;
     const refresh = () => {
       if (editor.isDestroyed) return;
       const annotations: Decoration[] = [];
       const available = new Set<string>();
-      for (const item of items) {
+      for (const item of items ?? []) {
         if (item.resolved) continue;
         const span = locate(editor, generation, item);
         if (!span) continue;
@@ -98,6 +99,10 @@ export function useCommentMarks(
           }),
         );
       }
+      // Textarea focus clears the native selection. Highlight the exact same
+      // relative range until the comment is posted, shelved or dismissed.
+      const draft = composing && locate(editor, generation, composing);
+      if (draft) annotations.push(Decoration.inline(draft.from, draft.to, { class: "docs-comment-target" }));
       const { tr, doc } = editor.state;
       editor.view.dispatch(
         tr.setMeta(marks, DecorationSet.create(doc, annotations)).setMeta("addToHistory", false),
@@ -111,11 +116,12 @@ export function useCommentMarks(
       timer = window.setTimeout(refresh, 160);
     };
     refresh();
-    if (items.some((item) => item.position && !item.resolved)) editor.on("update", schedule);
+    if (composing?.position || items?.some((item) => item.position && !item.resolved))
+      editor.on("update", schedule);
     return () => {
       window.clearTimeout(timer);
       editor.off("update", schedule);
     };
-  }, [editor, items, generation, active]);
+  }, [editor, items, generation, active, composing]);
   return located;
 }

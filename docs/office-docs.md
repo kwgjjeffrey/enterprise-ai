@@ -6,7 +6,7 @@ Select text to format it, attach a quoted comment, or use **Ask assistant** on t
 
 ### Comment on a selection
 
-Select text, then click **Comment** beside the selection or press Ctrl/⌘+Alt+M. The inline composer shows the quote. Type a note and use **Post comment** or Ctrl/⌘+Enter. The comments panel opens on the saved conversation. Use **Resolve comment** or **Reopen comment** there.
+Select text, then click **Comment** beside the selection or press Ctrl/⌘+Alt+M. The composer opens below the passage or flips above near the bottom of the editor. The text stays highlighted while you write. If the selection spans more than one screen, the controls stay within the visible editor as you scroll. Type a note and use **Post comment** or Ctrl/⌘+Enter. The comments panel opens on the saved conversation. Use **Resolve comment** or **Reopen comment** there.
 
 Escape or choosing a different passage keeps the unsent draft in this open editor. Reselect the quote or use **Resume draft** in Comments. **Cancel** discards the current inline draft. A navigation warning protects drafts, but reloading loses unsent text. Quotations store up to 1,000 characters of the reviewed text. Drafts distinguish identical text in different places.
 

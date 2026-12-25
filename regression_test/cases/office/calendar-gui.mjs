@@ -24,7 +24,7 @@ export const META = {
     "server/src/calendar",
     "semantic-assets/recruitment/calendar"
   ],
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 62 assertions, observations and cleanup. Checked POST /api/calendar/events, POST /api/calendar/events, Desktop calendar fits the workspace."
+  "statusReason": "Reviewed Run 20261225T013009Z-ea1ef920 Round 8. All 65 assertions passed. Direct edit and off-hours occurrence captures show the right date and time after the DST change. Explicit browsing, cancellation, stale update, retry and owned cleanup also passed."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -258,6 +258,28 @@ export async function run(ctx) {
       [longer.endDate, longer.endTime, longer.revision],
       ["2027-03-10", "14:30", 3],
     );
+    const previousSchedule = p.url();
+    await p.goto(origin + "/calendar/event?id=" + moved.id + "&zone=" + encodeURIComponent(zone));
+    const linked = p.locator('.fc-timegrid-col[data-date="2027-03-10"] .cal-selection');
+    await linked.waitFor();
+    await ctx.assert(
+      "A direct edit link shows the selected time in the event's week",
+      [await field("Event title").inputValue(), await linked.locator("strong").innerText()],
+      [moved.title, moved.title],
+    );
+    await ctx.screenshot("Direct edit link locates the rescheduled meeting");
+    await button("Next period").click();
+    await p.locator('.fc-timegrid-col[data-date="2027-03-17"]').waitFor();
+    await field("Event title").fill(moved.title + " updated");
+    await field("Event title").blur();
+    await ctx.assert("Editing the title preserves manual week navigation", await linked.count(), 0);
+    await button("Previous period").click();
+    await linked.getByText(moved.title + " updated", { exact: true }).waitFor();
+    await field("Event title").fill(moved.title);
+    await button("Close event editor").click();
+    await button("Close event").waitFor();
+    await p.goto(previousSchedule);
+    await meeting(ownTitle).waitFor();
     await choose("Calendar view", "Day");
     await p.locator(".fc-timeGridDay-view").waitFor();
     await meeting(ownTitle).waitFor();
@@ -456,6 +478,26 @@ export async function run(ctx) {
       edited.description,
       "Agenda updated in place",
     );
+    await p.waitForURL((next) => next.pathname === "/calendar");
+    const seriesSchedule = p.url();
+    await p.goto(
+      origin + "/calendar/event?id=" + series.id + "&occurrence=2027-03-16&zone=Pacific%2FGuam",
+    );
+    const localOccurrence = '.fc-timegrid-col[data-date="2027-03-17"] .cal-current-occurrence';
+    await p.waitForFunction((selector) => {
+      const meeting = document.querySelector(selector);
+      if (!meeting) return false;
+      const box = meeting.getBoundingClientRect();
+      const frame = meeting.closest(".fc-scroller").getBoundingClientRect();
+      return box.top >= frame.top - 1 && box.bottom <= frame.bottom + 1;
+    }, localOccurrence);
+    await ctx.assert(
+      "A series link reveals the correct occurrence after midnight in the display time zone",
+      await p.locator(localOccurrence + " time").innerText(),
+      "00:30 - 01:30",
+    );
+    await ctx.screenshot("An off-hours occurrence after the clock change in New York");
+    await p.goto(seriesSchedule);
     await meeting(ownTitle).click();
     await button("Edit event").click();
     await field("Event title").fill("Unsaved · " + marker);

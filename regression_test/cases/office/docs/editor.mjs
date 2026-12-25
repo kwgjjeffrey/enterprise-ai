@@ -24,7 +24,7 @@ export const META = {
     "frontend/src/lib/office-draft.ts",
     "server/src/documents"
   ],
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 17 assertions, observations and cleanup. Checked An empty rename is disabled, Text entered before naming is persisted, The inline composer quotes the selected word."
+  "statusReason": "Reviewed Run 20261225T013009Z-ea1ef920 Round 5. All 19 assertions passed. Screenshots show a near-selection action on the first word and the exact active highlight during composition. The injected update outage recovers once and fixture cleanup ran."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -75,6 +75,21 @@ export async function run(ctx) {
     const firstRevision = (await read()).revision;
     await ctx.assert("Text entered before naming is persisted", (await read()).text, firstBody);
     await editor.getByText("Launch outline").dblclick({ position: { x: 7, y: 10 } });
+    await button("Comment on selection").waitFor();
+    const nearby = await p.locator(".docs-selection").evaluate((element) => {
+      const text = window.getSelection().getRangeAt(0).getBoundingClientRect();
+      const menu = element.getBoundingClientRect();
+      const scroll = document.querySelector(".docs-scroll").getBoundingClientRect();
+      const gap = Math.max(menu.top - text.bottom, text.top - menu.bottom);
+      return (
+        gap >= 4 && gap <= 14 &&
+        menu.left <= text.right && menu.right >= text.left &&
+        menu.top >= scroll.top && menu.bottom <= scroll.bottom &&
+        menu.left >= scroll.left && menu.right <= scroll.right
+      );
+    });
+    await ctx.assert("First selection has a nearby comment action inside the editor", nearby, true);
+    await ctx.screenshot("Comment action at the first selected word");
     await button("Bold").click();
     await editor.locator("strong").filter({ hasText: "Launch" }).waitFor();
     await saved();
@@ -86,6 +101,11 @@ export async function run(ctx) {
     await button("Comment on selection").click();
     await textbox("Comment").and(p.locator(":focus")).waitFor();
     await ctx.assert(
+      "The text stays highlighted while writing a comment",
+      await editor.locator(".docs-comment-target").innerText(),
+      "Launch",
+    );
+    await ctx.assert(
       "The inline composer quotes the selected word",
       await p.locator(".docs-selection blockquote").innerText(),
       "Launch",
@@ -93,6 +113,7 @@ export async function run(ctx) {
     await ctx.screenshot("Write a comment at the selection without opening a sidebar");
     await p.keyboard.press("Escape");
     await editor.and(p.locator(":focus")).waitFor();
+    await editor.locator(".docs-comment-target").waitFor({ state: "detached" });
     await editor.getByText("Review meeting").dblclick({ position: { x: 7, y: 10 } });
     await p.keyboard.press("Control+Alt+m");
     await textbox("Comment").and(p.locator(":focus")).waitFor();

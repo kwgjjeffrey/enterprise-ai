@@ -75,9 +75,9 @@ export function nextSlot(day: string, zone: string, now = DateTime.now()): Sched
   return { ...clockFields(start, start.plus({ hours: 1 })), timeZone: zone, allDay: false };
 }
 
-/** Keep the saved instant visible when the viewer uses a different zone.
+/** Keep the selected instant visible when the viewer uses a different zone.
  * Repeated local times take the first instant, matching the server. */
-export function displayedStart(event: Appointment, zone: string) {
+export function displayedStart(event: Schedule, zone: string) {
   if (event.allDay) return event.startDate;
   const local = onClock(event.startDate, event.startTime, event.timeZone);
   const first = local.getPossibleOffsets().sort((a, b) => a.toMillis() - b.toMillis())[0];

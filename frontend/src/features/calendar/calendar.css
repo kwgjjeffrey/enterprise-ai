@@ -68,6 +68,9 @@
   text-align: center;
   pointer-events: none;
 }
+.cal-viewport .fc .cal-current-occurrence:not(.fc-list-event) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .cal-viewport .fc .cal-selection:not(.fc-list-event) {
   border: 1.5px dashed currentColor;
   box-shadow: 0 2px 8px #194b3320;

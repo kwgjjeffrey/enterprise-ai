@@ -23,7 +23,7 @@ export const META = {
     "server/src/documents",
     "server/migrations/0045_document_comment_positions.sql"
   ],
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 8. Ten assertions and the screenshot distinguish identical words, verify phone navigation and remote replacement, and confirm exactly one comment before owned-file cleanup."
+  "statusReason": "Reviewed Run 20261225T013009Z-ea1ef920 Round 6. All 13 assertions passed, including equal words after remote edits, the visible phone composer for multi-screen text, focus on scroll, and one saved comment after cancel. Checked both captures and cleanup."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -133,6 +133,51 @@ export async function run(ctx) {
       "Confirm",
     );
     await ctx.assert("Only one comment persisted", (await api("GET", path + "/comments")).items.length, 1);
+    await button("Close panel").click();
+
+    // Select more than a phone viewport. The bubble must stay inside the
+    // visible canvas even when neither end of the range fits on screen.
+    await api("PUT", path, {
+      kind: "append",
+      text: Array.from({ length: 40 }, (_, i) => "Paragraph " + (i + 1) + " for discussion.").join("\n"),
+      expectedRevision: (await api("GET", path)).revision,
+    });
+    await editor.getByText("Paragraph 40 for discussion.", { exact: true }).click();
+    await p.keyboard.press("ControlOrMeta+a");
+    await button("Comment on selection").waitFor();
+    const inside = () => p.locator(".docs-selection").evaluate((element) => {
+      const menu = element.getBoundingClientRect();
+      const frame = document.querySelector(".docs-scroll").getBoundingClientRect();
+      return menu.top >= frame.top && menu.bottom <= frame.bottom &&
+        menu.left >= frame.left && menu.right <= frame.right;
+    });
+    await ctx.assert(
+      "The phone shows the comment action for a multi-screen selection",
+      [await p.evaluate(() => window.getSelection().toString().length > 1000), await inside()],
+      [true, true],
+    );
+    await button("Comment on selection").click();
+    await field.and(p.locator(":focus")).waitFor();
+    await field.fill("Check the entire plan.");
+    await p.locator(".docs-scroll").evaluate((el) => el.scrollTo(0, 0));
+    await p.waitForFunction(() => {
+      const box = document.querySelector(".docs-selection")?.getBoundingClientRect();
+      const frame = document.querySelector(".docs-scroll").getBoundingClientRect();
+      return box && box.top < frame.top + frame.height / 2;
+    });
+    await ctx.assert(
+      "The phone keeps the composer, focus and draft when scrolling",
+      [await inside(), await field.evaluate((el) => el === document.activeElement), await field.inputValue()],
+      [true, true, "Check the entire plan."],
+    );
+    await ctx.screenshot("A multi-screen quote with the composer pinned inside the phone editor");
+    await p.locator(".docs-selection").getByRole("button", { name: "Cancel" }).click();
+    await field.waitFor({ state: "hidden" });
+    await ctx.assert(
+      "Cancelling did not publish another comment",
+      (await api("GET", path + "/comments")).items.length,
+      1,
+    );
     await ctx.assert("No editor errors", errors, []);
   } finally {
     cleanup();

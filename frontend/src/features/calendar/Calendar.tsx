@@ -38,6 +38,7 @@ import {
   dateLabel,
   dayOf,
   displayedStart,
+  fullDate,
   nextSlot,
   onClock,
   selectedSlot,
@@ -68,7 +69,7 @@ const blank: Occurrence[] = [];
 const responseMap = { accept: "accepted", decline: "declined", tentative: "tentative" } as const;
 const toDay = (date: Date, zone: string) => dayOf(DateTime.fromJSDate(date, { zone }));
 
-function scheduledEvent(item: Occurrence, editable: boolean): EventInput {
+function scheduledEvent(item: Occurrence, editable: boolean, selected: boolean): EventInput {
   const color = swatches[item.color];
   return {
     id: item.id + "/" + item.startDate,
@@ -80,7 +81,12 @@ function scheduledEvent(item: Occurrence, editable: boolean): EventInput {
     backgroundColor: color + "1c",
     borderColor: color,
     textColor: color,
-    classNames: ["cal-meeting", "cal-" + item.response, "cal-" + item.availability],
+    classNames: [
+      "cal-meeting",
+      "cal-" + item.response,
+      "cal-" + item.availability,
+      ...(selected ? ["cal-current-occurrence"] : []),
+    ],
     editable: editable && item.response === "organizer" && item.recurrence === "none",
     interactive: true,
   };
@@ -280,8 +286,9 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   useEffect(() => {
     if (!editing) setViewOverrides({});
   }, [editing]);
-  const params = { ...controls.params, ...(editing ? viewOverrides : {}) } as ViewParams;
-  const { day, zone, error: dateError } = calendarDate(params);
+  const original = controls.params as ViewParams;
+  const params = editing ? { ...original, ...viewOverrides } : original;
+  const { day: requestedDay, zone, error: dateError } = calendarDate(params);
   const selected = params.id;
   const panel = editing || Boolean(selected);
   const [compact, setCompact] = useState(false);
@@ -299,6 +306,29 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   const connection = useOfficeConnection();
   const refresh = () => setVersion((value) => value + 1);
   useOfficeEvents("calendar", refresh);
+
+  const detail = useRemote<Appointment>(selected ? eventPath(selected) : null, version);
+  const event = detail.data;
+  const linked = editing && selected && !original.date && !dateError;
+  const linkedDay =
+    linked && event
+      ? displayedStart(
+          event.recurrence !== "none" && fullDate(params.occurrence)
+            ? { ...event, startDate: params.occurrence }
+            : event,
+          zone,
+        )
+      : "";
+  const day = !params.date && linkedDay ? linkedDay : requestedDay;
+  const selectedDraft = editing && preview && (!selected || event?.recurrence === "none") ? preview : null;
+  const previewDay = selectedDraft && !dateError ? displayedStart(selectedDraft, zone) : "";
+  // Follow an edited date, but let the user browse other weeks while composing.
+  useLayoutEffect(() => {
+    if (!previewDay) return;
+    setViewOverrides((previous) =>
+      previous.date === previewDay ? previous : { ...previous, date: previewDay },
+    );
+  }, [previewDay]);
 
   // FullCalendar owns date arithmetic for the displayed grid. Query exactly
   // its active interval, including the adjacent dates in the month view.
@@ -343,7 +373,7 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   }, [selected, editing]);
   const currentRange = range?.key === rangeKey ? range : undefined;
   const url =
-    currentRange && !dateError
+    currentRange && !dateError && !(linked && !event && detail.pending)
       ? events +
         "?" +
         new URLSearchParams({
@@ -355,9 +385,7 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
         })
       : null;
   const schedule = useRemote<EventList>(url, version, params.q ? 150 : 0);
-  const detail = useRemote<Appointment>(selected ? eventPath(selected) : null, version);
   const items = schedule.data?.items ?? blank;
-  const event = detail.data;
   const item = items.find(
     (row) =>
       row.id === selected &&
@@ -368,13 +396,27 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   const invalidSelection = Boolean(new URLSearchParams(location.search).get("id") && !selected);
   const error = listError || detail.error || (invalidSelection ? "Invalid event link." : undefined);
   const active = useMemo(() => {
-    const selectedDraft = editing && preview && (!selected || event?.recurrence === "none") ? preview : null;
     const events = items
       .filter((row) => !selectedDraft || row.id !== selected)
-      .map((row) => scheduledEvent(row, !editing && !pending));
+      .map((row) => scheduledEvent(row, !editing && !pending, row === item));
     if (selectedDraft) events.push(previewEvent(selectedDraft));
     return events;
-  }, [items, editing, preview, selected, event?.recurrence, pending]);
+  }, [items, item, editing, selectedDraft, selected, pending]);
+  // The grid initially scrolls to 08:00. Bring an off-hours appointment into
+  // view once its exact occurrence or its editable preview has mounted.
+  const focusTime = selectedDraft
+    ? !selectedDraft.allDay && selectedDraft.startTime
+    : item && !item.allDay && item.startsAt;
+  useEffect(() => {
+    if (focusTime === undefined || focusTime === false) return;
+    const frame = requestAnimationFrame(() => {
+      const block = viewport.current?.querySelector<HTMLElement>(
+        ".fc-timegrid-event:is(.cal-selection, .cal-current-occurrence)",
+      );
+      if (block?.offsetHeight) block.scrollIntoView({ block: "nearest", inline: "nearest" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [previewDay, focusTime, rangeKey]);
   const allowSelection = !pending && !invalidSelection && (!editing || Boolean(preview?.movable));
   const slotHint = useSlotHint(allowSelection);
   const change: CalendarChange = (patch) => {
@@ -724,7 +766,13 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
             userId={userId}
             revision={version}
             initial={start ?? nextSlot(day, zone)}
-            close={() => navigateSchedule(selected ? { id: selected, occurrence: params.occurrence } : {})}
+            close={() =>
+              navigateSchedule({
+                date: original.date || linkedDay,
+                id: selected,
+                occurrence: params.occurrence,
+              })
+            }
             retry={refresh}
             reload={() => {
               refresh();

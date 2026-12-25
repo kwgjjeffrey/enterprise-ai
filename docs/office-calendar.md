@@ -10,6 +10,8 @@ Click an empty time or drag a range on the calendar. The time grid previews a 15
 
 Registered guests receive the event in their own Calendar. Their Yes, Maybe and No responses are visible to participants. Responses cover the whole series. A change to timing, time zone or recurrence asks guests to reply again. Text, color and venue edits retain responses. Removing someone revokes their access, including access through an earlier link. **Copy event link** omits the assistant thread and the description. **Download occurrence** exports the selected occurrence as an iCalendar file without the guest list. External invitation mail, external calendar synchronization, reminders, room reservation and moving just one date in a series are outside this implementation.
 
+Opening an edit link directly locates the meeting in the display time zone. For a series, the grid marks the requested occurrence while the form edits the series. Changing the date in a one-time draft moves the grid with it. You can browse other weeks without losing the draft. Cancelling returns to the original date.
+
 ## Agent operations
 
 Both surfaces use the `main` view. The source is [schema.ts](../frontend/src/features/calendar/schema.ts). The frontend derives the published page declarations. The same form controller validates keyboard changes and Agent patches. The same API verifies account identity, access and revisions on every write.
