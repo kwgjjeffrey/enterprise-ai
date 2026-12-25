@@ -79,6 +79,7 @@ returns:
   comments[].id: Document comment UUID.
   comments[].name: Comment author.
   comments[].quote: Quoted selection.
+  comments[].located: Whether this open comment still points to text in the current document.
   comments[].body: Comment text.
   comments[].resolved: Whether this comment is resolved.
   versions[].revision: Persisted document revision.
@@ -162,7 +163,8 @@ actions:
       members[].name: Display name.
       members[].role: Current access level.
   comment:
-    description: Add a comment as the current account. Quotes up to 1000 characters of the selection.
+    description: Add a comment as the current account. Follows the selection across concurrent edits and
+      quotes up to 1000 characters.
     requires:
       - comment
     returns:

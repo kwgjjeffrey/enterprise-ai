@@ -4,10 +4,6 @@
   --app-fg: #3263bc;
   --app-bg: #e9f0ff;
 }
-[data-application="sheets"] {
-  --app-fg: #16845c;
-  --app-bg: #dff4e9;
-}
 [data-application="calendar"] {
   --app-fg: #b24f39;
   --app-bg: #ffebe5;
@@ -145,88 +141,45 @@
   border-radius: 12px;
 }
 .workspace-shell[data-office="true"] {
-  --navigation-width: 76px;
-  --workspace-header-height: 49px;
-  background: #fff;
-}
-.workspace-shell[data-office="true"] .workspace-nav {
-  padding: 7px 7px 12px;
-  gap: 17px;
-  background: #f6f8f6;
-  border-color: #e3e8e3;
-}
-.workspace-shell[data-office="true"] .workspace-nav-header {
-  justify-content: center;
-  height: 36px;
-}
-.workspace-shell[data-office="true"] .workspace-nav .app-trigger-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
+  --workspace-header-height: 52px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: white;
 }
 .workspace-shell[data-office="true"] .workspace-header {
+  flex-wrap: nowrap;
   background: white;
-  padding-inline: 20px;
+  padding: 5px 16px;
+  gap: 10px;
 }
 .workspace-shell[data-office="true"] .workspace-main {
   padding: 0;
   min-height: 0;
 }
 .workspace-shell[data-office="true"] .breadcrumbs {
-  font-size: 14px;
+  flex: 1;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
 }
-#workspace-directory.app-rail {
+.office-app-switch {
   display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  gap: 14px;
-  overflow-x: hidden;
-  align-items: stretch;
 }
-.app-rail > div {
-  display: grid;
-  gap: 6px;
-}
-.app-rail > div + div::before {
-  content: "";
-  height: 1px;
-  margin: 0 10px 8px;
-  background: #dfe6e0;
-}
-.app-rail-link {
-  display: flex;
+.office-app-switch .app-trigger {
   position: relative;
-  flex-direction: column;
-  place-items: center;
-  justify-content: center;
-  gap: 5px;
-  height: 53px;
-  color: #58645d;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  font-size: 10px;
-  line-height: 1.15;
-  border-radius: 11px;
+  height: 36px;
 }
-.app-rail-link:hover {
-  color: var(--app-fg);
-  background: #ebefec;
+.office-app-switch .app-trigger-mark {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
 }
-.app-rail-link[aria-current] {
-  color: var(--app-fg);
-  background: var(--app-bg);
-  font-weight: 650;
+.office-account > div {
+  padding: 0;
+  border: 0;
 }
-.app-rail-link .app-count {
-  position: absolute;
-  top: 2px;
-  right: 5px;
-}
-.app-rail-link:focus-visible {
-  outline-offset: -2px;
-}
-.mobile-app-switch {
-  display: none;
+.office-account [data-slot="button"] {
+  height: 34px;
+  width: 34px;
 }
 .office-ask {
   color: #25533c;
@@ -237,58 +190,24 @@
     grid-template-columns: minmax(0, 1fr);
     --workspace-header-height: 48px;
   }
-  .workspace-shell[data-office="true"] .workspace-nav {
-    display: none;
-  }
   .workspace-shell[data-office="true"] :is(.workspace-body, .workspace-assistant) {
-    grid-area: 1/1;
+    grid-area: 1 / 1;
   }
   .workspace-shell[data-office="true"] .workspace-header {
-    flex-wrap: nowrap;
     gap: 6px;
-    padding: 5px 12px;
+    padding: 5px 10px;
   }
-  .mobile-app-switch {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .mobile-app-switch .app-trigger {
-    position: relative;
+  .office-app-switch .app-trigger {
     width: 31px;
     height: 31px;
   }
-  .mobile-app-switch .app-trigger-mark {
+  .office-app-switch .app-trigger-mark {
     width: 29px;
     height: 29px;
     border-radius: 9px;
   }
-  .mobile-app-switch .app-trigger-mark svg {
+  .office-app-switch .app-trigger-mark svg {
     width: 17px;
     height: 17px;
-  }
-  .workspace-shell[data-office="true"] .breadcrumbs {
-    flex: 1;
-  }
-  .workspace-shell[data-office="true"] .breadcrumbs span {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-.office-mobile-account {
-  display: none;
-}
-@media (max-width: 720px) {
-  .office-mobile-account {
-    display: block;
-  }
-  .office-mobile-account > div {
-    padding: 0;
-    border: 0;
-  }
-  .office-mobile-account [data-slot="button"] {
-    height: 32px;
-    width: 32px;
   }
 }

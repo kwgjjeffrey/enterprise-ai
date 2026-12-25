@@ -111,13 +111,19 @@ const answer = (label: string, response: string) => ({
   returns: object("Recorded response.", { id, response: word("Saved response.") }),
 });
 
+const selection = {
+  ...times,
+  allDay: flag("An all-day selection covers both boundary dates."),
+  timeZone: word("IANA zone of the selected local times."),
+};
+
 export const calendarPage: PageSchema = {
   asset_path: "recruitment/calendar/schedule",
   display_name: "Calendar",
   screen: "calendar",
   default_view: "main",
   description:
-    "Read and filter your schedule, open events, respond to invitations, and cancel a meeting or one occurrence. Use recruitment/calendar/event to create or edit.",
+    "Read and filter your schedule, open events, respond to invitations, and cancel a meeting or one occurrence. Use reserve to open an unsaved time selection for the focused date, then recruitment/calendar/event to adjust it, check guests and save.",
   invocation: {
     kind: "page",
     target: "recruitment",
@@ -135,7 +141,7 @@ export const calendarPage: PageSchema = {
             ...temporal("Go to date", "date"),
             description: "Date in the visible period, YYYY-MM-DD. Empty means today.",
           },
-          mode: choice("Calendar view", views, "month"),
+          mode: choice("Calendar view", views, "week"),
           zone: zone("Display time zone"),
           filter: choice("Show events", filters, "all"),
           q: text("Search events", 120, {
@@ -156,6 +162,12 @@ export const calendarPage: PageSchema = {
         selected: optionalObject("Open event or series, if selected.", details),
       }),
       actions: {
+        reserve: {
+          label: "New event",
+          description:
+            "Open the same unsaved selection as New event on this date, in the display time zone. This does not reserve time or invite guests until save on recruitment/calendar/event.",
+          returns: object("Proposed time on the calendar.", selection),
+        },
         accept: answer("Yes", "accepted"),
         tentative: answer("Maybe", "tentative"),
         decline: answer("No", "declined"),
@@ -232,6 +244,10 @@ export const calendarEventPage: PageSchema = {
       {
         query: ["id"],
         returns: object("Current draft, its source, and first-slot availability.", {
+          selection: optionalObject(
+            "Current time block on the calendar canvas. Matches the draft and updates after dragging or resizing. Null while its interval is invalid.",
+            selection,
+          ),
           organizerId: word("Current organizer account."),
           revision: integer("Revision pinned when editing began, zero for a new meeting."),
           stale: flag("A changed event must be reloaded before saving."),

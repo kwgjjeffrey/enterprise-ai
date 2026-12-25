@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useImperativeHandle, useLayoutEffect, type Ref } from "react";
 import { AlertCircle, CalendarCheck2, Check, Clock3, RefreshCw, X } from "lucide-react";
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,11 @@ import { dateLabel, prepare, proposal, swatches, toDraft, validateDraft, validat
 import type { Appointment, Availability, Draft, Schedule } from "./types";
 import { ZoneField } from "./ZoneField";
 
+export type CalendarSelection = Schedule & { title: string; color: Draft["color"]; movable: boolean };
+export type EditorControls = { select: (slot: Schedule) => boolean; focus: () => void };
 type Props = {
+  controls: Ref<EditorControls>;
+  onSelection: (draft: CalendarSelection | null) => void;
   userId: string;
   source?: Appointment;
   loadError?: string;
@@ -38,6 +42,8 @@ function fields(values: Record<string, unknown>): Draft {
 /** One working draft for keyboard edits and page invocations. A live update
  * cannot upgrade its pinned revision behind the user's back. */
 export function EventEditor({
+  controls,
+  onSelection,
   userId,
   source,
   id,
@@ -76,6 +82,16 @@ export function EventEditor({
     initial: seed,
     options: () => ({ people: peopleOptions }),
     loaded: () => ({
+      selection: validateTime(draft)
+        ? null
+        : {
+            startDate: draft.startDate,
+            endDate: draft.endDate,
+            startTime: draft.startTime,
+            endTime: draft.endTime,
+            timeZone: draft.timeZone,
+            allDay: draft.allDay,
+          },
       organizerId: userId,
       revision: pinned?.revision ?? 0,
       stale,
@@ -150,6 +166,35 @@ export function EventEditor({
     setDiscard(false);
     form.change(patch);
   };
+  const movable = !disabled && (!pinned || pinned.recurrence === "none");
+  const { startDate, endDate, startTime, endTime, timeZone, allDay, title, color } = draft;
+  useLayoutEffect(() => {
+    const slot = { startDate, endDate, startTime, endTime, timeZone, allDay };
+    onSelection(form.ready && !validateTime(slot) ? { ...slot, title, color, movable } : null);
+  }, [
+    onSelection,
+    form.ready,
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+    timeZone,
+    allDay,
+    title,
+    color,
+    movable,
+  ]);
+  useLayoutEffect(() => () => onSelection(null), [onSelection]);
+  const focusTitle = () => document.getElementById("cal-edit-title")?.focus({ preventScroll: true });
+  useImperativeHandle(controls, () => ({
+    focus: focusTitle,
+    select: (slot) => {
+      if (!movable || validateTime(slot)) return false;
+      adjust(slot);
+      if (!title) focusTitle();
+      return true;
+    },
+  }));
   function leave(action: "reload" | "close") {
     if (form.pending) return;
     if (action === "reload" && dirty && !discard) {
@@ -159,6 +204,21 @@ export function EventEditor({
     if (action === "close") close();
     else reload();
   }
+  useEffect(() => {
+    function escape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || form.pending) return;
+      if (
+        document.querySelector(
+          '[role="listbox"],[role="dialog"],[role="menu"],[data-state="open"][aria-expanded="true"]',
+        )
+      )
+        return;
+      event.preventDefault();
+      close();
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [close, form.pending]);
   function field(name: keyof Draft) {
     const declaration = view.params.properties[name];
     const controlId = "cal-edit-" + name;
@@ -177,7 +237,9 @@ export function EventEditor({
     return (
       <div className="cal-field" data-field={name}>
         <label htmlFor={controlId}>
-          {name === "color" && <span className="cal-dot" style={{ backgroundColor: swatches[draft.color] }} />}
+          {name === "color" && (
+            <span className="cal-dot" style={{ backgroundColor: swatches[draft.color] }} />
+          )}
           {declaration.ui?.label}
         </label>
         {control}
@@ -190,7 +252,11 @@ export function EventEditor({
     <section className="cal-panel" aria-label="Event editor">
       <header className="cal-panel-heading">
         <h2>
-          {pinned?.recurrence && pinned.recurrence !== "none" ? "Edit series" : id ? "Edit event" : "New event"}
+          {pinned?.recurrence && pinned.recurrence !== "none"
+            ? "Edit series"
+            : id
+              ? "Edit event"
+              : "New event"}
         </h2>
         <Button
           type="button"
@@ -256,7 +322,9 @@ export function EventEditor({
                   : "Skipped dates · " + pinned.excludedDates.join(", ")}
               </p>
             ) : null}
-            {pinned?.guests.length ? <p className="cal-hint">Rescheduling asks guests to respond again.</p> : null}
+            {pinned?.guests.length ? (
+              <p className="cal-hint">Rescheduling asks guests to respond again.</p>
+            ) : null}
             {field("guestIds")}
             {people.error && (
               <p role="alert">

@@ -301,14 +301,17 @@
   font-variant-numeric: tabular-nums;
   user-select: none;
 }
-.sheet-grid .rdg-cell[role="columnheader"]:has([data-active-column]),
-.sheet-grid .rdg-row:has(.sheet-cell[data-in-range], .rdg-cell[aria-selected="true"]) .sheet-row-id {
+.sheet-grid:not([data-reference-source]) .rdg-cell[role="columnheader"]:has([data-active-column]),
+.sheet-grid:not([data-reference-source]) .rdg-row:has(.sheet-cell[data-in-range], .rdg-cell[aria-selected="true"]) .sheet-row-id {
   background: #d9eee4;
   color: #125d3e;
 }
 .sheet-grid .rdg-cell[aria-selected="true"] {
   outline: 2px solid var(--rdg-selection-color);
   outline-offset: -2px;
+}
+.sheet-grid[data-reference-source] .rdg-cell[aria-selected="true"] {
+  outline: none;
 }
 .sheet-grid .sheet-cell {
   position: relative;

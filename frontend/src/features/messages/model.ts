@@ -56,19 +56,32 @@ export type Timeline = {
   delta: boolean;
 };
 export type Upload = { name: string; data: string };
-export const reactions = { like: "👍", heart: "❤️", celebrate: "🎉", done: "✅", eyes: "👀", smile: "😄" } as const;
+export const reactions = {
+  like: "👍",
+  heart: "❤️",
+  celebrate: "🎉",
+  done: "✅",
+  eyes: "👀",
+  smile: "😄",
+} as const;
 export type Reaction = keyof typeof reactions;
 const names = { codex: "Codex", myflicker: "MyFlicker", workbuddy: "WorkBuddy" };
 export const agentName = (agent: Sender["agent"]) => (agent ? names[agent] : "");
 export const address = (id: string) => "/api/messages/" + encodeURIComponent(id);
 export const chatUrl = (id: string) => "/messages/" + encodeURIComponent(id);
 export const displaySize = (size: number) =>
-  size < 1024 ? size + " B" : size < 1048576 ? Math.ceil(size / 1024) + " KB" : (size / 1048576).toFixed(1) + " MB";
-export function write<T>(url: string, data: unknown, method: "POST" | "PUT" = "POST") {
+  size < 1024
+    ? size + " B"
+    : size < 1048576
+      ? Math.ceil(size / 1024) + " KB"
+      : (size / 1048576).toFixed(1) + " MB";
+export const testHeaders = (contact?: string): Record<string, string> =>
+  contact ? { "X-Message-Test-Contact": contact } : {};
+export function write<T>(url: string, data: unknown, method: "POST" | "PUT" = "POST", contact?: string) {
   return request<T>(url, {
     method,
     invalidate: false,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...testHeaders(contact) },
     body: JSON.stringify(data),
     timeoutMs: 30000,
   });

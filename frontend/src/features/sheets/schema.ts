@@ -1,3 +1,4 @@
+import { libraryDescription, libraryView } from "../docs/schema";
 import { choice, formView, identifier, integer, list, object, text } from "@/lib/pages/fields";
 import type { FieldSchema, PageSchema } from "@/lib/pages/schema";
 import { personField } from "@/lib/pages/people";
@@ -30,60 +31,14 @@ const action = (label: string, description: string, requires?: string[]) => ({
   returns: saved,
 });
 
-export const libraryFields = {
-  search: text("Search spreadsheets", 180, {
-    ui: { widget: "search", label: "Search spreadsheets", placeholder: "Search spreadsheets" },
-  }),
-  scope: {
-    ...choice(
-      "Collection",
-      { all: "All files", owned: "Owned by me", shared: "Shared with me", trash: "Trash" },
-      "all",
-    ),
-    ui: {
-      label: "Collection",
-      widget: "tabs",
-      labels: { all: "All files", owned: "Owned by me", shared: "Shared with me", trash: "Trash" },
-    },
-  } as FieldSchema,
-  offset: { ...integer("First workbook to display. Increase by 50 for the next page."), minimum: 0, default: 0 },
-  title: text("Workbook title", 180, { ui: { label: "Workbook title", placeholder: "Untitled spreadsheet" } }),
-  template: choice(
-    "Template",
-    { blank: "Blank spreadsheet", budget: "Team budget", tracker: "Project tracker", pipeline: "Hiring plan" },
-    "blank",
-  ),
-  workbookId: identifier("Workbook to restore from trash"),
-};
-
 export const sheetsPage: PageSchema = {
   asset_path: "recruitment/sheets/list",
-  display_name: "Sheets",
+  display_name: "Docs",
   screen: "sheets",
-  description:
-    "Browse and search accessible spreadsheets, create a private workbook or restore one you own. Open recruitment/sheets/workbook with an id to read or change cells.",
+  description: libraryDescription,
   default_view: "main",
   invocation: { kind: "page", target: "recruitment", route: "/sheets", handler: "recruitment/sheets/list" },
-  views: {
-    main: formView("Spreadsheet library.", "/sheets", libraryFields, [], {
-      actions: {
-        create: action(
-          "Create spreadsheet",
-          "Create and open a workbook using the selected template and optional title.",
-        ),
-        restore: action(
-          "Restore",
-          "Return the selected workbook from your trash to the library with its previous collaborators.",
-          ["workbookId"],
-        ),
-      },
-      resetOnChange: ["offset"],
-      returns: object("Current library page.", {
-        items: list("Workbooks in the current collection.", object("Accessible workbook.", summary)),
-        hasMore: flag("At least one more workbook exists on the next page."),
-      }),
-    }),
-  },
+  views: { main: libraryView(true) },
 };
 
 const style = object(
@@ -151,7 +106,10 @@ export const bookFields = {
     },
     "general",
   ),
-  color: text("Color", 7, { default: "#24583F", description: "Hex RGB value for color or fill, e.g. #24583F." }),
+  color: text("Color", 7, {
+    default: "#24583F",
+    description: "Hex RGB value for color or fill, e.g. #24583F.",
+  }),
   name: text("New name", 180, {
     description: "New workbook title or worksheet name. A sheet name may contain at most 31 characters.",
   }),
@@ -169,7 +127,12 @@ export const workbookPage: PageSchema = {
   description:
     "Read and edit a shared spreadsheet. Set tabId and range to select cells and inspect their inputs and calculated displays. Changes require an explicit action. Check the returned revision and read again to see recalculation.",
   default_view: "main",
-  invocation: { kind: "page", target: "recruitment", route: "/sheets/:id", handler: "recruitment/sheets/workbook" },
+  invocation: {
+    kind: "page",
+    target: "recruitment",
+    route: "/sheets/:id",
+    handler: "recruitment/sheets/workbook",
+  },
   views: {
     main: formView("Workbook editor.", "/sheets/:id", bookFields, ["id"], {
       actions: {
@@ -202,9 +165,11 @@ export const workbookPage: PageSchema = {
         ),
         rename: action("Rename spreadsheet", "Rename this workbook using name.", ["name"]),
         addTab: action("Add worksheet", "Append and open a new worksheet using name.", ["name"]),
-        renameTab: action("Rename worksheet", "Rename the active worksheet and update direct formula references.", [
-          "name",
-        ]),
+        renameTab: action(
+          "Rename worksheet",
+          "Rename the active worksheet and update direct formula references.",
+          ["name"],
+        ),
         deleteTab: action(
           "Delete worksheet",
           "Permanently delete the active worksheet. The last sheet and sheets referenced by formulas cannot be removed.",
@@ -242,7 +207,10 @@ export const workbookPage: PageSchema = {
             range: value("Selected A1 range."),
           }),
         ),
-        cells: list("Selected cells in row order, including blanks, capped at 1,000 per observation.", resultCell),
+        cells: list(
+          "Selected cells in row order, including blanks, capped at 1,000 per observation.",
+          resultCell,
+        ),
         truncated: flag("Select a smaller rectangle to inspect all cells."),
         sync: value("Current save or connection state. A pending or conflicting edit is not yet confirmed."),
         calculationError: value("Calculation failure, or empty for a healthy workbook."),

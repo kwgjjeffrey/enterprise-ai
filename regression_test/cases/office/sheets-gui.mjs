@@ -9,25 +9,24 @@ export const USECASE = {
     "Use an isolated signed-in owner on desktop and phone widths. Create a budget, edit formulas by hand and from the active page bridge, paste and format a range, verify keyboard editing, multi-sheet references, real-time peer edits, conflict resolution, export, import and trash recovery. Delete only this case’s workbooks.",
 };
 export const META = {
-  id: "ats.office.sheets.gui",
-  module: "office/sheets",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  effects: "isolated-write",
-  locks: [],
-  cost: "normal",
-  affectedPaths: [
+  "id": "ats.office.sheets.gui",
+  "module": "office/sheets",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [],
+  "cost": "normal",
+  "affectedPaths": [
     "frontend/src/features/sheets",
     "frontend/src/components/omni",
     "frontend/src/lib/office-events.ts",
     "frontend/src/lib/pages",
     "server/src/sheets",
-    "semantic-assets/recruitment/sheets",
+    "semantic-assets/recruitment/sheets"
   ],
-  statusReason:
-    "Reviewed 20261224T142055Z-02e38920 round 20261224T143652Z-29f07876. All 31 assertions and seven screenshots match the workflow. Verified authenticated browser traffic, two identities, both collision choices, dropped-response retry and scoped cleanup with zero generated workbooks left. Assistant transport is isolated.",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 31 assertions, observations and cleanup. Checked Calculated total exposes the original formula, Desktop workbook stays inside the shell, Escape cancels a grid edit."
 };
 export const REQUIREMENTS = { api: { state: "ready" }, database: { state: "ready" }, fixtures: { state: "ready" } };
 
@@ -107,7 +106,7 @@ export async function run(ctx) {
   p.on("request", (r) => {
     if (r.method() === "POST" && r.url() === origin + base) {
       const data = r.postDataJSON();
-      if ([title, imported].includes(data.title)) receipts.add(data.mutationId);
+      if ([title, imported, "Team budget"].includes(data.title)) receipts.add(data.mutationId);
     }
   });
   p.on("pageerror", (e) => errors.push(e.message));
@@ -164,26 +163,19 @@ export async function run(ctx) {
   };
   try {
     await p.setViewportSize({ width: 1440, height: 930 });
-    await p.goto(origin + "/sheets");
+    await p.goto(origin + "/docs");
     await button("New spreadsheet").waitFor();
-    await ctx.screenshot("Spreadsheet library");
-    await button("New spreadsheet").click();
-    await combo("Template").click();
-    await role("option", "Team budget").waitFor();
-    await p.keyboard.press("Escape");
-    await combo("Template").and(p.locator(":focus")).waitFor({ timeout: 3500 });
-    await ctx.assert(
-      "Escape restores template focus",
-      await combo("Template").evaluate((el) => el === document.activeElement),
-      true,
-    );
-    await choose("Template", "Team budget");
-    await p.locator("#new-workbook-title").fill(title);
-    const created = await post(base, () => button("Create").click());
+    await button("New document").waitFor();
+    await ctx.screenshot("Shared Docs library");
+    const created = await post(base, () => button("Team budget").click());
     path = base + "/" + created.id;
     const edit = (command, status) => post(path + "/changes", command, status);
     const structure = (label) => post(path + "/structure", () => button(label).click());
     await value("C6", "$7,790.00");
+    await ctx.assert("A template opens without a naming prompt", await p.getByRole("dialog").count(), 0);
+    await button("Rename Team budget").click();
+    await p.locator("#sheet-name").fill(title);
+    await structure("Rename");
     await cell("C6").click();
     await ctx.assert("Calculated total exposes the original formula", await formula.inputValue(), "=SUM(C2:C5)");
     await ctx.assert("Desktop workbook stays inside the shell", await fits(), true);
@@ -404,18 +396,18 @@ export async function run(ctx) {
     await item("Workbook menu", "Move to trash");
     await structure("Move to trash");
     await button("New spreadsheet").waitFor();
-    await role("tab", "Trash").click();
-    await field("Search spreadsheets").fill(marker);
+    await role("tab", "Archive").click();
+    await field("Search documents").fill(marker);
     await p.getByText(title, { exact: true }).waitFor();
-    await structure("Restore");
+    await structure("Restore " + title);
     await value("A8", "Remote revision");
-    await role("link", "All spreadsheets").click();
+    await role("link", "Back to documents").click();
     await p.setViewportSize({ width: 390, height: 844 });
     await p.getByText(title, { exact: true }).waitFor();
     await ctx.assert("Phone spreadsheet library fits", await fits(), true);
     await ctx.screenshot("Phone library after restore");
     await p.setViewportSize({ width: 1440, height: 930 });
-    await button("Import").click();
+    await button("Import spreadsheet").click();
     await p.locator('input[type="file"]').setInputFiles({
       name: imported + ".xlsx",
       mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import FullCalendar from "@fullcalendar/react";
 import type { EventApi, EventContentArg, EventInput } from "@fullcalendar/core";
@@ -28,16 +28,18 @@ import { pageUrl } from "@/lib/pages/navigation";
 import { usePageObservation, usePageParams } from "@/lib/pages/use-page";
 import { cancelEvent, editEvent, eventPath, events, reply, skipEvent } from "./api";
 import { EventDetails } from "./EventDetails";
-import { EventEditor } from "./EventEditor";
+import { EventEditor, type EditorControls, type CalendarSelection } from "./EventEditor";
 import { calendarEventPage, calendarPage } from "./schema";
 import {
   calendarDate,
+  canvasSlot,
   clockTime,
   coversDate,
   dateLabel,
   dayOf,
   displayedStart,
   nextSlot,
+  onClock,
   selectedSlot,
   swatches,
   today,
@@ -45,7 +47,15 @@ import {
   utcDay,
   viewNames,
 } from "./time";
-import type { Appointment, EventList, Occurrence, Schedule, ScheduleAction, ViewParams, ViewRange } from "./types";
+import type {
+  Appointment,
+  EventList,
+  Occurrence,
+  Schedule,
+  ScheduleAction,
+  ViewParams,
+  ViewRange,
+} from "./types";
 import { useRemote } from "./use-remote";
 import { ZoneField } from "./ZoneField";
 import "./calendar.css";
@@ -76,7 +86,89 @@ function scheduledEvent(item: Occurrence, editable: boolean): EventInput {
   };
 }
 
+const previewId = "calendar-selection";
+const snapMinutes = 15;
+const slotMinutes = 30;
+
+// Decorate the time column owned by FullCalendar. Read the same slat positions
+// as the library so the marker survives scrolling and variable row heights.
+function useSlotHint(enabled: boolean) {
+  const active = useRef<HTMLElement | null>(null);
+  function clear() {
+    if (active.current) {
+      delete active.current.dataset.slotHint;
+      active.current.style.removeProperty("--cal-hint-start");
+      active.current.style.removeProperty("--cal-hint-height");
+      active.current = null;
+    }
+  }
+  useEffect(() => clear, [enabled]);
+  function show(e: PointerEvent<HTMLDivElement>) {
+    if (!enabled || e.buttons || e.pointerType !== "mouse" || !(e.target instanceof Element)) return clear();
+    const row = e.target.closest<HTMLElement>(".fc-timegrid-slot-lane");
+    if (!row?.dataset.time) return clear();
+    const body = row.closest(".fc-timegrid-body");
+    if (!body) return clear();
+    const inside = (element: HTMLElement) => {
+      const rect = element.getBoundingClientRect();
+      return e.clientX >= rect.left && e.clientX < rect.right;
+    };
+    const column =
+      active.current && inside(active.current)
+        ? active.current
+        : Array.from(body.querySelectorAll<HTMLElement>(".fc-timegrid-col-frame")).find(inside);
+    if (!column) return clear();
+    if (active.current !== column) clear();
+    const rect = column.getBoundingClientRect();
+    const [hour, minute] = row.dataset.time.split(":").map(Number);
+    const slot = row.getBoundingClientRect();
+    const height = (slot.height * snapMinutes) / slotMinutes;
+    const offset = Math.max(
+      0,
+      Math.min(slotMinutes / snapMinutes - 1, Math.floor((e.clientY - slot.top) / height)),
+    );
+    const time = String(hour).padStart(2, "0") + ":" + String(minute + snapMinutes * offset).padStart(2, "0");
+    if (column.dataset.slotHint === time) return;
+    active.current = column;
+    column.dataset.slotHint = time;
+    column.style.setProperty("--cal-hint-start", slot.top - rect.top + offset * height + "px");
+    column.style.setProperty("--cal-hint-height", height + "px");
+  }
+  return { onPointerMove: show, onPointerDown: clear, onPointerLeave: clear, onScrollCapture: clear };
+}
+
+function previewEvent(draft: CalendarSelection): EventInput {
+  const instant = (day: string, time: string) =>
+    Math.min(
+      ...onClock(day, time, draft.timeZone)
+        .getPossibleOffsets()
+        .map((t) => t.toMillis()),
+    );
+  const color = swatches[draft.color];
+  return {
+    id: previewId,
+    title: draft.title.trim() || "New event",
+    allDay: draft.allDay,
+    start: draft.allDay ? draft.startDate : instant(draft.startDate, draft.startTime),
+    end: draft.allDay
+      ? dayOf(utcDay(draft.endDate).plus({ days: 1 }))
+      : instant(draft.endDate, draft.endTime),
+    backgroundColor: color + "25",
+    borderColor: color,
+    textColor: color,
+    classNames: ["cal-meeting", "cal-selection"],
+    editable: draft.movable,
+    interactive: true,
+  };
+}
 function eventContents(arg: EventContentArg) {
+  if (arg.event.id === previewId || !arg.event.extendedProps.item)
+    return (
+      <div className="cal-meeting-content" title={arg.event.title}>
+        {arg.timeText && arg.view.type !== "listMonth" && <time>{arg.timeText}</time>}
+        <strong>{arg.event.title}</strong>
+      </div>
+    );
   const item = arg.event.extendedProps.item as Occurrence;
   return (
     <div className="cal-meeting-content" title={item.title + (item.location ? " · " + item.location : "")}>
@@ -163,7 +255,9 @@ function DaySummary({
             <span>
               <strong>{item.title}</strong>
               <small>
-                {item.allDay ? "All day" : clockTime(item.startsAt, zone) + " – " + clockTime(item.endsAt, zone)}
+                {item.allDay
+                  ? "All day"
+                  : clockTime(item.startsAt, zone) + " – " + clockTime(item.endsAt, zone)}
               </small>
             </span>
           </Button>
@@ -180,7 +274,13 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   const navigate = useNavigate();
   const editing = location.pathname === calendarEventPage.invocation.route;
   const controls = usePageParams(calendarPage, "main");
-  const params = controls.params as ViewParams;
+  const [viewOverrides, setViewOverrides] = useState<Partial<ViewParams>>({});
+  const [preview, setPreview] = useState<CalendarSelection | null>(null);
+  const editor = useRef<EditorControls>(null);
+  useEffect(() => {
+    if (!editing) setViewOverrides({});
+  }, [editing]);
+  const params = { ...controls.params, ...(editing ? viewOverrides : {}) } as ViewParams;
   const { day, zone, error: dateError } = calendarDate(params);
   const selected = params.id;
   const panel = editing || Boolean(selected);
@@ -267,27 +367,45 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   const listError = dateError || schedule.error;
   const invalidSelection = Boolean(new URLSearchParams(location.search).get("id") && !selected);
   const error = listError || detail.error || (invalidSelection ? "Invalid event link." : undefined);
-  const active = useMemo(
-    () => items.map((row) => scheduledEvent(row, !editing && !pending)),
-    [items, editing, pending],
-  );
+  const active = useMemo(() => {
+    const selectedDraft = editing && preview && (!selected || event?.recurrence === "none") ? preview : null;
+    const events = items
+      .filter((row) => !selectedDraft || row.id !== selected)
+      .map((row) => scheduledEvent(row, !editing && !pending));
+    if (selectedDraft) events.push(previewEvent(selectedDraft));
+    return events;
+  }, [items, editing, preview, selected, event?.recurrence, pending]);
+  const allowSelection = !pending && !invalidSelection && (!editing || Boolean(preview?.movable));
+  const slotHint = useSlotHint(allowSelection);
   const change: CalendarChange = (patch) => {
-    if (editing || pending) return;
+    if (pending) return;
+    if (editing) {
+      setViewOverrides((previous) => ({ ...previous, ...patch }));
+      return;
+    }
     controls.change({ id: "", occurrence: "", ...patch });
   };
-  const open = (row: Occurrence) => change({ id: row.id, occurrence: row.startDate });
+  const open = (row: Occurrence) => {
+    if (!editing) change({ id: row.id, occurrence: row.startDate });
+  };
   const navigateSchedule = (patch: Partial<ViewParams>) =>
     navigate(
       {
         pathname: calendarPage.invocation.route,
-        search: pageUrl(calendarPage, "main", { ...params, id: "", occurrence: "", ...patch }).split("?")[1] ?? "",
+        search:
+          pageUrl(calendarPage, "main", { ...params, id: "", occurrence: "", ...patch }).split("?")[1] ?? "",
         hash: location.hash,
       },
       { replace: true },
     );
   const openEditor = (slot?: Schedule, editId = "") => {
-    if (editing || pending) return;
+    if (pending) return;
+    if (editing) {
+      if (slot) editor.current?.select(slot);
+      return;
+    }
     const query = new URLSearchParams(controls.query);
+    if (slot) query.set("date", slot.startDate);
     if (editId) query.set("id", editId);
     else {
       query.delete("id");
@@ -298,10 +416,14 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
       { state: slot ? { slot } : null },
     );
   };
-  const newEvent = () => openEditor(nextSlot(day, zone));
+  const newEvent = () => {
+    const slot = nextSlot(day, zone);
+    openEditor(slot);
+    return slot;
+  };
   function step(where: "prev" | "next" | "today") {
     const api = calendar.current?.getApi();
-    if (!api || editing || pending) return;
+    if (!api || pending) return;
     api[where]();
     change({ date: toDay(api.getDate(), zone) });
   }
@@ -323,6 +445,7 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   }
   const run = (action: string) =>
     exclusive(async () => {
+      if (action === "reserve") return newEvent();
       if (!event || event.id !== selected || detail.pending) throw new Error("Open the event first.");
       if (action === "skip" || action === "cancel") {
         if (event.organizerId !== userId) throw new Error("Only the organizer can cancel events.");
@@ -336,7 +459,8 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
         return { id: event.id };
       }
       const mine = event.guests.find((guest) => guest.id === userId);
-      if (!mine || !Object.hasOwn(responseMap, action)) throw new Error("Choose an invitation to respond to.");
+      if (!mine || !Object.hasOwn(responseMap, action))
+        throw new Error("Choose an invitation to respond to.");
       const response = responseMap[action as keyof typeof responseMap];
       const updated = await reply(event, mine.response, response);
       setNotice("Response saved.");
@@ -358,13 +482,23 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   function move(change: { event: EventApi; revert: () => void }) {
     const row = change.event.extendedProps.item as Occurrence;
     const { start, end, allDay } = change.event;
+    if (change.event.id === previewId) {
+      if (
+        !start ||
+        !preview ||
+        !editor.current?.select(selectedSlot(start, end, allDay, allDay ? zone : preview.timeZone))
+      )
+        change.revert();
+      return;
+    }
     if (!start || editing || row.organizerId !== userId || row.recurrence !== "none" || locked.current) {
       change.revert();
       return;
     }
     void exclusive(async () => {
       const current = await request<Appointment>(eventPath(row.id));
-      if (current.revision !== row.revision) throw new Error("The event changed. Open it again to reschedule.");
+      if (current.revision !== row.revision)
+        throw new Error("The event changed. Open it again to reschedule.");
       const timing = selectedSlot(start, end, allDay, allDay ? zone : current.timeZone);
       await editEvent(current, { ...toDraft(current), ...timing });
       setNotice("Event rescheduled.");
@@ -374,7 +508,7 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
   const showSidebar = !compact && !panel;
   return (
     <div ref={root} className="cal-workspace" data-inspecting={panel} data-editing={editing}>
-      <div className="cal-board" inert={editing}>
+      <div className="cal-board" data-selectable={allowSelection}>
         <header className="cal-toolbar">
           <div className="cal-period">
             <Button
@@ -420,10 +554,12 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
                 <SlidersHorizontal />
               </Button>
             )}
-            <Button onClick={newEvent} aria-label="New event">
-              <Plus data-icon="inline-start" />
-              New event
-            </Button>
+            {!editing && (
+              <Button onClick={newEvent} aria-label="New event">
+                <Plus data-icon="inline-start" />
+                New event
+              </Button>
+            )}
           </div>
         </header>
         {!showSidebar && showFilters && (
@@ -489,7 +625,7 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
               />
             </aside>
           )}
-          <div className="cal-viewport" ref={viewport} aria-busy={schedule.pending}>
+          <div className="cal-viewport" ref={viewport} aria-busy={schedule.pending} {...slotHint}>
             <FullCalendar
               ref={calendar}
               plugins={plugins}
@@ -512,27 +648,51 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
                 params.mode === "month" ? { weekday: "short" } : { weekday: "short", day: "numeric" }
               }
               noEventsContent={
-                schedule.pending ? "Loading schedule…" : listError ? "Schedule unavailable" : "No events this month"
+                schedule.pending
+                  ? "Loading schedule…"
+                  : listError
+                    ? "Schedule unavailable"
+                    : "No events this month"
               }
               events={active}
               eventContent={eventContents}
               eventDisplay="block"
-              editable={!editing && !pending}
-              selectable={!editing && !pending}
+              editable={allowSelection}
+              selectable={allowSelection}
+              eventResizableFromStart
+              selectMirror
+              slotDuration={{ minutes: slotMinutes }}
+              snapDuration={{ minutes: snapMinutes }}
               selectMinDistance={5}
               longPressDelay={450}
               eventClick={(arg) => {
                 arg.jsEvent.preventDefault();
-                open(arg.event.extendedProps.item);
+                if (arg.event.id === previewId) editor.current?.focus();
+                else open(arg.event.extendedProps.item);
               }}
               eventDrop={move}
               eventResize={move}
-              dateClick={(arg) =>
-                openEditor(arg.allDay ? nextSlot(arg.dateStr, zone) : selectedSlot(arg.date, null, false, zone))
-              }
+              dateClick={(arg) => {
+                if (!allowSelection) return;
+                if (arg.allDay && arg.view.type === "dayGridMonth") {
+                  const slot = nextSlot(arg.dateStr, zone);
+                  if (editing && preview) {
+                    const shift = utcDay(arg.dateStr).diff(utcDay(preview.startDate), "days").days;
+                    openEditor({
+                      ...slot,
+                      startDate: arg.dateStr,
+                      endDate: dayOf(utcDay(preview.endDate).plus({ days: shift })),
+                      startTime: preview.startTime,
+                      endTime: preview.endTime,
+                      allDay: preview.allDay,
+                      timeZone: preview.timeZone,
+                    });
+                  } else openEditor(slot);
+                } else openEditor(canvasSlot(arg.date, null, arg.allDay, zone, preview));
+              }}
               select={(arg) => {
                 arg.view.calendar.unselect();
-                openEditor(selectedSlot(arg.start, arg.end, arg.allDay, zone));
+                openEditor(canvasSlot(arg.start, arg.end, arg.allDay, zone, preview));
               }}
             />
             {schedule.pending && !schedule.data && (
@@ -556,6 +716,8 @@ export function Calendar({ userId = "" }: { userId: string | undefined }) {
         ) : (
           <EventEditor
             key={selected + "/" + editorVersion}
+            controls={editor}
+            onSelection={setPreview}
             id={selected}
             source={event}
             loadError={detail.error}

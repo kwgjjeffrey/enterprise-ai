@@ -6,6 +6,7 @@ import { CollaborationCaret } from "@tiptap/extension-collaboration-caret";
 import { TableKit } from "@tiptap/extension-table";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import type { DocumentSync } from "./collaboration";
+import { commentMarks } from "./annotations";
 import { userColor } from "./presence";
 
 function safeUrl(href: string) {
@@ -31,6 +32,7 @@ export function extensions(sync: DocumentSync, userId: string) {
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: true } }),
     Placeholder.configure({ placeholder: "Start writing…" }),
+    commentMarks,
     Collaboration.configure({ document: sync.doc }),
     CollaborationCaret.configure({
       provider: { awareness: sync.awareness },
@@ -81,6 +83,26 @@ export function reconcileCaret(editor: Editor, event: KeyboardEvent) {
 export function selection(editor: Editor) {
   const { from, to } = editor.state.selection;
   return { from, to, text: editor.state.doc.textBetween(from, to, "\n") };
+}
+
+// A double click followed immediately by a shortcut can precede ProseMirror's
+// selectionchange. Use the browser range only when it belongs to this editor.
+export function commentQuote(editor: Editor, fromBrowser = false) {
+  const { view } = editor;
+  if (fromBrowser && !view.composing) {
+    const browser = view.dom.ownerDocument.getSelection();
+    if (browser && !browser.isCollapsed && browser.rangeCount) {
+      const range = browser.getRangeAt(0);
+      if (view.dom.contains(range.commonAncestorContainer)) {
+        const from = view.posAtDOM(range.startContainer, range.startOffset);
+        const to = view.posAtDOM(range.endContainer, range.endOffset);
+        const current = editor.state.selection;
+        if (from < to && (current.from !== from || current.to !== to))
+          editor.commands.setTextSelection({ from, to });
+      }
+    }
+  }
+  return Array.from(selection(editor).text.slice(0, 2000)).slice(0, 1000).join("");
 }
 
 export function headings(editor: Editor) {

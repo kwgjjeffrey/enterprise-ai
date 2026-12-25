@@ -1,8 +1,23 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { initSync } from "@ironcalc/wasm-xlsx";
+import { initSync, Model } from "@ironcalc/wasm-xlsx";
 import { Calculator, readXlsx, shifted } from "../src/features/sheets/engine";
+import {
+  byName,
+  categories,
+  cycleAbsolute,
+  finishFormula,
+  formulaContext,
+  functions,
+  insertFunction,
+  pointSpan,
+  ranges,
+  reference,
+  replace,
+  searchFunctions,
+  unavailable,
+} from "../src/features/sheets/formulas";
 import {
   address,
   area,
@@ -30,6 +45,108 @@ const tabs = [
 function cell(address: string, input: string, tab = 0, style: Style = {}): Cell {
   return { tabId: tabs[tab].id, address, input, style };
 }
+
+test("the complete function list matches the embedded IronCalc build", () => {
+  assert.equal(functions.length, 493);
+  assert.equal(byName.size, functions.length);
+  assert.equal(unavailable.size, 4);
+  const model = new Model("Catalog", "en", "UTC", "en");
+  try {
+    for (const { name, group, summary } of functions) {
+      assert.ok(categories[group] && summary, name);
+      model.setUserInput(0, 1, 1, "=" + name + "()");
+      assert.ok(!["#N/IMPL!", "#NAME?"].includes(model.getFormattedCellValue(0, 1, 1)), name);
+    }
+    for (const name of unavailable) {
+      assert.ok(!byName.has(name));
+      model.setUserInput(0, 1, 1, "=" + name + "()");
+      assert.equal(model.getFormattedCellValue(0, 1, 1), "#N/IMPL!", name);
+    }
+  } finally {
+    model.free();
+  }
+  assert.equal(searchFunctions("")[0], functions[0]);
+  assert.equal(searchFunctions("su")[0].name, "SUM");
+  assert.equal(searchFunctions("average")[0].name, "AVERAGE");
+  assert.ok(searchFunctions("adds total").some((item) => item.name === "SUM"));
+  assert.deepEqual(searchFunctions("nonexistent-function"), []);
+});
+
+test("inserting functions and pointing keep the rest of the draft and its caret", () => {
+  const caret = (at: number) => ({ start: at, end: at });
+  assert.deepEqual(insertFunction("=IF(AA1,su,0)", caret(10), byName.get("SUM")!), {
+    input: "=IF(AA1,SUM(,0)",
+    caret: 12,
+    span: { start: 8, end: 12 },
+  });
+  assert.equal(insertFunction("=suM(B4)", caret(3), byName.get("SUMIF")!).input, "=SUMIF(B4)");
+  assert.equal(insertFunction("", caret(0), byName.get("TODAY")!).input, "=TODAY()");
+  assert.equal(pointSpan("ordinary", caret(5)), undefined);
+  assert.equal(pointSpan('="A1"', caret(3)), undefined);
+  assert.deepEqual(pointSpan("=SUM(", caret(5)), caret(5));
+  assert.deepEqual(pointSpan("=A1+B2", caret(5)), { start: 4, end: 6 });
+  const range = reference(point("C9"), point("B4"));
+  const first = replace("=SUM(", caret(5), range);
+  assert.equal(first.input, "=SUM(B4:C9");
+  assert.deepEqual(pointSpan(first.input, caret(first.caret), first.span), first.span);
+  assert.equal(finishFormula(first.input), "=SUM(B4:C9)");
+  let value = first.input;
+  for (const expected of ["$B$4:$C$9", "B$4:C$9", "$B4:$C9", "B4:C9"]) {
+    value = cycleAbsolute(value, value.length)!.input;
+    assert.equal(value, "=SUM(" + expected);
+  }
+});
+
+test("cross-sheet picks escape names and F4 only changes coordinates", () => {
+  const ref = reference(point("C4"), point("A2"), "Q1's Plan");
+  assert.equal(ref, "'Q1''s Plan'!A2:C4");
+  const formula = "=SUM(" + ref + ",Sales!A2,A1)";
+  const found = ranges(formula);
+  assert.deepEqual(
+    found.map((r) => r.sheet),
+    ["Q1's Plan", "Sales", undefined],
+  );
+  assert.equal(cycleAbsolute(formula, 5 + ref.length)!.input, "=SUM('Q1''s Plan'!$A$2:$C$4,Sales!A2,A1)");
+  assert.deepEqual(pointSpan(formula, { start: 5 + ref.length, end: 5 + ref.length }), {
+    start: 5,
+    end: 5 + ref.length,
+  });
+});
+
+test("formula diagnostics distinguish quoted text, nested arguments and incomplete expressions", () => {
+  const input = '=IF(A1="a,""B2""(",SUM(C3,D4';
+  const ctx = formulaContext(input, input.length);
+  assert.equal(ctx.at?.argument, 2);
+  assert.equal(ctx.fn?.name, "SUM");
+  assert.equal(ctx.open, 2);
+  assert.equal(finishFormula(input), input + "))");
+  assert.deepEqual(
+    ranges(input).map(({ start, end }) => input.slice(start, end)),
+    ["A1", "C3", "D4"],
+  );
+  assert.equal(formulaContext("=IF({1,2},A1,", 13).at?.argument, 3);
+  assert.equal(formulaContext("=IF(A1,SUM(B2),0)", 9).fn?.name, "IF");
+  assert.equal(formulaContext("=SUM(A1", 7).prefix, "");
+  assert.match(formulaContext("=SOMM(", 6).warning, /Unknown function SOMM/);
+  assert.match(formulaContext("=FORECAST.ETS(", 14).warning, /not supported/);
+  assert.match(formulaContext("=TODAY(2)", 9).warning, /at most/);
+  assert.match(formulaContext("=SUM(A1))", 9).warning, /Unexpected/);
+  for (const s of ["Text (", '=IF(A1,"yes', "=SUM(", "=SUM(A1+", "=SUM(B1,"])
+    assert.equal(finishFormula(s), s);
+});
+
+test("previews are read-only, bounded and invalidated by peer edits", () => {
+  const calc = new Calculator();
+  calc.update(tabs, [cell("A1", "5"), cell("B2", "=A1*2"), cell("B3", "=B2+1")], true);
+  const check = (input: string) => calc.complete("tab-a", "B2", input, input.length, input).preview;
+  assert.deepEqual(check("=SUM(A1,7)"), { display: "12", error: false });
+  assert.deepEqual(check("=1/0"), { display: "#DIV/0!", error: true });
+  assert.equal(check("=SUM(A1:A100000)"), undefined);
+  assert.equal(check("=SEQUENCE(10000)"), undefined);
+  const updated = calc.update(tabs, [cell("A1", "7")], false);
+  assert.equal(updated.find((c) => c.address === "B3")?.display, "15");
+  assert.equal(check("=SUM(A1,7)")?.display, "14");
+});
 
 test("sparse A1 bounds and range projection", () => {
   for (let col = 1; col <= 1024; col++) assert.deepEqual(point(address(100_000, col)), { row: 100_000, col });
@@ -283,7 +400,9 @@ test("cold startup and queue wait do not spend a formula's execution budget", as
       this.stopped = true;
     }
   }
-  const originals = ["Worker", "window"].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
+  const originals = ["Worker", "window"].map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  );
   t.after(() => {
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);

@@ -3,27 +3,28 @@ import { docsFixture } from "../../../support/office-docs.mjs";
 export const USECASE = {
   name: "Edit, share, disconnect and restore a Docs page",
   description:
-    "Sign into an isolated account, create a document with the visible controls, edit text, apply marks, insert a table and comment on a selection. Share through the directory, observe a collaborator's change, interrupt a local save and recover it on reload. Inspect the narrow layout and restore version 1. Remove the case-owned document.",
+    "Sign into an isolated account, create a document with the visible controls, edit text, apply marks, insert a table and comment on a selection. Share through the directory, observe a collaborator's change, interrupt a local save and recover it on reload. Inspect the narrow layout and restore the first named version. Remove the case-owned document.",
 };
 export const META = {
-  id: "ats.office.docs.gui",
-  module: "office/docs",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  effects: "isolated-write",
-  locks: ["write:docs-client"],
-  cost: "normal",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.docs.gui",
+  "module": "office/docs",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [
+    "write:docs-client"
+  ],
+  "cost": "normal",
+  "requires": [],
+  "affectedPaths": [
     "frontend/src/features/docs",
     "frontend/src/lib/office-events.ts",
     "frontend/src/lib/office-draft.ts",
-    "server/src/documents",
+    "server/src/documents"
   ],
-  statusReason:
-    "Reviewed browser evidence for toolbar marks, table persistence, sharing, interrupted writes, IndexedDB reload, narrow layout, restore and fixture cleanup in run 20261224T141838Z-21d58d12.",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 17 assertions, observations and cleanup. Checked An empty rename is disabled, Text entered before naming is persisted, The inline composer quotes the selected word."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -41,6 +42,11 @@ export async function run(ctx) {
   const saved = () => p.getByText("Saved", { exact: true }).waitFor({ timeout: 8000 });
   const dialog = p.getByRole("dialog");
   const exact = (text) => p.getByText(text, { exact: true });
+  let createdKey;
+  p.on("request", (request) => {
+    if (request.method() === "POST" && request.url() === origin + "/api/docs")
+      createdKey = request.postDataJSON().operationId;
+  });
   const firstBody = "Launch outline\nReview meeting";
   const interrupted = "**/api/docs/*/updates";
   try {
@@ -49,41 +55,79 @@ export async function run(ctx) {
     await textbox("Search documents").fill(key);
     await exact("No matching documents").waitFor();
     await button("New document").click();
-    await textbox("Document title").fill("");
-    await ctx.assert("Empty titles cannot be submitted", await button("Create document").isDisabled(), true);
-    await combo("Template").press("ArrowDown");
-    await p.getByRole("option", { name: "Meeting notes" }).waitFor();
-    await p.waitForFunction(() => document.activeElement?.getAttribute("role") === "option");
-    await p.keyboard.press("Escape");
-    await p.getByRole("option", { name: "Meeting notes" }).waitFor({ state: "hidden" });
-    await p.waitForFunction(() => document.activeElement?.getAttribute("role") === "combobox", undefined, {
-      timeout: 2500,
-    });
-    await ctx.assert(
-      "Escape returns focus to the template control",
-      await combo("Template").evaluate((el) => el === document.activeElement),
-      true,
-    );
-    await p.keyboard.press("Escape");
-    await dialog.waitFor({ state: "hidden" });
-    await button("Blank document").click();
-    await textbox("Document title").fill(title);
-    await textbox("Text").fill(firstBody);
-    await button("Create document").click();
     await p.waitForURL("**/docs/*");
     const path = "/" + new URL(p.url()).pathname.split("/")[2];
     const read = () => api("GET", path);
-    await editor.getByText("Launch outline").waitFor();
-    await ctx.assert("Initial content is already persisted", (await read()).text, firstBody);
+    await editor.waitFor();
+    await p.waitForFunction(() => document.activeElement?.matches(".docs-prose"));
+    await ctx.assert("New document starts in the text editor", await dialog.count(), 0);
+    await p.keyboard.type("Launch outline");
+    await p.keyboard.press("Enter");
+    await p.keyboard.type("Review meeting");
+    await saved();
+    await button("Rename document").click();
+    await textbox("Document title").fill("");
+    await ctx.assert("An empty rename is disabled", await button("Rename").isDisabled(), true);
+    await textbox("Document title").fill(title);
+    await button("Rename").click();
+    await dialog.waitFor({ state: "hidden" });
+    await saved();
+    const firstRevision = (await read()).revision;
+    await ctx.assert("Text entered before naming is persisted", (await read()).text, firstBody);
     await editor.getByText("Launch outline").dblclick({ position: { x: 7, y: 10 } });
     await button("Bold").click();
     await editor.locator("strong").filter({ hasText: "Launch" }).waitFor();
     await saved();
-    await button("Comments").click();
+    await editor.getByText("Review meeting").click();
+    await editor
+      .locator("strong")
+      .first()
+      .dblclick({ position: { x: 6, y: 9 } });
+    await button("Comment on selection").click();
+    await textbox("Comment").and(p.locator(":focus")).waitFor();
+    await ctx.assert(
+      "The inline composer quotes the selected word",
+      await p.locator(".docs-selection blockquote").innerText(),
+      "Launch",
+    );
+    await ctx.screenshot("Write a comment at the selection without opening a sidebar");
+    await p.keyboard.press("Escape");
+    await editor.and(p.locator(":focus")).waitFor();
+    await editor.getByText("Review meeting").dblclick({ position: { x: 7, y: 10 } });
+    await p.keyboard.press("Control+Alt+m");
+    await textbox("Comment").and(p.locator(":focus")).waitFor();
+    await ctx.assert(
+      "Shortcut uses the new selection",
+      await p.locator(".docs-selection blockquote").innerText(),
+      "Review",
+    );
+    await textbox("Comment").fill("Unsent review note");
+    await editor
+      .locator("strong")
+      .first()
+      .dblclick({ position: { x: 6, y: 9 } });
+    await button("Comment on selection").click();
+    await ctx.assert(
+      "A different selection starts its own comment",
+      await textbox("Comment").inputValue(),
+      "",
+    );
     await ctx.assert("Blank comments are disabled", await button("Post comment").isDisabled(), true);
     await textbox("Comment").fill("Verify next steps.");
-    await button("Post comment").click();
+    await p.keyboard.press("Control+Enter");
     await p.getByRole("article").filter({ hasText: "Verify next steps." }).waitFor();
+    await ctx.assert(
+      "The other quote still owns the unsent draft",
+      await p.getByRole("article", { name: "Unsent comment" }).locator("blockquote").innerText(),
+      "Review",
+    );
+    await button("Resume draft").click();
+    await ctx.assert(
+      "Resume restores the unsent text",
+      await textbox("Comment").inputValue(),
+      "Unsent review note",
+    );
+    await textbox("Comment").fill("");
     await ctx.assert(
       "Comment preserves the selected quote",
       (await api("GET", path + "/comments")).items[0].quote,
@@ -140,7 +184,9 @@ export async function run(ctx) {
 
     // Only fail the local POST. The database stays available, so checking the
     // server before reload distinguishes a journal recovery from a prior save.
-    await p.route(interrupted, (route) => route.fulfill({ status: 503, json: { message: "Sync interrupted." } }));
+    await p.route(interrupted, (route) =>
+      route.fulfill({ status: 503, json: { message: "Sync interrupted." } }),
+    );
     await editor.getByText("Added by a collaborator.").click();
     await p.keyboard.press("End");
     await p.keyboard.insertText(" Offline draft.");
@@ -176,7 +222,7 @@ export async function run(ctx) {
     );
     await ctx.screenshot("Narrow editor after reconnect");
     await button("Version history").click();
-    await exact("Version 1").click();
+    await exact("Version " + firstRevision).click();
     await button("Restore version").waitFor();
     await ctx.screenshot("Narrow version preview");
     await button("Restore version").click();
@@ -195,6 +241,6 @@ export async function run(ctx) {
     await ctx.screenshot("Restored document in narrow library");
   } finally {
     await p.unroute(interrupted);
-    cleanup();
+    cleanup(createdKey);
   }
 }

@@ -5,26 +5,28 @@ export const USECASE = {
     "Create and reorganize a private three-level fixture. Verify administrator checks, version conflicts and cyclic concurrent manager assignments. Confirm complete reporting paths and prevent deletion of assigned departments. Restore the original configuration and remove temporary accounts.",
 };
 export const META = {
-  id: "ats.office.people.api",
-  module: "office/people",
-  surface: "integration",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  statusReason:
-    "Reviewed 20 assertions, Run 20261224T145027Z-2ecb3c1c, round 20261224T145102Z-ea579891. Verified concurrent cycle rejection, stale revisions, admin checks, department paths and scoped cleanup.",
-  effects: "isolated-write",
-  locks: ["write:departments", "write:directory"],
-  cost: "fast",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.people.api",
+  "module": "office/people",
+  "surface": "integration",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 1, 20 assertions, observations and cleanup. Checked Application registration and the original ATS entry agree, No anonymous enterprise directory, All new identities visible before assignment.",
+  "effects": "isolated-write",
+  "locks": [
+    "write:departments",
+    "write:directory"
+  ],
+  "cost": "fast",
+  "requires": [],
+  "affectedPaths": [
     "server/src/people",
     "server/src/department",
     "server/migrations/0037_people.sql",
     "server/src/workspace.rs",
     "semantic-assets/recruitment/api/people",
-    "server/config/applications.json",
-  ],
+    "server/config/applications.json"
+  ]
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -58,7 +60,7 @@ export async function run(ctx) {
       "Applications are grouped and ordered by domain",
       domains.map((d) => [d.id, d.applications.map((a) => a.id)]),
       [
-        ["collaboration", ["messages", "docs", "sheets", "calendar"]],
+        ["collaboration", ["messages", "docs", "calendar"]],
         ["people", ["people", "ats"]],
       ],
     );

@@ -112,6 +112,12 @@ returns:
   values.availability: Show as.
   options.people[].value: Value to assign.
   options.people[].label: Label shown by the page.
+  selection.startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+  selection.startTime: "Start time. Value: HH:mm, 24-hour local time."
+  selection.endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+  selection.endTime: "End time. Value: HH:mm, 24-hour local time."
+  selection.allDay: An all-day selection covers both boundary dates.
+  selection.timeZone: IANA zone of the selected local times.
   organizerId: Current organizer account.
   revision: Revision pinned when editing began, zero for a new meeting.
   stale: A changed event must be reloaded before saving.

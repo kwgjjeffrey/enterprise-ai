@@ -67,6 +67,7 @@ function Content({ body }: { body: string }) {
 
 type RowProps = {
   roomId: string;
+  testContact?: string;
   message: Message;
   mine: boolean;
   quoteAuthor?: string;
@@ -79,6 +80,7 @@ type RowProps = {
 };
 export const MessageRow = memo(function MessageRow({
   roomId,
+  testContact,
   message: m,
   mine,
   quoteAuthor,
@@ -132,7 +134,7 @@ export const MessageRow = memo(function MessageRow({
     setPicker(false);
     void task.run(async () => {
       const active = !m.reactions.some((item) => item.reaction === reaction && item.mine);
-      await write(path + "/reaction", { reaction, active }, "PUT");
+      await write(path + "/reaction", { reaction, active }, "PUT", testContact);
       refresh();
     });
   }
@@ -172,7 +174,9 @@ export const MessageRow = memo(function MessageRow({
         <div className="im-content">
           <div className="im-byline">
             <strong>{actor}</strong>
-            {m.agent && <span className="im-provenance">{robot ? "for " + m.senderName : "via " + name}</span>}
+            {m.agent && (
+              <span className="im-provenance">{robot ? "for " + m.senderName : "via " + name}</span>
+            )}
             <time dateTime={new Date(m.sentAt).toISOString()} title={new Date(m.sentAt).toLocaleString()}>
               {time(m.sentAt)}
             </time>
@@ -264,7 +268,11 @@ export const MessageRow = memo(function MessageRow({
         {!m.removed && (
           <div className="im-quick" role="group" aria-label="Message actions">
             <Popover open={picker} onOpenChange={setPicker}>
-              <PopoverTrigger aria-label="React" title="React" render={<Button size="icon-sm" variant="ghost" />}>
+              <PopoverTrigger
+                aria-label="React"
+                title="React"
+                render={<Button size="icon-sm" variant="ghost" />}
+              >
                 <SmilePlus />
               </PopoverTrigger>
               <PopoverContent side="top" className="im-reactions" aria-label="Reactions">
@@ -296,10 +304,12 @@ export const MessageRow = memo(function MessageRow({
                 <Ellipsis />
               </DropdownMenuTrigger>
               <DropdownMenuContent align={mine ? "end" : "start"} className="im-menu">
-                <DropdownMenuItem onClick={respond}>
-                  <Sparkles />
-                  Ask assistant
-                </DropdownMenuItem>
+                {!testContact && (
+                  <DropdownMenuItem onClick={respond}>
+                    <Sparkles />
+                    Ask assistant
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onClick={() => quote(m)}>
                   <Reply />
                   Reply
@@ -310,7 +320,9 @@ export const MessageRow = memo(function MessageRow({
                     Copy text
                   </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => copy(window.location.origin + chatUrl(roomId) + "?at=" + m.seq)}>
+                <DropdownMenuItem
+                  onClick={() => copy(window.location.origin + chatUrl(roomId) + "?at=" + m.seq)}
+                >
                   <Link2 />
                   Copy link
                 </DropdownMenuItem>
@@ -340,7 +352,9 @@ export const MessageRow = memo(function MessageRow({
         >
           <DialogContent className="im-dialog">
             <DialogHeader className="">
-              <DialogTitle className="">{panel === "recall" ? "Recall this message?" : "Edit message"}</DialogTitle>
+              <DialogTitle className="">
+                {panel === "recall" ? "Recall this message?" : "Edit message"}
+              </DialogTitle>
               <DialogDescription className="">
                 {panel === "recall"
                   ? "This removes the message and any attachment for everyone."
@@ -359,6 +373,7 @@ export const MessageRow = memo(function MessageRow({
                       expectedRevision: draft.revision,
                     },
                     "PUT",
+                    testContact,
                   );
                   setPanel(undefined);
                   refresh();
@@ -378,7 +393,12 @@ export const MessageRow = memo(function MessageRow({
               )}
               {task.error && <p role="alert">{task.error}</p>}
               <DialogFooter className="">
-                <Button type="button" variant="outline" disabled={task.pending} onClick={() => setPanel(undefined)}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={task.pending}
+                  onClick={() => setPanel(undefined)}
+                >
                   Cancel
                 </Button>
                 <Button

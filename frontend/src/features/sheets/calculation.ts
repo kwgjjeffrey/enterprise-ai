@@ -1,12 +1,15 @@
+import type { CompletionContext } from "@ironcalc/wasm-xlsx";
 import type { Cell, CellResult, InitialTab, Tab } from "./model";
 
+export type FormulaInfo = CompletionContext & { preview?: { display: string; error: boolean } };
 export type Translation = { input: string; rows: number; cols: number };
 export type Job =
+  | { type: "complete"; tabId: string; address: string; input: string; caret: number; preview?: string }
   | { type: "update"; tabs: Tab[]; cells: Cell[]; full: boolean }
   | { type: "translate"; references: Translation[] }
   | { type: "import"; bytes: Uint8Array }
   | { type: "export" };
-type Result = CellResult[] | InitialTab[] | string[] | Uint8Array;
+type Result = FormulaInfo | CellResult[] | InitialTab[] | string[] | Uint8Array;
 type Request = { job: Job; resolve: (result: Result) => void; reject: (reason: Error) => void };
 type Reply = { startup: "ready" | "failed" } | { id: number; result?: Result; error?: string };
 

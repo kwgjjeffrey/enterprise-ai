@@ -28,6 +28,8 @@ export type Comment = {
   name: string;
   body: string;
   quote: string;
+  generation?: number;
+  position?: { anchor: unknown; head: unknown };
   revision: number;
   resolved: boolean;
   createdAt: number;

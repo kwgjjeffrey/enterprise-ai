@@ -18,7 +18,16 @@ const receipt = object("Saved document.", {
   generation: integer("Editing generation after this change."),
 });
 const role = string("Your document access level, owner, editor or viewer.");
-const snippet = object("Document available to this account.", {
+const fileKind = {
+  ...string(
+    "Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook for spreadsheet.",
+  ),
+  enum: ["document", "spreadsheet"],
+};
+const snippet = object("Accessible file in the Docs library.", {
+  kind: fileKind,
+  updatedBy: string("Account that last changed the file."),
+  cellCount: integer("Number of populated or styled cells. Zero for text documents."),
   id,
   title,
   ownerId: string("Owner account ID."),
@@ -38,36 +47,61 @@ const members = list("People who can access this document.", member);
 const version = integer("Revision to preview or restore.");
 const accessRevision = integer("Revision of this document's sharing list.");
 const commentId = string("Document comment UUID.");
-const creation =
-  "Search Docs by title or body, open a document by its ID, or create a private document with a title and optional initial text.";
-const editing =
-  "Read or edit the open collaborative Docs document. Read document.text and selection before editing. Changes apply to the same document and named access list used by the editor. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
+export const libraryDescription =
+  "One Docs library for collaborative text documents and spreadsheets. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.";
+const sheetTitle = object("Saved spreadsheet.", {
+  id,
+  revision,
+  tabId: { type: ["string", "null"], description: "Active worksheet, or null for a workbook change." },
+});
+const documentTemplate = choice(
+  "Document template",
+  { blank: "Blank document", meeting: "Meeting notes", brief: "Project brief" },
+  "blank",
+);
+const sheetTemplate = choice(
+  "Spreadsheet template",
+  { blank: "Blank spreadsheet", budget: "Team budget", tracker: "Project tracker", pipeline: "Hiring plan" },
+  "blank",
+);
+const search = text("Search documents", 180);
+const collection = (labels: Record<string, string>): FieldSchema => ({
+  ...choice("Collection", labels, "all"),
+  ui: { label: "Collection", widget: "tabs", labels },
+});
+const fileId = identifier("File to open or restore");
 
-export const docsPage: PageSchema = {
-  asset_path: "recruitment/docs/list",
-  display_name: "Docs",
-  description: creation,
-  default_view: "main",
-  screen: "docs",
-  invocation: { kind: "page", target: "recruitment", route: "/docs", handler: "recruitment/docs/list" },
-  views: {
-    main: formView(
-      creation,
-      "/docs",
-      {
-        q: text("Search documents", 160),
-        scope: {
-          ...choice(
-            "Documents",
-            { all: "All", mine: "Owned by me", shared: "Shared with me", archived: "Archive" },
-            "all",
-          ),
-          ui: {
-            label: "Documents",
-            widget: "tabs",
-            labels: { all: "All", mine: "Owned by me", shared: "Shared with me", archived: "Archive" },
-          },
-        },
+// Existing /sheets bookmarks and signed invocations keep their parameter
+// names. Both routes render this single library and the same typed results.
+export function libraryView(legacy: boolean) {
+  const docAction = {
+    label: "Create document",
+    description:
+      "Open a private text document. Optionally provide title, text and " +
+      (legacy ? "documentTemplate" : "template") +
+      ".",
+    returns: receipt,
+  };
+  const sheetAction = {
+    label: "Create spreadsheet",
+    description:
+      "Open a private spreadsheet. Optionally provide title and " +
+      (legacy ? "template" : "sheetTemplate") +
+      ".",
+    returns: sheetTitle,
+  };
+  const fields: Record<string, FieldSchema> = legacy
+    ? {
+        search,
+        scope: collection({ all: "All", owned: "Owned by me", shared: "Shared with me", trash: "Archive" }),
+        offset: { ...integer("Skip this many results."), minimum: 0, maximum: 999950, default: 0 },
+        template: sheetTemplate,
+        documentTemplate,
+        workbookId: fileId,
+      }
+    : {
+        q: search,
+        scope: collection({ all: "All", mine: "Owned by me", shared: "Shared with me", archived: "Archive" }),
         page: {
           ...integer("Current result page, starting at 1."),
           default: 1,
@@ -75,31 +109,66 @@ export const docsPage: PageSchema = {
           maximum: 20_000,
           ui: { label: "Page", widget: "hidden" },
         },
-        title,
-        text: body,
-        template: choice(
-          "Template",
-          { blank: "Blank document", meeting: "Meeting notes", brief: "Project brief" },
-          "blank",
-        ),
-      },
-      [],
-      {
-        actions: {
-          create: {
-            label: "Create document",
-            requires: ["title"],
-            description: "Create and open a private document. Optionally include text.",
-            returns: receipt,
-          },
+        template: documentTemplate,
+        sheetTemplate,
+        fileId,
+      };
+  const target = legacy ? "workbookId" : "fileId";
+  return formView(
+    libraryDescription,
+    legacy ? "/sheets" : "/docs",
+    {
+      ...fields,
+      title,
+      text: body,
+      kind: choice(
+        "File type",
+        { all: "All types", document: "Documents", spreadsheet: "Spreadsheets" },
+        "all",
+      ),
+    },
+    [],
+    {
+      actions: {
+        create: legacy ? sheetAction : docAction,
+        [legacy ? "createDocument" : "createSpreadsheet"]: legacy ? docAction : sheetAction,
+        open: {
+          label: "Open file",
+          requires: [target],
+          description: "Open a visible file in its native editor using " + target + ".",
+          returns: object("Opened file.", { id, kind: fileKind }),
         },
-        returns: object("Current documents and search results.", {
-          items: list("Up to 50 documents, most recently edited first.", snippet),
-          more: flag("Another page is available."),
-        }),
+        restore: {
+          label: "Restore",
+          requires: [target],
+          description: "Restore and open an archived file you own using " + target + ".",
+          returns: object(
+            "Restored file.",
+            { id, revision, tabId: sheetTitle.properties.tabId, generation: receipt.properties.generation },
+            ["id", "revision"],
+          ),
+        },
       },
-    ),
-  },
+      returns: object("Current Docs library.", {
+        items: list("Up to 50 files ordered by last edit.", snippet),
+        types: list("Visible file types.", fileKind),
+        creatable: list("Creatable file types.", fileKind),
+        [legacy ? "hasMore" : "more"]: flag("Another page is available."),
+      }),
+    },
+  );
+}
+const editing =
+  "Read or edit the open collaborative Docs document. Read document.text and selection before editing. Changes apply to the same document and named access list used by the editor. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
+
+export const docsPage: PageSchema = {
+  asset_path: "recruitment/docs/list",
+  display_name: "Docs",
+  description: libraryDescription,
+  default_view: "main",
+  screen: "docs",
+  invocation: { kind: "page", target: "recruitment", route: "/docs", handler: "recruitment/docs/list" },
+  views: { main: libraryView(false) },
 };
 
 export const docPage: PageSchema = {
@@ -108,7 +177,12 @@ export const docPage: PageSchema = {
   description: editing,
   default_view: "main",
   screen: "docs",
-  invocation: { kind: "page", target: "recruitment", route: "/docs/:id", handler: "recruitment/docs/document" },
+  invocation: {
+    kind: "page",
+    target: "recruitment",
+    route: "/docs/:id",
+    handler: "recruitment/docs/document",
+  },
   views: {
     main: formView(
       editing,
@@ -124,12 +198,19 @@ export const docPage: PageSchema = {
         role: choice("Access", { viewer: "Can view", editor: "Can edit", remove: "Remove access" }, "editor"),
         version: { ...version, default: 0, minimum: 0, ui: { widget: "hidden", label: "Version" } },
         comment: text("Comment", 4000, { ui: { label: "Comment", widget: "textarea" } }),
-        url: text("Link URL", 4096, { description: "HTTP, HTTPS, email or telephone URL for the selected text." }),
+        url: text("Link URL", 4096, {
+          description: "HTTP, HTTPS, email or telephone URL for the selected text.",
+        }),
       },
       ["id"],
       {
         actions: {
-          rename: { label: "Rename", requires: ["title"], description: "Change the title only.", returns: receipt },
+          rename: {
+            label: "Rename",
+            requires: ["title"],
+            description: "Change the title only.",
+            returns: receipt,
+          },
           append: {
             label: "Append",
             requires: ["text"],
@@ -177,7 +258,8 @@ export const docPage: PageSchema = {
           comment: {
             label: "Post comment",
             requires: ["comment"],
-            description: "Add a comment as the current account. Quotes up to 1000 characters of the selection.",
+            description:
+              "Add a comment as the current account. Follows the selection across concurrent edits and quotes up to 1000 characters.",
             returns: object("Posted comment.", { id: commentId }),
           },
           restore: {
@@ -225,11 +307,12 @@ export const docPage: PageSchema = {
             text: string("Selected text."),
           }),
           comments: list(
-            "Loaded comment panel, if open.",
+            "Loaded comments, including active review marks on the document.",
             object("Visible comment.", {
               id: commentId,
               name: string("Comment author."),
               quote: string("Quoted selection."),
+              located: flag("Whether this open comment still points to text in the current document."),
               body: string("Comment text."),
               resolved: flag("Whether this comment is resolved."),
             }),

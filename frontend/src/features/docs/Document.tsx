@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { BubbleMenu } from "@tiptap/react/menus";
 import { EditorContent, useEditor } from "@tiptap/react";
 import {
   Archive,
@@ -28,11 +29,21 @@ import { useOfficeDraft } from "@/lib/office-draft";
 import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { usePageForm, type FormController } from "@/lib/pages/use-form";
 import { DocumentSync, recoveredDocuments } from "./collaboration";
-import { editorText, editSelection, extensions, headings, reconcileCaret, selection } from "./editor";
+import { captureTarget, draftKey, useCommentMarks, type Draft, type CommentTarget } from "./annotations";
+import {
+  commentQuote,
+  editorText,
+  editSelection,
+  extensions,
+  headings,
+  reconcileCaret,
+  selection,
+} from "./editor";
 import { Toolbar } from "./toolbar";
 import {
   Avatar,
   CommentsPanel,
+  CommentForm,
   CopyLink,
   DocField,
   HistoryPanel,
@@ -43,7 +54,15 @@ import {
 } from "./panels";
 import { docPage } from "./schema";
 import { usePresence } from "./presence";
-import { download, errorMessage, write, type Comment, type Receipt, type Result, type Version } from "./network";
+import {
+  download,
+  errorMessage,
+  write,
+  type Comment,
+  type Receipt,
+  type Result,
+  type Version,
+} from "./network";
 
 const dialogCopy: Record<Modal, [string, string]> = {
   share: ["Share document", "Only people listed here can open this link."],
@@ -65,10 +84,12 @@ const dialogCopy: Record<Modal, [string, string]> = {
   ],
 };
 
+const noComments: Comment[] = [];
+
 function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: string; reload: () => void }) {
   const state = useSyncExternalStore(sync.subscribe, sync.snapshot);
   const { info, dirty, blocked } = state;
-  const { hash } = useLocation();
+  const { hash, state: route } = useLocation();
   const connection = useOfficeConnection();
   const peers = usePresence(sync, !info.archived && !blocked && info.members.length > 1);
   const editorExtensions = useMemo(() => extensions(sync, userId), [sync, userId]);
@@ -76,8 +97,11 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     {
       extensions: editorExtensions,
       editable: sync.editable,
+      autofocus: route?.created && sync.editable ? "start" : false,
       shouldRerenderOnTransaction: false,
-      editorProps: { attributes: { class: "docs-prose", "aria-label": "Document content", spellcheck: "true" } },
+      editorProps: {
+        attributes: { class: "docs-prose", "aria-label": "Document content", spellcheck: "true" },
+      },
     },
     [sync],
   );
@@ -87,13 +111,88 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
   const [outline, setOutline] = useState<ReturnType<typeof headings>>([]);
   const [before, setBefore] = useState<number[]>([]);
   const [quote, setQuote] = useState("");
+  const [inlineTarget, setInlineTarget] = useState<CommentTarget | null>(null);
+  const [commentAnchor, setCommentAnchor] = useState<CommentTarget | null>(null);
+  const [activeComment, setActiveComment] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState(new Map<string, Draft>());
+  const [scrollTarget, setScrollTarget] = useState<HTMLDivElement | null>(null);
+  const menuOptions = useMemo(
+    () => ({
+      strategy: "fixed" as const,
+      placement: "top-start" as const,
+      flip: { padding: 12 },
+      shift: { padding: 12 },
+      offset: 9,
+      scrollTarget: scrollTarget ?? undefined,
+    }),
+    [scrollTarget],
+  );
+  // One page action owns the active comment. Keep drafts from other quotes
+  // local to this document and out of both the CRDT and the agent's input.
+  function switchComment(next: CommentTarget | null) {
+    const saved = new Map(drafts);
+    const body = String(form.values.comment || "");
+    const current = inlineTarget ?? commentAnchor ?? { quote };
+    if (body.trim()) saved.set(draftKey(current), { target: current, body });
+    const key = next ? draftKey(next) : null;
+    form.change({ comment: key === null ? "" : (saved.get(key)?.body ?? "") });
+    if (key !== null) saved.delete(key);
+    setDrafts(saved);
+    setCommentAnchor(null);
+    setInlineTarget(null);
+  }
+  const commentSelection = () => {
+    if (!editor || !sync.editable || form.pending) return;
+    const selected = commentQuote(editor, true);
+    if (!selected.trim()) return;
+    const target = captureTarget(editor, info.generation, selected);
+    switchComment(target);
+    setPanel(null);
+    setInlineTarget(target);
+    editor.commands.setMeta("commentSelection", "show");
+  };
+  useEffect(() => {
+    if (inlineTarget === null || !editor) return;
+    const frame = requestAnimationFrame(() => {
+      if (!editor.isDestroyed) {
+        editor.commands.setMeta("commentSelection", "updatePosition");
+        scrollTarget
+          ?.querySelector<HTMLTextAreaElement>(".docs-selection textarea")
+          ?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [inlineTarget, editor, scrollTarget]);
+  const dismissComment = (save: boolean) => {
+    if (save) switchComment(null);
+    else {
+      setInlineTarget(null);
+      setCommentAnchor(null);
+      form.change({ comment: "" });
+    }
+    editor?.commands.focus(undefined, { scrollIntoView: false });
+  };
   const dialogTrigger = useRef<HTMLButtonElement>(null);
   const panelTrigger = useRef<HTMLButtonElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
   const reviewed = useRef(info);
   const localAction = useAction();
-  const people = useApi<RegisteredPerson[]>(info.role === "owner" && !info.archived ? "/api/evaluators" : null);
-  const comments = useApi<{ items: Comment[] }>(panel === "comments" ? sync.path + "/comments" : null);
+  const people = useApi<RegisteredPerson[]>(
+    info.role === "owner" && !info.archived ? "/api/evaluators" : null,
+  );
+  const showComments = panel === "comments" || info.commentCount > 0;
+  const comments = useApi<{ items: Comment[] }>(showComments && !blocked ? sync.path + "/comments" : null);
+  const located = useCommentMarks(
+    editor,
+    info.generation,
+    showComments && !blocked ? comments.data?.items : noComments,
+    activeComment,
+  );
+  useEffect(() => {
+    if (!activeComment || !comments.data || panel !== "comments") return;
+    const card = scrollTarget?.parentElement?.querySelector(`[data-comment-id="${activeComment}"]`);
+    card?.scrollIntoView({ block: "nearest" });
+  }, [activeComment, panel, comments.data, scrollTarget]);
   const history = useApi<Result<Version>>(
     panel === "history"
       ? sync.path + "/versions" + (before.length ? "?before=" + before[before.length - 1] : "")
@@ -138,7 +237,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setOutline(headings(editor)), 200);
     };
-    const chosen = () => setQuote(Array.from(selection(editor).text.slice(0, 2000)).slice(0, 1000).join(""));
+    const chosen = () => setQuote(commentQuote(editor));
     update();
     chosen();
     editor.on("update", update).on("selectionUpdate", chosen);
@@ -148,7 +247,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     };
   }, [editor]);
   useEffect(() => {
-    if (panel === "comments") comments.retry();
+    if (showComments) comments.retry();
   }, [info.commentCount]);
   useEffect(() => {
     if (panel === "history" && !before.length) history.retry();
@@ -167,7 +266,14 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
 
   function closeModal() {
     setModal(null);
-    form.change({ find: "", text: "", url: "", title: sync.snapshot().info.title, personId: null, role: "editor" });
+    form.change({
+      find: "",
+      text: "",
+      url: "",
+      title: sync.snapshot().info.title,
+      personId: null,
+      role: "editor",
+    });
   }
 
   function closePanel() {
@@ -175,6 +281,11 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     panelTrigger.current?.focus();
   }
   function togglePanel(name: Panel, button: HTMLButtonElement) {
+    if (inlineTarget !== null) {
+      if (form.values.comment) setCommentAnchor(inlineTarget);
+      setInlineTarget(null);
+      editor?.commands.setMeta("commentSelection", "hide");
+    }
     if (panel === name) {
       closePanel();
       return;
@@ -200,7 +311,11 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     ) {
       throw new Error("This document changed. Review the latest version before continuing.");
     }
-    const result = await write<Receipt>(sync.path, "PUT", { kind, expectedRevision: latest.revision, ...fields });
+    const result = await write<Receipt>(sync.path, "PUT", {
+      kind,
+      expectedRevision: latest.revision,
+      ...fields,
+    });
     await sync.refresh();
     closeModal();
     if (kind === "archive" || kind === "restore") setPanel(null);
@@ -225,9 +340,22 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
     loaded: () =>
       editor
         ? {
-            document: { ...info, text: editorText(editor), synced: !dirty && !blocked, headings: headings(editor) },
+            document: {
+              ...info,
+              text: editorText(editor),
+              synced: !dirty && !blocked,
+              headings: headings(editor),
+            },
             selection: selection(editor),
-            comments: comments.data?.items ?? [],
+            comments:
+              comments.data?.items.map(({ id, name, quote, body, resolved }) => ({
+                id,
+                name,
+                quote,
+                body,
+                resolved,
+                located: located.has(id),
+              })) ?? [],
             versions: history.data?.items ?? [],
           }
         : undefined,
@@ -245,7 +373,8 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
       restore: (values) => apply("restore", { version: values.version }),
       share: async (values) => {
         const current = sync.snapshot().info;
-        const expectedAccessRevision = modal === "share" ? reviewed.current.accessRevision : current.accessRevision;
+        const expectedAccessRevision =
+          modal === "share" ? reviewed.current.accessRevision : current.accessRevision;
         if (!values.personId) throw new Error("Choose a person.");
         const result = await write<{ id: string; accessRevision: number; members: typeof info.members }>(
           sync.path + "/members",
@@ -259,18 +388,24 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
       },
       comment: async (values) => {
         if (!editor || !String(values.comment).trim()) throw new Error("Enter a comment.");
+        // Pin the exact text the author reviewed before any asynchronous merge.
+        const target =
+          inlineTarget ?? commentAnchor ?? captureTarget(editor, info.generation, commentQuote(editor));
         await sync.flush();
-        const quoted = Array.from(selection(editor).text.slice(0, 2000)).slice(0, 1000).join("");
-        const payload = JSON.stringify([values.comment, quoted]);
+        const payload = JSON.stringify([values.comment, target]);
         if (pendingComment.current?.payload !== payload)
           pendingComment.current = { payload, id: crypto.randomUUID() };
         const result = await write<{ id: string }>(sync.path + "/comments", "POST", {
           operationId: pendingComment.current.id,
           body: values.comment,
-          quote: quoted,
+          ...target,
         });
         pendingComment.current = undefined;
         form.change({ comment: "" });
+        setInlineTarget(null);
+        setCommentAnchor(null);
+        setActiveComment(result.id);
+        editor.commands.setMeta("commentSelection", "hide");
         setPanel("comments");
         comments.retry();
         sync.notify();
@@ -278,7 +413,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
       },
     },
   });
-  useOfficeDraft(dirty || Boolean(form.values.comment) || form.pending);
+  useOfficeDraft(dirty || Boolean(form.values.comment) || drafts.size > 0 || form.pending);
   useEffect(() => {
     if (state.superseded && !form.pending) reload();
   }, [state.superseded, form.pending, reload]);
@@ -403,6 +538,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
         >
           <MessageSquare />
           {info.commentCount || null}
+          {drafts.size > 0 && <span className="docs-draft-dot" title="Unsent comments" />}
         </Button>
         <Button
           size="icon-sm"
@@ -515,7 +651,11 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
           >
             Download draft
           </Button>
-          <Button size="xs" variant="ghost" onClick={() => void localAction.run(() => sync.clearPreviousDrafts())}>
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => void localAction.run(() => sync.clearPreviousDrafts())}
+          >
             Dismiss
           </Button>
         </div>
@@ -545,7 +685,7 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
         </p>
       )}
       <div className="docs-canvas">
-        <div className="docs-scroll">
+        <div className="docs-scroll" ref={setScrollTarget}>
           <article className="docs-paper">
             <h1>
               {sync.editable ? (
@@ -564,8 +704,70 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
             </h1>
             <EditorContent
               editor={editor}
-              onKeyDownCapture={(event) => reconcileCaret(editor, event.nativeEvent)}
+              onPointerDownCapture={(event) => {
+                if (
+                  inlineTarget !== null &&
+                  !form.pending &&
+                  event.target instanceof Node &&
+                  editor.view.dom.contains(event.target)
+                )
+                  switchComment(null);
+              }}
+              onClick={(event) => {
+                if (
+                  event.detail > 1 ||
+                  !window.getSelection()?.isCollapsed ||
+                  !(event.target instanceof Element)
+                )
+                  return;
+                const mark = event.target.closest<HTMLElement>("[data-doc-comment]");
+                const id = mark?.dataset.docComment;
+                setActiveComment(id ?? null);
+                if (id) setPanel("comments");
+              }}
+              onKeyDownCapture={(event) => {
+                if (
+                  sync.editable &&
+                  !event.nativeEvent.isComposing &&
+                  (event.metaKey || event.ctrlKey) &&
+                  event.altKey &&
+                  event.code === "KeyM" &&
+                  (!editor.state.selection.empty || !window.getSelection()?.isCollapsed)
+                ) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  commentSelection();
+                  return;
+                }
+                reconcileCaret(editor, event.nativeEvent);
+              }}
             />
+            {sync.editable && scrollTarget && (
+              <BubbleMenu
+                editor={editor}
+                pluginKey="commentSelection"
+                options={menuOptions}
+                updateDelay={65}
+                resizeDelay={40}
+                className="docs-selection"
+              >
+                {inlineTarget === null ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Comment on selection"
+                    title="Add comment (Ctrl/⌘ + Alt + M)"
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={commentSelection}
+                  >
+                    <MessageSquare />
+                    Comment
+                  </Button>
+                ) : (
+                  <CommentForm form={form} quote={inlineTarget.quote} dismiss={dismissComment} />
+                )}
+              </BubbleMenu>
+            )}
           </article>
         </div>
         {panel && (
@@ -575,7 +777,38 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
               <CommentsPanel
                 form={form}
                 editable={sync.editable}
-                quote={quote}
+                quote={commentAnchor?.quote ?? quote}
+                drafts={drafts}
+                active={activeComment}
+                located={located}
+                reveal={(id) => {
+                  const panel = scrollTarget?.parentElement?.querySelector(".docs-panel");
+                  if (panel && getComputedStyle(panel).position === "absolute") setPanel(null);
+                  setActiveComment(id);
+                  editor.commands.setMeta("commentSelection", "hide");
+                  requestAnimationFrame(() =>
+                    editor.view.dom
+                      .querySelector(`[data-doc-comment="${id}"]`)
+                      ?.scrollIntoView({ block: "center" }),
+                  );
+                }}
+                anchor={(text) =>
+                  setCommentAnchor((current) =>
+                    text === null ? null : (current ?? captureTarget(editor, info.generation, text)),
+                  )
+                }
+                resume={(selected) => {
+                  switchComment(selected);
+                  setCommentAnchor(selected);
+                  requestAnimationFrame(() =>
+                    document.querySelector<HTMLTextAreaElement>(".docs-panel textarea")?.focus(),
+                  );
+                }}
+                discard={(selected) => {
+                  const saved = new Map(drafts);
+                  saved.delete(selected);
+                  setDrafts(saved);
+                }}
                 comments={comments}
                 resolve={resolve}
                 resolving={localAction.pending}
@@ -602,7 +835,9 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
                       style={{ paddingLeft: 10 + (item.level - 1) * 12 }}
                       onClick={() => {
                         editor.commands.setTextSelection(item.position);
-                        editor.view.domAtPos(item.position).node.parentElement?.scrollIntoView({ block: "center" });
+                        editor.view
+                          .domAtPos(item.position)
+                          .node.parentElement?.scrollIntoView({ block: "center" });
                         editor.commands.focus();
                         setPanel(null);
                       }}
@@ -650,7 +885,9 @@ function ReadyDocument({ sync, userId, reload }: { sync: DocumentSync; userId: s
                   {modal === "rename" && (
                     <DocField form={form} name="title" label="Document title" autoFocus required />
                   )}
-                  {modal === "link" && <DocField form={form} name="url" label="Link URL" autoFocus required />}
+                  {modal === "link" && (
+                    <DocField form={form} name="url" label="Link URL" autoFocus required />
+                  )}
                   {modal === "edit" && (
                     <>
                       <DocField form={form} name="find" label="Exact phrase" />

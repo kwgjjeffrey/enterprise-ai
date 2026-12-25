@@ -43,7 +43,8 @@ async function write(path: string, data: object, method = "POST"): Promise<Recei
   try {
     return await send();
   } catch (error) {
-    if (!navigator.onLine || (error instanceof ApiError && error.status < 500 && error.status !== 408)) throw error;
+    if (!navigator.onLine || (error instanceof ApiError && error.status < 500 && error.status !== 408))
+      throw error;
     await new Promise((resolve) => window.setTimeout(resolve, 450));
     return send();
   }
@@ -60,7 +61,9 @@ export function restoreBook(id: string, revision: number) {
   });
 }
 export function listBooks(q: string, scope: string, offset: number, signal: AbortSignal) {
-  return request<Books>("/api/sheets?" + new URLSearchParams({ q, scope, offset: String(offset) }), { signal });
+  return request<Books>("/api/sheets?" + new URLSearchParams({ q, scope, offset: String(offset) }), {
+    signal,
+  });
 }
 
 interface Entry {
@@ -375,7 +378,8 @@ export class WorkbookStore {
       after.push(next);
     }
     if (!after.length) return Promise.resolve({ id: this.id, revision: meta.revision, tabId });
-    if (total > MAX_CELLS) throw new Error("A workbook can contain up to 100,000 nonempty or formatted cells.");
+    if (total > MAX_CELLS)
+      throw new Error("A workbook can contain up to 100,000 nonempty or formatted cells.");
     const cells = after.map((next, i) => changedFields(before[i], next));
     // Reserve the envelope before staging a change so a local validation
     // failure never blocks the save queue or creates a partial visible paste.
@@ -454,7 +458,10 @@ export class WorkbookStore {
       }
     } catch (error) {
       if (!this.loseAccess(error)) {
-        this.blocked = { message: message(error), conflict: error instanceof ApiError && error.status === 409 };
+        this.blocked = {
+          message: message(error),
+          conflict: error instanceof ApiError && error.status === 409,
+        };
         this.queue.forEach((op) => op.reject(error));
         this.emit();
       }
@@ -582,7 +589,8 @@ export class WorkbookStore {
 
   undo(redo = false) {
     const action = (redo ? this.future : this.past).at(-1);
-    if (!action || !(redo ? this.canRedo : this.canUndo)) throw new Error("Wait for the current edit to save.");
+    if (!action || !(redo ? this.canRedo : this.canUndo))
+      throw new Error("Wait for the current edit to save.");
     const expected = redo ? action.before : action.after;
     if (expected.some((cell) => !sameCell(this.get(cell.tabId, cell.address), cell))) {
       throw new Error("A collaborator changed these cells. Undo would overwrite their work.");
@@ -596,13 +604,18 @@ export class WorkbookStore {
   }
 
   async changeBook(data: Structure | Access) {
-    if (!this.editable || this.pending || !this.meta) throw new Error("Wait for your edits to finish saving.");
+    if (!this.editable || this.pending || !this.meta)
+      throw new Error("Wait for your edits to finish saving.");
     const share = "userId" in data;
     const body = { ...data, expectedRevision: this.meta.revision, mutationId: crypto.randomUUID() };
     this.savingStructure = true;
     this.emit();
     try {
-      const receipt = await write(this.path + (share ? "/access" : "/structure"), body, share ? "PUT" : "POST");
+      const receipt = await write(
+        this.path + (share ? "/access" : "/structure"),
+        body,
+        share ? "PUT" : "POST",
+      );
       if (!share && data.action === "archive") {
         this.needsRead = false;
         return receipt;
@@ -618,6 +631,17 @@ export class WorkbookStore {
       this.emit();
       if (this.needsRead) void this.refresh();
     }
+  }
+
+  complete(tabId: string, address: string, input: string, caret: number, preview?: string) {
+    return this.calc.run<import("./calculation").FormulaInfo>({
+      type: "complete",
+      tabId,
+      address,
+      input,
+      caret,
+      preview,
+    });
   }
 
   async translate(refs: Translation[]) {
@@ -643,7 +667,8 @@ export class WorkbookStore {
 
   async sort(tabId: string, area: Area, ascending: boolean) {
     if (area.height < 2) throw new Error("Select at least two rows to sort.");
-    if (this.calculating || this.calculationError) throw new Error("Wait for the formulas to finish calculating.");
+    if (this.calculating || this.calculationError)
+      throw new Error("Wait for the formulas to finish calculating.");
     const revision = this.meta!.revision;
     const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
     const rows = Array.from({ length: area.height }, (_, i) => area.start.row + i);
@@ -676,7 +701,8 @@ export class WorkbookStore {
   }
 
   download() {
-    if (this.calculating || this.calculationError) throw new Error("Calculate the workbook before exporting.");
+    if (this.calculating || this.calculationError)
+      throw new Error("Calculate the workbook before exporting.");
     return this.calc.run<Uint8Array>({ type: "export" });
   }
 }

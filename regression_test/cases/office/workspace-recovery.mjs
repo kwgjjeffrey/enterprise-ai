@@ -6,24 +6,27 @@ export const USECASE = {
     "Fail the first application discovery response, recover via the switcher, hold a real unread response while another account posts and verify a single trailing read. Disconnect Chrome, write to the same isolated group, reconnect and check catch-up without navigating.",
 };
 export const META = {
-  id: "ats.office.workspace.recovery",
-  module: "office/workspace",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  statusReason: "Reviewed six assertions in Run 20261224T152055Z-749dd503. The request gate is applied after a real read. Concurrent posts do not abort the first request. Browser offline/online transitions reconnect to the authenticated socket and restore the expected badge. Scoped cleanup runs in finally.",
-  effects: "isolated-write",
-  locks: ["write:office-unread", "write:client-network"],
-  cost: "normal",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.workspace.recovery",
+  "module": "office/workspace",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 1, 6 assertions, observations and cleanup. Checked Launcher recovers without a page reload, Incoming messages do not interrupt or overlap the slow read, Burst coalesced into a single catch-up.",
+  "effects": "isolated-write",
+  "locks": [
+    "write:office-unread",
+    "write:client-network"
+  ],
+  "cost": "normal",
+  "requires": [],
+  "affectedPaths": [
     "frontend/src/features/workspace",
     "frontend/src/lib/office-events.ts",
     "frontend/src/lib/office-resource.ts",
     "server/src/realtime.rs",
-    "server/src/workspace.rs",
-  ],
+    "server/src/workspace.rs"
+  ]
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -84,7 +87,7 @@ export async function run(ctx) {
     await ctx.assert(
       "Launcher recovers without a page reload",
       await p.locator("[role=menuitem][data-application]").count(),
-      6,
+      5,
     );
     await p.keyboard.press("Escape");
     const received = socket.waitForEvent("framereceived", {

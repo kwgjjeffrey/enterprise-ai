@@ -35,6 +35,7 @@ import { type Panel, WorkbookDialog } from "./Dialogs";
 import { Grid } from "./Grid";
 import { address, addresses, area, point, rectangle, workbookLink } from "./model";
 import { selectionColor } from "./presence";
+import { useFormulaEditor } from "./FormulaEditor";
 import { Find, FormulaBar, Toolbar } from "./Toolbar";
 import { useWorkbook, type WorkbookController } from "./use-workbook";
 import "./workbook.css";
@@ -113,19 +114,21 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
   const menu = useRef<HTMLButtonElement>(null);
   const tabMenu = useRef<HTMLButtonElement>(null);
   const tabStrip = useRef<HTMLDivElement>(null);
+  const grid = useRef<DataGridHandle>(null);
+  const formula = useFormulaEditor(c, grid);
+  const shownTabId = formula.source?.id ?? tabId;
   useLayoutEffect(() => {
     tabStrip.current
       ?.querySelector('[role="tab"][aria-selected="true"]')
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [tabId]);
-  const grid = useRef<DataGridHandle>(null);
+  }, [shownTabId]);
   const { hash } = useLocation();
   const back = (
     <Link
       className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-      aria-label="All spreadsheets"
-      title="All spreadsheets"
-      to={{ pathname: "/sheets", hash }}
+      aria-label="Back to documents"
+      title="Back to documents"
+      to={{ pathname: "/docs", hash }}
     >
       <ArrowLeft />
     </Link>
@@ -206,7 +209,13 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
   const index =
     store.blocked || store.error ? "warning" : store.pending || store.savingStructure ? "saving" : "ok";
   return (
-    <section className="sheet-workbook" aria-label={"Workbook " + book.title} onKeyDown={keys}>
+    <section
+      {...formula.listeners}
+      data-formula-editing={formula.editing}
+      className="sheet-workbook"
+      aria-label={"Workbook " + book.title}
+      onKeyDown={keys}
+    >
       <header className="sheet-top">
         {back}
         <span className="sheet-file-icon">
@@ -336,14 +345,18 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <Toolbar
-        controller={c}
-        frozen={frozen}
-        toggleFrozen={() => setFrozen((value) => !value)}
-        find={() => setFinding((v) => !v)}
-        paste={() => open("paste", document.activeElement as HTMLElement)}
-      />
-      <FormulaBar controller={c} grid={grid} />
+      <div className="sheet-tool-area">
+        <Toolbar
+          controller={c}
+          frozen={frozen}
+          toggleFrozen={() => setFrozen((value) => !value)}
+          find={() => setFinding((v) => !v)}
+          paste={() => open("paste", document.activeElement as HTMLElement)}
+        />
+        {formula.hint}
+      </div>
+      <FormulaBar controller={c} grid={grid} formula={formula} />
+      {formula.menu}
       {finding && <Find controller={c} close={() => setFinding(false)} />}
       {store.blocked ? (
         <div className="sheet-warning" role="alert">
@@ -403,7 +416,14 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
           </div>
         )
       )}
-      <Grid key={tabId} controller={c} grid={grid} frozen={frozen} />
+      <Grid
+        key={tabId}
+        controller={c}
+        grid={grid}
+        frozen={frozen}
+        refs={formula.refs}
+        source={formula.source}
+      />
       <footer className="sheet-bottom">
         <Button
           aria-label="Add worksheet"
@@ -419,8 +439,10 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
           <Tabs
             label="Worksheets"
             items={book.tabs.map((sheet) => ({ value: sheet.id, label: sheet.name, content: null }))}
-            value={tabId}
-            onChange={(next) => c.select(rectangle({ row: 1, col: 1 }), next)}
+            value={shownTabId}
+            onChange={(next) => {
+              if (!formula.switchSource(next)) c.select(rectangle({ row: 1, col: 1 }), next);
+            }}
           />
         </div>
         <DropdownMenu>

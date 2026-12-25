@@ -242,7 +242,7 @@
   letter-spacing: -0.035em;
   margin-top: 7px;
 }
-.im-welcome > div:last-child,
+.im-welcome > div:not(.im-art),
 .im-loading > div {
   margin: 11px 0 54px;
   display: flex;
@@ -372,7 +372,7 @@
   max-height: 49dvh;
   overflow: auto;
 }
-.im-members a {
+.im-members :is(a, span:not([data-slot])) {
   display: flex;
   align-items: center;
   padding: 7px;
@@ -881,4 +881,53 @@
   .im-quick {
     transition: none;
   }
+}
+
+.im-pair {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  min-width:0;
+  min-height:0;
+  container:chat-pair / inline-size;
+}
+.im-pair[data-comparing=true] {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.im-pair[data-comparing=true] > :last-child {border-left:1px solid var(--im-border);}
+.im-peer-header {background:#f5f5fd;}
+.im-peer-header small {overflow:hidden;display:block;white-space:nowrap;text-overflow:ellipsis;}
+.im-conversation[data-test-view] {--im-green:#564988;--im-pale:#eeedfa;}
+.im-tests {
+  width:min(100%,480px);
+  padding-top:19px;
+  border-top:1px solid var(--im-border,#e1e9e4);
+  text-align:left;
+}
+.im-tests h3 {font-weight:610;color:var(--im-ink,#203128);font-size:14px;}
+.im-tests p {font-size:12px;color:var(--im-soft,#64736b);margin:4px 0 12px;}
+.im-tests > div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.im-tests > div > button {min-width:0;justify-content:flex-start;height:43px;font-size:13px;gap:9px;}
+.im-tests > div > button svg {margin-inline:4px;color:var(--im-green,#23593f);}
+.im-welcome {overflow:auto;}
+.im-welcome > div:not(.im-art) {margin-bottom:17px;}
+.im-dialog:has(.im-tests){max-height:calc(100dvh - 32px);overflow-y:auto;}
+@container chat-pair (max-width:1080px) {
+  .im-pair[data-comparing=true] .im-tools > span {display:none;}
+  .im-pair[data-comparing=true] .im-header {padding-inline:11px;gap:6px;}
+  .im-pair[data-comparing=true] .im-stream {padding-inline:13px;}
+}
+@container messaging (max-width:1040px) {
+  .im-layout:has(.im-pair[data-comparing=true]) {grid-template-columns:minmax(0,1fr);}
+  .im-layout:has(.im-pair[data-comparing=true]) > .im-sidebar {display:none;}
+}
+@container messaging (max-width:730px) {
+  .im-pair[data-comparing=true] {grid-template-columns:minmax(0,1fr);}
+  .im-pair[data-comparing=true] > :first-child {display:none;}
+  .im-header {padding-inline:10px;gap:6px;}
+  .im-header h2 {font-size:14px;}
+  .im-header small {font-size:11px;}
+}
+@media (max-width:420px){
+  .im-tests > div > button {font-size:12px;gap:5px;padding-inline:5px;}
 }

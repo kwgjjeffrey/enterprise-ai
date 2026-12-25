@@ -9,7 +9,7 @@ const connectedPages = new Map([
   ["recruitment/messages/conversation", "Current chat"],
   ["recruitment/docs/list", "Docs"],
   ["recruitment/docs/document", "Document"],
-  ["recruitment/sheets/list", "Sheets"],
+  ["recruitment/sheets/list", "Docs"],
   ["recruitment/sheets/workbook", "Workbook"],
   ["recruitment/calendar/schedule", "Calendar"],
   ["recruitment/calendar/event", "Event"],

@@ -15,7 +15,6 @@
     "controls": [
       "AccessCenter",
       "AccountMenu",
-      "AppRail",
       "AppSwitcher",
       "AssistantPanel",
       "Button",
@@ -1671,45 +1670,11 @@
   "src/features/docs/Docs.tsx": {
     "source": "business composition",
     "controls": [
-      "ArrowLeft",
-      "ArrowRight",
-      "Button",
-      "ChevronRight",
-      "Dialog",
-      "DialogContent",
-      "DialogDescription",
-      "DialogHeader",
-      "DialogTitle",
-      "DocumentRow",
+      "DocumentLibrary",
       "DocumentScreen",
-      "FolderOpen",
-      "Icon",
-      "Library",
-      "Link",
-      "Plus",
-      "Search",
-      "SemanticControl",
-      "X",
-      "b",
-      "div",
-      "form",
-      "h1",
-      "i",
-      "label",
-      "p",
-      "section",
-      "small",
-      "span",
-      "strong",
-      "template.Icon",
-      "time"
+      "p"
     ],
-    "imports": [
-      "./schema",
-      "@/components/semantic-control",
-      "@/components/ui/button",
-      "@/components/ui/dialog"
-    ]
+    "imports": []
   },
   "src/features/docs/Document.tsx": {
     "source": "business composition",
@@ -1717,10 +1682,12 @@
       "Archive",
       "ArrowLeft",
       "Avatar",
+      "BubbleMenu",
       "Button",
       "Check",
       "CloudCheck",
       "CloudOff",
+      "CommentForm",
       "CommentsPanel",
       "CopyLink",
       "Dialog",
@@ -1766,6 +1733,42 @@
       "@/components/ui/popover"
     ]
   },
+  "src/features/docs/Library.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "ArrowRight",
+      "Button",
+      "ChevronRight",
+      "DocumentRow",
+      "FileSpreadsheet",
+      "FileText",
+      "FolderOpen",
+      "Icon",
+      "ImportSpreadsheet",
+      "Link",
+      "LoaderCircle",
+      "RotateCcw",
+      "Search",
+      "SemanticControl",
+      "X",
+      "b",
+      "div",
+      "h1",
+      "i",
+      "p",
+      "section",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "../sheets/schema",
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
   "src/features/docs/panels.tsx": {
     "source": "business composition",
     "controls": [
@@ -1774,6 +1777,7 @@
       "Check",
       "ChevronLeft",
       "ChevronRight",
+      "CommentForm",
       "CopyLink",
       "CornerUpLeft",
       "DateStamp",
@@ -2016,6 +2020,12 @@
       "ArrowDown",
       "ArrowUp",
       "Button",
+      "Chat",
+      "ChevronDown",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
       "FileText",
       "Fragment",
       "Input",
@@ -2023,6 +2033,7 @@
       "MessageCircle",
       "MessageRow",
       "Paperclip",
+      "PersonAvatar",
       "RoomHeader",
       "SendHorizontal",
       "Sparkles",
@@ -2030,7 +2041,9 @@
       "X",
       "div",
       "form",
+      "h2",
       "h3",
+      "header",
       "p",
       "section",
       "small",
@@ -2038,7 +2051,9 @@
     ],
     "imports": [
       "./schema",
+      "@/components/omni/people-source",
       "@/components/ui/button",
+      "@/components/ui/dropdown-menu",
       "@/components/ui/input",
       "@/components/ui/textarea"
     ]
@@ -2065,6 +2080,7 @@
       "Search",
       "SemanticControl",
       "SquarePen",
+      "TestContacts",
       "UsersRound",
       "X",
       "aside",
@@ -2083,6 +2099,7 @@
       "time"
     ],
     "imports": [
+      "@/components/omni/people-source",
       "@/components/semantic-control",
       "@/components/ui/button",
       "@/components/ui/dialog"
@@ -2189,10 +2206,12 @@
       "header",
       "label",
       "p",
-      "small"
+      "small",
+      "span"
     ],
     "imports": [
       "./schema",
+      "@/components/omni/people-source",
       "@/components/semantic-control",
       "@/components/ui/button",
       "@/components/ui/dialog",
@@ -2542,6 +2561,35 @@
       "@/components/ui/dialog"
     ]
   },
+  "src/features/sheets/FormulaEditor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ChevronDown",
+      "CircleAlert",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "FunctionList",
+      "Popover.Popup",
+      "Popover.Portal",
+      "Popover.Positioner",
+      "Popover.Root",
+      "Search",
+      "X",
+      "code",
+      "div",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@base-ui/react/combobox",
+      "@base-ui/react/popover"
+    ]
+  },
   "src/features/sheets/Grid.tsx": {
     "source": "business composition",
     "controls": [
@@ -2550,7 +2598,9 @@
       "ColumnTitle",
       "DataGrid",
       "GridContext.Provider",
+      "ReferenceContext.Provider",
       "SemanticControl",
+      "SourceContext.Provider",
       "div",
       "span"
     ],
@@ -2559,52 +2609,38 @@
       "@/components/semantic-control"
     ]
   },
-  "src/features/sheets/Sheets.tsx": {
+  "src/features/sheets/Import.tsx": {
     "source": "business composition",
     "controls": [
-      "ArrowLeft",
-      "ArrowRight",
       "Button",
-      "ChevronRight",
       "Dialog",
       "DialogContent",
       "DialogDescription",
       "DialogFooter",
       "DialogHeader",
       "DialogTitle",
-      "FileSpreadsheet",
-      "FolderOpen",
       "Input",
-      "Library",
-      "Link",
       "LoaderCircle",
-      "Plus",
-      "Preview",
-      "RotateCcw",
-      "Search",
-      "SemanticControl",
       "Upload",
-      "Workbook",
-      "X",
-      "b",
-      "div",
-      "form",
-      "h1",
-      "header",
-      "i",
-      "label",
       "p",
-      "section",
-      "span",
-      "strong",
-      "time"
+      "span"
     ],
     "imports": [
-      "./schema",
-      "@/components/semantic-control",
       "@/components/ui/button",
       "@/components/ui/dialog",
       "@/components/ui/input"
+    ]
+  },
+  "src/features/sheets/Sheets.tsx": {
+    "source": "business composition",
+    "controls": [
+      "DocumentLibrary",
+      "Link",
+      "Workbook",
+      "div"
+    ],
+    "imports": [
+      "./schema"
     ]
   },
   "src/features/sheets/Toolbar.tsx": {
@@ -2909,7 +2945,6 @@
       "Link",
       "div",
       "i",
-      "nav",
       "small",
       "span",
       "strong"

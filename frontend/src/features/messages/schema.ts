@@ -1,4 +1,13 @@
-import { choice, formView, identifier, integer, list, object, optionalObject, text } from "@/lib/pages/fields";
+import {
+  choice,
+  formView,
+  identifier,
+  integer,
+  list,
+  object,
+  optionalObject,
+  text,
+} from "@/lib/pages/fields";
 import { peopleField } from "@/lib/pages/people";
 import type { FieldSchema, PageSchema } from "@/lib/pages/schema";
 
@@ -46,7 +55,11 @@ export const memberIds = peopleField(
   "Registered user accounts. The creator is included automatically. Choose one other person for a direct conversation.",
 );
 export const search = text("Search conversations and messages", 160, {
-  ui: { label: "Search conversations and messages", widget: "text", placeholder: "Search chats and messages" },
+  ui: {
+    label: "Search conversations and messages",
+    widget: "text",
+    placeholder: "Search chats and messages",
+  },
 });
 export const messagesPage: PageSchema = {
   asset_path: inbox,
@@ -63,7 +76,11 @@ export const messagesPage: PageSchema = {
         q: search,
         filter: {
           ...choice("Conversations", { all: "All", unread: "Unread", group: "Groups" }, "all"),
-          ui: { label: "Conversations", widget: "tabs", labels: { all: "All", unread: "Unread", group: "Groups" } },
+          ui: {
+            label: "Conversations",
+            widget: "tabs",
+            labels: { all: "All", unread: "Unread", group: "Groups" },
+          },
         },
         kind: choice("Conversation", { direct: "Direct", group: "Group" }, "direct", "pills"),
         name: groupName,
@@ -80,6 +97,14 @@ export const messagesPage: PageSchema = {
           },
         },
         returns: object("Conversation inbox.", {
+          testContacts: list(
+            "Optional private comparison contacts. Do not combine with coworkers.",
+            object("Non-login test contact.", {
+              id: word("Contact ID."),
+              displayName: word("Marked display name."),
+              email: word("Placeholder address."),
+            }),
+          ),
           rooms: list("Conversations matching the current search, pinned first.", room),
           matches: list("Up to 80 recent message matches across your conversations.", hit),
         }),

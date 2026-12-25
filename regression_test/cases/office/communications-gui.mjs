@@ -6,26 +6,27 @@ export const USECASE = {
     "Create a group from the visible picker. Use real authenticated API and change notifications with a second member. Exercise a dropped acknowledgement, attachment, edit and recall, history, search, read receipts, keyboard, phone layout, and a controlled assistant socket to verify session attribution and protection of unsent messages. Remove all owned rooms.",
 };
 export const META = {
-  id: "ats.office.messages.gui",
-  module: "office/messages",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  statusReason:
-    "Reviewed 27 assertions and four screenshots, Run 20261224T145902Z-31d4dbf5, round 20261224T150026Z-ec87741d. Verified two browser accounts, lost-response retry, search, real reads and writes, mobile, cleanup and a controlled assistant transport for provenance.",
-  effects: "isolated-write",
-  locks: ["write:office-unread"],
-  cost: "normal",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.messages.gui",
+  "module": "office/messages",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 2, 27 assertions, observations and cleanup. Checked Nested picker does not close the group draft, Only the chosen members are present, Empty messages are disabled.",
+  "effects": "isolated-write",
+  "locks": [
+    "write:office-unread"
+  ],
+  "cost": "normal",
+  "requires": [],
+  "affectedPaths": [
     "frontend/src/features/messages",
     "frontend/src/features/chat/CodexChat.jsx",
     "frontend/src/features/chat/page-bridge.ts",
     "frontend/src/lib/office-events.ts",
     "server/src/messages",
-    "semantic-assets/recruitment/messages",
-  ],
+    "semantic-assets/recruitment/messages"
+  ]
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -97,7 +98,8 @@ export async function run(ctx) {
     await box("Message").press("Shift+Enter");
     await box("Message").pressSequentially("Agenda");
     await check("Shift Enter keeps an unsent draft", (await history()).items.length, 0);
-    await p.getByRole("link", { name: "Docs", exact: true }).click();
+    await p.getByRole("button", { name: /Switch apps, current app/ }).click();
+    await p.getByRole("menuitem", { name: "Docs", exact: true }).click();
     await button("Stay here").click();
     await button("Send").click();
     await row(initial).waitFor();

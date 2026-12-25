@@ -31,7 +31,12 @@ export const fullDate = (value: string) =>
   /^\d{4}-\d\d-\d\d$/.test(value) && value >= "1970-01-01" && value <= "2200-12-31" && utcDay(value).isValid;
 
 export function clockFields(first: DateTime, last: DateTime) {
-  return { startDate: dayOf(first), startTime: wallTime(first), endDate: dayOf(last), endTime: wallTime(last) };
+  return {
+    startDate: dayOf(first),
+    startTime: wallTime(first),
+    endDate: dayOf(last),
+    endTime: wallTime(last),
+  };
 }
 
 /** All-day intervals in the database use inclusive local end dates. FullCalendar
@@ -40,6 +45,25 @@ export function selectedSlot(start: Date, end: Date | null, allDay: boolean, zon
   const first = DateTime.fromJSDate(start, { zone });
   const last = end ? DateTime.fromJSDate(end, { zone }) : first.plus(allDay ? { days: 1 } : { hours: 1 });
   return { ...clockFields(first, allDay ? last.minus({ days: 1 }) : last), allDay, timeZone: zone };
+}
+
+/** Clicking moves a draft. Dragging explicitly selects a new duration.
+ * Timed dates are instants, all-day dates belong to the displayed calendar. */
+export function canvasSlot(
+  start: Date,
+  end: Date | null,
+  allDay: boolean,
+  zone: string,
+  draft?: Schedule | null,
+) {
+  if (!draft || allDay) return selectedSlot(start, end, allDay, zone);
+  if (!end && !draft.allDay) {
+    const previous = onClock(draft.startDate, draft.startTime, draft.timeZone);
+    const finish = onClock(draft.endDate, draft.endTime, draft.timeZone);
+    const duration = finish.toMillis() - previous.toMillis();
+    if (duration > 0) end = new Date(start.getTime() + duration);
+  }
+  return selectedSlot(start, end, false, draft.timeZone);
 }
 
 export function nextSlot(day: string, zone: string, now = DateTime.now()): Schedule {
@@ -154,12 +178,16 @@ export function proposal(draft: Draft, id?: string): AvailabilityQuery {
 export function validateDraft(draft: Draft, owner: string) {
   const problem = validateTime(draft);
   if (problem) return problem;
-  if (draft.guestIds.includes(owner)) return "The organizer is already attending. Remove yourself from Guests.";
+  if (draft.guestIds.includes(owner))
+    return "The organizer is already attending. Remove yourself from Guests.";
   if (draft.recurrence === "weekdays" && utcDay(draft.startDate).weekday > 5)
     return "Start a weekday series on a weekday.";
   if (draft.recurrence !== "none" && (!fullDate(draft.repeatUntil) || draft.repeatUntil < draft.startDate))
     return "Choose when the repeat series should end.";
-  if (draft.recurrence !== "none" && utcDay(draft.repeatUntil).diff(utcDay(draft.startDate), "days").days > 3660)
+  if (
+    draft.recurrence !== "none" &&
+    utcDay(draft.repeatUntil).diff(utcDay(draft.startDate), "days").days > 3660
+  )
     return "Choose a repeat end date within ten years.";
   return "";
 }

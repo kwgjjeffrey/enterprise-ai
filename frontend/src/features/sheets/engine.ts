@@ -16,6 +16,12 @@ import {
   type Tab,
 } from "./model";
 
+const previewFunctions = new Set(
+  "SUM SUMIF SUMIFS AVERAGE AVERAGEIF AVERAGEIFS COUNT COUNTA COUNTIF COUNTIFS COUNTBLANK MIN MAX MEDIAN IF IFS IFERROR AND OR NOT ABS SQRT POWER ROUND ROUNDUP ROUNDDOWN MOD INT VLOOKUP XLOOKUP MATCH INDEX LEN LOWER UPPER LEFT RIGHT TRIM CONCATENATE TRUE FALSE".split(
+    " ",
+  ),
+);
+
 const formats = {
   number: "#,##0.00",
   integer: "#,##0",
@@ -46,10 +52,21 @@ function write(model: Model, sheet: number, cell: Cell, replace: boolean) {
   if (replace) model.rangeClearAll(sheet, row, column, row, column);
   if (cell.input) model.setUserInput(sheet, row, column, cell.input);
   if (cell.style.format)
-    model.updateRangeStyle({ sheet, row, column, width: 1, height: 1 }, "num_fmt", formats[cell.style.format]);
+    model.updateRangeStyle(
+      { sheet, row, column, width: 1, height: 1 },
+      "num_fmt",
+      formats[cell.style.format],
+    );
 }
 
-function display(model: Model, sheet: number, tabId: string, row: number, col: number, spill = false): CellResult {
+function display(
+  model: Model,
+  sheet: number,
+  tabId: string,
+  row: number,
+  col: number,
+  spill = false,
+): CellResult {
   const value = model.getFormattedCellValue(sheet, row, col);
   const kind = model.getCellType(sheet, row, col);
   return {
@@ -57,7 +74,16 @@ function display(model: Model, sheet: number, tabId: string, row: number, col: n
     address: address(row, col),
     display: value,
     spill,
-    type: kind === 16 ? "error" : kind === 4 ? "logical" : kind === 2 ? "text" : value === "" ? "blank" : "number",
+    type:
+      kind === 16
+        ? "error"
+        : kind === 4
+          ? "logical"
+          : kind === 2
+            ? "text"
+            : value === ""
+              ? "blank"
+              : "number",
   };
 }
 
@@ -72,7 +98,50 @@ export class Calculator {
   private tabIndexes = new Map<string, number>();
   private mutations = 0;
 
+  // Only dry-run bounded, scalar drafts. Never write an unfinished formula
+  // to the active model or run speculative full-book calculations at scale.
+  private previewBytes?: Uint8Array;
+  private preview(index: number, cell: { row: number; col: number }, input: string) {
+    if (!this.model || this.cells.size > 2000 || this.formulas.size > 250 || input.length > 500) return;
+    for (const { token } of getTokens(input)) {
+      if (typeof token === "object") {
+        if ("Ident" in token && !previewFunctions.has(token.Ident.toUpperCase())) return;
+        if ("Range" in token) {
+          const { left, right } = token.Range;
+          if ((Math.abs(left.row - right.row) + 1) * (Math.abs(left.column - right.column) + 1) > 10000)
+            return;
+        }
+      } else if (token === "Colon" || token === "LeftBrace" || token === "LeftBracket" || token === "Spill")
+        return;
+    }
+    this.previewBytes ??= this.model.toBytes();
+    if (this.previewBytes.length > 524288) return;
+    const scratch = Model.fromBytes(this.previewBytes, "en");
+    try {
+      scratch.setUserInput(index, cell.row, cell.col, input);
+      return {
+        display: scratch.getFormattedCellValue(index, cell.row, cell.col).slice(0, 180),
+        error: scratch.getCellType(index, cell.row, cell.col) === 16,
+      };
+    } finally {
+      scratch.free();
+    }
+  }
+  complete(tabId: string, address: string, input: string, caret: number, preview?: string) {
+    const index = this.tabIndexes.get(tabId);
+    if (index === undefined || !this.model) throw new Error("The worksheet is still loading.");
+    const cell = point(address);
+    const result = this.model.getFormulaCompletion(
+      index,
+      cell.row,
+      cell.col,
+      input,
+      Array.from(input.slice(0, caret)).length,
+    );
+    return { ...result, preview: preview ? this.preview(index, cell, preview) : undefined };
+  }
   update(tabs: Tab[], edits: Cell[], full: boolean) {
+    this.previewBytes = undefined;
     if (full) {
       this.cells.clear();
       this.formulas.clear();
@@ -254,7 +323,8 @@ export function shifted(input: string, rows: number, cols: number) {
   if (!input.startsWith("=") || (!rows && !cols)) return input;
   const chars = Array.from(input);
   for (const marked of getTokens(input).reverse()) {
-    if (typeof marked.token !== "object" || !("Reference" in marked.token || "Range" in marked.token)) continue;
+    if (typeof marked.token !== "object" || !("Reference" in marked.token || "Range" in marked.token))
+      continue;
     const token = chars.slice(marked.start, marked.end).join("");
     const cut = token.lastIndexOf("!") + 1;
     const references = token

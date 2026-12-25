@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import type { FormulaEditor } from "./FormulaEditor";
 import type { DataGridHandle } from "react-data-grid";
 import {
   AlignCenter,
@@ -224,7 +225,10 @@ export function Toolbar({
             <div key={name as string}>
               {name === "Text" && <DropdownMenuSeparator />}
               {(palette as string[][]).map(([label, color]) => (
-                <DropdownMenuItem key={label} onClick={() => style(name === "Fill" ? "fill" : "color", color)}>
+                <DropdownMenuItem
+                  key={label}
+                  onClick={() => style(name === "Fill" ? "fill" : "color", color)}
+                >
                   <span className="sheet-swatch" style={{ backgroundColor: color }} />
                   {name as string} · {label}
                 </DropdownMenuItem>
@@ -267,7 +271,9 @@ export function Toolbar({
 export function FormulaBar({
   controller,
   grid,
+  formula,
 }: {
+  formula: FormulaEditor;
   controller: WorkbookController;
   grid: RefObject<DataGridHandle | null>;
 }) {
@@ -331,9 +337,18 @@ export function FormulaBar({
         }}
         onBlur={() => setLocator(null)}
       />
-      <span aria-hidden="true" className="sheet-fx">
+      <Button
+        className="sheet-fx"
+        variant="ghost"
+        size="icon-sm"
+        disabled={!store.editable}
+        aria-label="Insert function"
+        aria-expanded={formula.browsing}
+        title="All functions (Ctrl+Space)"
+        onClick={formula.browse}
+      >
         ƒx
-      </span>
+      </Button>
       <div
         className="sheet-formula-input"
         onKeyDown={(event) => {
@@ -349,7 +364,9 @@ export function FormulaBar({
           cancelFocus();
           blur.current = true;
         }}
-        onBlur={() => {
+        onBlur={(event) => {
+          if (event.relatedTarget instanceof Element && event.relatedTarget.closest(".sheet-functions"))
+            return;
           if (blur.current && draft) commit();
           blur.current = false;
         }}
@@ -364,8 +381,24 @@ export function FormulaBar({
       </div>
       {draft && store.editable && (
         <div className="sheet-cell-actions" onMouseDown={(e) => e.preventDefault()}>
-          <Tool label="Cancel edit" icon={X} onClick={cancel} />
-          <Tool label="Apply cell" icon={Check} onClick={commit} />
+          <Tool
+            label="Cancel edit"
+            icon={X}
+            onClick={() => {
+              cancel();
+              controller.cellEditor.current?.(false, true);
+              focusCell();
+            }}
+          />
+          <Tool
+            label="Apply cell"
+            icon={Check}
+            onClick={() => {
+              commit();
+              controller.cellEditor.current?.(false, true);
+              focusCell();
+            }}
+          />
         </div>
       )}
     </div>

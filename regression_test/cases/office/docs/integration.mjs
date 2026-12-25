@@ -8,23 +8,23 @@ export const USECASE = {
     "Use isolated owner, editor, viewer and unrelated accounts. Merge concurrent Yjs clients through the real API, verify projection, cursor and comment identity, exercise conflicts, replay history across a checkpoint, restore, archive and revoke. Remove the case-owned document.",
 };
 export const META = {
-  id: "ats.office.docs.api",
-  module: "office/docs",
-  surface: "integration",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  effects: "isolated-write",
-  locks: [],
-  cost: "normal",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.docs.api",
+  "module": "office/docs",
+  "surface": "integration",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [],
+  "cost": "normal",
+  "requires": [],
+  "affectedPaths": [
     "server/src/documents",
     "server/migrations/0038_documents.sql",
-    "semantic-assets/recruitment/api/docs",
+    "server/migrations/0045_document_comment_positions.sql",
+    "semantic-assets/recruitment/api/docs"
   ],
-  statusReason:
-    "Reviewed true Yjs concurrency, checkpoint replay, ACL, retry conflicts, signed identity and successful isolated cleanup in run 20261224T141546Z-d744f61a.",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 8 with 22 assertions, including viewer cursor IDs, malformed endpoints, retry mismatch, generation restore and cleanup."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -109,6 +109,11 @@ export async function run(ctx) {
       rich.includes("<bold> approved</bold>") && rich.includes("Review Second"),
       true,
     );
+    const second = reader.getXmlFragment("default").get(1).get(0);
+    const position = {
+      anchor: Y.createRelativePositionFromTypeIndex(second, "Review ".length, 0),
+      head: Y.createRelativePositionFromTypeIndex(second, second.length, -1),
+    };
     reader.destroy();
 
     const cursor = {
@@ -125,12 +130,24 @@ export async function run(ctx) {
       participants.map((p) => p.userId),
       ["collaborator"],
     );
-    const comment = { body: "Confirm the date.", quote: "Second line", operationId: randomUUID() };
-    const post = (body, actor = "collaborator", expected) => api("POST", path + "/comments", body, actor, expected);
+    const note = { body: "Confirm the date.", quote: "Second line", operationId: randomUUID() };
+    const comment = { ...note, generation: 1, position };
+    const post = (body, actor = "collaborator", expected) =>
+      api("POST", path + "/comments", body, actor, expected);
     await post(comment, "evaluator", 403);
     await post({ ...comment, actorId: "owner" }, "collaborator", 422);
+    await post({ ...note, position }, "collaborator", 400);
+    await post({ ...comment, position: { ...position, head: { user: "other" } } }, "collaborator", 400);
+    await post({ ...comment, quote: " " }, "collaborator", 400);
     const posted = await post(comment);
+    await post({ ...comment, position: cursor.position }, "collaborator", 409);
     await ctx.assert("Posting a comment is idempotent", (await post(comment)).id, posted.id);
+    const saved = (await read("/comments", "evaluator")).items[0];
+    await ctx.assert(
+      "The viewer receives the same Yjs selection",
+      [saved.generation, saved.position.anchor.item.clock, saved.position.head.item.clock],
+      [1, position.anchor.item.clock, position.head.item.clock],
+    );
     await ctx.assert(
       "A comment has the editor's verified identity",
       (await read("/comments")).items[0].actorId,
@@ -144,7 +161,11 @@ export async function run(ctx) {
     await edit("replaceText", 4, { find: "计划", text: "进展" }, "collaborator");
     const expectedBody = merged.replace("计划", "进展");
     await ctx.assert("An exact edit after a multi-unit character is safe", (await read()).text, expectedBody);
-    await ctx.assert("Creation retry survives later title changes", (await api("POST", "", create)).id, initial.id);
+    await ctx.assert(
+      "Creation retry survives later title changes",
+      (await api("POST", "", create)).id,
+      initial.id,
+    );
     for (let n = 5; n < 67; ++n) await edit("append", n, { text: "Line " + n });
     const historical = await read("/versions?revision=65&snapshot=true");
     await ctx.assert(
@@ -181,6 +202,13 @@ export async function run(ctx) {
       true,
     );
     restoredDoc.destroy();
+    await post({ ...comment, operationId: randomUUID() }, "collaborator", 409);
+    const oldComment = (await read("/comments")).items[0];
+    await ctx.assert(
+      "A restore preserves the quote and the original generation",
+      [oldComment.quote, oldComment.generation],
+      [note.quote, 1],
+    );
 
     await edit("archive", 69, {}, "collaborator", 403);
     await edit("archive", 69);
@@ -196,8 +224,8 @@ export async function run(ctx) {
     await read("/versions", "collaborator", 404);
     await edit("append", 71, { text: "Not shared" }, "collaborator", 404);
     await api("POST", "", { ...create, text: "Different" }, "owner", 409);
-    await api("POST", path + "/comments", { ...comment, body: "Original" });
-    await api("POST", path + "/comments", { ...comment, body: "Different" }, "owner", 409);
+    await api("POST", path + "/comments", { ...note, body: "Original" });
+    await api("POST", path + "/comments", { ...note, body: "Different" }, "owner", 409);
   } finally {
     cleanup();
   }

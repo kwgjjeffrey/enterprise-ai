@@ -94,6 +94,8 @@ try:
         receipt['semantics']=semantics.pid;RECEIPT.write_text(json.dumps(receipt));wait(SEMANTICS_ORIGIN+'/health',semantics)
     subprocess.run(['psql',DB,'-v','application_role='+os.environ.get('USER',''),'-f',str(ROOT/'deploy/aliyun/configure-sql-reader.sql')],check=True,stdout=subprocess.DEVNULL)
     subprocess.run(['python3',str(ROOT/'regression_test/support/fixture.py'),'bootstrap'],env=env,check=True,stdout=subprocess.DEVNULL)
+    if name == 'ats_domain_enterprise' and urlparse(DB).hostname == '127.0.0.1':
+        subprocess.run(['psql', DB, '-X', '-v', 'ON_ERROR_STOP=1', '-f', str(ROOT/'server/fixtures/message-mocks.sql')], check=True, stdout=subprocess.DEVNULL)
     gateway=subprocess.Popen(['python3',str(ROOT/'regression_test/support/fixture.py'),'serve'],cwd=ROOT,env=env,stdout=gateway_log,stderr=gateway_log,start_new_session=True)
     receipt['gateway']=gateway.pid;RECEIPT.write_text(json.dumps(receipt));wait(FIXTURE_ORIGIN+'/health',gateway)
 except Exception:

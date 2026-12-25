@@ -6,6 +6,7 @@ import { useOfficeDraft } from "@/lib/office-draft";
 import { usePageForm, type FormController } from "@/lib/pages/use-form";
 import { useViewNavigation } from "@/lib/pages/navigation";
 import type { RegisteredPerson } from "@/components/omni/people-source";
+import { finishFormula } from "./formulas";
 import { matrix, parseDelimited, serializeDelimited } from "./delimited";
 import {
   address,
@@ -22,7 +23,8 @@ import {
   type Structure,
   type Style,
 } from "./model";
-import { sheetsPage, workbookPage } from "./schema";
+import { docsPage } from "../docs/schema";
+import { workbookPage } from "./schema";
 import { WorkbookStore } from "./store";
 import { useSheetPresence } from "./presence";
 
@@ -57,6 +59,7 @@ export function useWorkbook(id: string, userId: string) {
   const { search } = useLocation();
   const openedLink = useRef<string | undefined>(undefined);
   const basis = useRef<Basis>(original(store, "", "A1"));
+  const cellEditor = useRef<((commit?: boolean, focus?: boolean) => void) | null>(null);
   const refreshTimer = useRef<number | undefined>(undefined);
   const navigate = useViewNavigation();
   const connection = useOfficeConnection();
@@ -105,7 +108,7 @@ export function useWorkbook(id: string, userId: string) {
     }
     if (action === "deleteTab" || action === "renameTab") change.tabId = String(values.tabId);
     return store.changeBook(change).then((receipt) => {
-      if (action === "archive") navigate(sheetsPage, "main");
+      if (action === "archive") navigate(docsPage, "main");
       else if (action === "addTab" || action === "deleteTab")
         form.change({ tabId: receipt.tabId ?? store.meta?.tabs[0].id, range: "A1", name: "" });
       else form.change({ name: "" });
@@ -261,7 +264,9 @@ export function useWorkbook(id: string, userId: string) {
   }
   function commit() {
     if (!draft) return;
-    perform(() => save(form.values));
+    const input = finishFormula(values.input);
+    if (input !== values.input) form.change({ input });
+    perform(() => save({ ...form.values, input }));
   }
   function cancel() {
     form.change({ input: current.input });
@@ -294,6 +299,7 @@ export function useWorkbook(id: string, userId: string) {
     selected,
     addr,
     current,
+    cellEditor,
     form,
     values,
     draft,

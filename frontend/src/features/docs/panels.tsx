@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, CornerUpLeft, History, Link2, MessageSquare, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CornerUpLeft,
+  History,
+  Link2,
+  MessageSquare,
+  X,
+} from "lucide-react";
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
 import type { FormController } from "@/lib/pages/use-form";
 import { useApi } from "@/lib/api";
 import { type Comment, type DocumentInfo, type Result, type Version } from "./network";
 import { userColor } from "./presence";
+import type { CommentTarget, Draft } from "./annotations";
 
 export type Panel = "comments" | "history" | "outline";
 export type Modal = "share" | "rename" | "edit" | "replace" | "link" | "restore" | "archive" | "discard";
@@ -13,7 +23,12 @@ export type Modal = "share" | "rename" | "edit" | "replace" | "link" | "restore"
 export function DateStamp({ value }: { value: number }) {
   return (
     <time dateTime={new Date(value).toISOString()} title={new Date(value).toLocaleString()}>
-      {new Date(value).toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
+      {new Date(value).toLocaleString("en", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })}
     </time>
   );
 }
@@ -158,7 +173,11 @@ export function SharePanel({
                 (form.values.role === "remove" && !selected)
               }
             >
-              {form.values.role === "remove" ? "Remove access" : selected ? "Update access" : "Share document"}
+              {form.values.role === "remove"
+                ? "Remove access"
+                : selected
+                  ? "Update access"
+                  : "Share document"}
             </Button>
           </div>
         </form>
@@ -216,6 +235,69 @@ function LoadError({ error, retry }: { error: string; retry: () => void }) {
   );
 }
 
+export function CommentForm({
+  form,
+  quote,
+  dismiss,
+  anchor,
+}: {
+  form: FormController;
+  quote: string;
+  dismiss?: (save: boolean) => void;
+  anchor?: (value: string | null) => void;
+}) {
+  return (
+    <form
+      className="docs-form docs-comment-form"
+      aria-label={dismiss ? "Comment on selection" : "Add a comment"}
+      onKeyDown={(event) => {
+        if (event.nativeEvent.isComposing || form.pending) return;
+        if (event.key === "Escape" && dismiss) {
+          event.preventDefault();
+          event.stopPropagation();
+          dismiss(true);
+        }
+        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
+          if (String(form.values.comment).trim()) form.invoke("comment");
+        }
+      }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        form.invoke("comment");
+      }}
+    >
+      {quote && <blockquote>{quote}</blockquote>}
+      <SemanticControl
+        autoFocus={Boolean(dismiss)}
+        field={form.view.params.properties.comment}
+        value={form.values.comment}
+        disabled={form.pending}
+        change={(comment) => {
+          anchor?.(comment ? quote : null);
+          form.change({ comment });
+        }}
+      />
+      <div className="docs-actions">
+        {dismiss && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={form.pending}
+            onClick={() => dismiss(false)}
+          >
+            Cancel
+          </Button>
+        )}
+        <Button size="sm" type="submit" disabled={form.pending || !String(form.values.comment).trim()}>
+          Post comment
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function CommentsPanel({
   form,
   comments,
@@ -223,6 +305,13 @@ export function CommentsPanel({
   editable,
   resolve,
   resolving,
+  drafts,
+  active,
+  located,
+  reveal,
+  resume,
+  discard,
+  anchor,
 }: {
   form: FormController;
   comments: ReturnType<typeof useApi<{ items: Comment[] }>>;
@@ -230,39 +319,47 @@ export function CommentsPanel({
   editable: boolean;
   resolve: (comment: Comment) => void;
   resolving: boolean;
+  drafts: Map<string, Draft>;
+  active: string | null;
+  located: Set<string>;
+  reveal: (id: string) => void;
+  resume: (target: CommentTarget) => void;
+  discard: (key: string) => void;
+  anchor: (quote: string | null) => void;
 }) {
   return (
     <>
-      {editable && (
-        <form
-          className="docs-form docs-comment-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            form.invoke("comment");
-          }}
-        >
-          {quote && <blockquote>{quote}</blockquote>}
-          <SemanticControl
-            field={form.view.params.properties.comment}
-            value={form.values.comment}
-            disabled={form.pending}
-            change={(comment) => form.change({ comment })}
-          />
-          <div className="docs-actions">
-            <Button size="sm" type="submit" disabled={form.pending || !String(form.values.comment).trim()}>
-              Post comment
-            </Button>
-          </div>
-        </form>
-      )}
+      {editable && <CommentForm form={form} quote={quote} anchor={anchor} />}
       <div className="docs-panel-items">
+        {editable &&
+          Array.from(drafts, ([key, { target, body }]) => (
+            <article key={key} className="docs-comment" aria-label="Unsent comment">
+              <strong>Draft</strong>
+              {target.quote && <blockquote>{target.quote}</blockquote>}
+              <p>{body}</p>
+              <div className="docs-actions">
+                <Button size="xs" variant="ghost" disabled={form.pending} onClick={() => discard(key)}>
+                  Discard draft
+                </Button>
+                <Button size="xs" variant="outline" disabled={form.pending} onClick={() => resume(target)}>
+                  Resume draft
+                </Button>
+              </div>
+            </article>
+          ))}
         {comments.error ? (
           <LoadError error={comments.error} retry={comments.retry} />
         ) : comments.loading ? (
           <p role="status">Loading comments…</p>
         ) : comments.data?.items.length ? (
           comments.data.items.map((item) => (
-            <article className="docs-comment" key={item.id} data-resolved={item.resolved}>
+            <article
+              className="docs-comment"
+              key={item.id}
+              data-resolved={item.resolved}
+              data-comment-id={item.id}
+              data-active={!item.resolved && active === item.id}
+            >
               <div className="docs-person">
                 <Avatar userId={item.actorId} name={item.name} />
                 <span>
@@ -284,7 +381,24 @@ export function CommentsPanel({
                   </Button>
                 )}
               </div>
-              {item.quote && <blockquote>{item.quote}</blockquote>}
+              {item.quote && (
+                <blockquote>
+                  {located.has(item.id) ? (
+                    <Button
+                      size="xs"
+                      variant="link"
+                      className="docs-locate"
+                      title="Show in document"
+                      aria-label={"Show in document: " + item.quote}
+                      onClick={() => reveal(item.id)}
+                    >
+                      {item.quote}
+                    </Button>
+                  ) : (
+                    item.quote
+                  )}
+                </blockquote>
+              )}
               <p>{item.body}</p>
               {item.resolved && <small>Resolved</small>}
             </article>
@@ -401,7 +515,12 @@ export function HistoryPanel({
       </div>
       {(history.data?.more || before.length > 0) && (
         <div className="docs-history-nav">
-          <Button variant="ghost" size="sm" disabled={!before.length} onClick={() => navigate(before.slice(0, -1))}>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!before.length}
+            onClick={() => navigate(before.slice(0, -1))}
+          >
             <ChevronLeft />
             Newer
           </Button>

@@ -5,6 +5,7 @@ import { accept, assertSubmission, defaults, observe, queryFor, readParams } fro
 import { calendarEventPage, calendarPage } from "../src/features/calendar/schema";
 import { calendarFile } from "../src/features/calendar/export";
 import {
+  canvasSlot,
   coversDate,
   displayedStart,
   nextSlot,
@@ -20,6 +21,28 @@ import type { Appointment, Draft, Occurrence } from "../src/features/calendar/ty
 
 const id = "11111111-1111-4111-8111-111111111111";
 const zone = "America/New_York";
+test("picking another start preserves a timed draft's zone and duration across midnight", () => {
+  const start = new Date("2027-03-09T04:30:00Z");
+  const draft = {
+    startDate: "2027-03-07",
+    endDate: "2027-03-07",
+    startTime: "09:00",
+    endTime: "10:30",
+    timeZone: zone,
+    allDay: false,
+  };
+  assert.deepEqual(canvasSlot(start, null, false, "Asia/Shanghai", draft), {
+    startDate: "2027-03-08",
+    endDate: "2027-03-09",
+    startTime: "23:30",
+    endTime: "01:00",
+    timeZone: zone,
+    allDay: false,
+  });
+  const resized = canvasSlot(start, new Date("2027-03-09T05:00:00Z"), false, "Asia/Shanghai", draft);
+  assert.equal(resized.endTime, "00:00");
+  assert.equal(canvasSlot(start, null, true, "Asia/Shanghai", draft).startDate, "2027-03-09");
+});
 const common = {
   id,
   title: "Planning",

@@ -5,27 +5,29 @@ export const USECASE = {
     "From the authenticated ATS, navigate the domain picker with mouse and keyboard. Set a department and manager, confirm guarded drafts, reload and read the same profile from the assistant, protect against concurrent writes, start a direct chat and return to ATS at phone width.",
 };
 export const META = {
-  id: "ats.office.people.gui",
-  module: "office/people",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  statusReason:
-    "Reviewed 14 assertions and four screenshots, Run 20261224T145249Z-cb2ce670, round 20261224T145528Z-3f63572b. Verified keyboard switching, live profile saves, conflict handling, assistant projection, mobile and cleanup.",
-  effects: "isolated-write",
-  locks: ["write:directory", "write:departments"],
-  cost: "normal",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.people.gui",
+  "module": "office/people",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 2, 15 assertions, observations and cleanup. Checked Escape returns focus to the switcher, Directory has no second app navigation, Draft retained after staying.",
+  "effects": "isolated-write",
+  "locks": [
+    "write:directory",
+    "write:departments"
+  ],
+  "cost": "normal",
+  "requires": [],
+  "affectedPaths": [
     "frontend/src/features/people",
     "frontend/src/features/workspace",
     "frontend/src/main.tsx",
     "frontend/src/components/semantic-control.tsx",
     "frontend/src/lib/office-draft.ts",
     "server/src/people",
-    "server/src/workspace.rs",
-  ],
+    "server/src/workspace.rs"
+  ]
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -61,9 +63,9 @@ export async function run(ctx) {
     await switcher.click();
     await p.getByRole("menuitem", { name: "Directory", exact: true }).waitFor();
     await check(
-      "All six applications are available from ATS",
+      "All five applications are available from ATS",
       await p.getByRole("menuitem").evaluateAll((els) => els.map((x) => x.dataset.application)),
-      ["messages", "docs", "sheets", "calendar", "people", "ats"],
+      ["messages", "docs", "calendar", "people", "ats"],
     );
     await ctx.screenshot("Domain switcher on the original ATS page");
     await p.keyboard.press("ArrowDown");
@@ -77,6 +79,7 @@ export async function run(ctx) {
     await switcher.click();
     await p.getByRole("menuitem", { name: "Directory", exact: true }).click();
     await p.locator(".directory-results").waitFor();
+    await check("Directory has no second app navigation", await p.locator(".workspace-nav,.app-rail").count(), 0);
     await field("Search people").fill("absent_" + marker);
     await p.getByText("No matches", { exact: true }).waitFor();
     await button("Show everyone").click();
@@ -101,7 +104,8 @@ export async function run(ctx) {
     await p.getByRole("option").filter({ hasText: "Regression Owner" }).waitFor();
     await p.keyboard.press("ArrowDown");
     await p.keyboard.press("Enter");
-    await p.getByRole("link", { name: "Calendar", exact: true }).click();
+    await switcher.click();
+    await p.getByRole("menuitem", { name: "Calendar", exact: true }).click();
     await p.getByRole("dialog", { name: "Leave before saving?" }).waitFor();
     await button("Stay here").click();
     await check(

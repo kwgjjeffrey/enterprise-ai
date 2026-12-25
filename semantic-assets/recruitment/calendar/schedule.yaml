@@ -2,7 +2,8 @@
 schema_version: 4
 type: page
 description: Read and filter your schedule, open events, respond to invitations, and cancel a
-  meeting or one occurrence. Use recruitment/calendar/event to create or edit.
+  meeting or one occurrence. Use reserve to open an unsaved time selection for the focused date,
+  then recruitment/calendar/event to adjust it, check guests and save.
 params:
   date:
     type: string
@@ -89,6 +90,16 @@ returns:
   selected.guests[].name: Guest name.
   selected.guests[].response: Current guest response.
 actions:
+  reserve:
+    description: Open the same unsaved selection as New event on this date, in the display time zone.
+      This does not reserve time or invite guests until save on recruitment/calendar/event.
+    returns:
+      startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+      startTime: "Start time. Value: HH:mm, 24-hour local time."
+      endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+      endTime: "End time. Value: HH:mm, 24-hour local time."
+      allDay: An all-day selection covers both boundary dates.
+      timeZone: IANA zone of the selected local times.
   accept:
     description: Respond accepted to the whole invitation as the signed-in guest.
     requires:

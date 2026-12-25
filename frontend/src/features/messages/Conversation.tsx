@@ -9,29 +9,90 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ArrowDown, ArrowUp, FileText, MessageCircle, Paperclip, SendHorizontal, Sparkles, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  FileText,
+  MessageCircle,
+  Paperclip,
+  SendHorizontal,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { PersonAvatar } from "@/features/workspace/PersonAvatar";
+import type { RegisteredPerson } from "@/components/omni/people-source";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useChatDraft } from "@/features/chat/draft-context";
 import { useOfficeDraft } from "@/lib/office-draft";
 import { usePageForm } from "@/lib/pages/use-form";
-import { address, agentName, day, displaySize, type Message, type Room, sameDay, upload, write } from "./model";
+import {
+  address,
+  agentName,
+  day,
+  displaySize,
+  type Message,
+  type Room,
+  sameDay,
+  upload,
+  write,
+} from "./model";
 import { roomPage } from "./schema";
 import { RoomHeader } from "./RoomHeader";
 import { MessageRow } from "./MessageRow";
 import { useReceipts, useTimeline } from "./use-timeline";
 
-type Props = { id: string; userId: string; room?: Room; refreshRooms: () => void; loaded: boolean; error?: string };
+type Props = {
+  testContacts: RegisteredPerson[];
+  id: string;
+  userId: string;
+  room?: Room;
+  refreshRooms: () => void;
+  loaded: boolean;
+  error?: string;
+};
 type Receipt = { id: string; roomId: string; seq: number };
 function seek(value: string | null) {
   const number = Number(value);
   return Number.isSafeInteger(number) && number > 0 ? number : 0;
 }
-export function Conversation({ id, userId, room, refreshRooms, loaded, error }: Props) {
+// Two projections of the same durable room. Only the account pane binds to
+// the page bridge. Closing a comparison cannot change the signed-in identity.
+export function Conversation(props: Props) {
+  const [peer, setPeer] = useState<string>();
+  const other = props.testContacts.find((person) => person.id === peer);
+  const pair = Boolean(other && props.room?.ownerId === props.userId);
+  return (
+    <div className="im-pair" data-comparing={pair}>
+      <Chat {...props} compare={pair ? undefined : setPeer} />
+      {pair && other && (
+        <Chat {...props} key={other.id} userId={other.id} testPeer={other} compare={setPeer} />
+      )}
+    </div>
+  );
+}
+function Chat({
+  id,
+  userId,
+  room,
+  refreshRooms,
+  loaded,
+  error,
+  testContacts,
+  testPeer,
+  compare,
+}: Props & { testPeer?: RegisteredPerson; compare?: (next?: string) => void }) {
   const { hash, search } = useLocation();
   const { insert } = useChatDraft();
-  const history = useTimeline(id, seek(new URLSearchParams(search).get("at")));
+  const history = useTimeline(id, seek(new URLSearchParams(search).get("at")), testPeer?.id);
   const { data, load, refresh, target } = history;
   const viewport = useRef<HTMLDivElement>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
@@ -59,7 +120,15 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
     },
     [load],
   );
-  useReceipts(id, userId, data, atEnd && !blocked && !data?.later);
+  const [visible, setVisible] = useState(false);
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => setVisible(Boolean(node.clientWidth && node.clientHeight)));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [Boolean(data), blocked, Boolean(room)]);
+  useReceipts(id, userId, data, visible && atEnd && !blocked && !data?.later, testPeer?.id);
   useLayoutEffect(() => {
     const el = viewport.current;
     if (!el || !data) return;
@@ -82,6 +151,7 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
   }, [data, target, room?.id]);
   const form = usePageForm({
     page: roomPage,
+    enabled: !testPeer,
     view: "main",
     ready: Boolean(data && room && !blocked),
     error: unavailable || undefined,
@@ -135,11 +205,16 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
         if (!requestKey.current || requestKey.current.key !== key || requestKey.current.file !== attachment) {
           requestKey.current = { key, clientId: crypto.randomUUID(), file: attachment };
         }
-        const result = await write<Receipt>(address(id) + "/send", {
-          ...post,
-          clientId: requestKey.current.clientId,
-          attachment: attachment ? await upload(attachment) : undefined,
-        });
+        const result = await write<Receipt>(
+          address(id) + "/send",
+          {
+            ...post,
+            clientId: requestKey.current.clientId,
+            attachment: attachment ? await upload(attachment) : undefined,
+          },
+          "POST",
+          testPeer?.id,
+        );
         requestKey.current = undefined;
         form.change({ body: "", replyTo: "", identity: "agent" });
         setFile(undefined);
@@ -186,7 +261,13 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
       <section className="im-loading">
         <p role={unavailable ? "alert" : "status"}>{unavailable || "Opening chat…"}</p>
         <div>
-          <Link to={"/messages" + hash}>Back to chats</Link>
+          {testPeer ? (
+            <Button variant="outline" onClick={() => compare?.()}>
+              Close comparison
+            </Button>
+          ) : (
+            <Link to={"/messages" + hash}>Back to chats</Link>
+          )}
           {unavailable && (
             <Button
               variant="outline"
@@ -203,6 +284,13 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
     );
   const memberMap = new Map(data.members.map((m) => [m.id, m.displayName]));
   const others = data.members.filter((m) => m.id !== userId);
+  const testMembers = data.members.filter((m) => testContacts.some((t) => t.id === m.id));
+  const testRoom =
+    testMembers.length > 0 &&
+    testMembers.length === data.members.length - 1 &&
+    data.members.some((m) => m.id === room.ownerId);
+  const peerChangeLocked = Boolean(dirty || replyId || form.pending);
+  const subject = testPeer && room.kind === "direct" ? (memberMap.get(room.ownerId) ?? room.name) : room.name;
   const unreadAt = (initialRead.current ?? data.members.find((m) => m.id === userId)?.readSeq ?? 0) + 1;
   const ask = () =>
     insert({
@@ -225,7 +313,8 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
   return (
     <section
       className="im-conversation"
-      aria-label={room.name}
+      aria-label={testPeer ? "View as " + testPeer.displayName : room.name}
+      data-test-view={testPeer ? true : undefined}
       data-drop={drop}
       onDragOver={(event) => {
         if (event.dataTransfer.types.includes("Files")) {
@@ -242,7 +331,53 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
         choose(event.dataTransfer.files);
       }}
     >
-      <RoomHeader room={room} members={data.members} userId={userId} refresh={refreshAll} />
+      {testPeer ? (
+        <header className="im-header im-peer-header">
+          <PersonAvatar name={testPeer.displayName} size={36} />
+          <div>
+            <h2>{testPeer.displayName}</h2>
+            <small>Test view · {subject}</small>
+          </div>
+          {testMembers.length > 1 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                disabled={peerChangeLocked}
+                render={<Button size="sm" variant="outline" />}
+              >
+                Switch <ChevronDown />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {testMembers
+                  .filter((m) => m.id !== testPeer.id)
+                  .map((m) => (
+                    <DropdownMenuItem key={m.id} onClick={() => compare?.(m.id)}>
+                      {m.displayName}
+                    </DropdownMenuItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+          <Button
+            aria-label="Close comparison"
+            variant="ghost"
+            size="icon"
+            disabled={peerChangeLocked}
+            title={peerChangeLocked ? "Finish or clear this test draft first" : "Close comparison"}
+            onClick={() => compare?.()}
+          >
+            <X />
+          </Button>
+        </header>
+      ) : (
+        <RoomHeader
+          room={room}
+          members={data.members}
+          userId={userId}
+          refresh={refreshAll}
+          testContacts={testRoom ? testContacts : []}
+          compare={compare && testRoom ? () => compare(testMembers[0].id) : undefined}
+        />
+      )}
       {unavailable && (
         <p role="alert">
           {unavailable}{" "}
@@ -280,11 +415,15 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
             {!data.items.length && (
               <div className="im-no-messages">
                 <MessageCircle size={33} strokeWidth={1.5} />
-                <h3>{room.name}</h3>
+                <h3>{subject}</h3>
                 <p>
-                  {room.kind === "group"
-                    ? "Everyone in the group can read this chat."
-                    : "Only the two of you can read this chat."}
+                  {testRoom
+                    ? testPeer
+                      ? "Send a reply from this test contact."
+                      : "This chat is private to you. Compare both sides here."
+                    : room.kind === "group"
+                      ? "Everyone in the group can read this chat."
+                      : "Only the two of you can read this chat."}
                 </p>
               </div>
             )}
@@ -299,12 +438,15 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
                   unreadAt > 1 && <div className="im-unread">New messages</div>}
                 <MessageRow
                   roomId={id}
+                  testContact={testPeer?.id}
                   message={m}
                   mine={m.senderId === userId}
                   highlight={highlight === m.seq}
                   quoteAuthor={m.reply ? memberMap.get(m.reply.senderId) : undefined}
                   peers={others.length}
-                  readCount={m.senderId === userId ? others.filter((person) => person.readSeq >= m.seq).length : 0}
+                  readCount={
+                    m.senderId === userId ? others.filter((person) => person.readSeq >= m.seq).length : 0
+                  }
                   refresh={refreshAll}
                   quote={quote}
                   jump={jump}
@@ -357,7 +499,9 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
                     : parent.senderName
                   : "a message"}
               </span>
-              <small>{parent?.removed ? "Recalled" : parent?.body || parent?.attachment?.name || replyId}</small>
+              <small>
+                {parent?.removed ? "Recalled" : parent?.body || parent?.attachment?.name || replyId}
+              </small>
               <Button
                 type="button"
                 variant="ghost"
@@ -391,8 +535,8 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
             ref={composer}
             className="im-text"
             rows={2}
-            aria-label="Message"
-            placeholder={"Message " + room.name}
+            aria-label={testPeer ? "Message as " + testPeer.displayName : "Message"}
+            placeholder={testPeer ? "Reply as " + testPeer.displayName : "Message " + room.name}
             maxLength={form.view.params.properties.body.maxLength}
             value={body}
             onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.change({ body: e.target.value })}
@@ -436,16 +580,18 @@ export function Conversation({ id, userId, room, refreshRooms, loaded, error }: 
             >
               <Paperclip />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              title="Draft a request to summarize this conversation"
-              onClick={ask}
-            >
-              <Sparkles />
-              Summarize
-            </Button>
+            {!testPeer && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                title="Draft a request to summarize this conversation"
+                onClick={ask}
+              >
+                <Sparkles />
+                Summarize
+              </Button>
+            )}
             <span>{body.length > 15500 ? body.length + " / 16000" : "Shift + Enter for a new line"}</span>
             <Button type="submit" className="im-send" size="sm" disabled={!available || !dirty}>
               <SendHorizontal />

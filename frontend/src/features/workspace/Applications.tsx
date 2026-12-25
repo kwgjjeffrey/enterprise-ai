@@ -9,7 +9,6 @@ import {
   Grid2X2,
   MessageCircleMore,
   ScanFace,
-  Sheet,
   type LucideIcon,
 } from "lucide-react";
 import registry from "../../../../server/config/applications.json";
@@ -42,14 +41,19 @@ const ats = all.find((app) => app.id === "ats")!;
 const icons: Record<string, LucideIcon> = {
   messages: MessageCircleMore,
   docs: FileText,
-  sheets: Sheet,
   calendar: CalendarDays,
   people: ContactRound,
   ats: ScanFace,
 };
 
 export function applicationAt(pathname: string) {
-  return all.find((app) => pathname === app.home || pathname.startsWith(app.home + "/")) ?? ats;
+  return (
+    all.find((app) =>
+      [app.home, ...("aliases" in app ? (app.aliases ?? []) : [])].some(
+        (path) => pathname === path || pathname.startsWith(path + "/"),
+      ),
+    ) ?? ats
+  );
 }
 
 export function useApplications(userId?: string) {
@@ -75,7 +79,14 @@ function Glyph({ app, size = 18 }: { app: Application; size?: number }) {
   return <Icon size={size} strokeWidth={1.9} aria-hidden="true" />;
 }
 
-export function AppSwitcher({ active, domains, compact, unread, status, retry }: Props & { compact: boolean }) {
+export function AppSwitcher({
+  active,
+  domains,
+  compact,
+  unread,
+  status,
+  retry,
+}: Props & { compact: boolean }) {
   const { hash } = useLocation();
   const group = registry.find((item) => item.applications.some((app) => app.id === active.id));
   return (
@@ -148,34 +159,6 @@ export function AppSwitcher({ active, domains, compact, unread, status, retry }:
   );
 }
 
-export function AppRail({ active, domains, unread }: Props) {
-  const { hash } = useLocation();
-  return (
-    <nav id="workspace-directory" className="app-rail" aria-label="Applications">
-      {domains.map((domain) => (
-        <div key={domain.id} role="group" aria-label={domain.name}>
-          {domain.applications.map((app) => (
-            <Link
-              key={app.id}
-              data-application={app.id}
-              className="app-rail-link"
-              to={{ pathname: app.home, hash }}
-              aria-current={app.id === active.id ? "page" : undefined}
-              title={app.name}
-            >
-              <Glyph app={app} size={20} />
-              <span>{app.name}</span>
-              {app.id === "messages" && Boolean(unread) && (
-                <span className="app-count">{unread! > 99 ? "99+" : unread}</span>
-              )}
-            </Link>
-          ))}
-        </div>
-      ))}
-    </nav>
-  );
-}
-
 export function DraftGuard() {
   const dirty = usePendingDrafts();
   const blocker = useBlocker(
@@ -201,7 +184,8 @@ export function DraftGuard() {
         <DialogHeader className="">
           <DialogTitle className="">Leave before saving?</DialogTitle>
           <DialogDescription className="">
-            Some changes have not synced yet. Stay here to finish saving, or leave and risk losing those changes.
+            Some changes have not synced yet. Stay here to finish saving, or leave and risk losing those
+            changes.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="">

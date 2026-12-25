@@ -9,25 +9,24 @@ export const USECASE = {
     "A second account shares its own test workbook with the signed-in browser. Verify viewer restrictions, live promotion to editor, worksheet and format menus, invalid input handling, saved formatting after reload, demotion, revocation, a missing link and empty and invalid import states on a phone. Delete the disposable book.",
 };
 export const META = {
-  id: "ats.office.sheets.controls",
-  module: "office/sheets",
-  surface: "gui",
-  priority: "normal",
-  origin: "acceptance-gap",
-  status: "active",
-  effects: "isolated-write",
-  locks: [],
-  cost: "normal",
-  affectedPaths: [
+  "id": "ats.office.sheets.controls",
+  "module": "office/sheets",
+  "surface": "gui",
+  "priority": "normal",
+  "origin": "acceptance-gap",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [],
+  "cost": "normal",
+  "affectedPaths": [
     "frontend/src/features/sheets",
     "frontend/src/components/omni",
     "frontend/src/components/ui/dialog.jsx",
     "frontend/src/components/ui/dropdown-menu.tsx",
     "frontend/src/lib/office-events.ts",
-    "server/src/sheets",
+    "server/src/sheets"
   ],
-  statusReason:
-    "Reviewed Run 20261224T143916Z-b7754372 Round 20261224T144129Z-ad30d8c1. The owner's live role changes affect the signed-in user. Verified saved styles, cleared cells after revocation, keyboard menu operation, invalid input feedback and scoped cleanup. All 14 checks match screenshots and state.",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 1, 14 assertions, observations and cleanup. Checked Editors cannot manage sharing, Editors cannot trash a shared workbook, Deleting the last tab is disabled."
 };
 export const REQUIREMENTS = { api: { state: "ready" }, database: { state: "ready" }, fixtures: { state: "ready" } };
 
@@ -242,9 +241,9 @@ export async function run(ctx) {
     await ctx.assert("Revocation clears visible data", await p.locator("[data-sheet-cell]").count(), 0);
     await p.goto(origin + "/sheets/wrong-link");
     await p.getByRole("alert").filter({ hasText: "Invalid spreadsheet link" }).waitFor();
-    await role("link", "All spreadsheets").click();
+    await role("link", "All documents").click();
     await p.setViewportSize({ width: 390, height: 844 });
-    await button("Import").click();
+    await button("Import spreadsheet").click();
     const importer = p.getByRole("dialog").getByRole("button", { name: "Import" });
     await ctx.assert("Import requires a file", await importer.isDisabled(), true);
     await p
@@ -254,7 +253,7 @@ export async function run(ctx) {
     await p.getByRole("dialog").getByRole("alert").filter({ hasText: "closing quote" }).waitFor();
     await ctx.screenshot("Phone import error");
     await p.keyboard.press("Escape");
-    await button("Import").and(p.locator(":focus")).waitFor();
+    await button("Import spreadsheet").and(p.locator(":focus")).waitFor();
     await ctx.assert("No browser exceptions", errors, []);
   } catch (error) {
     await ctx.screenshot("Controls failure");

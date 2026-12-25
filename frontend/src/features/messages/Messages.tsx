@@ -17,7 +17,7 @@ export function Messages({ userId = "" }: { userId?: string }) {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
-  const inbox = useOfficeResource<{ rooms: Room[] }>("/api/messages");
+  const inbox = useOfficeResource<{ rooms: Room[]; testContacts?: RegisteredPerson[] }>("/api/messages");
   const search = useOfficeResource<{ items: Hit[] }>(
     query ? "/api/messages/search?" + new URLSearchParams({ q: query }) : null,
   );
@@ -29,6 +29,7 @@ export function Messages({ userId = "" }: { userId?: string }) {
   useOfficeEvents("people", contacts.refresh, !id || creating);
   const intent = useRef<{ key: string; clientId: string }>(undefined);
   const all = inbox.data?.rooms ?? [];
+  const testContacts = inbox.data?.testContacts ?? [];
   const active = all.find((room) => room.id === id);
   function show(next: boolean) {
     if (!next) form.change({ name: "", memberIds: [], kind: "direct" });
@@ -40,9 +41,11 @@ export function Messages({ userId = "" }: { userId?: string }) {
     ready: Boolean(inbox.data),
     enabled: !id,
     error: inbox.error || search.error,
-    options: () => ({ people: personOptions(contacts.data?.filter((p) => p.id !== userId) ?? []) }),
+    options: () => ({
+      people: personOptions([...(contacts.data ?? []).filter((p) => p.id !== userId), ...testContacts]),
+    }),
     loaded: (): object | undefined =>
-      searching || (!contacts.data && !contacts.error) ? undefined : { rooms, matches: hits },
+      searching || (!contacts.data && !contacts.error) ? undefined : { rooms, matches: hits, testContacts },
     actions: {
       create: async (values) => {
         const input = {
@@ -74,14 +77,16 @@ export function Messages({ userId = "" }: { userId?: string }) {
   );
   const filtered: Room[] = all.filter(
     (room) =>
-      form.values.filter === "all" || (form.values.filter === "unread" ? room.unread > 0 : room.kind === "group"),
+      form.values.filter === "all" ||
+      (form.values.filter === "unread" ? room.unread > 0 : room.kind === "group"),
   );
   const rooms: Room[] = q
     ? filtered.filter((room) => room.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()))
     : filtered;
   const searching: boolean = Boolean(q && (query !== q || (!search.data && !search.error)));
   const visibleIds = new Set(filtered.map((room) => room.id));
-  const hits: Hit[] = q && !searching ? (search.data?.items ?? []).filter((hit) => visibleIds.has(hit.roomId)) : [];
+  const hits: Hit[] =
+    q && !searching ? (search.data?.items ?? []).filter((hit) => visibleIds.has(hit.roomId)) : [];
   const start = () => show(true);
   return (
     <div className="im-root">
@@ -107,15 +112,16 @@ export function Messages({ userId = "" }: { userId?: string }) {
             id={id}
             userId={userId}
             room={active}
+            testContacts={testContacts}
             refreshRooms={inbox.refresh}
             loaded={Boolean(inbox.data)}
             error={inbox.error}
           />
         ) : (
-          <Welcome start={start} />
+          <Welcome start={start} form={form} contacts={testContacts} />
         )}
       </div>
-      <NewChat form={form} open={creating} show={show} />
+      <NewChat contacts={testContacts} form={form} open={creating} show={show} />
     </div>
   );
 }

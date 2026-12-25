@@ -31,13 +31,7 @@ import { CreateMenu } from "./components/create-menu";
 import type { PageAccess, SessionControls } from "./features/auth/AuthGate";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
-import {
-  AppRail,
-  AppSwitcher,
-  DraftGuard,
-  applicationAt,
-  useApplications,
-} from "./features/workspace/Applications";
+import { AppSwitcher, DraftGuard, applicationAt, useApplications } from "./features/workspace/Applications";
 import { OfficeHeader } from "./features/workspace/OfficeHeader";
 import { useUnread } from "./features/workspace/use-unread";
 import { PortablePage } from "./features/pages/PortablePage";
@@ -87,7 +81,10 @@ function SemanticPageAccess({ children, initial }: { children: ReactNode; initia
       .then((response) => setDecision({ ...response, uri }))
       .catch((error) => {
         if (!controller.signal.aborted)
-          setDecision({ uri, error: error instanceof Error ? error.message : "Unable to check page access." });
+          setDecision({
+            uri,
+            error: error instanceof Error ? error.message : "Unable to check page access.",
+          });
       });
     return () => controller.abort();
   }, [covered, uri]);
@@ -105,7 +102,12 @@ const sections = [
     detail: "Profile",
     icon: UsersRound,
   },
-  { path: jobListPage.invocation.route, label: jobListPage.display_name, detail: "Job", icon: BriefcaseBusiness },
+  {
+    path: jobListPage.invocation.route,
+    label: jobListPage.display_name,
+    detail: "Job",
+    icon: BriefcaseBusiness,
+  },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
   { path: "/custom-pages", label: "Custom pages", detail: "Page", icon: FolderOpen },
@@ -121,9 +123,12 @@ export function Workspace({ session }: { session?: SessionControls }) {
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
   const accessAdmin = session?.accessAdmin ?? false;
   const customPages = customPageDirectory(session);
-  const activeApp = applicationAt(location.pathname);
-  const office = activeApp.id !== "ats";
+  const currentApp = applicationAt(location.pathname);
+  const office = currentApp.id !== "ats";
   const apps = useApplications(session?.user.id);
+  const activeApp =
+    apps.domains.flatMap((domain) => domain.applications).find((app) => app.id === currentApp.id) ??
+    currentApp;
   const hasMessages = apps.domains.some((domain) => domain.applications.some((app) => app.id === "messages"));
   const unread = useUnread(hasMessages ? session?.user.id : undefined);
   const launcher = { active: activeApp, ...apps, unread };
@@ -277,7 +282,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
           data-office={office}
           data-minutes-open={new URLSearchParams(location.search).get("editor") === "minutes"}
           data-assistant={assistantOpen}
-          data-nav-collapsed={office || navCollapsed}
+          data-nav-collapsed={!office && navCollapsed}
         >
           <DraftGuard />
           <a
@@ -290,10 +295,10 @@ export function Workspace({ session }: { session?: SessionControls }) {
           >
             Skip to content
           </a>
-          <aside className="workspace-nav" aria-label="Workspace navigation">
-            <div className="workspace-nav-header">
-              <AppSwitcher {...launcher} compact={office || navCollapsed} />
-              {!office && (
+          {!office && (
+            <aside className="workspace-nav" aria-label="Workspace navigation">
+              <div className="workspace-nav-header">
+                <AppSwitcher {...launcher} compact={navCollapsed} />
                 <Button
                   type="button"
                   size="icon-sm"
@@ -304,13 +309,13 @@ export function Workspace({ session }: { session?: SessionControls }) {
                   aria-controls="workspace-directory"
                   onClick={() => setNavCollapsed((collapsed) => !collapsed)}
                 >
-                  {navCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+                  {navCollapsed ? (
+                    <PanelLeftOpen aria-hidden="true" />
+                  ) : (
+                    <PanelLeftClose aria-hidden="true" />
+                  )}
                 </Button>
-              )}
-            </div>
-            {office ? (
-              <AppRail {...launcher} />
-            ) : (
+              </div>
               <nav id="workspace-directory" aria-label="Main navigation">
                 {sections
                   .filter((section) => section.path !== "/permissions" || accessAdmin)
@@ -344,14 +349,14 @@ export function Workspace({ session }: { session?: SessionControls }) {
                     </div>
                   ))}
               </nav>
-            )}
-            {session && <AccountMenu session={session} collapsed={office || navCollapsed} />}
-          </aside>
+              {session && <AccountMenu session={session} collapsed={navCollapsed} />}
+            </aside>
+          )}
 
           <div className="workspace-body">
             <header className="workspace-header">
               {office && (
-                <div className="mobile-app-switch">
+                <div className="office-app-switch">
                   <AppSwitcher {...launcher} compact />
                 </div>
               )}
@@ -399,7 +404,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
                 </div>
               )}
               {office && session && (
-                <div className="office-mobile-account">
+                <div className="office-account">
                   <AccountMenu session={session} collapsed />
                 </div>
               )}

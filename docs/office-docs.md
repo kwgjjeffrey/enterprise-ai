@@ -1,8 +1,16 @@
 # Docs
 
-Open `/docs` and choose a blank document, meeting notes or a project brief. Search matches titles and body text within your accessible library. The **Owned by me**, **Shared with me** and **Archive** tabs narrow the results. Select a title to open its stable `/docs/:id` address.
+Open **Docs** at `/docs`. **New document** opens a blank document with the caret ready. Type immediately and click the title to rename it. Meeting notes and Project brief open in one click. **New spreadsheet**, the spreadsheet templates and **Import spreadsheet** use the [spreadsheet editor](office-sheets.md) in this same library. Search matches titles and body text within your accessible library. The **Owned by me**, **Shared with me** and **Archive** tabs narrow the results. Select a file to open its stable `/docs/:id` or `/sheets/:id` address.
 
 Select text to format it, attach a quoted comment, or use **Ask assistant** on the same page. The editor supports headings, lists, tasks, quotes, code, inline styles, links, tables, undo and redo. **Document options** includes text and HTML downloads, printing, a copyable link and the owner’s archive action. Open **Version history** to inspect an earlier title and text and restore that revision with its original formatting. Restoring appends a new revision.
+
+### Comment on a selection
+
+Select text, then click **Comment** beside the selection or press Ctrl/⌘+Alt+M. The inline composer shows the quote. Type a note and use **Post comment** or Ctrl/⌘+Enter. The comments panel opens on the saved conversation. Use **Resolve comment** or **Reopen comment** there.
+
+Escape or choosing a different passage keeps the unsent draft in this open editor. Reselect the quote or use **Resume draft** in Comments. **Cancel** discards the current inline draft. A navigation warning protects drafts, but reloading loses unsent text. Quotations store up to 1,000 characters of the reviewed text. Drafts distinguish identical text in different places.
+
+Click highlighted words to open their comment. Click the quote in the panel to return to the passage. On a narrow screen the panel closes to reveal the text. Resolving the comment clears the highlight. Reopening brings it back if the text is still present. New comments use Yjs relative positions in the current document generation. If the text is deleted or replaced by a restored version, the original quote remains available without a jump to another copy of the same words.
 
 ## Access and identity
 
@@ -14,8 +22,8 @@ The browser and Agent use the signed-in identity. The server takes every actor f
 
 | Asset | Use |
 | --- | --- |
-| `recruitment/docs/list` | Read accessible results, set `q`, `scope` and `page`, or run `create` with a title, optional template and text. |
-| `recruitment/docs/document` | Inspect `document.text`, `document.synced`, headings, revision, members, selection and the open comments or history panel. Apply `replaceSelection`, `bold`, `heading`, `link`, `append`, `replaceText`, `rename`, `comment`, `share`, `restore`, `replace`, `archive` or `reopen`. |
+| `recruitment/docs/list` | Read mixed results, set `q`, `kind`, `scope` and `page`. Run `create` for text or `createSpreadsheet` for a workbook. Both accept an optional title. Use `fileId` to open or restore a visible result. |
+| `recruitment/docs/document` | Inspect `document.text`, `document.synced`, headings, revision, members, selection, open comments and the loaded history panel. The located flag identifies active text ranges. Apply `replaceSelection`, `bold`, `heading`, `link`, `append`, `replaceText`, `rename`, `comment`, `share`, `restore`, `replace`, `archive` or `reopen`. |
 | `recruitment/api/docs/*` | Eleven callable functions cover list, create, get, edit, merge, share, versions, comments, comment, resolve and presence. |
 
 Read the current document before changing it. To update the selected passage, use the current document ID with the page action below.
@@ -32,7 +40,7 @@ Tiptap and ProseMirror render the Yjs XML fragment named `default`. Rust `yrs` v
 
 Pending local edits are journaled in IndexedDB by account, document and generation. **Saved** means the server acknowledged the edits. A disconnection while editing can be retried. Reopening requires authentication and a fresh snapshot. If storage is unavailable the editor warns you to keep the tab open. A restore or replacement changes generation, so stale offline edits cannot silently overwrite new content. Download text from the conflict banner before discarding, or reload and download the prior rich draft as JSON before dismissing it.
 
-Current limits include 1 MiB of UTF-8 text, 8 MiB of serialized Yjs state, 25,000 XML nodes, 200 collaborators besides the owner, 50 documents or versions per page and up to 200 visible comments. Comments retain the selected quotation and revision. They do not track a live text range after later edits. This release exports HTML and plain text. It provides no DOCX round-trip or embedded media storage.
+Current limits include 1 MiB of UTF-8 text, 8 MiB of serialized Yjs state, 25,000 XML nodes, 200 collaborators besides the owner, 50 documents or versions per page and up to 200 visible comments. Comments retain the selected quotation and revision. The editor tracks open comments with valid positions. Older quote-only entries remain readable. This release exports HTML and plain text. It provides no DOCX round-trip or embedded media storage.
 
 ## Component and verification record
 

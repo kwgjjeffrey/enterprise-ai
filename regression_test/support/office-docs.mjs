@@ -35,12 +35,13 @@ export function docsFixture(ctx) {
     }
     return raw && response.headers.get("content-type")?.includes("json") ? JSON.parse(raw) : {};
   };
-  function cleanup() {
+  function cleanup(createdKey = key) {
+    if (!/^[0-9a-f-]{36}$/.test(createdKey)) throw Error("Invalid Docs operation receipt.");
     // Own only this randomly keyed creation or the browser's unique initial
     // title. Match version 1 so a later rename cannot defeat cleanup.
     const matches =
       "FROM office_documents d WHERE d.owner_id='owner' AND (d.create_key='" +
-      key +
+      createdKey +
       "' OR EXISTS (SELECT FROM office_document_versions v WHERE v.document_id=d.id AND v.revision=1 AND v.title='" +
       title +
       "'))";

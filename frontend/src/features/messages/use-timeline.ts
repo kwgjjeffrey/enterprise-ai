@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, request } from "@/lib/api";
 import { useOfficeEvents } from "@/lib/office-events";
 import { merge } from "./timeline";
-import { address, type Timeline, write } from "./model";
+import { address, testHeaders, type Timeline, write } from "./model";
 
 type Position = { before: number } | { around: number } | "latest";
-export function useTimeline(id: string, at: number) {
+export function useTimeline(id: string, at: number, testContact?: string) {
   const [data, setData] = useState<Timeline>();
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
@@ -33,7 +33,10 @@ export function useTimeline(id: string, at: number) {
           : "?sinceRevision=" + current.revision;
       }
       try {
-        const result = await request<Timeline>(address(id) + query, { signal: control.signal });
+        const result = await request<Timeline>(address(id) + query, {
+          signal: control.signal,
+          headers: testHeaders(testContact),
+        });
         if (control.signal.aborted) throw new Error("Page changed.");
         const next = merge(current, result);
         last.current = next;
@@ -65,7 +68,7 @@ export function useTimeline(id: string, at: number) {
         }
       }
     },
-    [id],
+    [id, testContact],
   );
   const refresh = useCallback(() => {
     if (!mounted.current) return;
@@ -94,7 +97,13 @@ export function useTimeline(id: string, at: number) {
   return { data, load, refresh, denied, error, target };
 }
 
-export function useReceipts(id: string, userId: string, data: Timeline | undefined, atEnd: boolean) {
+export function useReceipts(
+  id: string,
+  userId: string,
+  data: Timeline | undefined,
+  atEnd: boolean,
+  testContact?: string,
+) {
   const acknowledged = useRef(0);
   const position = data?.items.at(-1)?.seq ?? 0;
   const known = data?.members.find((m) => m.id === userId)?.readSeq ?? 0;
@@ -103,7 +112,7 @@ export function useReceipts(id: string, userId: string, data: Timeline | undefin
     const send = () => {
       if (document.hidden || acknowledged.current >= position) return;
       acknowledged.current = position;
-      void write(address(id) + "/read", { through: position }).catch(() => {
+      void write(address(id) + "/read", { through: position }, "POST", testContact).catch(() => {
         if (acknowledged.current === position) acknowledged.current = known;
       });
     };
@@ -113,5 +122,5 @@ export function useReceipts(id: string, userId: string, data: Timeline | undefin
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", send);
     };
-  }, [id, atEnd, position, known, userId]);
+  }, [id, atEnd, position, known, userId, testContact]);
 }

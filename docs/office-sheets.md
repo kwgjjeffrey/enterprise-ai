@@ -2,15 +2,26 @@
 
 ## Workbooks and collaboration
 
-Open `/sheets` to create a private spreadsheet, choose Team budget, Project tracker or Hiring plan, or import an XLSX, CSV or TSV file. The library filters by ownership and searches titles. Use **Share** to grant someone viewer or editor access to the whole workbook. **Copy workbook link** includes the active worksheet ID and range and excludes drafts and the assistant thread. Sharing that link does not change permissions.
+Open **Docs** at `/docs` and choose **New spreadsheet** to start typing in A1 immediately. Name the file later by clicking its title. Choose Team budget, Project tracker or Hiring plan for initial data, or import an XLSX, CSV or TSV file. Documents and spreadsheets share one searchable library and owner archive. Use **Share** to grant someone viewer or editor access to the whole workbook. **Copy workbook link** includes the active worksheet ID and range and excludes drafts and the assistant thread. Sharing that link does not change permissions.
 
 Editors see each other's active ranges. Open **Active editors** and choose a person to jump to their selection, including on another worksheet. Each account has a single active position in the workbook. Moving the selection in a second tab transfers that position. Viewers cannot see or publish these positions. Only saved changes affect workbook revisions.
 
-An editor can change cells, titles and worksheets. Only the owner can manage access or move a workbook to trash. A viewer can read, copy and export. A trashed workbook is visible only in the owner's trash. Restoring it reinstates the previous sharing list. Every API request is checked against the authenticated account and workbook membership. An unrelated account receives the same missing-workbook response as for an unknown ID.
+An editor can change cells, titles and worksheets. Only the owner can manage access or move a workbook to trash. A viewer can read, copy and export. A removed workbook is visible only in its owner's **Archive**. Restoring it reinstates the previous sharing list. Every API request is checked against the authenticated account and workbook membership. An unrelated account receives the same missing-workbook response as for an unknown ID.
 
 Use the name box beside the formula bar to jump to a cell or a range such as `B2:E12`. Drag to select, or extend a selection with Shift and the arrow keys. Type to replace the active value, double-click to edit, use Tab or Enter to commit, or Escape to cancel. The formula bar shows the raw input. Start a formula with `=` and prefix literal text with an apostrophe. Fill down and in-grid copy adjust relative references. A pasted rectangle commits as one change. Sorting uses the first selected column, so exclude the header. Find searches both inputs and calculated displays.
 
 Formatting includes text decoration, colors, alignment, currency, percent, numbers and dates. Column widths and the frozen first column are local view settings. Undo and redo apply to the current editing session. Sheets checks the saved values before undoing an edit that a collaborator might have changed. Renaming a worksheet updates direct references, including quoted names. A worksheet referenced directly from another worksheet cannot be deleted. Text used by indirect references is not rewritten.
+
+### Composing a formula
+
+1. Type `=` in a cell or in the formula bar. Type `su` to see suggestions ranked by name and keyword. Choose with the mouse, or use Up, Down and Tab or Enter. Escape closes the suggestions first.
+2. **ƒx** or Ctrl+Space opens the searchable list of implemented functions. It shows categories, argument names and a short description. During entry the active argument is emphasized and unknown or unsupported names are flagged immediately.
+3. Click a cell, drag a range or use arrow keys and Shift. Enter an operator or comma to add another reference. F4 cycles through absolute, row-only, column-only and relative forms. Choose another worksheet while pointing to reference cells on that sheet. The original target stays in the formula bar.
+4. Review the highlighted references. Press Enter to commit the edit, or Escape to cancel. A trailing open call such as `=SUM(B2:B5` gains its closing parenthesis on commit. Formula previews and reference picking never submit an edit.
+
+The [catalog generator](../frontend/scripts/sheet-functions.mjs) uses the [IronCalc 0.9.1 registry](https://github.com/ironcalc/IronCalc/tree/v0.9.1), verified source blobs and the installed WASM model. Regenerate with `node frontend/scripts/sheet-functions.mjs /path/to/IronCalc`. The catalog offers 493 functions recognized by this version. Four FORECAST.ETS variants report `#N/IMPL!` and are excluded. A recognized name does not guarantee every Excel argument combination or file feature is supported.
+
+The browser computes insertion positions immediately. The existing worker supplies formula completion and previews. It evaluates bounded scalar previews on a separate model with up to 2,000 populated cells, 250 formulas and 512 KiB of serialized state. Complex operations, large ranges and longer expressions skip speculative evaluation. The editor still provides local search, reference selection and syntax hints. Committed changes use the regular dependency calculation.
 
 ## Agent access
 
@@ -18,7 +29,7 @@ The two page assets come from [schema.ts](../frontend/src/features/sheets/schema
 
 | Page asset | Route | Operations |
 | --- | --- | --- |
-| `recruitment/sheets/list` | `/sheets` | Read visible workbooks. Set `search`, `scope` and `offset`. Use `create` with a title and optional template, or `restore` with a visible trashed workbook ID. |
+| `recruitment/sheets/list` | `/sheets` | Compatibility entry for Docs. Set `search`, `scope`, `kind` and `offset`. Use `create` for a workbook, or `createDocument` for text. New integrations can use `recruitment/docs/list` and `createSpreadsheet`. |
 | `recruitment/sheets/workbook` | `/sheets/:id` | Select a sheet and range. Inspect inputs, calculated displays, styles, array spill flags and sync status. Change cells and manage the workbook. |
 
 To inspect a selection, read `get_state` or apply `{"range":"C2:C6"}`. Use the stable `tabId` from `state.sheets` when switching worksheets. The returned cells include blanks and use row order. When `truncated` is true, inspect smaller rectangles of at most 1,000 cells.
@@ -72,6 +83,7 @@ Local run `20261224T181443Z-1644ae01` passed all nine spreadsheet cases within t
 | --- | --- |
 | `ats.office.sheets.api` | Four identities, retries, disjoint and conflicting edits, rejected batch rollback, cleared cells, direct formula references, revocation and trash |
 | `ats.office.sheets.controls` | Viewer restrictions, live promotion and revocation, keyboard menu activation, worksheet validation, formatting and reload, CSV export and phone import error |
+| `ats.office.sheets.formulas` | Live suggestions, click and drag picking, cross-sheet references, F4, cancellation, raw writes and reload |
 | `ats.office.sheets.gui` | Desktop and 390 px layouts, range copy and paste, keyboard editing, formula fill, undo and redo, Agent drafts and writes, live peer edits, both conflict choices, lost responses, XLSX round-trip and restore |
 | `ats.office.sheets.recovery` | Interrupted tab, account isolation, review, discard, field preservation and lost acknowledgement |
 | `ats.office.sheets.concurrency` | Sequential writes with and without 24 editors sending cursor updates, receipt checks and revocation |

@@ -28,7 +28,7 @@ export const META = {
     "frontend/vite.config.js",
     "frontend/src/features/workspace"
   ],
-  "statusReason": "Run 20261224T181236Z-ee0c18f1. Reviewed five assertions, the interrupted module and the 390 px failure screen. Retry and app switching reused the document without hiring requests. Read-only interception was removed in finally."
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 1, 5 assertions, observations and cleanup. Checked The requested module was blocked and app navigation is still available, Recovery and navigation reuse the original browser document, No requests for hiring records."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -79,7 +79,7 @@ export async function run(ctx) {
     await p.unroute(docsModule, block);
   }
   await p.getByRole("button", { name: "Retry", exact: true }).click();
-  await p.getByRole("heading", { name: "Documents", exact: true }).waitFor();
+  await p.getByRole("heading", { name: "Docs", exact: true }).waitFor();
   await open("Messages");
   await chats.waitFor();
   await ctx.assert("Recovery and navigation reuse the original browser document", documents, ["/messages"]);

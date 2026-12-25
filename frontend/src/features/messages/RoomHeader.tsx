@@ -17,6 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { RegisteredPerson } from "@/components/omni/people-source";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import { useAction } from "@/lib/api";
 import { useOfficeConnection } from "@/lib/office-events";
@@ -24,8 +25,15 @@ import { RoomIcon } from "./Inbox";
 import { address, type Member, type Room, write } from "./model";
 import { groupName, memberIds } from "./schema";
 
-type Props = { room: Room; members: Member[]; userId: string; refresh: () => void };
-function RoomInfo({ room, members, userId, refresh, close }: Props & { close: () => void }) {
+type Props = {
+  testContacts: RegisteredPerson[];
+  compare?: () => void;
+  room: Room;
+  members: Member[];
+  userId: string;
+  refresh: () => void;
+};
+function RoomInfo({ room, members, userId, refresh, close, testContacts }: Props & { close: () => void }) {
   const { hash } = useLocation();
   const editor = room.kind === "group" && room.ownerId === userId;
   const [draft, setDraft] = useState(() => ({
@@ -79,7 +87,10 @@ function RoomInfo({ room, members, userId, refresh, close }: Props & { close: ()
                 field={memberIds}
                 value={draft.memberIds}
                 disabled={save.pending}
-                choices={members.map((m) => ({ label: m.displayName, value: m.id }))}
+                choices={(testContacts.length ? testContacts : members).map((m) => ({
+                  label: m.displayName,
+                  value: m.id,
+                }))}
                 change={(values) =>
                   setDraft({ ...draft, memberIds: (values as string[]).filter((id) => id !== userId) })
                 }
@@ -98,13 +109,20 @@ function RoomInfo({ room, members, userId, refresh, close }: Props & { close: ()
         ) : (
           <>
             <div className="im-members">
-              {members.map((m) => (
-                <Link key={m.id} to={"/people/" + encodeURIComponent(m.id) + hash}>
-                  <PersonAvatar name={m.displayName} src={m.avatarUrl} size={30} />
-                  {m.displayName}
-                  {room.kind === "group" && room.ownerId === m.id && <small>Owner</small>}
-                </Link>
-              ))}
+              {members.map((m) =>
+                testContacts.some((t) => t.id === m.id) ? (
+                  <span key={m.id}>
+                    <PersonAvatar name={m.displayName} size={30} />
+                    {m.displayName}
+                  </span>
+                ) : (
+                  <Link key={m.id} to={"/people/" + encodeURIComponent(m.id) + hash}>
+                    <PersonAvatar name={m.displayName} src={m.avatarUrl} size={30} />
+                    {m.displayName}
+                    {room.kind === "group" && room.ownerId === m.id && <small>Owner</small>}
+                  </Link>
+                ),
+              )}
             </div>
             {editor && (
               <DialogFooter className="">
@@ -151,6 +169,11 @@ export function RoomHeader(props: Props) {
             {status !== "online" && (status === "offline" ? " · Offline" : " · Connecting…")}
           </small>
         </div>
+        {props.compare && (
+          <Button size="sm" variant="outline" onClick={props.compare}>
+            Compare
+          </Button>
+        )}
         <Button
           variant="ghost"
           onClick={() => setInfo(true)}

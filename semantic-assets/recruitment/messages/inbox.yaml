@@ -46,6 +46,9 @@ returns:
   values.memberIds[]: Registered user identifier.
   options.people[].value: Value to assign.
   options.people[].label: Label shown by the page.
+  testContacts[].id: Contact ID.
+  testContacts[].displayName: Marked display name.
+  testContacts[].email: Placeholder address.
   rooms[].id: Conversation UUID.
   rooms[].kind: direct or group.
   rooms[].name: Conversation name.

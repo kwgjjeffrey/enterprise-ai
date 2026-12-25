@@ -1,15 +1,16 @@
 # Generated from its page schema.ts. Do not edit.
 schema_version: 4
 type: page
-description: Search Docs by title or body, open a document by its ID, or create a private document
-  with a title and optional initial text.
+description: One Docs library for collaborative text documents and spreadsheets. Search all titles
+  and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it
+  immediately. The title is optional.
 params:
   q:
     type: string
     description: Search documents.
   scope:
     type: string
-    description: Documents.
+    description: Collection.
     values:
       - value: all
         description: All
@@ -22,16 +23,9 @@ params:
   page:
     type: integer
     description: Current result page, starting at 1.
-  title:
-    type: string
-    description: Document title.
-  text:
-    type: string
-    description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
-      alone never modifies a document.
   template:
     type: string
-    description: Template.
+    description: Document template.
     values:
       - value: blank
         description: Blank document
@@ -39,14 +33,53 @@ params:
         description: Meeting notes
       - value: brief
         description: Project brief
+  sheetTemplate:
+    type: string
+    description: Spreadsheet template.
+    values:
+      - value: blank
+        description: Blank spreadsheet
+      - value: budget
+        description: Team budget
+      - value: tracker
+        description: Project tracker
+      - value: pipeline
+        description: Hiring plan
+  fileId:
+    type: string
+    description: File to open or restore.
+  title:
+    type: string
+    description: Document title.
+  text:
+    type: string
+    description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+      alone never modifies a document.
+  kind:
+    type: string
+    description: File type.
+    values:
+      - value: all
+        description: All types
+      - value: document
+        description: Documents
+      - value: spreadsheet
+        description: Spreadsheets
 returns:
   values.q: Search documents.
-  values.scope: Documents.
+  values.scope: Collection.
   values.page: Current result page, starting at 1.
+  values.template: Document template.
+  values.sheetTemplate: Spreadsheet template.
+  values.fileId: File to open or restore.
   values.title: Document title.
   values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
     alone never modifies a document.
-  values.template: Template.
+  values.kind: File type.
+  items[].kind: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook
+    for spreadsheet.
+  items[].updatedBy: Account that last changed the file.
+  items[].cellCount: Number of populated or styled cells. Zero for text documents.
   items[].id: Document UUID.
   items[].title: Document title.
   items[].ownerId: Owner account ID.
@@ -56,15 +89,40 @@ returns:
   items[].revision: Persisted document revision.
   items[].archived: Whether this document is archived.
   items[].excerpt: Opening text.
+  types[]: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook for
+    spreadsheet.
+  creatable[]: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook
+    for spreadsheet.
   more: Another page is available.
 actions:
   create:
-    description: Create and open a private document. Optionally include text.
-    requires:
-      - title
+    description: Open a private text document. Optionally provide title, text and template.
     returns:
       id: Document UUID.
       revision: Persisted document revision.
+      generation: Editing generation after this change.
+  createSpreadsheet:
+    description: Open a private spreadsheet. Optionally provide title and sheetTemplate.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      tabId: Active worksheet, or null for a workbook change.
+  open:
+    description: Open a visible file in its native editor using fileId.
+    requires:
+      - fileId
+    returns:
+      id: Document UUID.
+      kind: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook for
+        spreadsheet.
+  restore:
+    description: Restore and open an archived file you own using fileId.
+    requires:
+      - fileId
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      tabId: Active worksheet, or null for a workbook change.
       generation: Editing generation after this change.
 invocation:
   kind: page

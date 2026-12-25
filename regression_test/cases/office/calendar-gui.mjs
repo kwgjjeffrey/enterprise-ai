@@ -6,24 +6,25 @@ export const USECASE = {
     "Exercise the signed-in Calendar with real organizer and guest accounts. Verify all views, calendar controls, shared Agent draft, durable saves, live RSVP delivery, single-date cancellation, stale write protection, narrow layout and scoped cleanup.",
 };
 export const META = {
-  id: "ats.office.calendar.gui",
-  module: "office/calendar",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  effects: "isolated-write",
-  locks: ["write:calendar-test-schedule"],
-  cost: "normal",
-  affectedPaths: [
+  "id": "ats.office.calendar.gui",
+  "module": "office/calendar",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [
+    "write:calendar-test-schedule"
+  ],
+  "cost": "normal",
+  "affectedPaths": [
     "frontend/src/features/calendar",
     "frontend/src/components/omni",
     "frontend/src/lib/office-events.ts",
     "server/src/calendar",
-    "semantic-assets/recruitment/calendar",
+    "semantic-assets/recruitment/calendar"
   ],
-  statusReason:
-    "Reviewed 59 assertions and eight desktop and narrow screenshots in Run 20261224T141005Z-828559df, round 20261224T144119Z-13f810ad. Verified mouse, keyboard, Agent edits, real guest WebSocket changes, scoped cleanup and no client exceptions.",
+  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 62 assertions, observations and cleanup. Checked POST /api/calendar/events, POST /api/calendar/events, Desktop calendar fits the workspace."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -42,14 +43,15 @@ export async function run(ctx) {
     receipts = new Set();
   const date = "2027-03-08",
     zone = "America/New_York";
-  const url = origin + "/calendar?date=" + date + "&zone=" + encodeURIComponent(zone);
+  const url = origin + "/calendar?date=" + date + "&zone=" + encodeURIComponent(zone) + "&mode=month";
   const slot = { startDate: date, endDate: date, startTime: "09:00", endTime: "10:00", timeZone: zone };
   const role = (role, name) => p.getByRole(role, { name, exact: true });
   const button = (name) => role("button", name);
   const combo = (name) => role("combobox", name);
   const field = (name) => role("textbox", name);
   const option = (name) => role("option", name);
-  const meeting = (name) => p.locator(".cal-viewport .cal-meeting").filter({ hasText: name }).first();
+  const meeting = (name) =>
+    p.locator(".cal-viewport .cal-meeting:not(.cal-selection)").filter({ hasText: name }).first();
   const exact = (text) => p.getByText(text, { exact: true });
   const fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const api = async (path, method = "GET", data, expected = 200) => {
@@ -147,7 +149,12 @@ export async function run(ctx) {
   try {
     const peerEvent = await peer("invite");
     const ownTitle = "Strategy review · " + marker;
-    const own = await api(base, "POST", { ...slot, title: ownTitle, color: "blue", location: "Room 4A" }, 201);
+    const own = await api(
+      base,
+      "POST",
+      { ...slot, title: ownTitle, color: "blue", location: "Room 4A" },
+      201,
+    );
     const moved = await api(
       base,
       "POST",
@@ -193,6 +200,28 @@ export async function run(ctx) {
     await p.locator(".fc-timeGridWeek-view").waitFor();
     await meeting(ownTitle).waitFor();
     await ctx.screenshot("Time grid with invitation");
+    const selectSlot = async (day, hour) => {
+      const column = await p.locator('.fc-timegrid-col[data-date="2027-03-' + day + '"]').boundingBox();
+      const lane = await p.locator('.fc-timegrid-slot-lane[data-time="' + hour + ':00:00"]').boundingBox();
+      await p.mouse.click(column.x + column.width / 2, lane.y + 4);
+    };
+    await selectSlot("08", "11");
+    await p.locator(".cal-selection").first().waitFor();
+    await p.locator("#cal-edit-title").fill("Draft from the grid");
+    await selectSlot("12", "12");
+    await p
+      .locator('.fc-timegrid-col[data-date="2027-03-12"] .cal-selection')
+      .filter({ hasText: "Draft from the grid" })
+      .waitFor();
+    await ctx.assert(
+      "Picking a new slot keeps the unsaved title",
+      [await p.locator("#cal-edit-title").inputValue(), await combo("Start time hour (24-hour)").innerText()],
+      ["Draft from the grid", "12"],
+    );
+    await ctx.screenshot("A new time selected on the calendar before saving");
+    await button("Cancel").click();
+    await button("Leave anyway").click();
+    await p.locator(".cal-selection").first().waitFor({ state: "hidden" });
     const drag = async (source, deltaX, deltaY) => {
       const bounds = await source.boundingBox();
       if (!bounds) throw new Error("Calendar drag target is missing.");
@@ -338,6 +367,14 @@ export async function run(ctx) {
     await exact("Everyone is available").waitFor();
     await ctx.screenshot("Invite guests and check availability");
     const draft = await invoke("event");
+    await ctx.assert("Agent sees the same unsaved time range as the calendar", draft.state.selection, {
+      startDate: "2027-03-09",
+      endDate: "2027-03-09",
+      startTime: "10:30",
+      endTime: "11:30",
+      timeZone: zone,
+      allDay: false,
+    });
     await ctx.assert(
       "Shared editor retains duration and selected guest",
       [
@@ -394,9 +431,11 @@ export async function run(ctx) {
     await button("Skip date").click();
     await saved("Cancel occurrence", base + "/" + series.id + "/skip", "POST", 200);
     await button("Close event").waitFor({ state: "hidden" });
-    await ctx.assert("Only the selected date was cancelled", (await api(base + "/" + series.id)).excludedDates, [
-      "2027-03-09",
-    ]);
+    await ctx.assert(
+      "Only the selected date was cancelled",
+      (await api(base + "/" + series.id)).excludedDates,
+      ["2027-03-09"],
+    );
     await meeting(title).click();
     await button("Edit series").click();
     await field("Event title").waitFor();
@@ -412,7 +451,11 @@ export async function run(ctx) {
     await field("Event title").fill("Revised design · " + marker);
     const edited = await saved("Save changes", base + "/" + series.id, "PUT", 200);
     await ctx.assert("Editing the series preserves a skipped date", edited.excludedDates, ["2027-03-09"]);
-    await ctx.assert("The organizer save includes the Agent's edit", edited.description, "Agenda updated in place");
+    await ctx.assert(
+      "The organizer save includes the Agent's edit",
+      edited.description,
+      "Agenda updated in place",
+    );
     await meeting(ownTitle).click();
     await button("Edit event").click();
     await field("Event title").fill("Unsaved · " + marker);
@@ -426,7 +469,11 @@ export async function run(ctx) {
       .getByRole("alert")
       .filter({ hasText: "The event changed while you were editing." })
       .waitFor({ timeout: 9000 });
-    await ctx.assert("A live revision prevents a stale save", await button("Save changes").isDisabled(), true);
+    await ctx.assert(
+      "A live revision prevents a stale save",
+      await button("Save changes").isDisabled(),
+      true,
+    );
     await button("Reload").click();
     await button("Discard").click();
     await field("Location or meeting link").waitFor();
@@ -529,7 +576,9 @@ export async function run(ctx) {
     await ctx.screenshot("All-day guest selection on narrow screen");
     await ctx.assert(
       "No native date or time fields",
-      await p.locator("input[type=date],input[type=time],input[type=month],input[type=datetime-local]").count(),
+      await p
+        .locator("input[type=date],input[type=time],input[type=month],input[type=datetime-local]")
+        .count(),
       0,
     );
     const mobile = await saved("Save & invite", base, "POST", 201);
@@ -557,7 +606,11 @@ export async function run(ctx) {
     try {
       await p.goto(url);
       await p.getByRole("alert").filter({ hasText: "Schedule temporarily unavailable" }).waitFor();
-      await ctx.assert("An unavailable schedule exposes a recovery action", await button("Retry").isEnabled(), true);
+      await ctx.assert(
+        "An unavailable schedule exposes a recovery action",
+        await button("Retry").isEnabled(),
+        true,
+      );
     } finally {
       await p.unroute(schedulePath, outage);
     }
@@ -567,6 +620,9 @@ export async function run(ctx) {
     await ctx.assert("No uncaught client errors", pageErrors, []);
   } finally {
     const cleanup = await peer("clean", ...[...receipts].flatMap((id) => ["--receipt", id]));
-    await ctx.assert("Owned GUI events and creation receipts removed", cleanup, { remaining: "0", receipts: "0" });
+    await ctx.assert("Owned GUI events and creation receipts removed", cleanup, {
+      remaining: "0",
+      receipts: "0",
+    });
   }
 }

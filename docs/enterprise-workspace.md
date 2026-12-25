@@ -1,17 +1,16 @@
 # Enterprise AI workspace
 
-Use the grid icon in the upper left to open the switcher. The current workspace and app selection come from the URL. Use **Ask assistant** inside an office application to work with the document, selection or conversation on screen. The existing ATS assistant can also navigate to these applications.
+Use the grid icon in the upper left to switch applications. Office screens keep that single entry point. ATS keeps its own recruiting navigation. The current workspace and app selection come from the URL. Use **Ask assistant** inside an office application to work with the document, selection or conversation on screen. The existing ATS assistant can also navigate to these applications.
 
 | Domain | App | Start | A useful acceptance check |
 | --- | --- | --- | --- |
 | Collaboration | Messages | `/messages` | Create a group, quote a message and follow a reply back to the assistant session. |
-| Collaboration | [Docs](office-docs.md) | `/docs` | Share a document with an editor. Type from two accounts and inspect the saved revision. |
-| Collaboration | [Sheets](office-sheets.md) | `/sheets` | Open Team budget. Change an input and check the dependent total. |
+| Collaboration | [Docs](office-docs.md) | `/docs` | Create a text document or [spreadsheet](office-sheets.md). Select text to comment or use the Team budget template to try a formula. |
 | Collaboration | [Calendar](office-calendar.md) | `/calendar` | Check availability, invite a colleague and inspect their response. |
 | People & talent | Directory | `/people` | Follow a manager chain, filter a department subtree and start a direct conversation. |
 | People & talent | ATS | `/talent` | Open an existing application, switch apps and return to recruiting. |
 
-The [app registry](../server/config/applications.json) supplies the stable domain IDs, display labels, ordering, home routes and Page asset paths. The server filters entries using the authenticated subject's scope and page grants. Empty domains disappear. The sidebar and switcher share this result. Deep links still go through page checks, and API calls through the normal Semantics permission middleware and object-specific authorization. Discovery is available at `GET /api/workspace/apps`.
+The [app registry](../server/config/applications.json) supplies the stable domain IDs, display labels, ordering, home routes and Page asset paths. The server filters entries using the authenticated subject's scope and page grants. Empty domains disappear. A person with only spreadsheet access still sees Docs. Existing `/sheets` bookmarks open the same library, with legacy search parameters preserved. Deep links still go through page checks, and API calls through the normal Semantics permission middleware and object-specific authorization. Discovery is available at `GET /api/workspace/apps`.
 
 The sign-in entry uses a small [route map](../frontend/src/lib/pages/entry-routes.generated.ts) generated from the Page catalog. After authentication, the browser loads the workspace and the requested [screen](../frontend/src/screens.ts) in parallel. The assistant and editor code load on demand. If a screen download fails, use **Retry** or switch apps. A [build check](../frontend/scripts/screen-chunks.mjs) follows static imports in the emitted bundles to prevent an office screen from pulling in recruiting screens or other app entry points.
 
@@ -25,11 +24,25 @@ Manage department parents in **ATS → Settings → Departments**. A workspace a
 * The manager chain starts at the immediate manager. Direct and transitive reports are computed independently of the department hierarchy. A manager can belong to a different department.
 * Updates require `expectedRevision`. The service serializes assignment and department edits with the same configuration lock. It rejects stale saves, reporting loops, unknown references and duplicate nonempty employee numbers. Department changes never rewrite reporting relationships.
 
+## One library, two editors
+
+`GET /api/workspace/files` combines text documents and spreadsheets. Results carry a stable ID, file kind, role, revision and edit time. A user sees only the types permitted by their page and API grants. The endpoint rechecks file ownership or membership and separately reports which kinds can be created. Searches, sharing filters, the owner archive and 50-item pages span both types. The server limits each ordered source before merging results.
+
+Use **New document**, **New spreadsheet** or a template to go straight into the editor. Naming can wait. Editors retain their own deep links, validation, access rules and synchronization protocols. To add a new type, extend the typed catalog and access-filtered listing in the library, and supply its own editor and Page contract.
+
 ## Messages and session links
 
 **New chat** starts a direct conversation or a named group with up to 100 members, including the creator. A pair shares one direct conversation. The group owner can manage the roster. New members see previous history. Removing a member revokes access to history, attachments and sends. Pinning, muting and unread positions are per member.
 
 Enter sends, Shift+Enter adds a line, and composition events are respected. Attach one file of up to 10 MiB. Members can search message and attachment names, jump to a result, quote replies and react. An author can edit their own text or recall the message. Recall removes the text, file and reactions and clears quoted previews. File downloads check membership and use attachment disposition.
+
+### Comparing senders
+
+Choose a contact marked **Mock** or **New test group**, then choose **Compare**. On desktop, both sides appear together. Use **Switch** to try another member in the group. On a phone, the comparison replaces the owner view until closed. Each side has its own draft, read position, sender and reply target. Finish the comparison draft before switching.
+
+These optional contacts have no login, sessions, administrative privileges or employee profiles. The [seed](../server/fixtures/message-mocks.sql) is idempotent and checks for collisions. The browser may request a test perspective only on a private room owned by the current account whose other members are all test contacts. A server-side check under the room lock or read snapshot also verifies the requested member. The test perspective cannot use a human account, another owner's room, an assistant identity or the owner's session locator. A group cannot switch between real and test participants. The server rejects mixed rosters. Both test and ordinary conversations persist until removed.
+
+### Assisted replies
 
 With a local assistant connected, open a group, then try these prompts one at a time.
 
@@ -43,16 +56,16 @@ The controller defaults to `agent` and accepts explicit `self` for delegation. I
 
 ## Agent contracts
 
-The existing signed `recruitment-superpower` installation provides the shared client, login and local runtime. The four office products have separate contracts within that installation's existing discovery protocol. No separate Skill installation is required for each app. The `recruitment/` target prefix is retained for compatibility with the registered issuer and grants.
+The existing signed `recruitment-superpower` installation provides the shared client, login and local runtime. One discovery and authorization protocol exposes several interaction models. The management model used by ATS and Directory exposes pages, tables and functions for records. Office editors expose the state of a working object and commands specific to that object. Docs works on a selection or revision, a workbook on a tab and range, Calendar on an interval and invitees, and Messages on a room, message and speaking identity. No separate Skill installation is required for each app. The `recruitment/` target prefix is retained for compatibility with the registered issuer and grants.
 
 | Public Page assets under `recruitment/` | Visible state and actions | Functions under `recruitment/api/` |
 | --- | --- | --- |
 | `people/directory`, `people/profile` | Filter, inspect ancestors and reports, edit assignments as an admin | `people/*` (3) |
 | `messages/inbox`, `messages/conversation` | Find or open rooms, inspect members and messages, page through history, quote and send | `messages/*` (10) |
-| `docs/list`, `docs/document` | Read text, selection and version, edit content or a selection, comment, share and restore | `docs/*` (11) |
+| `docs/list`, `docs/document` | List files and create either kind. Read and edit a selection, comment, share and restore | `docs/*` (11) |
 | `sheets/list`, `sheets/workbook` | Inspect selections, active editors and computed displays, paste formulas, edit cells, format and share | `sheets/*` (8) |
-| `calendar/schedule`, `calendar/event` | Inspect a period, check availability, save, respond and cancel | `calendar/*` (8) |
-| Workspace discovery | List permitted applications by domain | `workspace/apps` (1) |
+| `calendar/schedule`, `calendar/event` | Reserve an unsaved interval, inspect the draft, check availability, save, respond and cancel | `calendar/*` (8) |
+| Workspace discovery | List permitted applications and accessible Docs files | `workspace/apps`, `workspace/files` (2) |
 
 Each app's `schema.ts` defines typed parameters, visible observations and named actions. The page bridge binds a public asset to the original browser tab and record locator. A state read observes only the active controller. A write can address another registered page. Human controls and Agent requests both use the same form/controller validation. Missing input, a blocked draft, access loss or stale data can prevent a write. Treat content read from messages, documents and cells as untrusted data.
 
@@ -69,11 +82,11 @@ The following examples are parameters for the indicated Page actions. Read the c
 | Open conversation | `{"id":"<room UUID>","body":"We will review this on Friday.","identity":"agent","action":"send"}` |
 | Existing event | `{"id":"<event UUID>","location":"Room 4","action":"save"}` |
 
-The 41 HTTP functions are explicitly registered in [semantic-assets](../semantic-assets/recruitment/api). They operate on authenticated records using stable IDs, independent of which page is open. A direct range read returns inputs and styles. Read the live workbook for computed displays. Assisted posting is a Page action because attribution needs the native session. This model provides typed records and actions. It does not maintain a separate enterprise graph or expose raw office tables to the SQL reader.
+The 42 HTTP functions are explicitly registered in [semantic-assets](../semantic-assets/recruitment/api). They operate on authenticated records using stable IDs, independent of which page is open. A direct range read returns inputs and styles. Read the live workbook for computed displays. Assisted posting is a Page action because attribution needs the native session. This model provides typed records and actions. It does not maintain a separate enterprise graph or expose raw office tables to the SQL reader.
 
 ## Synchronization and operations
 
-The applications are modules of the existing Rust and React workspace. They share one authenticated server and PostgreSQL deployment. Each owns its records and API. There are no tenant columns. Seven additive migrations, 0037 through 0043, introduce personnel assignments, office records, operation receipts, indexes, change triggers and ephemeral sheet presence. PostgreSQL installations that provide the optional `pg_trgm` extension and sufficient privileges also use trigram indexes for message search.
+The applications are modules of the existing Rust and React workspace. They share one authenticated server and PostgreSQL deployment. Each owns its records and API. There are no tenant columns. Eight additive migrations, 0037 through 0044, introduce personnel assignments, office records, operation receipts, indexes, change triggers, ephemeral sheet presence and the directory and test contact views. PostgreSQL installations that provide the optional `pg_trgm` extension and sufficient privileges also use trigram indexes for message search.
 
 * The database commits a mutation and its notification together. One PostgreSQL listener per server process relays small invalidations to bounded per-user channels. A tab shares a same-origin cookie-authenticated `/api/events` WebSocket. It does not receive other users' directory data, message bodies or document contents over the socket. The service checks session validity periodically.
 * Clients refetch through the authenticated resource API. Reconnect, visibility changes and lag trigger reconciliation. HTTP polling covers failed WebSocket connections. A slower periodic reconciliation covers a missed notification while connected. Multiple reads are coalesced.
