@@ -95,6 +95,11 @@ outputSchema:
               - string
               - "null"
             description: Native assistant session identifier for the originating account only.
+          clientId:
+            type:
+              - string
+              - "null"
+            description: Original send request ID, visible only to the sender for delivery confirmation.
           sentAt:
             type: integer
             description: Unix time in milliseconds.

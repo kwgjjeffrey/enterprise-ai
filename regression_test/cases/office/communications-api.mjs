@@ -6,25 +6,26 @@ export const USECASE = {
     "Exercise a real private group under concurrent writes, stale membership edits, retries and read receipts. Confirm quotes, assistant attribution, search, attachments, reactions and removal never expose private history to other accounts. Delete only the created conversations and disposable contact.",
 };
 export const META = {
-  id: "ats.office.messages.api",
-  module: "office/messages",
-  surface: "integration",
-  priority: "critical",
-  origin: "requirement",
-  status: "active",
-  statusReason:
-    "Reviewed 37 assertions, Run 20261224T144546Z-260e3154, round 20261224T144658Z-0fb9cf01. Verified concurrent positions, retries, protected attachment and history access, revisions, revocation and scoped cleanup.",
-  effects: "isolated-write",
-  locks: ["write:office-unread"],
-  cost: "normal",
-  requires: [],
-  affectedPaths: [
+  "id": "ats.office.messages.api",
+  "module": "office/messages",
+  "surface": "integration",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "statusReason": "Reviewed Run 20261225T063049Z-cd871646 Round 1. All 38 assertions passed, including client ID visible to sender only, concurrent replay, denial after removal, and cleanup.",
+  "effects": "isolated-write",
+  "locks": [
+    "write:office-unread"
+  ],
+  "cost": "normal",
+  "requires": [],
+  "affectedPaths": [
     "server/src/messages",
     "server/src/realtime.rs",
     "server/migrations/0041_messaging.sql",
     "server/migrations/0042_office_changes.sql",
-    "semantic-assets/recruitment/api/messages",
-  ],
+    "semantic-assets/recruitment/api/messages"
+  ]
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -118,6 +119,11 @@ export async function run(ctx) {
     };
     const sent = await Promise.all(Array.from({ length: 6 }, () => send(payload)));
     const first = sent[0];
+    await check(
+      "Only the sender can use the original client ID to reconcile an uncertain delivery",
+      [(await history()).items[0].clientId, (await history(viewer)).items[0].clientId],
+      [payload.clientId, null],
+    );
     await check(
       "Concurrent send retries create exactly one row",
       [new Set(sent.map((r) => r.id)).size, first.seq],

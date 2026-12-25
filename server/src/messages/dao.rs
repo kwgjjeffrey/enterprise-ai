@@ -223,8 +223,8 @@ pub async fn window(
     since: i64,
     limit: i64,
 ) -> sqlx::Result<Vec<Value>> {
-    // Never expose native thread IDs to the room, including via previews,
-    // search or quoted replies. A peer sees the harness and delegator only.
+    // Session links and idempotency receipts belong to the sender only.
+    // A peer sees the harness and delegator, never identifiers from their client.
     sqlx::query_scalar(r#"
       WITH page AS MATERIALIZED (
           SELECT * FROM message_items WHERE room_id=$1 AND seq BETWEEN $3 AND $4
@@ -235,6 +235,7 @@ pub async fn window(
         'senderName',coalesce(nullif(u.display_name,''),u.id),'avatarUrl',u.avatar_url,
         'body',i.body,'identity',i.identity,'agent',i.agent,
         'threadId', CASE WHEN i.sender_id=$2 THEN i.thread_id END,
+        'clientId', CASE WHEN i.sender_id=$2 THEN i.client_id END,
         'sentAt',(extract(epoch FROM i.sent_at)*1000)::bigint,'removed',i.removed,
         'editedAt',(extract(epoch FROM i.edited_at)*1000)::bigint,
         'attachment',CASE WHEN f.item_id IS NOT NULL THEN jsonb_build_object('name',f.name,'size',octet_length(f.content)) END,
