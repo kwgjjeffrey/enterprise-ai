@@ -26,7 +26,7 @@ export const META = {
     "server/src/sheets",
     "semantic-assets/recruitment/sheets"
   ],
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 31 assertions, observations and cleanup. Checked Calculated total exposes the original formula, Desktop workbook stays inside the shell, Escape cancels a grid edit."
+  "statusReason": "Reviewed Run 20261225T022258Z-161315f7 Round 2. All 33 assertions passed, including rapid corner jumps and Escape. Checked the phone capture on A1, keyboard and peer edits, conflict/retry recovery, and cleanup."
 };
 export const REQUIREMENTS = { api: { state: "ready" }, database: { state: "ready" }, fixtures: { state: "ready" } };
 
@@ -374,6 +374,17 @@ export async function run(ctx) {
     );
     await jump("A1");
     await cell("A1").waitFor();
+    const destinations = Array.from({ length: 12 }, (_, i) => (i % 2 ? "A1" : "AMJ100000"));
+    const observed = [];
+    for (const target of destinations) {
+      await jump(target);
+      await cell(target).waitFor();
+      observed.push(await locator.inputValue());
+    }
+    await ctx.assert("Rapid name box jumps keep the latest virtual cell", observed, destinations);
+    await locator.fill("c12");
+    await locator.press("Escape");
+    await ctx.assert("Escape abandons the address without moving the selection", await locator.inputValue(), "A1");
     await p.setViewportSize({ width: 390, height: 844 });
     await value("A8", "Remote revision");
     await ctx.assert("Phone workbook fits", await fits(), true);

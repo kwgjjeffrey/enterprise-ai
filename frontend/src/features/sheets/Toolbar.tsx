@@ -299,10 +299,9 @@ export function FormulaBar({
         ?.focus({ preventScroll: true });
     });
   }
-  function jump() {
-    if (locator == null) return;
+  function jump(range: string) {
     try {
-      const next = area(locator);
+      const next = area(range);
       select(next);
       focusCell();
     } catch (error) {
@@ -319,17 +318,19 @@ export function FormulaBar({
         spellCheck={false}
         onFocus={(e) => {
           cancelFocus();
-          setLocator(values.range);
           e.currentTarget.select();
         }}
-        onChange={(e) => {
+        // During a fast round trip the next address can equal the last value
+        // React tracked before blur. Keep even those native input events.
+        onInput={(e) => {
           cancelFocus();
-          setLocator(e.target.value.toUpperCase());
+          setLocator(e.currentTarget.value.toUpperCase());
         }}
         onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter") {
             e.preventDefault();
-            jump();
+            jump(e.currentTarget.value);
           } else if (e.key === "Escape") {
             setLocator(null);
             focusCell();
