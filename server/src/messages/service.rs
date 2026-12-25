@@ -30,6 +30,41 @@ async fn publish(conn: &mut PgConnection, id: Uuid) -> Result<(), ApiError> {
     Ok(())
 }
 
+// Called only after a real member is authenticated. The optional perspective
+// can never select a human account, a different room or an assistant session.
+async fn open(
+    conn: &mut PgConnection,
+    viewer: Viewer,
+    id: Uuid,
+    writing: bool,
+) -> Result<(Room, UserId), ApiError> {
+    let room = dao::room(conn, viewer.account, id, writing).await?;
+    let Some(contact) = viewer.test_contact else {
+        return Ok((room, viewer.account));
+    };
+    if room.owner_id != viewer.account
+        || !dao::can_compare(conn, id, viewer.account, contact).await?
+    {
+        return Err(ApiError::Forbidden(
+            "Choose a test contact in your private test chat.",
+        ));
+    }
+    Ok((room, contact))
+}
+
+async fn test_roster(conn: &mut PgConnection, ids: &[UserId]) -> Result<bool, ApiError> {
+    let (count, tests) = dao::roster_counts(conn, ids).await?;
+    if count != ids.len() as i64 {
+        return Err(invalid("Choose registered workspace members."));
+    }
+    if tests > 0 && tests != count - 1 {
+        return Err(invalid(
+            "Test contacts can only chat with you and other test contacts.",
+        ));
+    }
+    Ok(tests > 0)
+}
+
 pub async fn create(pool: &PgPool, actor: UserId, mut create: Create) -> Result<Value, ApiError> {
     let ids = roster(std::mem::take(&mut create.member_ids), actor)?;
     let key = match create.kind.as_str() {
@@ -49,7 +84,7 @@ pub async fn create(pool: &PgPool, actor: UserId, mut create: Create) -> Result<
         _ => return Err(invalid("Choose a direct conversation or group.")),
     };
     let mut tx = pool.begin().await?;
-    dao::known(&mut tx, &ids).await?;
+    test_roster(&mut tx, &ids).await?;
     let digest = Sha256::digest(json!([create.kind, create.name, ids]).to_string());
     let (id, created) = dao::create(&mut tx, actor, &create, key.as_deref(), &digest).await?;
     if created {
@@ -80,8 +115,12 @@ pub async fn update(
             "The group changed. Reload its members first.",
         ));
     }
-    dao::known(&mut tx, &ids).await?;
     let mut recipients = dao::recipients(&mut tx, id).await?;
+    if test_roster(&mut tx, &ids).await? != test_roster(&mut tx, &recipients).await? {
+        return Err(invalid(
+            "Keep test chats separate from workspace conversations.",
+        ));
+    }
     recipients.extend(&ids);
     recipients.sort_unstable();
     recipients.dedup();
@@ -106,9 +145,9 @@ pub async fn preferences(
     Ok(json!({"id":id}))
 }
 
-pub async fn read(pool: &PgPool, actor: UserId, id: Uuid, input: Read) -> Result<Value, ApiError> {
+pub async fn read(pool: &PgPool, viewer: Viewer, id: Uuid, input: Read) -> Result<Value, ApiError> {
     let mut tx = pool.begin().await?;
-    let room = dao::room(&mut tx, actor, id, true).await?;
+    let (room, actor) = open(&mut tx, viewer, id, true).await?;
     if !(0..=room.last_seq).contains(&input.through) {
         return Err(invalid("Read position is outside the conversation."));
     }
@@ -121,7 +160,7 @@ pub async fn read(pool: &PgPool, actor: UserId, id: Uuid, input: Read) -> Result
 
 pub async fn window(
     pool: &PgPool,
-    actor: UserId,
+    viewer: Viewer,
     id: Uuid,
     args: Window,
 ) -> Result<Value, ApiError> {
@@ -139,7 +178,7 @@ pub async fn window(
     sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         .execute(&mut *tx)
         .await?;
-    let room = dao::room(&mut tx, actor, id, false).await?;
+    let (room, actor) = open(&mut tx, viewer, id, false).await?;
     let members = dao::members(&mut tx, id).await?;
     let high = if let Some(seq) = args.around {
         if seq > room.last_seq {
@@ -226,10 +265,15 @@ fn decode_file(upload: &mut Upload) -> Result<Vec<u8>, ApiError> {
 }
 pub async fn send(
     pool: &PgPool,
-    actor: UserId,
+    viewer: Viewer,
     id: Uuid,
     mut msg: Send,
 ) -> Result<Value, ApiError> {
+    if viewer.test_contact.is_some() && (msg.origin.is_some() || msg.identity != "self") {
+        return Err(ApiError::Forbidden(
+            "Test contacts cannot send as assistants.",
+        ));
+    }
     validate_identity(&msg)?;
     text(&mut msg.body, "Message", 16000, msg.attachment.is_none())?;
     let file = msg.attachment.as_mut().map(decode_file).transpose()?;
@@ -249,7 +293,7 @@ pub async fn send(
     }
     let digest = hasher.finalize();
     let mut tx = pool.begin().await?;
-    dao::room(&mut tx, actor, id, true).await?;
+    let (_, actor) = open(&mut tx, viewer, id, true).await?;
     if let Some((mid, seq, previous)) = dao::duplicate(&mut tx, id, actor, msg.client_id).await? {
         if previous[..] != digest[..] {
             return Err(ApiError::Conflict(
@@ -271,7 +315,7 @@ pub async fn send(
 }
 pub async fn edit(
     pool: &PgPool,
-    actor: UserId,
+    viewer: Viewer,
     room: Uuid,
     id: Uuid,
     mut value: Edit,
@@ -282,7 +326,7 @@ pub async fn edit(
         text(&mut value.body, "Message", 16000, true)?;
     }
     let mut tx = pool.begin().await?;
-    dao::room(&mut tx, actor, room, true).await?;
+    let (_, actor) = open(&mut tx, viewer, room, true).await?;
     let (author, revision, removed) = dao::existing(&mut tx, room, id).await?;
     if actor != author {
         return Err(ApiError::Forbidden(
@@ -299,7 +343,7 @@ pub async fn edit(
 }
 pub async fn react(
     pool: &PgPool,
-    actor: UserId,
+    viewer: Viewer,
     room: Uuid,
     id: Uuid,
     value: Reaction,
@@ -311,7 +355,7 @@ pub async fn react(
         return Err(invalid("Choose a supported reaction."));
     }
     let mut tx = pool.begin().await?;
-    dao::room(&mut tx, actor, room, true).await?;
+    let (_, actor) = open(&mut tx, viewer, room, true).await?;
     if dao::existing(&mut tx, room, id).await?.2 {
         return Err(invalid("The message was recalled."));
     }

@@ -89,3 +89,11 @@ pub struct Room {
     pub revision: i64,
     pub members_revision: i64,
 }
+
+/// The session principal never changes. A projected member is meaningful only
+/// in one private test room, after checking its locked membership list.
+#[derive(Clone, Copy)]
+pub struct Viewer {
+    pub account: UserId,
+    pub test_contact: Option<UserId>,
+}

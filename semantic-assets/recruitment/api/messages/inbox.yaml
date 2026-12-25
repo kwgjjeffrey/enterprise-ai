@@ -11,6 +11,23 @@ inputSchema:
 outputSchema:
   type: object
   properties:
+    testContacts:
+      type: array
+      description: Optional non-login contacts for comparing private test conversations. Keep these separate from colleagues.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Test contact identifier.
+          displayName:
+            type: string
+            description: Display name marked Mock.
+          email:
+            type: string
+            description: Placeholder address for picking this contact.
+        required: [id, displayName, email]
+        additionalProperties: false
     rooms:
       type: array
       description: Accessible rooms.
@@ -103,6 +120,7 @@ outputSchema:
         additionalProperties: false
   required:
     - rooms
+    - testContacts
   additionalProperties: false
 invocation:
   kind: http

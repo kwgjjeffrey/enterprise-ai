@@ -66,7 +66,7 @@ pub async fn users(pool: &PgPool, ids: &[super::UserId]) -> Result<(), ApiError>
     if ids.len() > 100 {
         return Err(ApiError::Invalid("Select at most 100 people.".into()));
     }
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_users WHERE id=ANY($1)")
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM workspace_users WHERE id=ANY($1)")
         .bind(ids)
         .fetch_one(pool)
         .await?;
@@ -84,12 +84,12 @@ pub async fn person(
     name: &str,
 ) -> Result<(super::UserId, String), ApiError> {
     let matches: Vec<(super::UserId, String)> = if let Some(id) = id {
-        sqlx::query_as("SELECT id,display_name FROM auth_users WHERE id=$1")
+        sqlx::query_as("SELECT id,display_name FROM workspace_users WHERE id=$1")
             .bind(id)
             .fetch_all(pool)
             .await?
     } else {
-        sqlx::query_as("SELECT id,display_name FROM auth_users WHERE display_name=$1 LIMIT 2")
+        sqlx::query_as("SELECT id,display_name FROM workspace_users WHERE display_name=$1 LIMIT 2")
             .bind(name)
             .fetch_all(pool)
             .await?

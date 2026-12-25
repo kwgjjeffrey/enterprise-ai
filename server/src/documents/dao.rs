@@ -260,7 +260,7 @@ pub async fn share(conn: &mut PgConnection, id: Uuid, input: &Share) -> Result<(
     } else {
         if sqlx::query(
             "INSERT INTO office_document_members(document_id,user_id,role)
-             SELECT $1,id,$3 FROM auth_users WHERE id=$2
+             SELECT $1,id,$3 FROM workspace_users WHERE id=$2
              ON CONFLICT(document_id,user_id) DO UPDATE SET role=excluded.role",
         )
         .bind(id)

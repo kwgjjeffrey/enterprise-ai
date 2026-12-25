@@ -91,8 +91,33 @@ pub fn routes(assets: Assets) -> Router {
 }
 type Reply = Result<Json<Value>, ApiError>;
 
+fn viewer(account: UserId, headers: &HeaderMap) -> Result<Viewer, ApiError> {
+    let test_contact = if let Some(header) = headers.get("x-message-test-contact") {
+        if headers.contains_key(header::AUTHORIZATION) {
+            return Err(ApiError::Forbidden(
+                "Test contacts are only available in the browser.",
+            ));
+        }
+        Some(
+            header
+                .to_str()
+                .ok()
+                .and_then(|text| text.parse().ok())
+                .ok_or_else(|| ApiError::Invalid("Invalid test contact.".into()))?,
+        )
+    } else {
+        None
+    };
+    Ok(Viewer {
+        account,
+        test_contact,
+    })
+}
+
 async fn inbox(State(pool): State<PgPool>, Extension(actor): Extension<UserId>) -> Reply {
-    Ok(Json(json!({"rooms":dao::inbox(&pool,actor).await?})))
+    let (rooms, test_contacts) =
+        tokio::try_join!(dao::inbox(&pool, actor), dao::test_contacts(&pool))?;
+    Ok(Json(json!({"rooms":rooms,"testContacts":test_contacts})))
 }
 async fn search(
     State(pool): State<PgPool>,
@@ -122,10 +147,13 @@ async fn update(
 async fn window(
     State(pool): State<PgPool>,
     Extension(actor): Extension<UserId>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
     Query(query): Query<Window>,
 ) -> Reply {
-    service::window(&pool, actor, id, query).await.map(Json)
+    service::window(&pool, viewer(actor, &headers)?, id, query)
+        .await
+        .map(Json)
 }
 
 async fn send(
@@ -142,15 +170,20 @@ async fn send(
             "Send from the Messages page with the originating assistant session.",
         ));
     }
-    service::send(&pool, actor, id, input).await.map(Json)
+    service::send(&pool, viewer(actor, &headers)?, id, input)
+        .await
+        .map(Json)
 }
 async fn read(
     State(pool): State<PgPool>,
     Extension(actor): Extension<UserId>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
     Json(input): Json<Read>,
 ) -> Reply {
-    service::read(&pool, actor, id, input).await.map(Json)
+    service::read(&pool, viewer(actor, &headers)?, id, input)
+        .await
+        .map(Json)
 }
 async fn preferences(
     State(pool): State<PgPool>,
@@ -165,18 +198,22 @@ async fn preferences(
 async fn edit(
     State(pool): State<PgPool>,
     Extension(actor): Extension<UserId>,
+    headers: HeaderMap,
     Path((room, id)): Path<(Uuid, Uuid)>,
     Json(input): Json<Edit>,
 ) -> Reply {
-    service::edit(&pool, actor, room, id, input).await.map(Json)
+    service::edit(&pool, viewer(actor, &headers)?, room, id, input)
+        .await
+        .map(Json)
 }
 async fn react(
     State(pool): State<PgPool>,
     Extension(actor): Extension<UserId>,
+    headers: HeaderMap,
     Path((room, id)): Path<(Uuid, Uuid)>,
     Json(input): Json<Reaction>,
 ) -> Reply {
-    service::react(&pool, actor, room, id, input)
+    service::react(&pool, viewer(actor, &headers)?, room, id, input)
         .await
         .map(Json)
 }

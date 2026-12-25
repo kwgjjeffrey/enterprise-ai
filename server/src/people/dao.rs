@@ -8,7 +8,7 @@ pub async fn directory(conn: &mut PgConnection) -> sqlx::Result<Vec<Person>> {
                 u.avatar_url, p.department_id, p.manager_id, COALESCE(p.title,'') AS title,
                 COALESCE(p.location,'') AS location, COALESCE(p.employee_number,'') AS employee_number,
                 COALESCE(p.revision,0) AS revision
-           FROM auth_users u LEFT JOIN org_people p ON p.user_id=u.id
+           FROM workspace_users u LEFT JOIN org_people p ON p.user_id=u.id
           ORDER BY lower(u.display_name), u.id"
     ).fetch_all(conn).await
 }

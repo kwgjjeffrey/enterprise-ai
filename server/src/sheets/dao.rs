@@ -315,7 +315,7 @@ pub async fn set_role(
     } else {
         let n = sqlx::query(
             "INSERT INTO sheet_members(workbook_id,user_id,role)
-            SELECT $1,id,$3 FROM auth_users WHERE id=$2
+            SELECT $1,id,$3 FROM workspace_users WHERE id=$2
             ON CONFLICT (workbook_id,user_id) DO UPDATE SET role=EXCLUDED.role",
         )
         .bind(id)

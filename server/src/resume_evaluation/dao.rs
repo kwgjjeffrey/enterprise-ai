@@ -41,7 +41,7 @@ pub async fn tasks(
     sqlx::query_as("SELECT t.id,t.application_id,a.talent_id,p.name AS candidate,j.title AS job,u.display_name AS assignee,t.evaluation_id FROM resume_evaluation_tasks t JOIN applications a ON a.id=t.application_id JOIN talents p ON p.id=a.talent_id JOIN jobs j ON j.id=a.job_id JOIN auth_users u ON u.id=t.assignee_id WHERE t.assignee_id=$1 AND t.withdrawn_at IS NULL ORDER BY t.created_at DESC,t.id").bind(actor).fetch_all(pool).await
 }
 pub async fn evaluators(pool: &PgPool) -> sqlx::Result<Vec<super::model::Evaluator>> {
-    sqlx::query_as("SELECT id,display_name,email FROM auth_users ORDER BY display_name,email")
+    sqlx::query_as("SELECT id,display_name,email FROM workspace_users ORDER BY display_name,email")
         .fetch_all(pool)
         .await
 }
@@ -111,7 +111,7 @@ pub async fn withdraw_evaluation(conn: &mut PgConnection, id: Uuid) -> sqlx::Res
 pub use crate::application::dao::{exists as application_exists, lock as lock_application};
 
 pub async fn reviewer_name(pool: &PgPool, actor: crate::auth::UserId) -> sqlx::Result<String> {
-    sqlx::query_scalar("SELECT display_name FROM auth_users WHERE id=$1")
+    sqlx::query_scalar("SELECT display_name FROM workspace_users WHERE id=$1")
         .bind(actor)
         .fetch_one(pool)
         .await

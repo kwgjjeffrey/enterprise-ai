@@ -4,8 +4,7 @@
     "name": "Collaboration",
     "applications": [
       {"id": "messages", "name": "Messages", "home": "/messages", "asset": "recruitment/messages/inbox"},
-      {"id": "docs", "name": "Docs", "home": "/docs", "asset": "recruitment/docs/list"},
-      {"id": "sheets", "name": "Sheets", "home": "/sheets", "asset": "recruitment/sheets/list"},
+      {"id": "docs", "name": "Docs", "home": "/docs", "asset": "recruitment/docs/list", "aliases": ["/sheets"]},
       {"id": "calendar", "name": "Calendar", "home": "/calendar", "asset": "recruitment/calendar/schedule"}
     ]
   },

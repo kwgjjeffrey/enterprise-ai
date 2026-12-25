@@ -105,10 +105,11 @@ pub async fn lock(
 }
 
 pub async fn known_guests(conn: &mut PgConnection, users: &[UserId]) -> sqlx::Result<bool> {
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_users WHERE id=ANY($1::text[])")
-        .bind(users)
-        .fetch_one(conn)
-        .await?;
+    let count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM workspace_users WHERE id=ANY($1::text[])")
+            .bind(users)
+            .fetch_one(conn)
+            .await?;
     Ok(count == users.len() as i64)
 }
 

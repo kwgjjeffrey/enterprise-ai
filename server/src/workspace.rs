@@ -1,5 +1,6 @@
 //! The launcher and discovery API share one domain registry. A launch link is
 //! never authority to open a page. Its own access check still runs each time.
+mod files;
 use crate::{
     assets::Assets,
     auth::{AssetAccess, UserId},
@@ -32,6 +33,7 @@ static CATALOG: LazyLock<Vec<Domain>> = LazyLock::new(|| {
 pub fn routes(state: Assets) -> Router {
     Router::new()
         .route("/workspace/apps", get(applications))
+        .route("/workspace/files", get(files::list))
         .with_state(state)
 }
 
@@ -51,6 +53,18 @@ async fn applications(
                     .await?
             {
                 allowed.push(app.clone());
+            } else if app.id == "docs"
+                && access.permits(&["recruitment/sheets/list".into()])
+                && assets
+                    .check_access(&headers, "PAGE", "/sheets", Some((actor, &access)))
+                    .await?
+            {
+                // A spreadsheet-only grant still belongs to the Docs app.
+                allowed.push(Application {
+                    home: "/sheets".into(),
+                    asset: "recruitment/sheets/list".into(),
+                    ..app.clone()
+                });
             }
         }
         if !allowed.is_empty() {

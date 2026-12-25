@@ -100,17 +100,32 @@ pub async fn members(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<Valu
     sqlx::query_scalar("SELECT jsonb_build_object('id',m.user_id,'readSeq',m.read_seq,'displayName',coalesce(nullif(u.display_name,''),u.id),'avatarUrl',u.avatar_url) FROM message_members m JOIN auth_users u ON u.id=m.user_id WHERE m.room_id=$1 ORDER BY lower(u.display_name),u.id")
         .bind(id).fetch_all(conn).await
 }
-pub async fn known(conn: &mut PgConnection, ids: &[UserId]) -> Result<(), ApiError> {
-    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM auth_users WHERE id=ANY($1)")
-        .bind(ids)
-        .fetch_one(conn)
-        .await?;
-    if count != ids.len() as i64 {
-        return Err(ApiError::Invalid(
-            "Choose registered workspace members.".into(),
-        ));
-    }
-    Ok(())
+pub async fn test_contacts(pool: &PgPool) -> sqlx::Result<Vec<Value>> {
+    sqlx::query_scalar("SELECT jsonb_build_object('id',id,'displayName',display_name,'email',email) FROM message_test_contacts ORDER BY display_name,id")
+        .fetch_all(pool).await
+}
+
+pub async fn roster_counts(conn: &mut PgConnection, ids: &[UserId]) -> sqlx::Result<(i64, i64)> {
+    sqlx::query_as("SELECT count(*),count(t.id) FROM auth_users u LEFT JOIN message_test_contacts t ON t.id=u.id WHERE u.id=ANY($1)")
+        .bind(ids).fetch_one(conn).await
+}
+
+pub async fn can_compare(
+    conn: &mut PgConnection,
+    id: Uuid,
+    owner: UserId,
+    contact: UserId,
+) -> sqlx::Result<bool> {
+    sqlx::query_scalar(
+        "SELECT coalesce(bool_and(t.id IS NOT NULL) AND bool_or(t.id=$3),false)
+       FROM message_members m LEFT JOIN message_test_contacts t ON t.id=m.user_id
+       WHERE m.room_id=$1 AND m.user_id<>$2",
+    )
+    .bind(id)
+    .bind(owner)
+    .bind(contact)
+    .fetch_one(conn)
+    .await
 }
 
 pub async fn create(
