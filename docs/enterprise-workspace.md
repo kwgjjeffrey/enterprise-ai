@@ -86,7 +86,7 @@ The 42 HTTP functions are explicitly registered in [semantic-assets](../semantic
 
 ## Synchronization and operations
 
-The applications are modules of the existing Rust and React workspace. They share one authenticated server and PostgreSQL deployment. Each owns its records and API. There are no tenant columns. Eight additive migrations, 0037 through 0044, introduce personnel assignments, office records, operation receipts, indexes, change triggers, ephemeral sheet presence and the directory and test contact views. PostgreSQL installations that provide the optional `pg_trgm` extension and sufficient privileges also use trigram indexes for message search.
+The applications are modules of the existing Rust and React workspace. They share one authenticated server and PostgreSQL deployment. Each owns its records and API. There are no tenant columns. Nine additive migrations, 0037 through 0045, introduce personnel assignments, office records, operation receipts, indexes, change triggers, ephemeral sheet presence, the directory and test contact views, and generation-scoped comment positions. PostgreSQL installations that provide the optional `pg_trgm` extension and sufficient privileges also use trigram indexes for message search.
 
 * The database commits a mutation and its notification together. One PostgreSQL listener per server process relays small invalidations to bounded per-user channels. A tab shares a same-origin cookie-authenticated `/api/events` WebSocket. It does not receive other users' directory data, message bodies or document contents over the socket. The service checks session validity periodically.
 * Clients refetch through the authenticated resource API. Reconnect, visibility changes and lag trigger reconciliation. HTTP polling covers failed WebSocket connections. A slower periodic reconciliation covers a missed notification while connected. Multiple reads are coalesced.
@@ -96,7 +96,13 @@ The applications are modules of the existing Rust and React workspace. They shar
 
 Run the [isolated office regression suite](../regression_test/README.md#enterprise-workspace). Generate public Pages with `npm --prefix frontend run derive` and validate them alongside the HTTP assets. Release the built frontend, matching server and selected assets together. Use the guarded recruitment activator and the checked-in Semantics publisher. The independent portable page runner and the signed Skill channel can be reused unchanged.
 
-## Verification on 2026-12-24
+## Verification on 2026-12-25
+
+The [editor release record](../packaging/verification/enterprise-editors-2026-12-25.json) includes the application, Page Runner and Semantics hashes, the ten updated asset paths, local test counts and production checks. The final web bundle passed all 24 office cases and 479 assertions in a single run against an isolated database. The [scale check](../regression_test/cases/office/sheets-scale.mjs) opened a 100,000-cell workbook through its first calculated total in 848 ms. A single edit through save and recalculation took 49 ms. These are local measurements.
+
+Separate live Codex App Server checks used isolated accounts to post a comment on a selection, calculate the active cell, extend a selected appointment and reopen the assistant thread behind two quoted replies. Public Chrome checks used temporary accounts for desktop and touch layouts, including edits by a second user. All temporary records and sessions were retired. The three designated test contacts remain available for private comparisons.
+
+## Earlier verification on 2026-12-24
 
 The [release record](../packaging/verification/enterprise-workspace-2026-12-24.json) includes artifact digests, publication and replay receipts, local run IDs and production observations. Two temporary accounts exercised the public HTTPS service. The signed client read chat history, edited a document, saved a formula and updated an event. Both accounts, their grants and test records were retired. Live Codex turns used the isolated local environment.
 

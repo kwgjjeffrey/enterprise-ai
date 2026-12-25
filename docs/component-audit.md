@@ -646,6 +646,8 @@ Run `20261224T184132Z-c330e58f` passed 20 office cases and 395 assertions with t
 
 ### Selection, formula entry and office navigation on 2026-12-25
 
+The [final release check](../packaging/verification/enterprise-editors-2026-12-25.json) ran all 24 office cases on the production web artifact. Run `20261225T023054Z-8f20e78c` passed 479 assertions in its first round. Public Chrome measurements on 1440 px and 390 px viewports put the action and composer 9 CSS pixels from the selected passage. The phone test also covered a selection taller than the viewport and a focused draft during scrolling. The name box passed 100 rapid jumps between A1 and AMJ100000 on the public site. The calendar grid revealed an off-hours occurrence in the viewer's zone and preserved manual navigation while editing.
+
 The bundled Omni sources, their Builder page controls, and the existing shadcn adapters were checked first. The standalone omni-builder package was unavailable on this host. All controls below use the same page state and permissions for the browser and assistant.
 
 | Surface | Control source and reason | Observed behavior |
