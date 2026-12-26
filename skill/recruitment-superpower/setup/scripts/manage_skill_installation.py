@@ -28,7 +28,8 @@ from uuid import uuid4
 
 NAME = "recruitment-superpower"
 RELEASE_BASE = "https://recruitment.zhiyuanwangluo.online/downloads/recruitment-superpower"
-GITHUB_RELEASES = "https://github.com/kwgjjeffrey/recruitment-superpower/releases/"
+DISTRIBUTION = "kwgjjeffrey/recruitment-superpower"
+GITHUB_RELEASES = f"https://github.com/{DISTRIBUTION}/releases/"
 DEFAULT_ORIGIN = "https://recruitment.zhiyuanwangluo.online"
 VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
 MAX_DOWNLOAD = 64 * 1024 * 1024
@@ -190,6 +191,9 @@ def required_skill_files(version):
 
 def ensure_component(home, kind, version, artifact, target):
     destination = home / "packages" / kind / version / target
+    if destination.resolve() != destination:
+        raise ValueError("An immutable component must not be a symbolic link.")
+    damaged = None
     if destination.exists():
         recorded=destination / ".artifact.json"
         if not recorded.is_file() or any(read_json(recorded).get(key)!=artifact.get(key) for key in ("size", "sha256")):
@@ -206,10 +210,8 @@ def ensure_component(home, kind, version, artifact, target):
             healthy = all((destination / name).is_file() for name in required_skill_files(version))
         if healthy:
             return destination
-        # Preserve a damaged managed package for diagnosis; install a verified replacement.
-        quarantine=home / "cache" / "damaged"
-        quarantine.mkdir(parents=True,exist_ok=True)
-        os.replace(destination,quarantine / (kind+"-"+version+"-"+uuid4().hex))
+        # Keep the old component in place until a verified replacement is staged.
+        damaged = home / "cache/damaged" / f"{kind}-{version}-{uuid4().hex}"
     print(f"Downloading {kind} {version} ({artifact['size'] / 1024:.0f} KiB)…", flush=True)
     content = download(artifact["url"])
     if len(content) != artifact["size"] or hashlib.sha256(content).hexdigest() != artifact["sha256"]:
@@ -232,7 +234,15 @@ def ensure_component(home, kind, version, artifact, target):
             for required in required_skill_files(version):
                 if not (staged / required).is_file():
                     raise ValueError("The downloaded Skill is incomplete.")
-        os.replace(staged, destination)
+        if damaged:
+            damaged.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(destination, damaged)
+        try:
+            os.replace(staged, destination)
+        except OSError:
+            if damaged:
+                os.replace(damaged, destination)
+            raise
     return destination
 
 
@@ -257,44 +267,114 @@ def npx_managed_skill(target):
         record = read_json(target.parents[1] / '.skill-lock.json')['skills'][NAME]
         metadata = read_json(target / 'skill-project.json')
         return (record.get('sourceType') == 'github'
-                and record.get('source') == 'kwgjjeffrey/recruitment-superpower'
+                and record.get('source') == DISTRIBUTION
                 and record.get('skillPath') == 'skills/recruitment-superpower/SKILL.md'
                 and metadata.get('name') == NAME)
-    except (OSError, ValueError, KeyError, IndexError):
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
         return False
 
 
-def register_skill(home, target):
-    expected = home / "current/skill"
+def ats_developer_link(target):
+    """Recognize the old developer registration without running checkout code."""
+    root = Path.home() / "my_code/ATS"
+    relative = f"skill/{NAME}"
+    source = root / relative
+    try:
+        if (target.name != NAME or target.readlink() != source
+                or source.resolve(strict=True) != source or not (root / ".git").is_dir()):
+            return False
+        project = source / "skill-project.json"
+        release = root / "release.json"
+        if project.is_symlink() or release.is_symlink():
+            return False
+        metadata = read_json(project)
+        config = read_json(release)
+        return (metadata["name"] == config["package"] == NAME
+                and metadata["sourceDirectory"] == config["source"]["directory"] == relative
+                and metadata["sourceRepository"] == f"https://github.com/{DISTRIBUTION}"
+                and config["source"]["distributionRepository"] == DISTRIBUTION
+                and metadata["releaseChannel"] == RELEASE_BASE + "/stable.json"
+                and config["provider"]["baseUrl"] == RELEASE_BASE
+                and (source / "SKILL.md").is_file()
+                and (source / "local-runtime/Cargo.toml").is_file())
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+        return False
+
+
+def entry_kind(home, target, versions=None):
     if target.is_symlink():
-        if target.readlink() != expected:
-            raise ValueError(f"Another Skill link already exists at {target}.")
-    elif target.exists():
-        if not npx_managed_skill(target):
-            raise ValueError(f"An unmanaged Skill directory already exists at {target}.")
+        if target.readlink() == home / "current/skill":
+            return "signed-bundle"
+        if ats_developer_link(target):
+            return "ats-developer"
+    elif not target.exists():
+        return "missing"
+    elif npx_managed_skill(target):
+        metadata = read_json(target / "skill-project.json")
+        if versions and (metadata.get("version") != versions["skill"]
+                         or metadata.get("componentVersions", versions) != versions):
+            raise ValueError("Update the registered Skill with npx skills update recruitment-superpower "
+                             "--global --yes, then retry runtime setup.")
+        return "npx-skills"
+    raise ValueError(f"Another Skill installation exists at {target}. An unmanaged Skill directory or link cannot be replaced.")
+
+
+@contextlib.contextmanager
+def registered_skill(home, target, versions):
+    """Only switch a verified developer link once the signed release is ready."""
+    kind = entry_kind(home, target, versions)
+    if kind in ("npx-skills", "signed-bundle"):
+        yield kind
+        return
+    expected = home / "current/skill"
+    original = None
+    if kind == "ats-developer":
+        original = target.readlink()
+        backups = home / "backups"
+        backups.mkdir(mode=0o700, exist_ok=True)
+        if backups.is_symlink():
+            raise ValueError("The installation backup directory cannot be a symbolic link.")
+        backup = backups / ("ats-developer-entry-" + uuid4().hex)
+        backup.symlink_to(original, target_is_directory=True)
+        print(f"Saved the previous ATS developer link at {backup}.", flush=True)
+        if not ats_developer_link(target) or target.readlink() != original:
+            raise ValueError("The Skill entry changed during setup. Retry the installation.")
+        atomic_link(target, expected)
     else:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.symlink_to(expected, target_is_directory=True)
+    try:
+        yield "signed-bundle"
+    except BaseException:
+        # A different installer may have registered its own entry in the meantime.
+        if target.is_symlink() and target.readlink() == expected:
+            if original is None:
+                target.unlink()
+            else:
+                atomic_link(target, original)
+        raise
 
 
-def migrate_legacy_link(home, target, settings):
+def migrate_legacy_link(target, settings):
     legacy = target.parent / "ats-workspace"
     if not legacy.is_symlink():
         return
     source = legacy.readlink()
-    suffix = Path(".agents/skills/ats-workspace")
-    if not source.is_absolute() or tuple(source.parts[-3:]) != suffix.parts:
+    root = Path.home() / "my_code/ATS"
+    if (source != root / ".agents/skills/ats-workspace" or root.resolve() != root
+            or not (root / ".git").is_dir() or source.resolve() != source):
         return
-    root = source.parents[2]
     if (root / "daemon/artifacts").is_dir():
         settings["legacyRoots"] = list(dict.fromkeys(
             settings.get("legacyRoots", []) + [str(root), str(root / "daemon/artifacts")]))
     backup = target.parent / ".ats-workspace-before-recruitment-superpower"
     if not backup.exists() and not backup.is_symlink():
         legacy.rename(backup)
+        return backup, legacy
 
 
-def install(home, target, manifest_url, origin, port):
+@contextlib.contextmanager
+def activating_release(home, target, manifest_url, origin, port):
     home.mkdir(parents=True, exist_ok=True)
     home.chmod(0o700)
     with (home / ".installation.lock").open("a+") as lock:
@@ -303,6 +383,7 @@ def install(home, target, manifest_url, origin, port):
         except BlockingIOError as error:
             raise ValueError("Another Recruitment Superpower installation is in progress.") from error
         prior = installed_receipt(home)
+        entry_kind(home, target)
         manifest, identity = verified_manifest(manifest_url)
         components = manifest["components"]
         architecture = target_platform()
@@ -316,22 +397,18 @@ def install(home, target, manifest_url, origin, port):
                 new = tuple(map(int, components[name]["version"].split(".")))
                 if new < old:
                     raise ValueError("The channel advertises an older component. Use rollback explicitly.")
+        versions = {name: components[name]["version"] for name in ("skill", "runtime")}
+        entry_kind(home, target, versions)
         runtime = ensure_component(home, "runtime", components["runtime"]["version"], runtime_artifact, architecture)
         skill = ensure_component(home, "skill", components["skill"]["version"], components["skill"]["artifact"], "any")
         activation = home / "releases" / identity
+        if activation.resolve() != activation:
+            raise ValueError("An immutable release must not be a symbolic link.")
         settings_path = home / "settings.json"
-        settings = read_json(settings_path) if settings_path.exists() else {}
+        previous_settings = read_json(settings_path) if settings_path.exists() else None
+        settings = dict(previous_settings or {})
         settings.update(origin=origin, port=port, channel=manifest_url, skillTarget=str(target),
-                        lastCheckedAt=time.time(), availableVersions={name: components[name]["version"] for name in ("skill", "runtime")})
-        migrate_legacy_link(home, target, settings)
-        npx_owned = npx_managed_skill(target)
-        if target.exists() or target.is_symlink():
-            if npx_owned:
-                if read_json(target / 'skill-project.json')['version'] != components['skill']['version']:
-                    raise ValueError('Update the registered Skill with npx skills update recruitment-superpower --global --yes, then retry runtime setup.')
-            elif not target.is_symlink() or target.readlink() != home / "current/skill":
-                raise ValueError(f"Another Skill installation exists at {target}.")
-        settings['skillManager'] = 'npx-skills' if npx_owned else 'signed-bundle'
+                        lastCheckedAt=time.time(), availableVersions=versions)
         activation.parent.mkdir(parents=True, exist_ok=True)
         required_skill_files = [file.relative_to(skill) for file in skill.rglob('*') if file.is_file()]
         repair_activation = activation.exists() and any(not (activation / 'skill' / file).is_file() for file in required_skill_files)
@@ -352,7 +429,7 @@ def install(home, target, manifest_url, origin, port):
                 receipt = {
                     "name": NAME, "manifestSha256": identity, "manifestUrl": manifest_url,
                     "sourceCommit": manifest["sourceCommit"],
-                    "componentVersions": {name: components[name]["version"] for name in ("skill", "runtime")},
+                    "componentVersions": versions,
                     "previous": previous,
                 }
                 atomic_json(staged / "receipt.json", receipt)
@@ -366,18 +443,40 @@ def install(home, target, manifest_url, origin, port):
                 except OSError:
                     if damaged: os.replace(damaged,activation)
                     raise
-        previous = (home / "current").resolve() if prior else None
+        current = home / "current"
+        previous = current.readlink() if current.is_symlink() else None
+        legacy_move = None
+        atomic_link(current, activation)
         try:
-            register_skill(home, target)
-            atomic_link(home / "current", activation)
-            atomic_json(settings_path, settings)
-        except OSError:
-            if previous:
-                atomic_link(home / "current", previous)
-            elif (home / "current").is_symlink():
-                (home / "current").unlink()
+            with registered_skill(home, target, versions) as manager:
+                settings["skillManager"] = manager
+                legacy_move = migrate_legacy_link(target, settings)
+                atomic_json(settings_path, settings)
+                try:
+                    # A first start is part of activation. Restore the registration,
+                    # settings and prior release together if the runtime fails.
+                    yield installed_receipt(home), settings
+                except BaseException:
+                    if previous_settings is None:
+                        settings_path.unlink(missing_ok=True)
+                    else:
+                        atomic_json(settings_path, previous_settings)
+                    raise
+        except BaseException:
+            if previous is None:
+                current.unlink(missing_ok=True)
+            else:
+                atomic_link(current, previous)
+            if legacy_move:
+                backup, legacy = legacy_move
+                if not legacy.exists() and not legacy.is_symlink():
+                    backup.rename(legacy)
             raise
-    return installed_receipt(home)
+
+
+def install(home, target, manifest_url, origin, port):
+    with activating_release(home, target, manifest_url, origin, port) as (receipt, _):
+        return receipt
 
 
 def probe(origin, port):
@@ -431,15 +530,16 @@ def managed_runtime(home):
 
 def start(home, settings, no_open, background=True, force=False):
     origin, port = settings["origin"], settings["port"]
-    with (home / ".startup.lock").open("a+") as lock:
+    with (home / ".startup.lock").open("a+") as lock, contextlib.ExitStack() as registration:
         fcntl.flock(lock, fcntl.LOCK_EX)
         # Agent commands use the registered entry, never the immutable package path.
         # Preserve its lexical path: resolve() would bypass the Skill registration.
         skill_entry = Path(settings.get("skillTarget", str(Path.home() / ".agents/skills" / NAME))).expanduser().absolute()
-        register_skill(home, skill_entry)
+        entry_kind(home, skill_entry)
+        versions = installed_receipt(home)["componentVersions"]
+        registration.enter_context(registered_skill(home, skill_entry, versions))
         state = probe(origin, port)
         running = managed_runtime(home)
-        versions = installed_receipt(home)["componentVersions"]
         if running:
             if not force and running["origin"] == origin and running["port"] == port and running.get("runtimeVersion") == versions["runtime"] and running.get("skillVersion") == versions["skill"]:
                 print(f"Recruitment runtime is already running on 127.0.0.1:{port}.", flush=True)
@@ -465,15 +565,21 @@ def start(home, settings, no_open, background=True, force=False):
         with log_path.open("ab") as log:
             log_path.chmod(0o600)
             process = subprocess.Popen([str(binary)], env=environment, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, close_fds=True)
-        for _ in range(100):
-            if process.poll() is not None:
-                raise ValueError(f"Runtime exited during startup. See {log_path}.")
-            if probe(origin, port) == "running":
-                matching_runtime(home, origin, port)
-                print(f"Recruitment runtime started on 127.0.0.1:{port}.", flush=True)
-                return
-            time.sleep(.1)
-        raise ValueError(f"Runtime did not become healthy. See {log_path}.")
+        try:
+            for _ in range(100):
+                if process.poll() is not None:
+                    raise ValueError(f"Runtime exited during startup. See {log_path}.")
+                if probe(origin, port) == "running":
+                    matching_runtime(home, origin, port)
+                    print(f"Recruitment runtime started on 127.0.0.1:{port}.", flush=True)
+                    return
+                time.sleep(.1)
+            raise ValueError(f"Runtime did not become healthy. See {log_path}.")
+        except BaseException:
+            if process.poll() is None:
+                process.terminate()
+                process.wait(timeout=5)
+            raise
 
 
 def stop(home, settings):
@@ -518,12 +624,18 @@ def main():
         raise ValueError("The runtime port must be between 1 and 65535.")
     manifest_url = args.manifest_url or settings.get("channel", RELEASE_BASE + "/stable.json")
     receipt = installed_receipt(home)
-    wanted = read_json(target / 'skill-project.json').get('componentVersions') if npx_managed_skill(target) else None
-    needs_alignment = wanted and (not receipt or receipt['componentVersions'] != wanted)
-    if (args.command in ("install", "upgrade") or (not receipt and args.command == "start")
-            or (args.command in ("start", "restart") and needs_alignment)):
+    launching = args.command in ("start", "restart")
+    npx = read_json(target / "skill-project.json") if launching and npx_managed_skill(target) else None
+    needs_alignment = npx and (not receipt or npx.get("version") != receipt["componentVersions"]["skill"]
+                               or npx.get("componentVersions", receipt["componentVersions"]) != receipt["componentVersions"])
+    if launching and (needs_alignment or (not receipt and args.command == "start")):
+        with activating_release(home, target, manifest_url, origin, port) as (receipt, settings):
+            versions = receipt["componentVersions"]
+            print(f"Recruitment Superpower skill {versions['skill']} · runtime {versions['runtime']}", flush=True)
+            start(home, settings, args.no_open, not args.foreground, force=args.command == "restart")
+        return
+    if args.command in ("install", "upgrade"):
         receipt = install(home, target, manifest_url, origin, port)
-        settings = read_json(settings_path)
     if not receipt:
         raise ValueError("Recruitment Superpower is not installed. Run the published installer.")
     versions = receipt["componentVersions"]
