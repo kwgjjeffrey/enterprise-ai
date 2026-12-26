@@ -306,6 +306,29 @@ impl Assets {
         }
     }
 
+    pub(crate) async fn allowed_reads(
+        &self,
+        headers: &HeaderMap,
+        actor: auth::UserId,
+        access: &auth::AssetAccess,
+        paths: &[&str],
+    ) -> Result<Vec<bool>, ApiError> {
+        if let Some(service) = &self.embedded {
+            return service
+                .allowed_reads(self.access_principal(actor, access), paths)
+                .await
+                .map_err(semantic_error);
+        }
+        let mut allowed = Vec::with_capacity(paths.len());
+        for path in paths {
+            allowed.push(
+                self.check_access(headers, "GET", path, Some((actor, access)))
+                    .await?,
+            );
+        }
+        Ok(allowed)
+    }
+
     pub async fn check_access(
         &self,
         headers: &HeaderMap,

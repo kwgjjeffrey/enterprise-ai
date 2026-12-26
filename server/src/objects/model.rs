@@ -111,3 +111,24 @@ impl Target {
         }
     }
 }
+
+#[derive(Clone, Copy, Default, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Scope {
+    #[default]
+    All,
+    Docs,
+    Messages,
+    Calendar,
+    People,
+    Ats,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields, default)]
+#[derive(Default)]
+pub struct Search {
+    pub q: String,
+    pub scope: Scope,
+    pub offset: u32,
+}

@@ -159,6 +159,23 @@ impl Service {
         access::decision(&self.state, &p, "recruitment", "PAGE", uri, true).await
     }
 
+    /// Same access check as individual GETs, sharing a single binding snapshot.
+    pub async fn allowed_reads(
+        &self,
+        principal: Principal,
+        paths: &[&str],
+    ) -> Result<Vec<bool>, http::Error> {
+        if paths.len() > 64
+            || paths
+                .iter()
+                .any(|s| !s.starts_with('/') || s.contains(['?', '#']) || s.len() > 512)
+        {
+            return Err(http::Error::invalid("Invalid read paths."));
+        }
+        let p = self.auth.restrict_trusted(principal)?;
+        access::allowed_reads(&self.state, &p, "recruitment", paths).await
+    }
+
     pub async fn allows(
         &self,
         principal: Principal,

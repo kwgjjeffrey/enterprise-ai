@@ -1,4 +1,5 @@
 use super::{
+    discovery,
     model::{Resolve, View},
     service,
 };
@@ -18,6 +19,7 @@ use serde_json::Value;
 pub fn routes(assets: Assets) -> Router {
     Router::new()
         .route("/view", get(view))
+        .route("/search", post(search).layer(DefaultBodyLimit::max(4096)))
         .route(
             "/resolve",
             post(resolve).layer(DefaultBodyLimit::max(16 * 1024)),
@@ -45,6 +47,18 @@ async fn view(
     Query(input): Query<View>,
 ) -> Result<Json<Value>, ApiError> {
     service::view(&assets, actor, &access, &headers, input)
+        .await
+        .map(Json)
+}
+
+async fn search(
+    State(assets): State<Assets>,
+    Extension(actor): Extension<UserId>,
+    Extension(access): Extension<AssetAccess>,
+    headers: HeaderMap,
+    Json(input): Json<super::model::Search>,
+) -> Result<Json<Value>, ApiError> {
+    discovery::search(&assets, actor, &access, &headers, input)
         .await
         .map(Json)
 }
