@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, ThreadListPrimitive, useAuiState, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, Link2, PlusIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
@@ -9,8 +9,10 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 import { invalidateReads } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
-import { LocalPathContext, useChatDraft } from "./draft-context";
+import { LocalPathContext, PromptProjectionContext, useChatDraft } from "./draft-context";
 import { groupToolMessages, imageInput } from './message-content';
+import { useCurrentObject } from "./object-context";
+import { objectDocument, objectTurn, readObjectTurn, readableTitle } from "./semantic-objects";
 import { contextLabel, threadTitle, userText, withOfficeContext } from "./office-context";
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
@@ -35,21 +37,42 @@ function ComposerAgentSelector() {
 
 function ComposerContext() {
   const { pathname, search } = useLocation();
-  const label = contextLabel(describeAgentPage(pathname, search).asset_path);
+  const current = useCurrentObject();
+  const draft = useChatDraft();
+  const projection = useContext(PromptProjectionContext);
+  const hasObjects = useAuiState(s => projection?.current?.text === s.composer.text && Boolean(projection.current.fields.length));
+  const label = !hasObjects && contextLabel(describeAgentPage(pathname, search).asset_path);
   return <>
     <ComposerAddAttachment />
-    {label && <span className="chat-page-context" title="Your assistant can use this page with your permissions.">
+    {label && <Button variant="ghost" size="sm" type="button" className="chat-page-context"
+        title={"Reference " + label.toLowerCase()} aria-label={"Reference " + label.toLowerCase()}
+        onClick={() => { const source=current(); if(source)draft.insert(objectDocument(source)); }}>
       <Link2 aria-hidden="true" size={13} />{label}
-    </span>}
+    </Button>}
   </>;
 }
-const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerContext, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
+function UserText({ text }) {
+  const spans = useAuiState(s => s.message.metadata.custom?.references);
+  if (!spans?.length) return <span className="whitespace-pre-wrap">{text}</span>;
+  let from = 0;
+  const parts = [];
+  for (const {start,end,name} of spans) {
+    parts.push(text.slice(from,start), <span className="prompt-sent-object" key={start} title={name}>@{name}</span>);
+    from = end;
+  }
+  return <span className="whitespace-pre-wrap">{parts}{text.slice(from)}</span>;
+}
+const threadComponents = { UserText, ComposerInput: StructuredPromptInput, ComposerExtra: ComposerContext, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
 
 function toThreadMessage({ id, role, content }) {
-  return { id, role, content: role === "user" ? content.map((part) =>
-    part.type === "text" ? { ...part, text: userText(part.text) } : part
-  ) : content };
+  if (role !== "user") return {id,role,content};
+  const projection = readObjectTurn(content.find(p => p.type==="text")?.text || "");
+  return {
+    id,role,
+    metadata: {custom: {references: projection?.spans}},
+    content: content.map(part => part.type==="text" ? {...part, text:projection?.text ?? userText(part.text)} : part),
+  };
 }
 
 function upsert(messages, entry) {
@@ -62,6 +85,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const navigate = useNavigate();
   const pageBridge = usePageBridge();
   const draft = useChatDraft();
+  const projection = useRef(null);
   const [agent, setAgent] = useState(() => {
     const value = new URLSearchParams(location.hash.slice(1)).get('agent');
     return agents.some(({ id }) => id === value) ? value : 'codex';
@@ -221,7 +245,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "threads") {
-          setThreads(event.threads.map((item) => ({ ...item, title: threadTitle(item.title) })));
+          setThreads(event.threads.map((item) => ({ ...item, title: readableTitle(threadTitle(item.title)) })));
           if (restoreThread && restoreThread === selectedRef.current && !activeTurn.current) {
             if (event.threads.some(({ id }) => id === restoreThread)) {
               setMessages([]);
@@ -318,6 +342,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
   function selectAgent(id) {
     if (id === agent || activeTurn.current || loadingHistory) return;
+    projection.current = null;
     runtime.thread.composer.reset();
     setThread('', id);
     setAgent(id);
@@ -335,6 +360,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
   function selectChat(id) {
     if (activeTurn.current || loadingHistory) return;
+    projection.current = null;
     runtime.thread.composer.setText("");
     if (id !== selectedRef.current) {
       setMessages([]);
@@ -376,17 +402,21 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   async function send(message) {
     const text = message.content.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
     const socket = socketRef.current;
-    let images;
+    const pageContext = describeAgentPage(window.location.pathname, window.location.search);
+    let images, input;
     try {
+      const draft = projection.current;
+      input = draft && text === draft.text.trim() ? objectTurn(draft.text,draft.fields)
+        : {text:withOfficeContext(text,pageContext.asset_path)};
       images=imageInput(message);
       if(images.length&&!imageInputAvailable)throw new Error(`${agentName} does not support images through this connection.`);
       if ((!text&&!images.length)||!canSend||activeTurn.current||loadingHistory||connection!=="ready"||socket?.readyState!==WebSocket.OPEN)
         throw new Error('Wait until the conversation is connected and ready to send.');
     } catch(error){setFeedback(error.message);throw error;}
-    const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
-    const pageContext = describeAgentPage(window.location.pathname, window.location.search);
+    const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text: input.text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
     socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null,
-      text: withOfficeContext(text, pageContext.asset_path), images, pageContext, userId }));
+      ...input, images, pageContext, userId }));
+    projection.current = null;
     activeTurn.current = true;
     setMessages((current) => [...current, entry]);
     setFeedback("");
@@ -428,12 +458,13 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
   const ready = connection === "ready";
   const sessionTitle = threads.find(({ id }) => id === selected)?.title
-    || userText(messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text ?? "")
+    || readableTitle(userText(messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text ?? ""))
     || (selected ? "Conversation" : "New chat");
   const switchingDisabled = Boolean(run) || loadingHistory;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: agentSwitchingAvailable }}>
+      <PromptProjectionContext.Provider value={projection}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
       <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen} data-history-open={historyOpen}
         data-history-browsing={historyOpen && historyBrowsing}
@@ -524,6 +555,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         <p className="chat-feedback" role="status">{run === "stopping" ? "Stopping…" : feedback}</p>
       )}
       </LocalPathContext.Provider>
+      </PromptProjectionContext.Provider>
       </AgentSelectionContext.Provider>
     </AssistantRuntimeProvider>
   );

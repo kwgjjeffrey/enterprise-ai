@@ -1,3 +1,6 @@
+import { useSemanticObject } from "@/features/chat/object-context";
+import { useChatDraft } from "@/features/chat/draft-context";
+import { clip, objectDocument } from "@/features/chat/semantic-objects";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -15,6 +18,7 @@ import {
   ListTree,
   LoaderCircle,
   MessageSquare,
+  Sparkles,
   Pencil,
   Printer,
   Share2,
@@ -36,6 +40,7 @@ import {
   acceptFirstInput,
   commentQuote,
   editorText,
+  documentExcerpt,
   editSelection,
   extensions,
   headings,
@@ -110,6 +115,19 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     [sync],
   );
   const [unmerged, setUnmerged] = useState(false);
+  const { insert } = useChatDraft();
+  const currentDocument = useSemanticObject(() => {
+    if (!editor || editor.isDestroyed || blocked || unmerged) return null;
+    const {id,title,revision} = info;
+    const source = documentExcerpt(editor);
+    const preview = clip(source.text,1000);
+    const document = "sem://docs/documents/"+id;
+    const selected = source.selected && source.text.length > 0;
+    const path = selected ? document+"#text="+source.start+","+(source.start+Array.from(source.text).length) : document;
+    const name = selected ? title+" · "+clip(source.text,40).text : title;
+    return {type:"document",path,name,id,title,revision,start:source.start,
+      end:source.start+Array.from(preview.text).length,...preview,links:{document},unsaved:dirty};
+  });
   const transferred = useRef(false);
   useLayoutEffect(() => {
     if (!editor || !input || transferred.current) return;
@@ -794,6 +812,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                 className="docs-selection"
               >
                 {inlineTarget === null ? (
+                  <>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -805,6 +824,21 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                     <MessageSquare />
                     Comment
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    aria-label="Reference selection in assistant"
+                    title="Reference selection in assistant"
+                    onMouseDown={event=>event.preventDefault()}
+                    onClick={()=>{
+                      const source = currentDocument();
+                      if (source) insert(objectDocument(source));
+                    }}
+                  >
+                    <Sparkles />
+                    Reference
+                  </Button>
+                  </>
                 ) : (
                   <CommentForm form={form} quote={inlineTarget.quote} dismiss={dismissComment} />
                 )}

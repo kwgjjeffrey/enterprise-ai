@@ -16,7 +16,7 @@
   },
   "components": {
     "skill": "0.2.64",
-    "runtime": "0.2.27"
+    "runtime": "0.2.28"
   },
   "targets": {
     "darwin-arm64": "aarch64-apple-darwin",

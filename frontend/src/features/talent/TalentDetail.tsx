@@ -1,3 +1,4 @@
+import { useSemanticObject } from "@/features/chat/object-context";
 import { InterviewMinutes } from "../activity/InterviewForm";
 import type { Activity, Arrangement } from "../activity/api";
 import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
@@ -41,6 +42,10 @@ export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
 }
 
 function Profile({ person, applications, applicationId, currentUserId }: { person: TalentProfile; applications: ReturnType<typeof useApi<ApplicationSummary[]>>; applicationId?: string; currentUserId?: string }) {
+  useSemanticObject(() => ({
+    type:"candidate", path:"sem://ats/candidates/"+person.id, name:person.name, id:person.id,
+    headline:person.headline, company:person.company,
+  }), !applicationId);
   const selected = applications.data?.find((item) => item.id === applicationId);
   const counts=useApi<import("../application/api").ActivityCounts>(selected?`/api/applications/${selected.id}/activity-counts`:null);
   const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();

@@ -1,3 +1,4 @@
+import { SemanticObjectScope } from "./features/chat/object-context";
 import { DocsIntent, DocsVisit, docsVisit, useDocsNavigation } from "@/lib/docs-navigation";
 import { useOfficeEvents } from "@/lib/office-events";
 import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
@@ -306,6 +307,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
     }
   }
   return (
+    <SemanticObjectScope>
     <ChatDraftContext.Provider
       value={{
         pending: promptDraft,
@@ -515,5 +517,6 @@ export function Workspace({ session }: { session?: SessionControls }) {
         </DocsIntent.Provider>
       </PageBridgeContext.Provider>
     </ChatDraftContext.Provider>
+    </SemanticObjectScope>
   );
 }

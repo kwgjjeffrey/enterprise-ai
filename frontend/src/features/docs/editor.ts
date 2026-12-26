@@ -43,20 +43,31 @@ export function extensions(sync: DocumentSync, userId: string) {
   ];
 }
 
-export function editorText(editor: Editor) {
+export function editorText(editor: Editor, until = Infinity) {
   // Match the server's semantic projection. Lists and tables wrap paragraphs
   // in several structural nodes, which must not introduce extra blank lines.
   const lines: string[] = [];
-  editor.state.doc.descendants((node) => {
+  editor.state.doc.descendants((node, position) => {
+    if (position >= until) return false;
     if (node.isTextblock || node.type.name === "horizontalRule") {
+      const size = Math.min(node.content.size, until - position - 1);
       lines.push(
-        node.textBetween(0, node.content.size, "", (child) => (child.type.name === "hardBreak" ? "\n" : "")),
+        node.textBetween(0, size, "", (child) => (child.type.name === "hardBreak" ? "\n" : "")),
       );
       return false;
     }
     return true;
   });
   return lines.join("\n");
+}
+
+// ProseMirror positions include structural tokens, unlike the plain text
+// exposed by view. Derive both ends from the same projection as editorText.
+export function documentExcerpt(editor: Editor) {
+  const {from,to,empty} = editor.state.selection;
+  if (empty) return {text:editorText(editor),start:0,selected:false};
+  const prefix = editorText(editor,from);
+  return {text:editorText(editor,to).slice(prefix.length),start:Array.from(prefix).length,selected:true};
 }
 
 // Textarea offsets and ProseMirror offsets are both UTF-16. Each paragraph

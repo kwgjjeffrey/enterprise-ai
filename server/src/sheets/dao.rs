@@ -78,6 +78,35 @@ pub async fn members(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<Memb
     .await
 }
 
+pub async fn object_cells(
+    conn: &mut PgConnection,
+    id: Uuid,
+    tab: Uuid,
+    [r1, c1, r2, c2]: [i32; 4],
+    offset: usize,
+    limit: usize,
+    input_limit: i32,
+) -> sqlx::Result<Vec<(i32, i32, String, bool)>> {
+    sqlx::query_as(
+        "SELECT row_idx,col_idx,left(input,$9),char_length(input)>$9
+           FROM sheet_cells WHERE workbook_id=$1 AND tab_id=$2
+            AND row_idx BETWEEN $3 AND $4 AND col_idx BETWEEN $5 AND $6
+            AND (input<>'' OR style<>'{}')
+          ORDER BY row_idx,col_idx LIMIT $7 OFFSET $8",
+    )
+    .bind(id)
+    .bind(tab)
+    .bind(r1)
+    .bind(r2)
+    .bind(c1)
+    .bind(c2)
+    .bind(limit as i64)
+    .bind(offset as i64)
+    .bind(input_limit)
+    .fetch_all(conn)
+    .await
+}
+
 type StoredCell = (Uuid, i32, i32, String, Json<Style>);
 pub async fn cells(
     conn: &mut PgConnection,

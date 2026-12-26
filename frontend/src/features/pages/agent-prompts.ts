@@ -26,14 +26,9 @@ export function pageAssetAt(pathname:string, search:string):string|undefined {
   }
   return candidates.sort((a,b)=>b.score-a.score)[0]?.asset;
 }
-export function pageAgentPrompt(mode:"operate"|"build", asset:string, url:string):JSONContent {
+export function pageAgentPrompt(_mode:"build", asset:string, url:string):JSONContent {
   const context = [line("Page semantics: ",reference("asset","Page semantics",asset)),line("Page URL: ",reference("url","Page URL",url))];
-  return {type:"doc",content:mode==="operate" ? [
-    line("Use Recruitment Superpower to operate this page."),...context,
-    line(`Read the contract: ${python} "${entry}/semantics/view_semantics_asset.py" "${asset}" --show full`),
-    line(`Use ${entry}/action/invoke_a_page.py with this exact asset path and the contract's parameters/actions. Use the page URL to identify the current record and filters.`),
-    line("User instruction: ",instruction()),
-  ] : [
+  return {type:"doc",content:[
     line("Build and publish a new private page based on this page."),...context,
     line(`Read ${entry}/builder/page/SKILL.md, section "Build another page".`),
     line(`Get the source: ${python} "${entry}/builder/page/build_page.py" fork "${asset}" "<new project directory>"`),

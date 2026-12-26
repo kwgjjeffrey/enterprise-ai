@@ -42,6 +42,7 @@
       "Profile",
       "Route",
       "Routes",
+      "SemanticObjectScope",
       "SemanticPageAccess",
       "Suspense",
       "View",
@@ -1610,6 +1611,7 @@
       "Link2",
       "LocalPathContext.Provider",
       "PlusIcon",
+      "PromptProjectionContext.Provider",
       "Select",
       "SelectContent",
       "SelectItem",
@@ -1670,6 +1672,13 @@
     "controls": [],
     "imports": []
   },
+  "src/features/chat/object-context.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ObjectContext.Provider"
+    ],
+    "imports": []
+  },
   "src/features/docs/Docs.tsx": {
     "source": "business composition",
     "controls": [
@@ -1718,6 +1727,7 @@
       "ReadyDocument",
       "Share2",
       "SharePanel",
+      "Sparkles",
       "TextCursorInput",
       "Toolbar",
       "article",

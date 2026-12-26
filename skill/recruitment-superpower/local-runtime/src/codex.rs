@@ -134,6 +134,8 @@ impl Session {
                 thread_id,
                 text,
                 images,
+                text_elements,
+                mentions,
                 ..
             } => {
                 if self.busy {
@@ -150,13 +152,17 @@ impl Session {
                     )
                     .await;
                 }
-                let content = match crate::chat_input::input(&text, &images) {
-                    Ok(content) => content,
-                    Err(error) => {
-                        return emit(socket, json!({"type":"error","message":error.to_string()}))
+                let content =
+                    match crate::chat_input::input(&text, &images, &text_elements, &mentions) {
+                        Ok(content) => content,
+                        Err(error) => {
+                            return emit(
+                                socket,
+                                json!({"type":"error","message":error.to_string()}),
+                            )
                             .await;
-                    }
-                };
+                        }
+                    };
                 if thread_id
                     .as_ref()
                     .is_some_and(|id| !self.listed_threads.contains(id))

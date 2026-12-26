@@ -1,3 +1,5 @@
+import { useSemanticObject } from "@/features/chat/object-context";
+import { clip } from "@/features/chat/semantic-objects";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -33,7 +35,7 @@ import {
 import { safeCsvValue, serializeDelimited } from "./delimited";
 import { type Panel, WorkbookDialog } from "./Dialogs";
 import { Grid } from "./Grid";
-import { address, addresses, area, point, rectangle, workbookLink } from "./model";
+import { address, addresses, area, point, rangeName, rectangle, workbookLink } from "./model";
 import { selectionColor } from "./presence";
 import { useFormulaEditor } from "./FormulaEditor";
 import { Find, FormulaBar, Toolbar } from "./Toolbar";
@@ -105,6 +107,20 @@ function Stats({ c }: { c: WorkbookController }) {
 export default function Workbook({ id, userId }: { id: string; userId: string }) {
   const c = useWorkbook(id, userId);
   const { store, book, tab, tabId, form, perform, sync, selected, notice, setNotice } = c;
+  useSemanticObject(() => {
+    if (!book || book.id!==id || !tab || store.blocked) return null;
+    const range = rangeName(selected);
+    const workbook = "sem://sheets/workbooks/" + id;
+    const path = workbook + "/tabs/" + tabId + "/ranges/" + range.replace(":", "-");
+    const cells = addresses(selected, 20).map(address => {
+      const input = clip(store.get(tabId,address).input, 256);
+      const result = store.result(tabId,address);
+      const display = clip(result.display,256);
+      return {address,input:input.text,display:display.text,type:result.type,truncated:input.truncated||display.truncated};
+    });
+    return {type:"range", path, name:book.title+" · "+tab.name+"!"+range, id, tabId, range, revision:book.revision,
+      cells, truncated:selected.size>cells.length || cells.some(cell => cell.truncated), links:{workbook}};
+  });
   const [panel, setPanel] = useState<Panel | null>(null);
   const [frozen, setFrozen] = useState(false);
   const [finding, setFinding] = useState(false);

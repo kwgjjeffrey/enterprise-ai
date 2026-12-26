@@ -155,6 +155,30 @@ pub async fn state(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<u8>> {
         .await
 }
 
+pub async fn text_len(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<i32> {
+    sqlx::query_scalar("SELECT char_length(plain_text) FROM office_documents WHERE id=$1")
+        .bind(id)
+        .fetch_one(conn)
+        .await
+}
+
+pub async fn excerpt(
+    conn: &mut PgConnection,
+    id: Uuid,
+    range: std::ops::Range<usize>,
+) -> sqlx::Result<String> {
+    // PostgreSQL indexes UTF-8 characters from one. The object protocol uses
+    // zero-based Unicode scalar offsets. Never fetch the binary editor state.
+    sqlx::query_scalar(
+        "SELECT substring(plain_text FROM $2 FOR $3) FROM office_documents WHERE id=$1",
+    )
+    .bind(id)
+    .bind(range.start as i32 + 1)
+    .bind(range.len() as i32)
+    .fetch_one(conn)
+    .await
+}
+
 pub async fn text(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<String> {
     sqlx::query_scalar("SELECT plain_text FROM office_documents WHERE id=$1")
         .bind(id)

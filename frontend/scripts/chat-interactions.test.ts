@@ -23,5 +23,5 @@ test('prepared attachments become image parts, including image-only sends',()=>{
 });
 test('semantic capsules serialize the exact catalog identity once and retain surrounding text',()=>{
  const document={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:'Use '},{type:'promptField',attrs:{kind:'semantic',label:'Funnel events',value:'recruitment/tables/application_funnel_events'}},{type:'text',text:' to count events.'}]}]};
- assert.equal(promptText(document),'Use recruitment/tables/application_funnel_events to count events.');
+ assert.equal(promptText(document),'Use [Funnel events](sem://assets/recruitment/tables/application_funnel_events) to count events.');
 });
