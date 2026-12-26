@@ -4,6 +4,10 @@ Open **Docs** at `/docs`. **New document** opens a blank document with the caret
 
 Select text to format it, attach a quoted comment, or use **Ask assistant** on the same page. The editor supports headings, lists, tasks, quotes, code, inline styles, links, tables, undo and redo. **Document options** includes text and HTML downloads, printing, a copyable link and the owner’s archive action. Open **Version history** to inspect an earlier title and text and restore that revision with its original formatting. Restoring appends a new revision.
 
+### Open a link on a slow connection
+
+When you open a direct link to your library, you can follow file links as soon as they appear. When you open a document, you may see its title and up to 2,400 characters of plain text while the editor loads. Formatting, comments and editing become available in the full view. The server checks access before returning the initial content. These signed-in responses use `Cache-Control: private, no-store`.
+
 ### Start typing while a blank document opens
 
 Click **New document** and type in the body. While **Creating…** is visible you can enter plain text. The formatting bar appears when the authenticated collaborative editor is ready. **Saved** means the server has acknowledged the edits. A connection error keeps your text and offers **Retry**. If you leave during creation, use **Resume draft** in the same browser tab. A retry uses the same creation ID.
