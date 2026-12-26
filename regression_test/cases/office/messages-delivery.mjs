@@ -12,7 +12,7 @@ export const META = {
   "surface": "gui",
   "priority": "critical",
   "origin": "bug",
-  "status": "active",
+  "status": "trial",
   "effects": "isolated-write",
   "locks": [
     "write:office-unread"
@@ -25,7 +25,7 @@ export const META = {
     "frontend/src/lib/page-transition.ts",
     "server/src/messages"
   ],
-  "statusReason": "Reviewed Run 20261225T073815Z-cdd8a36f Round 1, 20 assertions, queued and failed captures, simulated network errors and owned cleanup. Early Enter waits for permission and Escape cancels it. Retry preserves the next draft."
+  "statusReason": "Added checks for read receipts, roster changes and first navigation. Review a new isolated run before promotion."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -87,7 +87,7 @@ export async function run(ctx) {
     path = "/api/messages/" + a;
     const read = () => get(path, "collaborator");
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(origin + "/messages");
+    await page.goto(origin + "/messages?filter=all");
     await room(a).waitFor();
     await room(b).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Pin chat", exact: true }).click();
@@ -295,10 +295,42 @@ export async function run(ctx) {
       await api("POST", path + "/send", { clientId: randomUUID(), identity: "self", body: fresh }, "collaborator");
       await room(a).getByText(fresh, { exact: false }).waitFor();
       reads.length = 0;
+      const confirmedRead = page.waitForResponse(async (response) => {
+        if (new URL(response.url()).pathname !== path || !response.ok()) return false;
+        const window = await response.json();
+        return window.members.some((m) => m.id === key("owner") && m.readSeq === window.lastSeq);
+      });
       await visit(a, fresh);
       await check("An inactive room catches up from its own revision", reads.filter((r) => r.pathname === path),
         [{ pathname: path, delta: true }]);
       await check("The incoming message appears only once", await row(fresh).count(), 1);
+      await confirmedRead;
+      await room(a).locator(".im-count").waitFor({ state: "hidden" });
+      await visit(b, other);
+      reads.length = 0;
+      await visit(a, fresh);
+      await check("A confirmed read receipt preserves the original page authorization", reads, []);
+
+      const updatedName = marker + " New roster";
+      await api("PUT", path, {
+        name: updatedName,
+        memberIds: [key("collaborator"), key("evaluator")],
+        expectedRevision: (await get(path)).membersRevision,
+      });
+      await page.getByRole("heading", { name: updatedName, exact: true }).locator("button:enabled").waitFor();
+      await visit(b, other);
+      reads.length = 0;
+      await visit(a, fresh);
+      await check("A changed roster requires new page access", reads.filter((r) => r.pathname === "/api/semantics/page-access").length, 1);
+
+      const incoming = marker + " still unread";
+      await api("POST", "/api/messages/" + b + "/send",
+        { clientId: randomUUID(), identity: "self", body: incoming }, "collaborator");
+      await page.goto(origin + "/messages");
+      await page.waitForURL("**/messages/" + a);
+      await row(fresh).waitFor();
+      await check("Desktop resumes the latest read room without marking the newer one read",
+        (await get("/api/messages")).rooms.find((item) => item.id === b).unread, 1);
     } finally {
       page.off("request", track);
     }

@@ -7,9 +7,9 @@ import {
   pageError,
   type PageRequest,
 } from "../src/features/chat/page-bridge";
-import { merge, prepend } from "../src/features/messages/timeline";
+import { authorizedVisit, merge, prepend, recentReadRoom } from "../src/features/messages/timeline";
 import { threadTitle, userText, withOfficeContext } from "../src/features/chat/office-context";
-import type { Message, Timeline } from "../src/features/messages/model";
+import type { Message, Room, Timeline } from "../src/features/messages/model";
 import { indexDirectory, type Person } from "../src/features/people/data";
 import registry from "../../server/config/applications.json";
 
@@ -124,6 +124,22 @@ test("editing a calendar event keeps its query locator and never changes another
 const message = (seq: number, body = "Body") => ({ seq, body }) as Message;
 const timeline = (items: Message[], delta = false) =>
   ({ id, items, delta, earlier: false, later: false }) as Timeline;
+test("desktop resume skips unread and empty rooms even when their activity is newer", () => {
+  const room = { id, activityAt: 50, unread: 0, lastSeq: 3 } as Room;
+  const empty = { ...room, activityAt: 80, lastSeq: 0 };
+  const unread = { ...room, activityAt: 90, unread: 1 };
+  assert.equal(recentReadRoom([empty, unread]), undefined);
+  assert.equal(recentReadRoom([unread, { ...room, pinned: true, activityAt: 20 }, room, empty]), room);
+});
+test("a checked room can issue tickets only within the original membership and 30 seconds", () => {
+  const room = { id, membersRevision: 5 } as Room;
+  const visit = { checkedAt: 100, prepare: () => "checked", membersRevision: 5 };
+  assert.equal(authorizedVisit(undefined, room, 101), undefined);
+  assert.equal(authorizedVisit({ ...visit, membersRevision: undefined }, room, 200), undefined);
+  assert.equal(authorizedVisit(visit, { ...room, membersRevision: 6 }, 200), undefined);
+  assert.equal(authorizedVisit(visit, room, 30_099), visit.prepare);
+  assert.equal(authorizedVisit(visit, room, 30_100), undefined);
+});
 test("deltas update loaded quotes and reactions without reviving old history or growing the DOM", () => {
   const previous = timeline(Array.from({ length: 120 }, (_, index) => message(index + 41)));
   const next = merge(

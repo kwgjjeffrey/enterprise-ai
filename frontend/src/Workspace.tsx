@@ -88,9 +88,9 @@ function SemanticPageAccess({ children, initial, entry }: {
   const prepared = transition.read(uri, location.state?.accessTicket);
   const decision = prepared ?? checked;
   useLayoutEffect(() => {
-    transition.clear();
+    transition.commit(decision?.uri === uri ? decision : undefined);
     if (prepared) setDecision(prepared);
-  }, [location.key, transition, prepared]);
+  }, [location.key, transition, prepared, decision, uri]);
   const previous = decision ? new URL(decision.uri, window.location.origin) : undefined;
   const navigation = (search: string) => new Map(new URLSearchParams(search));
   const oldQuery = navigation(previous?.search ?? "");

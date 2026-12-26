@@ -74,6 +74,7 @@ export function useTimeline(id: string, at: number, room?: Room, testContact?: s
         return { first, last: final };
       } catch (error) {
         if (control.signal.aborted) throw error;
+        mailbox.invalidate(id);
         if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
           last.current = undefined;
           mailbox.forget(id, testContact);

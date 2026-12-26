@@ -1,4 +1,19 @@
-import type { Message, Timeline } from "./model";
+import type { Message, Room, Timeline } from "./model";
+
+export function recentReadRoom(rooms: Room[]) {
+  let recent: Room | undefined;
+  for (const room of rooms) {
+    if (room.lastSeq && !room.unread && (!recent || room.activityAt > recent.activityAt)) recent = room;
+  }
+  return recent;
+}
+
+export type Visit = { prepare: () => string; checkedAt: number; membersRevision?: number };
+
+export function authorizedVisit(visit: Visit | undefined, room: Room, now = performance.now()) {
+  if (visit && visit.membersRevision === room.membersRevision && now - visit.checkedAt < 30_000)
+    return visit.prepare;
+}
 
 // A delta can also include edits or reactions to messages outside the loaded
 // range. Exclude those rows and bound the live tail to avoid unbounded growth.

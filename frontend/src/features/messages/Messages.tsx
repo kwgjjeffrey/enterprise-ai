@@ -14,6 +14,7 @@ import { Conversation } from "./Conversation";
 import { address, chatUrl, type Hit, type Room, write } from "./model";
 import { messagesPage } from "./schema";
 import { mailboxFor, Messaging } from "./mailbox";
+import { recentReadRoom } from "./timeline";
 import "./messages.css";
 
 const staysInMessages = (path: string) => /^\/messages(?:\/[\da-f-]{36})?$/.test(path);
@@ -60,10 +61,10 @@ export function Messages({ userId = "" }: { userId?: string }) {
       try {
         const prepare = await transition.prepare(uri, control.signal);
         if (control.signal.aborted) return;
-        if (next && !at) mailbox.rememberVisit(next, prepare);
         navigate(uri + window.location.hash, { replace, state: { accessTicket: prepare(), inbox: !next } });
       } catch (failure) {
         if (control.signal.aborted) return;
+        if (next) mailbox.invalidate(next);
         setSwitching(undefined);
         setNavigationError(failure instanceof Error ? failure.message : "Unable to open chat.");
       }
@@ -71,6 +72,14 @@ export function Messages({ userId = "" }: { userId?: string }) {
     [transition, navigate, location.key, location.pathname, location.search, connection, inbox.data, mailbox],
   );
   useLayoutEffect(() => () => controller.current?.abort(), [location.key]);
+  useEffect(() => {
+    if (!id || location.search) return;
+    const visit = transition.takeVisit(chatUrl(id));
+    if (visit && !document.hidden && navigator.onLine) mailbox.rememberVisit(id, visit);
+  }, [id, location.search, transition, mailbox]);
+  useEffect(() => {
+    if (connection === "recovering" || connection === "offline" || inbox.error) mailbox.invalidate(null);
+  }, [connection, inbox.error, mailbox]);
   useEffect(() => {
     mailbox.resume();
     const discard = () => mailbox.invalidate(null);
@@ -106,7 +115,7 @@ export function Messages({ userId = "" }: { userId?: string }) {
   const contacts = useOfficeResource<{ people: RegisteredPerson[] }>("/api/people", userId);
   const directory = useDirectory(userId, contacts.data?.people, inbox.data?.testContacts, inbox.data?.rooms);
   useOfficeEvents("messages", (roomId) => {
-    mailbox.invalidate(roomId);
+    mailbox.markStale(roomId);
     inbox.refresh();
     search.refresh();
   });
@@ -223,11 +232,8 @@ export function Messages({ userId = "" }: { userId?: string }) {
       layout.current?.contains(document.activeElement)
     )
       return;
-    const recent = all.reduce<Room | undefined>(
-      (last, room) => (!last || last.activityAt < room.activityAt ? room : last),
-      undefined,
-    );
-    if (recent?.lastSeq && !recent.unread) void open(recent.id, undefined, true);
+    const recent = recentReadRoom(all);
+    if (recent) void open(recent.id, undefined, true);
   }, [inbox.data, id, all, location, preparing, q, creating, form.pending, open]);
 
   const start = () => show(true);
