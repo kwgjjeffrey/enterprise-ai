@@ -26,12 +26,6 @@ pub enum Action {
         text: String,
         #[serde(default)]
         images: Vec<crate::chat_input::Image>,
-        // ACP providers receive the original text and images. These annotations
-        // are only serialized by the Codex App Server input adapter.
-        #[serde(default, skip_serializing)]
-        text_elements: Vec<crate::chat_input::TextElement>,
-        #[serde(default, skip_serializing)]
-        mentions: Vec<crate::chat_input::Mention>,
         page_context: Option<Value>,
         user_id: Option<String>,
     },
@@ -173,19 +167,11 @@ impl Driver {
         } = self
         {
             match &action {
-                Action::Send {
-                    text,
-                    images,
-                    text_elements,
-                    mentions,
-                    ..
-                } => {
+                Action::Send { text, images, .. } => {
                     if !*ready || !*can_send || *busy {
                         return emit(socket,json!({"type":"error","message":"Wait until the Agent is connected and ready."})).await;
                     }
-                    if let Err(error) =
-                        crate::chat_input::input(text, images, text_elements, mentions)
-                    {
+                    if let Err(error) = crate::chat_input::input(text, images) {
                         return emit(socket, json!({"type":"error","message":error.to_string()}))
                             .await;
                     }

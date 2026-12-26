@@ -85,7 +85,6 @@ pub struct Reaction {
 pub struct Room {
     pub owner_id: UserId,
     pub kind: String,
-    pub name: String,
     pub last_seq: i64,
     pub revision: i64,
     pub members_revision: i64,

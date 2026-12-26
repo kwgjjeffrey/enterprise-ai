@@ -101,30 +101,6 @@ fn receipt(header: &Header) -> Value {
     json!({"id":header.id,"revision":header.revision,"generation":header.generation})
 }
 
-pub(crate) async fn object(
-    pool: &PgPool,
-    actor: UserId,
-    id: Uuid,
-    selection: Option<std::ops::Range<usize>>,
-    cursor: Option<&str>,
-) -> Result<Value, ApiError> {
-    let (mut tx, header) = dao::open(pool, id, actor, false).await?;
-    let len = dao::text_len(&mut tx, id).await?;
-    let (range, next) = crate::objects::page::text_span(
-        &format!("d:{id}:{}", header.revision),
-        selection,
-        cursor,
-        len as usize,
-    )?;
-    let text = dao::excerpt(&mut tx, id, range.clone()).await?;
-    tx.commit().await?;
-    Ok(
-        json!({"type":"document","id":id,"title":header.title,"revision":header.revision,
-        "text":text,"start":range.start,"end":range.end,"next":next,
-        "links":{"document":format!("sem://docs/documents/{id}")}}),
-    )
-}
-
 pub async fn read(
     pool: &PgPool,
     id: Uuid,

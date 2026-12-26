@@ -25,8 +25,6 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
                 .iter()
                 .filter_map(|part| match part["type"].as_str() {
                     Some("text") => Some(json!({"type":"text","text":part["text"]})),
-                    // Native mention items annotate links already present in the text.
-                    Some("mention") => None,
                     Some("image") => {
                         Some(json!({"type":"image","image":part["url"],"filename":"Pasted image"}))
                     }

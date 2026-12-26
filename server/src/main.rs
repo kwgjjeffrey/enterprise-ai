@@ -18,7 +18,6 @@ mod interview_feedback;
 mod job;
 mod lead;
 mod messages;
-mod objects;
 mod offer;
 mod office;
 mod pages;
@@ -114,7 +113,6 @@ async fn main() -> anyhow::Result<()> {
         .merge(workspace::routes(assets.clone()))
         .nest("/people", people::api::routes(assets.clone()))
         .nest("/messages", messages::api::routes(assets.clone()))
-        .nest("/objects", objects::api::routes(assets.clone()))
         .nest("/docs", documents::api::routes(pool.clone()))
         .nest("/sheets", sheets::api::routes(pool.clone()))
         .nest("/calendar", calendar::api::routes(pool.clone()))
