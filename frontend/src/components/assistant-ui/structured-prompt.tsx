@@ -16,7 +16,7 @@ import {assertImageFile,IMAGE_COUNT,IMAGE_TOTAL_BYTES} from '@/features/chat/mes
 const plainDocument = (value: string): JSONContent => ({ type: "doc", content: value.split("\n").map(text => ({ type: "paragraph", content: text ? [{ type: "text", text }] : [] })) });
 const PromptEditorState = createContext({ disabled: false });
 
-function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
+function PromptField({ node, updateAttributes, deleteNode, editor, getPos }: NodeViewProps) {
   const { disabled } = useContext(PromptEditorState);
   const picker = useContext(LocalPathContext);
   const [busy, setBusy] = useState(false);
@@ -41,7 +41,14 @@ function PromptField({ node, updateAttributes, deleteNode }: NodeViewProps) {
         aria-label={value ? `Change local ${kind}: ${value}` : placeholder} disabled={disabled || busy || !picker.available} onClick={choose}>
         {kind === "directory" ? <Folder size={13} /> : <File size={13} />}<span>{busy ? "Choosing…" : value || placeholder}</span>
       </Button>}
-    <Button type="button" size="icon-sm" variant="ghost" className="prompt-remove" aria-label={`Remove ${placeholder}`} disabled={disabled || busy} onClick={deleteNode}><X size={11} /></Button>
+    <Button type="button" size="icon-sm" variant="ghost" className="prompt-remove" aria-label={`Remove ${placeholder}`} disabled={disabled || busy} onClick={()=>{
+      const pos=getPos();
+      deleteNode();
+      if (kind==="object" && typeof pos==="number" && !editor.isDestroyed) {
+        editor.commands.setTextSelection(pos);
+        editor.view.focus();
+      }
+    }}><X size={11} /></Button>
     {(kind === "file" || kind === "directory") && !picker.available && <span role="status" className="prompt-path-error">Update Recruitment Superpower to choose local paths.</span>}
     {error && <span role="alert" className="prompt-path-error">{error}</span>}
   </NodeViewWrapper>;
@@ -82,9 +89,12 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
     content: (projection?.current?.text === text ? projection.current.document : plainDocument(text)), autofocus: autoFocus ? "end" : false,
     editorProps: {
       attributes: { role: "textbox", "aria-label": "Message input", "aria-multiline": "true", class: "structured-prompt-editor" },
-      handleTextInput(view,from,_to,text){
-        if(text==='@'&&(!from||!/[a-z0-9._+-]$/i.test(view.state.doc.textBetween(Math.max(0,from-1),from))))setMention({from,to:from+1});
-        return false;
+      handleTextInput(view, from, to, text) {
+        if (text !== "@" || /[a-z0-9._+-]$/i.test(view.state.doc.textBetween(Math.max(0,from-1),from))) return false;
+        // Own the trigger transaction before focus moves to the picker.
+        view.dispatch(view.state.tr.insertText(text, from, to));
+        setMention({from, to:from+1});
+        return true;
       },
       handlePaste(_view,event){
         const files=Array.from(event.clipboardData?.files??[]);
@@ -128,6 +138,24 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
       if (!editor.isDestroyed) editor.view.dom.querySelectorAll<HTMLInputElement>('.prompt-field input')[previousFields]?.focus();
     });
   }, [editor, disabled, draft.pending?.id]);
+  function finishMention(action: "close" | "erase" | "insert", object?: Parameters<typeof objectNode>[0]) {
+    if (!mention || !editor || editor.isDestroyed) return;
+    setMention(null);
+    const {from, to} = mention;
+    if (to > editor.state.doc.content.size || editor.state.doc.textBetween(from, to) !== "@") return;
+    if (action === "insert" && object) {
+      editor.chain().insertContentAt(mention, [objectNode(object), {type:"text",text:" "}])
+        .setTextSelection(from + 2).run();
+    } else if (action === "erase") editor.commands.deleteRange(mention);
+    // Let ProseMirror restore its exact selection. Native focus restoration
+    // can move the caret to the beginning of a wrapped row of inline atoms.
+    const caret = editor.state.selection.from;
+    requestAnimationFrame(() => {
+      if (editor.isDestroyed || !editor.isEditable) return;
+      editor.commands.setTextSelection(caret);
+      editor.view.focus();
+    });
+  }
   return <PromptEditorState.Provider value={{ disabled }}><div className="structured-prompt-input" onKeyDownCapture={event => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.target instanceof HTMLElement && event.target.isContentEditable) {
       // Handle submission before ProseMirror can split the paragraph.
@@ -136,9 +164,10 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
     }
   }}><EditorContent editor={editor} />
     {attachmentError&&<p role="alert" className="px-2 text-sm text-destructive">{attachmentError}</p>}
-    {mention&&editor&&!disabled&&<SemanticMentionPicker anchor={editor.view.dom} onClose={()=>setMention(null)} onSelect={object=>{
-      editor.chain().focus().insertContentAt(mention,[objectNode(object),{type:'text',text:' '}]).run();
-      setMention(null);
-    }}/>}
+    {mention&&editor&&!disabled&&<SemanticMentionPicker anchor={editor.view.dom}
+      onClose={()=>finishMention("close")}
+      onErase={()=>finishMention("erase")}
+      onSelect={object=>finishMention("insert", object)}
+    />}
   </div></PromptEditorState.Provider>;
 }

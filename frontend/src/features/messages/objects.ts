@@ -1,4 +1,4 @@
-import { labelFor, objectPath, recordObject, type SemanticObject } from "../chat/semantic-objects";
+import { MAX_OBJECTS, labelFor, objectPath, recordObject, type SemanticObject } from "../chat/semantic-objects";
 import type { Message, Room } from "./model";
 
 const chatPath = (id: string) => objectPath("chat", id);
@@ -34,7 +34,7 @@ export function selectedMessages(row: HTMLElement | null, items: readonly Messag
     const end = start + Array.from(excerpt).length;
     if (Array.from(message.body).slice(start, end).join("") !== excerpt) return [];
     result.push({ message, range: { start, end } });
-    if (result.length > 16) break;
+    if (result.length > MAX_OBJECTS) break;
   }
   return result.some((entry) => entry.message.id === clicked.id) ? result : [];
 }

@@ -15,6 +15,8 @@ import {
   ArrowDown,
   ArrowUp,
   FileText,
+  ListChecks,
+  MessagesSquare,
   Paperclip,
   SendHorizontal,
   Sparkles,
@@ -35,6 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { objectDocument } from "@/features/chat/semantic-objects";
 import { chatObject } from "./objects";
+import { useMessageSelection } from "./selection";
 import { useChatDraft } from "@/features/chat/draft-context";
 import { useOfficeResource } from "@/lib/office-resource";
 import { usePageForm } from "@/lib/pages/use-form";
@@ -133,6 +136,10 @@ function Chat({
   const blocked = history.denied || (loaded && !room);
   const visibleMessages = useRef<readonly Message[]>([]);
   useLayoutEffect(() => { visibleMessages.current = blocked ? [] : data?.items ?? []; }, [blocked, data?.items]);
+  const focusComposer = useCallback(() => requestAnimationFrame(() => composer.current?.focus({preventScroll:true})), []);
+  const {selection, start, toggle, apply, cancel} = useMessageSelection(
+    id, visibleMessages, Boolean(!testPeer && !blocked && data?.id === id), focusComposer,
+  );
   const currentChat = useSemanticObject(
     () => !blocked && data && room && data.id===room.id ? chatObject(room) : null,
     !testPeer,
@@ -636,6 +643,8 @@ function Chat({
                     )}
                     <MessageRow
                       visibleMessages={visibleMessages}
+                      checked={selection?.items.has(m.id)}
+                      select={toggle}
                       editRef={editableId === m.id ? editLast : undefined}
                       group={room.kind === "group"}
                       testSender={testContacts.some((t) => t.id === m.senderId)}
@@ -703,7 +712,17 @@ function Chat({
           </>
         )}
       </div>
-      <div className="im-compose-area">
+      {selection && (
+        <div className="im-selection-bar" role="group" aria-label="Selected messages">
+          {selection.warning && <p role="alert">{selection.warning}</p>}
+          <Button variant="ghost" size="sm" onClick={cancel}>Cancel</Button>
+          <span role="status">{selection.items.size} selected</span>
+          <Button size="sm" disabled={!selection.items.size} onClick={apply}>
+            <Sparkles /> Reference in assistant
+          </Button>
+        </div>
+      )}
+      <div className="im-compose-area" hidden={Boolean(selection)}>
         {((form.error && !unavailable) || fileError) && <p role="alert">{fileError || form.error}</p>}
         <form
           className="im-composer"
@@ -832,17 +851,24 @@ function Chat({
             }}
           />
             {!testPeer && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Reference chat in assistant"
-                title="Reference chat in assistant"
-                disabled={!data || room.id !== data.id}
-                onClick={referenceChat}
-              >
-                <Sparkles />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Reference in assistant"
+                  title="Reference in assistant"
+                  disabled={!data || room.id !== data.id}
+                  render={<Button type="button" variant="ghost" size="icon-sm" />}
+                >
+                  <Sparkles />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent side="top" align="end" className="im-menu">
+                  <DropdownMenuItem disabled={!data?.items.some(m => !m.removed)} onClick={start}>
+                    <ListChecks /> Select messages
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={referenceChat}>
+                    <MessagesSquare /> Reference this chat
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             {body.length > 15500 && <span>{body.length} / 16000</span>}
             <Button

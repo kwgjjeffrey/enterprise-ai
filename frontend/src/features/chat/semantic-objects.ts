@@ -80,7 +80,7 @@ export function caption(object: ObjectData, fallback: string) {
   if (object.type === "message" && typeof object.author === "string") {
     const by = object.identity === "agent" ? String(object.agent || "Assistant") : object.author;
     const attachment = object.attachment as { name?: string } | undefined;
-    return labelFor(by + " · " + (object.text || attachment?.name || "Message"));
+    return labelFor(by + " · " + (object.text || object.snippet || attachment?.name || "Message"));
   }
   if (object.type === "document" && object.path.includes("#text=") && object.text)
     return labelFor(String(object.title || fallback) + " · " + object.text);
@@ -172,6 +172,7 @@ export function viewCommand(path: string, revision?: string, cursor?: string) {
 
 const encoder = new TextEncoder();
 const byteCount = (s: string) => encoder.encode(s).length;
+export const MAX_OBJECTS = 16;
 export function distinctObjects(fields: PositionedObject[]) {
   const objects = new Map<string, SemanticObject>();
   if (fields.length > 64) throw new Error("Use up to 64 mentions in one message.");
@@ -182,7 +183,7 @@ export function distinctObjects(fields: PositionedObject[]) {
       throw new Error("Two versions of one object were selected. Keep just one version.");
     if (!previous) objects.set(object.path, object);
   }
-  if (objects.size > 16) throw new Error("Reference up to 16 different objects in one message.");
+  if (objects.size > MAX_OBJECTS) throw new Error("Reference up to " + MAX_OBJECTS + " different objects in one message.");
   return [...objects.values()];
 }
 

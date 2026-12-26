@@ -124,3 +124,42 @@ test('range display values only accompany matching saved formulas',async()=>{
  const [row]=await resolveReferences([{offset:0,object}],async()=>[{...object,cells:[{address:'A1',input:'=3+4'},{address:'B2',input:'=2+4'}]}]);
  assert.deepEqual(row.cells,[{address:'A1',input:'=3+4',display:'7',valueType:'number'},{address:'B2',input:'=2+4'}]);
 });
+
+import {objectChoices,searchScope} from '../src/features/chat/object-search';
+import {toggleSelection} from '../src/features/messages/selection';
+test('Office search covers Docs, workbooks, other rooms and messages without trusting snippets',async()=>{
+ const doc=recordObject("document","D","Notes","2");
+ const sheet=recordObject("workbook","S","Budget");
+ const hits=[{...doc,type:'document' as const,revision:'2'},{...sheet,type:'workbook' as const},
+   {type:'chat' as const,name:'Other',path:'sem://messages/chats/other'},
+   {type:'message' as const,name:'Kai',path:'sem://messages/chats/other/messages/id',snippet:'…Budget…',revision:'3'}];
+ assert.deepEqual(searchScope('all',' DOCS '),{scope:'docs',q:''});
+ assert.deepEqual(searchScope('all','表格'),{scope:'docs',q:''});
+ assert.deepEqual(searchScope('messages','docs'),{scope:'messages',q:'docs'});
+ assert.deepEqual(objectChoices(doc,hits,[],'docs','').map(x=>x.kind),['document','workbook']);
+ const found=objectChoices(doc,hits,[],'messages','');
+ assert.deepEqual(found.map(x=>x.kind),['chat','message']);
+ const m=found[1].object;
+ assert.equal(m.text,undefined);
+ const resolved=await resolveReferences([{object:m,offset:0}],async refs=>{
+  assert.deepEqual(refs,[{path:hits[3].path,revision:'3'}]);
+  return [{path:m.path,type:'message',revision:'3',text:'Full Budget message'}];
+ });
+ assert.equal(resolved[0].text,'Full Budget message');
+});
+test('Shift selection skips recalled messages, keeps original revisions and rejects oversized ranges atomically',()=>{
+ const rows=Array.from({length:18},(_,seq)=>({id:String(seq),seq,revision:1,removed:seq===1} as Message));
+ const first=toggleSelection(null,rows[3],rows,false);
+ const range=toggleSelection(first,rows[0],rows,true);
+ assert.deepEqual([...range.items.keys()],['3','0','2']);
+ assert.equal(first.items.size,1);
+ const updated=rows.map(row=>({...row,revision:2}));
+ const allowed=toggleSelection(range,updated[16],updated,true);
+ assert.equal(allowed.items.size,16);
+ assert.equal(allowed.items.get('2')?.revision,1);
+ const tooMany=toggleSelection(allowed,updated[17],updated,true);
+ assert.equal(tooMany.items,allowed.items);
+ assert.match(tooMany.warning??'',/16/);
+ const removed=toggleSelection(allowed,updated[2],updated,true);
+ assert.deepEqual([...removed.items.keys()],['0']);
+});

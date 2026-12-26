@@ -11,6 +11,7 @@ import {
   Ellipsis,
   FileText,
   Link2,
+  ListChecks,
   Pencil,
   Reply,
   SmilePlus,
@@ -35,7 +36,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SemanticControl } from "@/components/semantic-control";
 import { useChatDraft } from "@/features/chat/draft-context";
-import { objectDocument } from "@/features/chat/semantic-objects";
+import { Checkbox } from "@/components/omni/field-controls";
+import { MAX_OBJECTS, objectDocument } from "@/features/chat/semantic-objects";
 import { messageObject, selectedMessages } from "./objects";
 import { avatarFor } from "./avatars";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
@@ -73,6 +75,8 @@ function Content({ body }: { body: string }) {
 }
 
 type RowProps = {
+  checked?: boolean;
+  select: (message: Message, extend?: boolean) => void;
   visibleMessages: { current: readonly Message[] };
   roomId: string;
   testContact?: string;
@@ -91,6 +95,8 @@ type RowProps = {
   jump: (seq: number) => void;
 };
 export const MessageRow = memo(function MessageRow({
+  checked,
+  select,
   visibleMessages,
   roomId,
   testContact,
@@ -125,6 +131,8 @@ export const MessageRow = memo(function MessageRow({
       ? chatUrl(roomId) + "?at=" + m.seq + "#" + new URLSearchParams({ agent: m.agent, thread: m.threadId })
       : undefined;
   const actor = robot ? name : m.senderName;
+  const selecting = checked !== undefined;
+  const shift = useRef(false);
   const row = useRef<HTMLElement>(null);
   const excerpts = useRef<ReturnType<typeof selectedMessages>>(undefined);
   function capture() {
@@ -138,7 +146,7 @@ export const MessageRow = memo(function MessageRow({
         insert(objectDocument(messageObject(roomId,m)));
         return;
       }
-      if (selection.length > 16) throw new Error("Select up to 16 messages at once.");
+      if (selection.length > MAX_OBJECTS) throw new Error("Select up to " + MAX_OBJECTS + " messages at once.");
       const [first,...rest] = selection.map(({message,range})=>{
         if (!visibleMessages.current.some(item=>item.id===message.id && item.revision===message.revision && !item.removed))
           throw new Error("A selected message changed. Select the passage again.");
@@ -176,6 +184,12 @@ export const MessageRow = memo(function MessageRow({
           Reference in assistant
         </DropdownMenuItem>
       )}
+      {!testContact && !m.removed && (
+        <DropdownMenuItem onClick={() => select(m)}>
+          <ListChecks />
+          Select messages
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem onClick={() => quote(m)}>
         <Reply />
         Reply
@@ -207,7 +221,15 @@ export const MessageRow = memo(function MessageRow({
   return (
     <article
       ref={row}
-      onContextMenuCapture={capture}
+      onContextMenuCapture={!selecting ? capture : undefined}
+      data-selecting={selecting || undefined}
+      data-checked={checked || undefined}
+      onClick={selecting && !m.removed ? e => {
+        // React also bubbles menu clicks from the portal. The menu action
+        // already checked its own row when entering selection mode.
+        if (e.currentTarget.contains(e.target as Node) && !(e.target as Element).closest("input"))
+          select(m, e.shiftKey);
+      } : undefined}
       data-grouped={grouped}
       className="im-row"
       data-seq={m.seq}
@@ -215,7 +237,16 @@ export const MessageRow = memo(function MessageRow({
       data-highlight={highlight}
       aria-label={actor + ", " + time(m.sentAt)}
     >
-      <div className="im-line">
+      {selecting && !m.removed && (
+        <Checkbox
+          className="im-mark"
+          aria-label={"Select message from " + actor + " · " + (m.body || m.attachment?.name || "Attachment").slice(0, 64)}
+          checked={checked}
+          onClick={event => { shift.current = event.shiftKey; }}
+          onChange={() => select(m, shift.current)}
+        />
+      )}
+      <div className="im-line" inert={selecting}>
         {testSender ? (
           <span className="im-sender" title={m.senderName}>
             <PersonAvatar name={m.senderName} src={avatarFor(m.senderId, m.avatarUrl)} size={34} />
@@ -405,6 +436,19 @@ export const MessageRow = memo(function MessageRow({
               >
                 <Reply />
               </Button>
+              {!testContact && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title="Reference in assistant"
+                  aria-label="Reference in assistant"
+                  onPointerDownCapture={capture}
+                  onKeyDownCapture={event => { if (["Enter", " "].includes(event.key)) capture(); }}
+                  onClick={reference}
+                >
+                  <Sparkles />
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger
                   onPointerDownCapture={capture}

@@ -695,3 +695,106 @@
 .prompt-sent-object {display:inline-block;padding-right:8px}
 .prompt-field[data-kind="object"] .prompt-remove {height:20px;width:20px;margin-right:2px;border-radius:50%;opacity:.72}
 .prompt-field[data-kind="object"] .prompt-remove:hover {opacity:1;background:color-mix(in srgb,var(--color-primary) 10%,transparent)}
+
+/* The editor and the picker share the live browser object. Keep the
+   search field and filters visible while the results scroll. */
+.mention-picker {
+  width: min(29rem, var(--available-width, calc(100vw - 24px)), calc(100vw - 24px));
+  max-height: min(492px, var(--available-height, 70dvh), 75dvh);
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.mention-find {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 10px;
+  color: var(--color-muted-foreground);
+}
+.mention-find input {
+  min-width: 0;
+  flex: 1;
+  height: 34px;
+  font-size: 14px;
+  color: var(--color-foreground);
+  outline: none;
+  background: transparent;
+}
+.mention-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px 1px 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+.mention-filters button {
+  font-size: 12px;
+  font-weight: 500;
+  padding-inline: 8px;
+  color: var(--color-muted-foreground);
+}
+.mention-filters button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-primary);
+}
+.mention-list {
+  overscroll-behavior: contain;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.mention-list:not(:empty) { margin-top: 5px; }
+.mention-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  line-height: 19px;
+  outline: none;
+  user-select: none;
+}
+.mention-choice[data-highlighted] { background: var(--color-accent); color: var(--color-accent-foreground); }
+.mention-choice time {
+  color: var(--color-muted-foreground);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+.mention-icon {
+  flex: none;
+  display: grid;
+  place-content: center;
+  height: 30px;
+  width: 30px;
+  background: #eef1f4;
+  color: #526273;
+  border-radius: 7px;
+}
+.mention-icon:is([data-kind="document"], [data-kind="person"]) { color: #295db6; background: #e9f0ff; }
+.mention-icon:is([data-kind="workbook"], [data-kind="range"]) { color: #247058; background: #e3f4ea; }
+.mention-icon:is([data-kind="chat"], [data-kind="message"]) { color: #524eae; background: #efeeff; }
+.mention-icon[data-kind="event"] { color: #b54e36; background: #fcece6; }
+.mention-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 6px;
+  color: var(--color-muted-foreground);
+}
+@media (max-width: 480px) {
+  .mention-find input { font-size: 16px; }
+  .mention-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mention-filters button {
+    font-size: 11.5px;
+    min-height: 28px;
+    padding-inline: 4px;
+    flex-shrink: 0;
+  }
+}
