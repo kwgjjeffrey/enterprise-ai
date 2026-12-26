@@ -220,6 +220,19 @@ pub async fn mark_read(
     Ok(result.rows_affected() > 0)
 }
 
+pub async fn visible_position(
+    conn: &mut PgConnection,
+    room: Uuid,
+    id: Uuid,
+) -> Result<i64, ApiError> {
+    sqlx::query_scalar("SELECT seq FROM message_items WHERE room_id=$1 AND id=$2 AND NOT removed")
+        .bind(room)
+        .bind(id)
+        .fetch_optional(conn)
+        .await?
+        .ok_or(ApiError::NotFound("Message not found."))
+}
+
 pub async fn window(
     conn: &mut PgConnection,
     id: Uuid,
