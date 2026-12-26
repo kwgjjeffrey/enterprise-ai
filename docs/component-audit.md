@@ -697,3 +697,13 @@ The Docs navigation review also covered the HTML response before any external sc
 | [Object scope](../frontend/src/features/chat/object-context.tsx) | Business components provide object identities. The same editor and serialization handle Docs, sheets, calendar occurrences, candidates, applications, jobs and people. | Browser checks used isolated records. A stale selection and a simulated access loss kept the draft without sending. A retry sent once. |
 
 [Verification record](../packaging/verification/semantic-objects-2026-12-26.json) separates live service checks with a controlled assistant connection from the two local runtime checks using Codex App Server.
+
+### 2026-12-26 · Cross-app references and message selection
+
+| Shared control and consumers | Choice | Browser evidence |
+| --- | --- | --- |
+| [SemanticMentionPicker](../frontend/src/components/assistant-ui/semantic-mention.tsx) in the shared Tiptap assistant composer | The bundled Omni field controls cover form values. Inserting a typed atom into a text selection needs an editor anchor, server-filtered results and focus restoration. Reuse the installed Base UI Popover and Combobox, shadcn Button and workspace PersonAvatar. | From /messages/:id, used @ with Docs, Messages, Calendar, People and Assets. Confirmed mixed result ordering, keyboard selection, empty results, clear, Backspace, Escape, focus return and repeated insertions. Simulated a failed search and retried without losing chips. |
+| [MessageRow](../frontend/src/features/messages/MessageRow.tsx) and [Conversation](../frontend/src/features/messages/Conversation.tsx) | The installed Omni Checkbox represents one selection. Existing dropdown, context menu and button controls expose the same selection and quote actions. | Verified the empty disabled action, non-adjacent rows, Shift range, cancel, Escape, single message, whole chat and IM draft preservation. At 390×844, verified the menu, selection, Docs picker and mixed draft. |
+| Shared object editor and history | Current-page actions and search hits use the same object node and authenticated resolver. | Real isolated service checks covered Docs passages, Sheet cells, a calendar occurrence, candidate, job, application and person. Production at 1320×806 resolved eight references in one request, with all eight restored by history replay. Local Codex App Server verified both runtime paths with a controlled model endpoint. |
+
+[Verification record](../packaging/verification/office-references-2026-12-26.json) and [reproducible regression](../regression_test/cases/office/message-references.mjs).

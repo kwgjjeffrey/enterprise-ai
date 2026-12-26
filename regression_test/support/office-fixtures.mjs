@@ -97,7 +97,7 @@ export function officeFixture(ctx) {
 
 // Exercise the real page controller. Replace only the assistant's native wire
 // for deterministic invalid-session, provenance and draft-protection cases.
-export async function officeBridge(p, origin) {
+export async function officeBridge(p, origin, onSend) {
   let channel;
   const pending = new Map();
   const thread = randomUUID();
@@ -114,7 +114,10 @@ export async function officeBridge(p, origin) {
       }
       if (event.type === "list")
         ws.send(JSON.stringify({ type: "threads", threads: [{ id: thread, title: "Synthetic office session" }] }));
-      if (event.type === "send") ws.send(JSON.stringify({ type: "thread", id: thread }));
+      if (event.type === "send") {
+        ws.send(JSON.stringify({ type: "thread", id: thread }));
+        onSend?.(event);
+      }
       if (event.type === "read") ws.send(JSON.stringify({ type: "historyDone", threadId: thread }));
     });
     ws.send(JSON.stringify({ type: "ready", authenticated: true, pageBridge: true }));

@@ -120,7 +120,14 @@ view({path:"sem://messages/chats/c7/messages", revision:"35", cursor:"p2"})
 
 **跨应用也用同一规则。** 例如 `candidate.links.applications` 读投递集合，`application.links.job` 读具体职位，`candidate.links.schema` 读人才表定义。业务服务决定可见关系。拿到源对象不会自动获得目标对象的权限。
 
-## 4. 工程接入与资产的关系
+## 4. 跨应用选择和工程接入
+
+在任意应用的助手输入框键入 `@`，按名称、消息内容或附件名查找。选择 Docs 可同时看到文档和工作簿。选择 Messages 可看到私聊、群聊和单条消息。Calendar、People、ATS、Assets 分别列出日程、人员、招聘记录和资产定义。文档选区、表格区域仍在原页面框选。
+
+Messages 的单条消息可悬停直接引用。多选从消息菜单或聊天输入栏的星光按钮进入 `Select messages`，逐条勾选或用 Shift 连选，点 `Reference in assistant` 后按消息序号插入，聊天草稿原样保留。只有明确选择 `Reference this chat` 才引用整个当前会话。举例说，先勾第 3 条再勾第 1 条，接着选 Docs 下的出差预算，助手输入框里的顺序是 `[@第 1 条] [@第 3 条] [@出差预算]`。第 2 条和整个会话预览都不会随这三个引用下发。
+
+[共享选择器](../frontend/src/components/assistant-ui/semantic-mention.tsx) 向 [对象搜索服务](../server/src/objects/discovery.rs) 发送 `POST /api/objects/search`，例如 `{"scope":"docs","q":"预算","offset":0}`。返回 `{items,next}`。每条结果提供 `path`、`type`、`name` 和可选的版本与显示摘要。每类默认显示 3 条，指定分类后每类 16 条，`next` 给出下次的 offset。资产定义由现有目录提供。浏览器会话按对象类型检查读取权限，再按用户过滤可见记录。发送前统一解析原文，搜索摘要只作展示。
+
 
 **资产是可被目录检索的一类语义对象。** `sem://assets/recruitment/tables/talent` 指向人才表定义，`sem://ats/candidates/u9` 指向一名候选人。目录索引定义，业务系统持有实例。两者共用 `view`，各自鉴权。读到表结构不授予读行的权限。
 
@@ -145,4 +152,4 @@ view({path:"sem://messages/chats/c7/messages", revision:"35", cursor:"p2"})
 
 线上网页兼容已签名的 Mac 运行时 0.2.27 和 Skill 0.2.63。引用原文仍随首轮送达，`## My request:` 前多一个 `## Reference reader:` 区块，提供带实际地址和续页参数的可执行只读命令。该版本不提供原生图片补读。0.2.28 在本地接通了 Codex App Server 的 `mention`、`view` 和 `inputImage`，尚未签名分发。
 
-[验收记录](../packaging/verification/semantic-objects-2026-12-26.json)区分线上浏览器、隔离业务环境和本地客户端测试。
+[协议验收](../packaging/verification/semantic-objects-2026-12-26.json)及[跨应用引用验收](../packaging/verification/office-references-2026-12-26.json)区分线上浏览器、隔离业务环境和本地客户端测试。

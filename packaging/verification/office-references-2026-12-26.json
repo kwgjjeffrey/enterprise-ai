@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-26",
+  "feature": "Cross-app assistant references and selectable messages",
+  "production": {
+    "release": "refs-office-f20a14858",
+    "frontendCommit": "f20a148582bf2c7f288d07e482ba5bc819b9c96d",
+    "serverCommit": "5c14f494c343341b06f9c35ccfc89e427125774b",
+    "entrySha256": "61e3a7c1ce4daabb39f01b192c55731c72350a0116bb7a7713c822f590d4b96d",
+    "serverSha256": "e0f6640ec02eb55c5942755eb60225e88bda5f7c2c0afc67a6b2af55b18645ba",
+    "unchangedRunnerEntrySha256": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+    "freshDatabasePreflight": "passed",
+    "browser": "Chrome, isolated profile, production HTTPS through a host tunnel with certificate verification. Direct Chrome also returned the exact deployed entry and anonymous search 401. The system proxy timed out.",
+    "viewports": [
+      "1320x806",
+      "390x844"
+    ],
+    "boundary": "Real production browser session, API and database with disposable records. The assistant WebSocket was controlled to inspect outgoing requests and replay the history without contacting a live model.",
+    "tests": [
+      "Pick third then first from four messages and keep the chat draft. Confirm first then third in the outgoing turn and exclude intervening text.",
+      "Use @ to add a document, workbook, event, message from another room, direct chat and directory person. Resolve eight ordered references with one call, render all eight after reload.",
+      "Check menu and right-click entry, row selection, Shift range, empty disabled state, Escape, cancel, individual reference, whole conversation, removal, no matches, keyboard selection and static assets.",
+      "Check narrow layout, menu, selection, Docs results and mixed draft."
+    ],
+    "cleanup": {
+      "users": 0,
+      "sessions": 0,
+      "documents": 0,
+      "rooms": 0,
+      "workbooks": 0,
+      "events": 0
+    }
+  },
+  "local": {
+    "browser": [
+      "Docs to message",
+      "Sheet to event",
+      "Calendar to document",
+      "Directory to workbook",
+      "Direct chat to group",
+      "Saved document excerpt",
+      "Cell range with formula and display",
+      "Calendar occurrence",
+      "Candidate, application, job and directory person"
+    ],
+    "codex": "Chrome and isolated daemon with real Codex App Server and a controlled local model endpoint. Both installed 0.2.27 and development 0.2.28 received the first and third messages plus a document, excluded the second and restored all three chips on reload. Native view also checked members, a separate image input, a static definition and a rejected stale revision.",
+    "regression": {
+      "id": "ats.office.messages.references",
+      "runId": "20261226T151436Z-796b06f0",
+      "round": 2,
+      "passedAssertions": 11,
+      "notes": "First run targeted the inert inner bubble. Targeting its selectable row passed. Injected a 503 only during the first search for the test document. Retry used the real endpoint and preserved selection. Confirmed zero fixture records."
+    },
+    "checks": {
+      "typecheck": "passed",
+      "build": "passed",
+      "componentTests": 8,
+      "promptTests": 21,
+      "officeTests": 39,
+      "workspaceTests": 114,
+      "workspaceIgnored": 9,
+      "databaseObjectTests": 12,
+      "clippy": "ats-server and semantics-service passed with warnings denied. Full workspace lint reports pre-existing ats-daemon warnings."
+    }
+  }
+}
