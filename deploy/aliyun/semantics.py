@@ -267,6 +267,9 @@ def publish(args):
                 file = directory / name
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text(source)
+                # The activator assigns the service group after extraction. Keep
+                # assets readable by that group even when publishing under umask 077.
+                file.chmod(0o640)
                 tar.add(file, arcname=name)
         activator = directory / 'activate-semantics.sh'
         activator.write_text(run(['git', '-C', str(args.repo), 'show', revision + ':deploy/aliyun/activate-semantics.sh']) + '\n')
