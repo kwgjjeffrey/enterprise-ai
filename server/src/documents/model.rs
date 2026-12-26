@@ -27,6 +27,8 @@ pub struct ReadQuery {
     /// None reads the semantic text instead of the binary editing stream.
     pub since: Option<i64>,
     pub generation: i64,
+    #[serde(skip)]
+    pub opening_preview: bool,
 }
 
 #[derive(Deserialize)]
@@ -136,6 +138,8 @@ pub struct Document {
     pub members: Vec<Member>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub snapshot: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

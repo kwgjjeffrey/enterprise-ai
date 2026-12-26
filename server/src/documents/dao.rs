@@ -139,6 +139,15 @@ pub async fn create(
     }
 }
 
+/// Keep the first readable lines and the editing state on the same revision.
+/// The extra character lets the renderer mark a truncated opening.
+pub async fn opening(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<(Vec<u8>, String)> {
+    sqlx::query_as("SELECT state, left(plain_text, 2401) FROM office_documents WHERE id=$1")
+        .bind(id)
+        .fetch_one(conn)
+        .await
+}
+
 pub async fn state(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<u8>> {
     sqlx::query_scalar("SELECT state FROM office_documents WHERE id=$1")
         .bind(id)

@@ -38,12 +38,19 @@ async fn create(
     service::create(&pool, actor, input).await.map(Json)
 }
 
+// Only the in-process, authenticated HTML navigation can set this extension.
+// Normal API requests keep the existing text / editing stream response shape.
+#[derive(Clone, Copy)]
+pub(crate) struct OpeningPreview;
+
 async fn read(
     State(pool): State<PgPool>,
     Extension(actor): Extension<UserId>,
     Path(id): Path<Uuid>,
-    Query(query): Query<ReadQuery>,
+    Query(mut query): Query<ReadQuery>,
+    preview: Option<Extension<OpeningPreview>>,
 ) -> Result<Json<Document>, ApiError> {
+    query.opening_preview = preview.is_some();
     service::read(&pool, id, actor, query).await.map(Json)
 }
 

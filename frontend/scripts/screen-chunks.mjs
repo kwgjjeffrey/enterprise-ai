@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 // Keep high fan-out imports together. In particular, one tiny module per
 // shared icon causes many round trips on the HTTP/1.1 production origin.
 // Static dependencies of the login screen take priority over the shell.
@@ -13,6 +15,13 @@ export const screenChunks = {
     { name: "validation", test: /\/node_modules\/ajv\//, priority: 67, includeDependenciesRecursively: true },
     { name: "prosemirror", test: /\/node_modules\/(?:prosemirror-(?:model|state|view|transform|commands|history|keymap|inputrules)|orderedmap|rope-sequence|w3c-keyname)\//, priority: 66 },
     { name: "collaboration", test: /\/node_modules\/(?:yjs|lib0|y-protocols)\//, priority: 65 },
+    // Keep shared UI libraries, calendars and the rich-text engine independent
+    // of the route import map. A deployment must not invalidate these files.
+    { name: "primitives", test: /\/node_modules\/(?:@floating-ui\/|@base-ui\/(?:utils|react\/button)\/|use-sync-external-store\/)/, priority: 64, includeDependenciesRecursively: true },
+    { name: "editor-collab", test: /\/node_modules\/(?:@tiptap\/y-tiptap\/|prosemirror-tables\/)/, priority: 64 },
+    { name: "editor", test: /\/node_modules\/(?:@tiptap\/|prosemirror-[^/]+\/|linkifyjs\/|fast-equals\/)/, priority: 63, includeDependenciesRecursively: true },
+    { name: "field-vendors", test: /\/node_modules\/(?:react-day-picker\/|date-fns\/|@date-fns\/|@radix-ui\/|react-remove-scroll[^/]*\/|tailwind-merge\/)/, priority: 60, includeDependenciesRecursively: true },
+    { name: "foundation", test: /\/node_modules\/@base-ui\/react\/(?:menu|dialog|avatar|popover)\//, priority: 49, includeDependenciesRecursively: true },
     { name: "bootstrap", test: /\/src\/main\.tsx$/, priority: 50, includeDependenciesRecursively: true },
     { name: "Workspace", test: /\/src\/Workspace\.tsx$/, priority: 40, includeDependenciesRecursively: true },
     { name: "icons", test: /\/node_modules\/lucide-react\/dist\/esm\/icons\//, priority: 25, minShareCount: 2 },
@@ -61,7 +70,11 @@ export function checkScreenChunks() {
         links("/src/main.tsx"); // Already in the static entry.
         const list = links("/src/Workspace.tsx") + links("/src/features/docs/Docs.tsx");
         const editor = links("/src/features/docs/Document.tsx");
-        return html.replace("</head>", "<!--docs-preload:" + list + "--><!--editor-preload:" + editor + "--></head>");
+        const style = readFileSync(new URL("../src/features/docs/opening.css", import.meta.url), "utf8")
+          .replace(/\/\*.*?\*\//gs, "").replace(/\s+/g, " ");
+        if (style.includes("-->") || /<\/style/i.test(style)) throw new Error("Invalid opening CSS");
+        return html.replace("</head>", "<!--docs-preload:<style>" + style + "</style>" + list +
+          "--><!--editor-preload:" + editor + "--></head>");
       },
     },
     generateBundle(_, bundle) {

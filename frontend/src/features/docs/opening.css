@@ -1,0 +1,83 @@
+/* Included only in the authenticated first response, ahead of external CSS. */
+#docs-opening {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: white;
+  color: #1f302a;
+  font: 14px/1.5 system-ui, sans-serif;
+  text-align: left;
+}
+#docs-opening :where(article, nav) {
+  box-sizing: border-box;
+  width: min(100%, 1130px);
+  padding: clamp(32px, 6vw, 84px) clamp(16px, 5vw, 64px);
+  margin: auto;
+}
+#docs-opening article {
+  width: min(calc(100% - 64px), 876px);
+  padding: clamp(36px, 6vw, 76px) clamp(33px, 7vw, 88px) 70px;
+  margin: 121px auto 50px;
+  min-height: calc(100dvh - 200px);
+  background: white;
+  border: 1px solid #e6eae6;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+#docs-opening h1 {
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.03em;
+  margin: 0 0 24px;
+}
+#docs-opening:has(article) { background: #f6f8f6; }
+#docs-opening article h1 {
+  font-size: clamp(26px, 3.3vw, 36px);
+  font-weight: 680;
+  letter-spacing: -.034em;
+  line-height: 1.24;
+  margin-bottom: 22px;
+}
+#docs-opening :where(span, header) {
+  color: #63736c;
+  font-size: 13px;
+}
+#docs-opening header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  padding: 15px 22px;
+  border-bottom: 1px solid #edf0ed;
+}
+#docs-opening a {
+  color: #22573e;
+  text-decoration: none;
+}
+#docs-opening a:hover { background: #f7faf8; }
+#docs-opening nav a {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) 110px minmax(90px, 20%);
+  gap: 12px;
+  padding: 19px 5px;
+  border-bottom: 1px solid #edf0ed;
+}
+#docs-opening nav :is(b, span) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#docs-opening nav b { font-weight: 550; color: #1f302a; }
+#docs-opening p { font-size: 16px; white-space: pre-wrap; line-height: 1.8; margin: 0; }
+@media (max-width: 800px) {
+  #docs-opening:has(article) { background: white; }
+  #docs-opening article { width: 100%; margin-top: 88px; border: none; border-radius: 0; }
+}
+@media (max-width: 545px) {
+  #docs-opening article { padding: 31px 20px 48px; }
+  #docs-opening p { font-size: 15px; }
+  #docs-opening nav a { grid-template-columns: minmax(0, 1fr) auto; }
+  #docs-opening nav a span:last-child { display: none; }
+}

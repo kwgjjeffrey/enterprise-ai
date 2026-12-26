@@ -50,7 +50,7 @@ export function Messages({ userId = "" }: { userId?: string }) {
       try {
         const prepare = await transition.prepare(uri, control.signal);
         if (!control.signal.aborted)
-          navigate(uri + window.location.hash, { replace, state: { accessTicket: prepare() } });
+          navigate(uri + window.location.hash, { replace, state: { accessTicket: prepare(), inbox: !next } });
       } catch (failure) {
         if (control.signal.aborted) return;
         setSwitching(undefined);
@@ -185,7 +185,9 @@ export function Messages({ userId = "" }: { userId?: string }) {
 
   // Resume a read conversation on desktop. Never mark an unread room read
   // on launch or navigate away from a requested Agent inbox or phone list.
-  const resumed = useRef(false);
+  // Returning from a conversation explicitly chose the inbox. A resize
+  // during the access check must not immediately navigate back into a room.
+  const resumed = useRef(Boolean(id || location.state?.inbox));
   const layout = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (resumed.current || !inbox.data || id) return;

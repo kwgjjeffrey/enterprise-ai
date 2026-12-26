@@ -45,6 +45,10 @@ fn resource(req: &Request) -> Option<String> {
 
 async fn read(api: &Router, headers: &HeaderMap, target: &str, limit: usize) -> Option<Value> {
     let mut req = Request::get(target).body(Body::empty()).ok()?;
+    if target.starts_with("/api/docs/") {
+        req.extensions_mut()
+            .insert(crate::documents::api::OpeningPreview);
+    }
     for cookie in headers.get_all(header::COOKIE) {
         req.headers_mut().append(header::COOKIE, cookie.clone());
     }
@@ -54,6 +58,89 @@ async fn read(api: &Router, headers: &HeaderMap, target: &str, limit: usize) -> 
     }
     let bytes = to_bytes(response.into_body(), limit).await.ok()?;
     serde_json::from_slice(&bytes).ok()
+}
+
+// The opening HTML is a plain-text projection of the same response that
+// React consumes. Fixed routes and parsed UUIDs are the only href sources.
+// All user data is written into text nodes, never attributes or raw markup.
+fn escaped(value: &str) -> String {
+    value
+        .replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+}
+
+fn opening(initial: &mut Value, editor: bool) -> Option<String> {
+    use std::fmt::Write;
+
+    let mut content = String::new();
+    if editor {
+        let title = escaped(initial.get("title")?.as_str()?);
+        let text = initial.as_object_mut()?.remove("preview")?;
+        let text = text.as_str()?;
+        let mut body = text.chars().take(2400).collect::<String>();
+        if body.len() < text.len() {
+            body.push('…');
+        }
+        write!(content,
+            r#"<header><a href="/docs">← Docs</a><span role="status">Opening editor…</span></header><article><h1>{title}</h1><p>{}</p></article>"#,
+            escaped(&body)
+        ).ok()?;
+    } else {
+        let items = initial.get("items")?.as_array()?;
+        for item in items {
+            if item["archived"] != false {
+                continue;
+            }
+            let Some(id) = item["id"]
+                .as_str()
+                .and_then(|raw| Uuid::parse_str(raw).ok())
+            else {
+                continue;
+            };
+            let (app, label) = match item["kind"].as_str() {
+                Some("document") => ("docs", "Document"),
+                Some("spreadsheet") => ("sheets", "Spreadsheet"),
+                _ => continue,
+            };
+            write!(
+                content,
+                r#"<a href="/{app}/{id}"><b>{}</b><span>{label}</span><span>{}</span></a>"#,
+                escaped(item["title"].as_str()?),
+                escaped(item["ownerName"].as_str().unwrap_or_default())
+            )
+            .ok()?;
+        }
+        if content.is_empty() {
+            return None;
+        }
+        content = format!(r#"<nav aria-label="Files"><h1>Docs</h1>{content}</nav>"#);
+    }
+    Some(format!(
+        r#"<section id="docs-opening" aria-busy="true">{content}</section>"#
+    ))
+}
+
+fn first_view(html: String, initial: &mut Value, editor: bool) -> String {
+    let Some((head, rest)) = html.split_once(r#"<div id="root"></div>"#) else {
+        return html;
+    };
+    let Some(view) = opening(initial, editor) else {
+        return html;
+    };
+    // The tiny opening style is in the head. Preload the full styles in
+    // parallel but apply them AFTER the readable HTML, before module startup.
+    let mut start = String::new();
+    let mut styles = String::new();
+    for tag in head.split_inclusive('>') {
+        if tag.trim_start().starts_with(r#"<link rel="stylesheet""#) {
+            styles.push_str(tag);
+            start.push_str(&tag.replacen(r#"rel="stylesheet""#, r#"rel="preload" as="style""#, 1));
+        } else {
+            start.push_str(tag);
+        }
+    }
+    format!(r#"{start}<div id="root">{view}</div>{styles}{rest}"#)
 }
 
 fn embed(html: &str, data: &Value) -> Option<String> {
@@ -72,7 +159,20 @@ fn preload(html: &str, editor: bool) -> String {
         if let Some((head, rest)) = result.split_once(prefix)
             && let Some((links, tail)) = rest.split_once("-->")
         {
-            result = format!("{head}{}{tail}", if include { links } else { "" });
+            // The library warms its editor in the background. Queue that
+            // transfer below the active screen instead of waiting for the
+            // entire React bootstrap to execute before it can even start.
+            let low;
+            let priority = if include {
+                links
+            } else {
+                low = links.replace(
+                    r#"rel="modulepreload""#,
+                    r#"rel="modulepreload" fetchpriority="low""#,
+                );
+                &low
+            };
+            result = format!("{head}{priority}{tail}");
         }
     }
     result
@@ -96,8 +196,11 @@ async fn prepare(entry: Entry, headers: &HeaderMap, uri: &str, path: &str) -> Op
     {
         return None;
     }
+    let editor = uri != "/docs";
+    let mut initial = initial.unwrap_or(Value::Null);
+    let html = first_view(preload(&html.ok()?, editor), &mut initial, editor);
     embed(
-        &preload(&html.ok()?, uri != "/docs"),
+        &html,
         &json!({"auth":auth,"session":session,"path":path,"data":initial}),
     )
 }
@@ -155,6 +258,36 @@ mod tests {
         ] {
             assert_eq!(route(path), None);
         }
+    }
+
+    #[test]
+    fn files_are_safe_links_before_styles_finish() {
+        let id = Uuid::new_v4();
+        let mut data = json!({"items":[
+            {"kind":"spreadsheet", "archived":false, "id":id, "title":"A&B <", "ownerName":"<img>"},
+            {"kind":"document","archived":false,"id":"javascript:test","title":"bad"},
+            {"kind":"document","archived":true,"id":id,"title":"deleted"}
+        ]});
+        let html = first_view(
+            r#"<head><link rel="stylesheet" href="/app.css"></head><body><div id="root"></div></body>"#.into(),
+            &mut data, false
+        );
+        assert!(html.contains(&format!("/sheets/{id}")));
+        assert!(html.contains("A&amp;B &lt;"));
+        assert!(html.contains("&lt;img&gt;"));
+        assert!(!html.contains("javascript:") && !html.contains("deleted"));
+        assert!(html.find("preload").unwrap() < html.find("docs-opening").unwrap());
+        assert!(html.find("docs-opening").unwrap() < html.find("stylesheet").unwrap());
+    }
+
+    #[test]
+    fn preview_is_bounded_and_contains_no_user_markup() {
+        let text = "</p><script>no</script>".to_owned() + &"文".repeat(2600);
+        let mut data = json!({"title":"</style>", "preview":text,"snapshot":"abc"});
+        let page = opening(&mut data, true).unwrap();
+        assert!(!page.contains("<script") && !page.contains("</style>"));
+        assert!(page.contains("…</p>"));
+        assert_eq!(data, json!({"title":"</style>", "snapshot":"abc"}));
     }
 
     #[test]

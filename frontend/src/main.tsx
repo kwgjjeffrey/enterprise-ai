@@ -9,7 +9,7 @@ import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { entryRoutes } from "./lib/pages/entry-routes.generated";
 import { screen } from "./lib/screen";
-import { screens, Workbook } from "./screens";
+import { DocumentScreen, screens, Workbook } from "./screens";
 import "./styles.css";
 
 initializePerformance();
@@ -57,8 +57,38 @@ const router = createBrowserRouter([
     ),
   },
 ]);
-createRoot(document.getElementById("root")!).render(
-  <PortalRootProvider el={document.getElementById("root")}>
-    <RouterProvider router={router} />
-  </PortalRootProvider>,
-);
+const root = document.getElementById("root")!;
+function mount() {
+  createRoot(root).render(
+    <PortalRootProvider el={root}>
+      <RouterProvider router={router} />
+    </PortalRootProvider>,
+  );
+}
+
+// A protected HTML entry already has usable links or readable text. Keep it
+// visible until the requested screen can take over, including on slow links.
+// On failure, mount the normal retry UI. AuthGate still owns every session.
+if (initial === "docs" && root.querySelector("#docs-opening")) {
+  const modules: Promise<unknown>[] = [Workspace.ready(), screens.docs.ready()];
+  if (pathname !== "/docs") modules.push(DocumentScreen.ready());
+  const takeOver = () => {
+    // Never remove a link between pointer-down and click. Keyboard focus is
+    // handed to the same file when the interactive library is ready.
+    if (!root.querySelector("#docs-opening a:active")) return mount();
+    const resume = () => {
+      window.clearTimeout(fallback);
+      window.removeEventListener("pointerup", resume);
+      window.removeEventListener("pointercancel", resume);
+      window.removeEventListener("blur", resume);
+      window.setTimeout(mount, 0);
+    };
+    const fallback = window.setTimeout(resume, 1500);
+    window.addEventListener("pointerup", resume);
+    window.addEventListener("pointercancel", resume);
+    window.addEventListener("blur", resume);
+  };
+  void Promise.all(modules).then(takeOver, takeOver);
+} else {
+  mount();
+}

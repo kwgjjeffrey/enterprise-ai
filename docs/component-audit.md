@@ -685,3 +685,5 @@ Trace Run `20261225T002917Z-ecc20c7e` ended with 24 passing office cases and 469
 | [Documents](../frontend/src/features/docs/Library.tsx) | Existing links and controls keep their page contracts. The entry response and navigation requests change how they receive data. | Verified page access while the editor read was in flight, private navigation, title escaping, browser history, member isolation, first input, inline comments, reload and interrupted-save recovery. |
 
 The focused review used Run 20261226T041923Z-f3ff5d07 round 4, Run 20261226T044736Z-faebad54 round 3 and Run 20261226T044250Z-37991ab8 round 2. Account and document fixtures were isolated from user data.
+
+The Docs navigation review also covered the HTML response before any external scripts or styles load. It contains plain file links or a bounded text excerpt from the same authenticated read. Rich editing, search and creation continue to use the React controls. Run 20261226T044250Z-37991ab8 round 4 verified actual paint with the assets held, a working link, keyboard focus handoff, removal of the read-only copy and access isolation.

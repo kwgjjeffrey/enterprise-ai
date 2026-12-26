@@ -101,6 +101,18 @@ export function docsVisit(initial?: InitialRead) {
   let flight: Intent | undefined;
   let invalid = false;
   return {
+    restoreFocus() {
+      if (!initial?.focusedFile) return;
+      const path = initial.focusedFile;
+      initial.focusedFile = undefined;
+      if (document.activeElement !== document.body) return;
+      for (const link of document.querySelectorAll<HTMLAnchorElement>("a.docs-row")) {
+        if (link.pathname === path) {
+          link.focus();
+          break;
+        }
+      }
+    },
     hasEntry(path: string) {
       return !invalid && initial?.path === path && initial.data !== undefined;
     },

@@ -24,9 +24,11 @@ export const META = {
     "frontend/src/Workspace.tsx",
     "frontend/src/lib/docs-navigation.ts",
     "frontend/scripts/screen-chunks.mjs",
-    "server/src/workspace/bootstrap.rs"
+    "server/src/workspace/bootstrap.rs",
+    "server/src/documents",
+    "frontend/src/main.tsx"
   ],
-  "statusReason": "Reviewed Run 20261226T044250Z-37991ab8 Round 2. All seven assertions passed. Verified authenticated snapshots, escaped titles, withheld access, one full body, history navigation, unrelated and anonymous isolation and deletion."
+  "statusReason": "Reviewed Run 20261226T044250Z-37991ab8 Round 4. All eleven checks passed. Holding all assets confirmed a usable file link and readable text. The editor took over, retained keyboard focus on the same file, used one full snapshot and excluded unrelated and anonymous sessions. Fixture removed."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -58,12 +60,88 @@ export async function run(ctx) {
       const response = await raw("GET", uri, undefined, account, { "Sec-Fetch-Dest": "document" });
       return response.text();
     };
+    // Hold every external asset. The server response itself must expose a
+    // real link and readable text, including on a narrow screen. No app script,
+    // editor or external stylesheet can satisfy these assertions.
+    let loadAssets;
+    const gate = new Promise((resolve) => {
+      loadAssets = resolve;
+    });
+    const assets = "**/assets/*";
+    const delay = async (route) => {
+      await gate;
+      await route.continue().catch(() => {});
+    };
+    await page.route(assets, delay);
+    const editor = page.getByLabel("Document content");
+    try {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(origin + "/docs", { waitUntil: "commit" });
+      const link = page.locator('#docs-opening nav a[href="' + uri + '"]');
+      await link.waitFor();
+      await check(
+        "First response provides a link with a literal title",
+        [await link.locator("b").textContent(), await page.locator("#docs-opening script").count()],
+        [titleText, 0],
+      );
+      await link.click({ noWaitAfter: true });
+      await page.waitForURL(origin + uri, { waitUntil: "commit" });
+      const plain = page.locator("#docs-opening article p");
+      await plain.waitFor();
+      await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length > 0);
+      await check(
+        "The linked page paints readable text with all external assets on hold",
+        [
+          await plain.innerText(),
+          await editor.count(),
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        ],
+        [text, 0, true],
+      );
+    } finally {
+      loadAssets();
+      await page.unroute(assets, delay);
+    }
+    await editor.getByText(text).waitFor();
+    await check(
+      "React opened the same text in the editor and removed the initial copy",
+      [await page.locator("#docs-opening").count(), await editor.isEditable()],
+      [0, true],
+    );
+    await page.setViewportSize({ width: 1200, height: 820 });
     const requests = [];
     page.on("request", (r) => requests.push(r.url()));
+    let releaseLibrary;
+    const libraryGate = new Promise((resolve) => {
+      releaseLibrary = resolve;
+    });
+    const hold = async (route) => {
+      await libraryGate;
+      await route.continue().catch(() => {});
+    };
+    await page.route(assets, hold);
+    try {
+      await page.goto(origin + "/docs", { waitUntil: "commit" });
+      const early = page.locator('#docs-opening nav a[href="' + uri + '"]');
+      await early.waitFor();
+      await early.focus();
+    } finally {
+      releaseLibrary();
+      await page.unroute(assets, hold);
+    }
+    const row = page.locator("a.docs-row").filter({ hasText: key });
+    await row.waitFor();
+    await page.waitForFunction((uri) => document.activeElement?.pathname === uri, uri);
+    await check(
+      "Keyboard focus follows the same file when the library takes over",
+      await row.evaluate((node) => node === document.activeElement),
+      true,
+    );
+    // A focused row may prefetch. Measure an untouched library separately.
+    requests.length = 0;
     const nav = await page.goto(origin + "/docs");
     const source = await nav.text();
     const list = entry(source);
-    const row = page.getByRole("link", { name: new RegExp(key) });
     await row.waitFor();
     await check(
       "Only private navigation data supplies the initial library",
@@ -91,7 +169,6 @@ export async function run(ctx) {
     await row.click();
     const [snapshot] = await Promise.all([received, decision]);
     await page.waitForURL(origin + uri);
-    const editor = page.getByLabel("Document content");
     await check(
       "The body read overlaps access but cannot render ahead of it",
       [snapshot.ok(), await editor.count(), await page.getByText(text, { exact: true }).count()],

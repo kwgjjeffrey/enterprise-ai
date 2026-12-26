@@ -123,6 +123,7 @@ async fn assemble(
         header,
         members: dao::members(conn, id).await?,
         text: None,
+        preview: None,
         snapshot: None,
         updates: None,
         comment_count: dao::comment_count(conn, id).await?,
@@ -144,7 +145,11 @@ async fn assemble(
                     .map(|updates| updates.into_iter().map(|d| STANDARD.encode(d)).collect())
             };
         }
-        if document.updates.is_none() {
+        if query.opening_preview && since == 0 {
+            let (bytes, preview) = dao::opening(conn, id).await?;
+            document.preview = Some(preview);
+            document.snapshot = Some(STANDARD.encode(bytes));
+        } else if document.updates.is_none() {
             document.snapshot = Some(STANDARD.encode(dao::state(conn, id).await?));
         }
     } else {
@@ -195,6 +200,7 @@ pub async fn merge(
         ReadQuery {
             since: Some(input.since),
             generation: input.generation,
+            opening_preview: false,
         },
     )
     .await?;

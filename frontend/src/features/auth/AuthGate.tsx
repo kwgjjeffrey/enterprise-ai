@@ -7,7 +7,7 @@ import { request, send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 export type PageAccess = { uri: string; navigationKeys?: string[]; allowed?: boolean; error?: string };
-export type InitialRead = { path: string; data?: unknown };
+export type InitialRead = { path: string; data?: unknown; focusedFile?: string };
 type Session = { initialRead?: InitialRead; accessAdmin?: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
 export type SessionControls = { initialRead?: InitialRead; user: User; accessAdmin: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
 
@@ -23,7 +23,8 @@ function initialSession(auth: string, uri?: string): Session | undefined {
     const session: Session = entry.session;
     if (entry.auth !== auth || !session.required || !session.user?.id ||
         session.pageAccess?.uri !== uri || !session.pageAccess.allowed) return;
-    return { ...session, initialRead: { path: entry.path, data: entry.data ?? undefined } };
+    const focusedFile = document.querySelector<HTMLAnchorElement>("#docs-opening nav a:focus")?.pathname;
+    return { ...session, initialRead: { path: entry.path, data: entry.data ?? undefined, focusedFile } };
   } catch {
     return undefined;
   }

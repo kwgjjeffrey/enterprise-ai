@@ -373,6 +373,9 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     };
   }, [path, visit]);
 
+  useEffect(() => {
+    if (results?.data) visit?.restoreFocus();
+  }, [results?.data, visit]);
   const supported = results?.data?.creatable ?? [];
   const canDocument = supported.includes("document");
   const canSheet = supported.includes("spreadsheet");
