@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AssistantRuntimeProvider, ThreadListPrimitive, useAuiState, useExternalStoreRuntime } from "@assistant-ui/react";
+import { AssistantRuntimeProvider, MessageNotSentError, ThreadListPrimitive, useAuiState, useExternalStoreRuntime } from "@assistant-ui/react";
 import { ChevronDownIcon, Link2, PlusIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button";
 import { CollapsibleRoot, CollapsibleTrigger, CollapsibleContent } from "@/components/assistant-ui/elements/collapsible-root";
 import { useLocation, useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
-import { invalidateReads } from "@/lib/api";
+import { invalidateReads, request } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
 import { LocalPathContext, PromptProjectionContext, useChatDraft } from "./draft-context";
 import { groupToolMessages, imageInput } from './message-content';
 import { useCurrentObject } from "./object-context";
-import { objectDocument, objectTurn, readObjectTurn, readableTitle } from "./semantic-objects";
+import { objectDocument, objectTurn, readObjectTurn, readableTitle, resolveReferences } from "./semantic-objects";
 import { contextLabel, threadTitle, userText, withOfficeContext } from "./office-context";
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
@@ -67,11 +67,12 @@ const imageAdapter=new ChatImageAttachmentAdapter();
 
 function toThreadMessage({ id, role, content }) {
   if (role !== "user") return {id,role,content};
-  const projection = readObjectTurn(content.find(p => p.type==="text")?.text || "");
+  const first = content.find(part => part.type === "text");
+  const projection = first && readObjectTurn(first.text, first.textElements);
   return {
     id,role,
     metadata: {custom: {references: projection?.spans}},
-    content: content.map(part => part.type==="text" ? {...part, text:projection?.text ?? userText(part.text)} : part),
+    content: content.map(part => part.type==="text" ? {...part, text:part === first && projection ? projection.text : userText(part.text)} : part),
   };
 }
 
@@ -86,6 +87,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const pageBridge = usePageBridge();
   const draft = useChatDraft();
   const projection = useRef(null);
+  const resolving = useRef(null);
+  const objectView = useRef(false);
   const [agent, setAgent] = useState(() => {
     const value = new URLSearchParams(location.hash.slice(1)).get('agent');
     return agents.some(({ id }) => id === value) ? value : 'codex';
@@ -234,6 +237,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "ready") {
+          objectView.current = agent === "codex" && event.objectView === true;
           setAuthenticating(false);
           setCanSend(event.canSend !== false);
           setImageInputAvailable(event.imageInput===true);
@@ -309,6 +313,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       };
 
       socket.onclose = () => {
+        resolving.current?.abort();
+        objectView.current = false;
         setImageInputAvailable(false);
         setPathPickerAvailable(false);
         for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
@@ -329,6 +335,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     connect();
     return () => {
       disposed = true;
+      resolving.current?.abort();
+      objectView.current = false;
       clearTimeout(retry);
       const socket = socketRef.current;
       if (socket) {
@@ -341,7 +349,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }, [daemonUrl, pageBridge, reconnect, agent]);
 
   function selectAgent(id) {
-    if (id === agent || activeTurn.current || loadingHistory) return;
+    if (id === agent || activeTurn.current || resolving.current || loadingHistory) return;
     projection.current = null;
     runtime.thread.composer.reset();
     setThread('', id);
@@ -359,7 +367,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   function selectChat(id) {
-    if (activeTurn.current || loadingHistory) return;
+    if (activeTurn.current || resolving.current || loadingHistory) return;
     projection.current = null;
     runtime.thread.composer.setText("");
     if (id !== selectedRef.current) {
@@ -400,30 +408,63 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   async function send(message) {
-    const text = message.content.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
+    const text = message.content.filter(part => part.type === "text").map(part => part.text).join("\n").trim();
     const socket = socketRef.current;
     const pageContext = describeAgentPage(window.location.pathname, window.location.search);
-    let images, input;
+    const threadId = selectedRef.current || null;
+    const draft = projection.current;
+    const controller = new AbortController();
     try {
-      const draft = projection.current;
-      input = draft && text === draft.text.trim() ? objectTurn(draft.text,draft.fields)
-        : {text:withOfficeContext(text,pageContext.asset_path)};
-      images=imageInput(message);
-      if(images.length&&!imageInputAvailable)throw new Error(`${agentName} does not support images through this connection.`);
-      if ((!text&&!images.length)||!canSend||activeTurn.current||loadingHistory||connection!=="ready"||socket?.readyState!==WebSocket.OPEN)
-        throw new Error('Wait until the conversation is connected and ready to send.');
-    } catch(error){setFeedback(error.message);throw error;}
-    const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text: input.text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
-    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null,
-      ...input, images, pageContext, userId }));
-    projection.current = null;
-    activeTurn.current = true;
-    setMessages((current) => [...current, entry]);
-    setFeedback("");
-    setRun("running");
+      const images = imageInput(message);
+      if (images.length && !imageInputAvailable)
+        throw new Error(`${agentName} does not support images through this connection.`);
+      if ((!text && !images.length) || !canSend || activeTurn.current || resolving.current || loadingHistory ||
+          connection !== "ready" || socket?.readyState !== WebSocket.OPEN)
+        throw new Error("Wait until the conversation is connected and ready to send.");
+      let input;
+      if (draft?.fields.length) {
+        if (draft.text.trim() !== text) throw new Error("Your draft changed. Check the references before retrying.");
+        resolving.current = controller;
+        setFeedback("");
+        setRun("preparing");
+        const objects = await resolveReferences(draft.fields, async references => {
+          const result = await request("/api/objects/resolve", {
+            method: "POST", signal: controller.signal, invalidate: false,
+            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ references }),
+          });
+          return result.objects;
+        });
+        if (controller.signal.aborted || socket !== socketRef.current || socket.readyState !== WebSocket.OPEN ||
+            threadId !== (selectedRef.current || null))
+          throw new Error("The connection changed. Review the draft and try again.");
+        input = objectTurn(draft.text, draft.fields, objects, objectView.current);
+      } else {
+        input = { text: withOfficeContext(text, pageContext.asset_path) };
+      }
+      const entry = { id: crypto.randomUUID(), role: "user", content: [
+        ...(text ? [{ type: "text", text: input.text, textElements: input.textElements }] : []),
+        ...images.map(image => ({ type: "image", image: image.url, filename: image.name })),
+      ] };
+      socket.send(JSON.stringify({ type: "send", threadId, ...input, images, pageContext, userId }));
+      projection.current = null;
+      activeTurn.current = true;
+      setMessages(current => [...current, entry]);
+      setFeedback("");
+      setRun("running");
+    } catch (error) {
+      if (resolving.current === controller) setRun("");
+      const reason = error.status === 409 ? "A reference changed. Remove it and select the passage again."
+        : error.status === 403 || error.status === 404 ? "A reference is no longer available. Remove it to continue."
+        : error.message;
+      setFeedback(controller.signal.aborted ? "Not sent. Your draft was kept." : reason);
+      throw new MessageNotSentError();
+    } finally {
+      if (resolving.current === controller) resolving.current = null;
+    }
   }
 
   async function stop() {
+    if (resolving.current) { resolving.current.abort(); return; }
     if (run === "stopping" || socketRef.current?.readyState !== WebSocket.OPEN) return;
     socketRef.current.send(JSON.stringify({ type: "stop" }));
     setRun("stopping");

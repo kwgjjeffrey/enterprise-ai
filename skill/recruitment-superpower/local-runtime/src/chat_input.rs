@@ -61,7 +61,10 @@ fn path_segment(segment: &str) -> bool {
             .all(|c| c.is_alphanumeric() || matches!(c, '.' | '-' | '_' | ' '))
 }
 
-fn object_path(path: &str) -> bool {
+pub(crate) fn object_path(path: &str) -> bool {
+    if path.len() > 512 {
+        return false;
+    }
     let Some(route) = path.strip_prefix("sem://") else {
         return false;
     };
@@ -75,13 +78,18 @@ fn object_path(path: &str) -> bool {
     };
     let known = match app {
         "messages" | "docs" | "sheets" | "calendar" | "people" | "ats" | "pages" => true,
-        "assets" => rest.starts_with("recruitment/"),
+        "assets" => {
+            !path.contains('#') && (rest.starts_with("recruitment/") || rest.starts_with("users/"))
+        }
         _ => false,
     };
     known && rest.split('/').all(path_segment)
 }
 
 fn check_mentions(text: &str, elements: &[TextElement], mentions: &[Mention]) -> Result<()> {
+    if elements.len() > 64 {
+        bail!("A message can contain at most 64 mentions.");
+    }
     if elements.len() != mentions.len() {
         bail!("Each inline object must have one matching mention.");
     }
@@ -177,10 +185,9 @@ mod tests {
     const PATH: &str = "sem://messages/chats/11111111-1111-4111-8111-111111111111/messages/22222222-2222-4222-8222-222222222222#text=0,8";
 
     fn send(name: &str, path: &str) -> Value {
-        let prefix = "请看 👀 ";
+        let prefix = "## Referenced Enterprise AI object:\n{\"type\":\"message\",\"text\":\"Hi there\"}\n\n## My request:\n请看 👀 ";
         let link = format!("[{name}]({path})");
-        let text =
-            format!("{prefix}{link} 翻译。\n\n### Referenced Enterprise AI objects\nHi there");
+        let text = format!("{prefix}{link} 翻译。");
         json!({
             "type":"send", "text":text,
             "textElements":[{"byteRange":{"start":prefix.len(),"end":prefix.len()+link.len()},"placeholder":link}],
@@ -227,7 +234,7 @@ mod tests {
         assert_eq!(
             history["content"],
             json!([
-                {"type":"text","text":request["text"]},
+                {"type":"text","text":request["text"],"textElements":request["textElements"]},
                 {"type":"image","image":request["images"][0]["url"],"filename":"Pasted image"}
             ])
         );

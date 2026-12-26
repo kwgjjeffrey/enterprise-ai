@@ -104,12 +104,12 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
       aui.composer().setText(next.text);
     },
   });
-  useEffect(() => { editor?.setEditable(!disabled); }, [editor, disabled]);
+  useEffect(() => { editor?.setEditable(!disabled, false); }, [editor, disabled]);
   useEffect(() => {
     if (editor && text !== projected.current) { projected.current = text; editor.commands.setContent(projection?.current?.text === text ? projection.current.document : plainDocument(text), { emitUpdate: false }); }
   }, [editor, text]);
   useEffect(() => {
-    if (!editor || !draft.pending) return;
+    if (!editor || !draft.pending || disabled) return;
     const { id, document } = draft.pending;
     const previousFields = editor.view.dom.querySelectorAll('.prompt-field input').length;
     const inline = document.content?.[0]?.content;
@@ -127,10 +127,12 @@ export function StructuredPromptInput({ autoFocus }: { autoFocus?: boolean }) {
     requestAnimationFrame(() => {
       if (!editor.isDestroyed) editor.view.dom.querySelectorAll<HTMLInputElement>('.prompt-field input')[previousFields]?.focus();
     });
-  }, [editor, draft.pending?.id]);
-  return <PromptEditorState.Provider value={{ disabled }}><div className="structured-prompt-input" onKeyDown={event => {
+  }, [editor, disabled, draft.pending?.id]);
+  return <PromptEditorState.Provider value={{ disabled }}><div className="structured-prompt-input" onKeyDownCapture={event => {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing && event.target instanceof HTMLElement && event.target.isContentEditable) {
-      event.preventDefault(); if (!disabled && aui.composer().getState().canSend) aui.composer().send();
+      // Handle submission before ProseMirror can split the paragraph.
+      event.preventDefault(); event.stopPropagation();
+      if (!disabled && aui.composer().getState().canSend) aui.composer().send();
     }
   }}><EditorContent editor={editor} />
     {attachmentError&&<p role="alert" className="px-2 text-sm text-destructive">{attachmentError}</p>}

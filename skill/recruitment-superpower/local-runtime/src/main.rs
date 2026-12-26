@@ -22,6 +22,7 @@ mod harness;
 mod items;
 mod local_paths;
 mod network;
+mod object_view;
 mod pages;
 mod runtime;
 mod sql_trace;

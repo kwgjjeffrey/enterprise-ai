@@ -132,7 +132,7 @@ function Chat({
   const promptedFocus = useRef(false);
   const blocked = history.denied || (loaded && !room);
   const currentChat = useSemanticObject(
-    () => !blocked && data && room && data.id===room.id ? chatObject(room,data) : null,
+    () => !blocked && data && room && data.id===room.id ? chatObject(room) : null,
     !testPeer,
   );
   const unavailable = blocked ? "This conversation is no longer available." : history.error || error;

@@ -24,7 +24,16 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
                 .as_array()?
                 .iter()
                 .filter_map(|part| match part["type"].as_str() {
-                    Some("text") => Some(json!({"type":"text","text":part["text"]})),
+                    Some("text") => {
+                        let mut text = json!({"type":"text","text":part["text"]});
+                        if part["text_elements"]
+                            .as_array()
+                            .is_some_and(|v| !v.is_empty())
+                        {
+                            text["textElements"] = part["text_elements"].clone();
+                        }
+                        Some(text)
+                    }
                     // Native mention items annotate links already present in the text.
                     Some("mention") => None,
                     Some("image") => {
@@ -60,6 +69,13 @@ pub async fn message(item: &Value, completed: bool) -> Option<Value> {
             "Generate image",
             json!({"prompt":bounded(&item["revisedPrompt"])}),
             json!({"status":item["status"],"path":item["savedPath"],"failure":item["failure"]}),
+        ),
+        // The model receives the object through contentItems. The chat inspector
+        // only needs the request and its status, never a second image or transcript.
+        "dynamicToolCall" if item["tool"] == "view" => (
+            "view",
+            item["arguments"].clone(),
+            json!({"status":item["status"],"success":item["success"]}),
         ),
         "mcpToolCall" | "dynamicToolCall" | "collabAgentToolCall" => (
             item["tool"].as_str().unwrap_or(kind),
@@ -160,6 +176,19 @@ mod tests {
             json!({"id":"tool","type":"mcpToolCall","tool":"read","arguments":{},"result":result});
         let message = super::message(&item, true).await.unwrap();
         assert_eq!(message["content"][0]["result"]["output"], result);
+    }
+    #[tokio::test]
+    async fn history_preserves_links_without_echoing_dynamic_images() {
+        let range =
+            json!({"byteRange":{"start":3,"end":26},"placeholder":"[A](sem://docs/docs/a)"});
+        let item = json!({"id":"u","type":"userMessage","content":[{"type":"text","text":"好[A](sem://docs/docs/a)","text_elements":[range]},{"type":"mention","name":"A","path":"sem://docs/docs/a"}]});
+        let reply = message(&item, true).await.unwrap();
+        assert_eq!(reply["content"][0]["textElements"][0], range);
+        assert_eq!(reply["content"].as_array().unwrap().len(), 1);
+        let call = json!({"type":"dynamicToolCall","tool":"view","id":"v","status":"completed","success":true,"arguments":{"path":"sem://messages/chats/test"},"result":"data:image/png;base64,PRIVATE","contentItems":[{"type":"inputImage","imageUrl":"PRIVATE"}]});
+        let row = message(&call, true).await.unwrap();
+        assert!(!row.to_string().contains("PRIVATE"));
+        assert_eq!(row["content"][0]["result"]["success"], true);
     }
     #[tokio::test]
     async fn user_history_keeps_native_images_and_text() {

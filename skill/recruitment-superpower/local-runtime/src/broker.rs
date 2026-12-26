@@ -245,6 +245,57 @@ impl Broker {
             "Authorization was not completed. Connect the local agent in the application and retry."
         )
     }
+    // An attachment URL is derived here from two validated identifiers. Neither
+    // a model-supplied URL nor a redirect can receive the application token.
+    pub(crate) async fn object_image(
+        &self,
+        user: &str,
+        room: &str,
+        item: &str,
+        size: usize,
+    ) -> Result<Vec<u8>> {
+        let identifier = |value: &str| {
+            value.len() == 36
+                && value.bytes().enumerate().all(|(i, b)| {
+                    if matches!(i, 8 | 13 | 18 | 23) {
+                        b == b'-'
+                    } else {
+                        b.is_ascii_hexdigit()
+                    }
+                })
+        };
+        ensure!(
+            identifier(room) && identifier(item) && size > 0 && size <= 8 * 1024 * 1024,
+            "Invalid media reference or image size"
+        );
+        let url = format!(
+            "{}/api/messages/{room}/items/{item}/file",
+            self.origin.trim_end_matches('/')
+        );
+        let token = self.token(Some(user), false).await?;
+        let mut response = network::send(
+            self.client.get(url).bearer_auth(token),
+            "application",
+            &self.origin,
+            true,
+        )
+        .await?;
+        ensure!(
+            response.status().is_success(),
+            "The image is no longer available."
+        );
+        let mut bytes = Vec::with_capacity(size);
+        while let Some(chunk) = response.chunk().await? {
+            ensure!(
+                bytes.len() + chunk.len() <= size,
+                "The image changed while being read."
+            );
+            bytes.extend_from_slice(&chunk);
+        }
+        ensure!(bytes.len() == size, "The image download was incomplete.");
+        Ok(bytes)
+    }
+
     pub async fn callback(&self, state: &str, code: &str) -> Result<()> {
         let (verifier, redirect, expected) = self.store.consume(state)?;
         let request = self

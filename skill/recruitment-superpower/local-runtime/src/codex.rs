@@ -26,6 +26,7 @@ pub struct Session {
     pub thread_id: Option<String>,
     turn_id: Option<String>,
     pending_input: Option<Vec<Value>>,
+    start_without_tools: Option<Value>,
     pub busy: bool,
     pub stopping: bool,
     listing: Option<Vec<Value>>,
@@ -123,6 +124,14 @@ impl Session {
             ..Default::default()
         }
     }
+    pub fn owns_request(&self, params: &Value) -> bool {
+        self.busy
+            && !self.stopping
+            && self.turn_id.is_some()
+            && self.thread_id.is_some()
+            && self.thread_id.as_deref() == params["threadId"].as_str()
+            && self.turn_id.as_deref() == params["turnId"].as_str()
+    }
     pub async fn action(
         &mut self,
         socket: &mut WebSocket,
@@ -190,6 +199,8 @@ impl Session {
                     None => {
                         settings["cwd"] = json!(artifacts::output_dir());
                         settings["experimentalRawEvents"] = json!(true);
+                        self.start_without_tools = Some(settings.clone());
+                        settings["dynamicTools"] = json!([crate::object_view::spec()]);
                         rpc(input, THREAD, "thread/start", settings).await
                     }
                 }
@@ -278,6 +289,14 @@ impl Session {
             let message = error["message"]
                 .as_str()
                 .unwrap_or("The Codex request failed.");
+            // Only retry explicit parameter rejections, never ambiguous failures.
+            if id == THREAD
+                && event["error"]["code"] == -32602
+                && !self.stopping
+                && let Some(settings) = self.start_without_tools.take()
+            {
+                return rpc(input, THREAD, "thread/start", settings).await;
+            }
             if matches!(id, INITIALIZE | ACCOUNT) {
                 bail!("{message}")
             }
@@ -316,11 +335,12 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
+                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"objectView":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }
             THREAD => {
+                self.start_without_tools = None;
                 self.thread_id = Some(
                     result["thread"]["id"]
                         .as_str()
@@ -427,6 +447,7 @@ impl Session {
     }
 
     fn reset_turn(&mut self) {
+        self.start_without_tools = None;
         self.turn_id = None;
         self.pending_input = None;
         self.busy = false;
@@ -500,4 +521,28 @@ async fn emit(socket: &mut WebSocket, payload: Value) -> Result<()> {
         .send(Message::Text(payload.to_string().into()))
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod view_tests {
+    use super::*;
+    #[test]
+    fn only_the_active_thread_and_turn_can_read() {
+        let mut session = Session {
+            thread_id: Some("thread-a".into()),
+            turn_id: Some("turn-b".into()),
+            busy: true,
+            ..Default::default()
+        };
+        let request = json!({"threadId":"thread-a","turnId":"turn-b"});
+        assert!(session.owns_request(&request));
+        assert!(!session.owns_request(&json!({"threadId":"another","turnId":"turn-b"})));
+        assert!(!session.owns_request(&json!({"threadId":"thread-a","turnId":"previous"})));
+        session.stopping = true;
+        assert!(!session.owns_request(&request));
+        session.stopping = false;
+        session.busy = false;
+        assert!(!session.owns_request(&request));
+        assert!(!Session::default().owns_request(&json!({})));
+    }
 }

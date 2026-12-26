@@ -69,7 +69,7 @@ impl Events {
 }
 
 enum Driver {
-    Codex(crate::codex::Session),
+    Codex(Box<crate::codex::Session>),
     Harness {
         client: Option<crate::harness::Client>,
         ready: bool,
@@ -95,7 +95,7 @@ impl Driver {
             let output =
                 BufReader::new(child.stdout.take().context("Agent stdout unavailable")?).lines();
             return Ok((
-                Self::Codex(crate::codex::Session::new(page_dir.to_owned())),
+                Self::Codex(Box::new(crate::codex::Session::new(page_dir.to_owned()))),
                 Some(child),
                 Some(input),
                 Events::Codex(output),
@@ -303,6 +303,7 @@ pub async fn run(
         ..Default::default()
     };
     let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
+    let mut views = crate::object_view::Pending::new();
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
     let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
     emit(socket, json!({"type":"agents","agents":[
@@ -327,6 +328,7 @@ pub async fn run(
                     },
                     Ok(Action::PageResult { request_id, result }) => { if let Some(reply)=browser_replies.remove(&request_id) { let _=reply.send(result); } },
                     Ok(Action::Stop) => {
+                        views.abort_all();
                         if let Some(job)=job.take(){job.abort();}
                         browser_replies.clear();
                         pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?;
@@ -350,8 +352,25 @@ pub async fn run(
             },
             event = output.next() => {
                 let Some(event) = event? else { bail!("The selected Agent connection closed.") };
+                if let Driver::Codex(session)=&driver
+                    && event["method"]=="item/tool/call" && !event["id"].is_null() {
+                    let mut current=context.clone();
+                    current.thread=driver.thread_id();
+                    if let Some(response)=crate::object_view::start(&mut views,broker.clone(),current,&event,session.owns_request(&event["params"])) {
+                        write(input.as_mut().context("Codex stdin unavailable")?,response).await?;
+                    }
+                    continue;
+                }
                 driver.event(socket, &mut input, event).await?;
-                if !driver.busy() { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+                if !driver.busy() { views.abort_all(); if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+            }
+            Some(view) = views.join_next(), if !views.is_empty() => {
+                match view {
+                    Ok((id,result)) if driver.busy() && !driver.stopping() =>
+                        write(input.as_mut().context("Codex stdin unavailable")?, json!({"id":id,"result":result})).await?,
+                    Err(e) if e.is_panic()=>bail!("The object reader exited unexpectedly."),
+                    _ => {}
+                }
             }
             result = async { picker.as_mut().expect("picker").await }, if picker.is_some() => {
                 picker=None;
