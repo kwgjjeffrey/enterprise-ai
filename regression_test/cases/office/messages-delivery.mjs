@@ -12,7 +12,7 @@ export const META = {
   "surface": "gui",
   "priority": "critical",
   "origin": "bug",
-  "status": "trial",
+  "status": "active",
   "effects": "isolated-write",
   "locks": [
     "write:office-unread"
@@ -25,7 +25,7 @@ export const META = {
     "frontend/src/lib/page-transition.ts",
     "server/src/messages"
   ],
-  "statusReason": "Added checks for read receipts, roster changes and first navigation. Review a new isolated run before promotion."
+  "statusReason": "Reviewed isolated run 20261226T090203Z-57258bbd. All 26 assertions passed, including no reads on warm switches after receipts, one delta after an inactive delivery, fresh authorization on roster changes and preservation of unread chats. No fixture rooms remained."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -290,7 +290,7 @@ export async function run(ctx) {
     try {
       await visit(a, unaffected);
       await visit(b, other);
-      await check("Warm switches need no further permission, inbox, contact or timeline reads", reads, []);
+      await check("Warm switches need no further permission, inbox, contact or timeline reads", [...reads], []);
       const fresh = marker + " while away";
       await api("POST", path + "/send", { clientId: randomUUID(), identity: "self", body: fresh }, "collaborator");
       await room(a).getByText(fresh, { exact: false }).waitFor();
@@ -309,7 +309,7 @@ export async function run(ctx) {
       await visit(b, other);
       reads.length = 0;
       await visit(a, fresh);
-      await check("A confirmed read receipt preserves the original page authorization", reads, []);
+      await check("A confirmed read receipt preserves the original page authorization", [...reads], []);
 
       const updatedName = marker + " New roster";
       await api("PUT", path, {
