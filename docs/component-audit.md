@@ -687,3 +687,13 @@ Trace Run `20261225T002917Z-ecc20c7e` ended with 24 passing office cases and 469
 The focused review used Run 20261226T041923Z-f3ff5d07 round 4, Run 20261226T044736Z-faebad54 round 3 and Run 20261226T044250Z-37991ab8 round 2. Account and document fixtures were isolated from user data.
 
 The Docs navigation review also covered the HTML response before any external scripts or styles load. It contains plain file links or a bounded text excerpt from the same authenticated read. Rich editing, search and creation continue to use the React controls. Run 20261226T044250Z-37991ab8 round 4 verified actual paint with the assets held, a working link, keyboard focus handoff, removal of the read-only copy and access isolation.
+
+## Inline object references · 2026-12-26
+
+| Surface | Component decision | Interaction checks |
+| --- | --- | --- |
+| [Assistant input](../frontend/src/components/assistant-ui/structured-prompt.tsx) | Keep the existing Tiptap editor and assistant-ui composer. An inline atom carries a typed reference. Its remove control has an accessible name. | Keyboard selection from the catalog, cursor order, repeated mentions, emoji before a reference, removal, Enter, ordinary pasted links and history rendering. |
+| [Message actions](../frontend/src/features/messages/MessageRow.tsx) and [conversation](../frontend/src/features/messages/Conversation.tsx) | Reuse the message menu and composer entry. The selected range supplies the scope, including fragments across message boundaries. | Verified a partial selection, two fragments, references from different chats, no prompt template, and warm switches without history reads. Checked group controls at phone width. |
+| [Object scope](../frontend/src/features/chat/object-context.tsx) | Business components provide object identities. The same editor and serialization handle Docs, sheets, calendar occurrences, candidates, applications, jobs and people. | Browser checks used isolated records. A stale selection and a simulated access loss kept the draft without sending. A retry sent once. |
+
+[Verification record](../packaging/verification/semantic-objects-2026-12-26.json) separates live service checks with a controlled assistant connection from the two local runtime checks using Codex App Server.

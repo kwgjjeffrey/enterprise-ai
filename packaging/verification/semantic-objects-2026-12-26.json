@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-26",
+  "protocol": "docs/semantics-object-turn.json",
+  "production": {
+    "host": "recruitment.zhiyuanwangluo.online",
+    "release": "refs-ui-168f94a20",
+    "webCommit": "168f94a20baf892e2bedc9470d37372480df8330",
+    "serverCommit": "29491239f9cd0d15f767d004cce97c568401e15d",
+    "sha256": {
+      "web/index.html": "70d33f675d6b992390dbc074e494313ab095b08e327ac4f358dbce866e9c8710",
+      "ats-server": "19d7a59006ffd67fe469443baaf6a36d92594d7a833008ce8dc55ea28ccccafa"
+    },
+    "catalog": {
+      "release": "metadata-93d4b8ccce9a84672c9435898c800809792af83a-e4a054371821",
+      "filesSha256": {
+        "recruitment/api/objects/view.yaml": "a08aada7c15ff842dd57df08b47cfd1871ed10926dc7f815d08c2afb8e756f80"
+      },
+      "build": [],
+      "restarted": [],
+      "publishSeconds": 6.528,
+      "replayNoOp": true,
+      "replaySeconds": 0.684
+    },
+    "environment": "Production browser and authenticated HTTP endpoints with isolated acceptance data and a controlled assistant WebSocket. No external model request.",
+    "checks": [
+      "Two boundary fragments in order from one drag selection. A single selection and a different conversation can coexist. Removal, keyboard insertion, plain text, history and titles passed.",
+      "Four warm switches used zero additional history reads. No action was inferred from a reference.",
+      "Authorized catalog read and related object reads passed. A 1100-code-point selection including emoji reconstructed exactly from 1000 and 100 code points.",
+      "Cursor used on the wrong selection and a stale revision both returned 409. Signed-out read returned 401."
+    ],
+    "cleanup": {
+      "accounts": 0,
+      "sessions": 0,
+      "documents": 0,
+      "rooms": 0
+    }
+  },
+  "isolatedChecks": {
+    "api": "PostgreSQL and real HTTP endpoints. Checked 35 response samples across 15 object types against the published function schema.",
+    "browser": "Docs selection, sheet inputs and formula result, calendar occurrence, candidate, application, job and person. A real edit conflict and a simulated permission loss blocked submission and retained the draft.",
+    "codex": "Chrome, loopback authorization, real local runtime and Codex App Server with a deterministic model endpoint. Checked assistant events and history.",
+    "signed": "0.2.27 / Skill 0.2.63 delivered the excerpt with executable read commands. The installed command retrieved the authorized conversation and members.",
+    "native": "Local 0.2.28 exposed view and instructions to the model. Read a member, a PNG as a separate input image and an authorized table definition. A stale object was rejected.",
+    "tests": {
+      "frontendPromptPassed": 19,
+      "runtimePassed": 37,
+      "runtimeIgnored": 1,
+      "serverPassed": 51
+    },
+    "otherChecks": [
+      "frontend typecheck, component audit and production build",
+      "Codex generated experimental TypeScript types and UTF-8 placeholder boundaries"
+    ]
+  },
+  "limits": [
+    "Runtime 0.2.28 was not signed or distributed. The existing client uses read commands without native image retrieval.",
+    "Strict client Clippy reports existing warnings in the harness and chat code."
+  ]
+}
