@@ -3,22 +3,45 @@ import type { AssetEntry } from "../semantics/tree";
 
 /** The editor holds only a snapshot and an address. No live app state is serialized. */
 export type Mention = { name: string; path: string };
-export type SemanticObject = Mention & {
+export type ObjectData = {
+  path: string;
   type: string;
   revision?: string | number;
   links?: Record<string, string>;
+  preview?: Record<string, { revision?: string; next?: string | null; items?: unknown[] }>;
   next?: string | null;
   [key: string]: unknown;
 };
-export type ObjectData = Omit<SemanticObject, "name"> & {
-  type: string;
-  path: string;
-  revision?: string | number;
-};
+export type SemanticObject = Mention & ObjectData;
 export type TextElement = { byteRange: { start: number; end: number }; placeholder: string };
 export type PositionedObject = { offset: number; object: SemanticObject };
 export type ReferenceSpan = { start: number; end: number; name: string };
 export type ObjectRequest = { path: string; revision?: string };
+
+// Project only a typed identity from a business record. Sensitive fields and
+// relation contents are selected by the authenticated resolver, never a spread.
+const paths = {
+  person: "people/users",
+  candidate: "ats/candidates",
+  application: "ats/applications",
+  job: "ats/jobs",
+  event: "calendar/events",
+  document: "docs/documents",
+  workbook: "sheets/workbooks",
+  chat: "messages/chats",
+} as const;
+type RecordType = keyof typeof paths;
+export function objectPath(type: RecordType, id: string) {
+  return "sem://" + paths[type] + "/" + encodeURIComponent(id);
+}
+export function recordObject(
+  type: RecordType,
+  id: string,
+  name: string,
+  revision?: string | number,
+): SemanticObject {
+  return { type, path: objectPath(type, id), name, ...(revision != null && { revision }) };
+}
 
 export function clip(value: string, limit: number) {
   if (value.length <= limit) return { text: value, truncated: false };
@@ -36,7 +59,7 @@ export function labelFor(name: string) {
     .replace(/[\[\]\\\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/gu, " ")
     .replace(/\s+/gu, " ")
     .trim()
-    .replace(/^@+\s*/, "");
+    .replace(/^(?:@\s*)+/, "");
   const cut = clip(plain || "Reference", 64);
   return cut.text + (cut.truncated ? "…" : "");
 }
@@ -79,8 +102,9 @@ export function objectNode(source: SemanticObject): JSONContent {
     },
   };
 }
-export function objectDocument(object: SemanticObject): JSONContent {
-  return { type: "doc", content: [{ type: "paragraph", content: [objectNode(object)] }] };
+export function objectDocument(first: SemanticObject, ...rest: SemanticObject[]): JSONContent {
+  const content = [first, ...rest].map(objectNode);
+  return { type: "doc", content: [{ type: "paragraph", content }] };
 }
 const header = "## Referenced Enterprise AI object:\n";
 const requestHeader = "\n\n## My request:\n";
@@ -239,6 +263,16 @@ export function objectTurn(raw: string, fields: PositionedObject[], objects: Obj
       const revision = o.revision == null ? undefined : String(o.revision);
       commands.add(viewCommand(o.path, revision));
       if (typeof o.next === "string") commands.add(viewCommand(o.path, revision, o.next));
+      // Signed clients without dynamic tools must also be able to continue
+      // an embedded collection. A chat's revision belongs to its members,
+      // never to the independent message history.
+      for (const [relation, path] of Object.entries(o.links ?? {})) {
+        if (path === o.path) continue;
+        const preview = o.preview?.[relation];
+        if (preview?.next) commands.add(viewCommand(path, preview.revision, preview.next));
+        else if (["members", "messages", "attachment", "applications", "schema", "job"].includes(relation))
+          commands.add(viewCommand(path, preview?.revision));
+      }
     }
     context += legacyHeader + [legacyInstructions, ...commands].join("\n");
   }

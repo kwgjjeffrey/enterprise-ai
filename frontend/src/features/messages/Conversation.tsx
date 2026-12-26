@@ -131,6 +131,8 @@ function Chat({
   const loadingEarlier = useRef(false);
   const promptedFocus = useRef(false);
   const blocked = history.denied || (loaded && !room);
+  const visibleMessages = useRef<readonly Message[]>([]);
+  useLayoutEffect(() => { visibleMessages.current = blocked ? [] : data?.items ?? []; }, [blocked, data?.items]);
   const currentChat = useSemanticObject(
     () => !blocked && data && room && data.id===room.id ? chatObject(room) : null,
     !testPeer,
@@ -633,6 +635,7 @@ function Chat({
                       <div className="im-unread">New messages</div>
                     )}
                     <MessageRow
+                      visibleMessages={visibleMessages}
                       editRef={editableId === m.id ? editLast : undefined}
                       group={room.kind === "group"}
                       testSender={testContacts.some((t) => t.id === m.senderId)}

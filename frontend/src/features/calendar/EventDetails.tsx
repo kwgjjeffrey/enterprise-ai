@@ -1,5 +1,5 @@
 import { useSemanticObject } from "@/features/chat/object-context";
-import { clip } from "@/features/chat/semantic-objects";
+import { recordObject } from "@/features/chat/semantic-objects";
 import { useEffect, useRef, useState } from "react";
 import {
   AlignLeft,
@@ -63,12 +63,10 @@ export function EventDetails({
 }: Props) {
   useSemanticObject(() => {
     if (!event || pending || error) return null;
-    const {id,title,revision,startDate,endDate,startTime,endTime,timeZone,allDay,location,recurrence,organizerName} = event;
-    const description = clip(event.description, 1000);
-    return {type:"event",path:"sem://calendar/events/"+id,name:title,id,title,revision,
-      startDate,endDate,startTime,endTime,timeZone,allDay,location,recurrence,organizerName,
+    return {
+      ...recordObject("event",event.id,event.title,event.revision),
       ...(item && {occurrence:{startsAt:item.startsAt,endsAt:item.endsAt}}),
-      description:description.text,truncated:description.truncated};
+    };
   });
   const [confirm, setConfirm] = useState<"skip" | "cancel">();
   const [linkStatus, setLinkStatus] = useState("");

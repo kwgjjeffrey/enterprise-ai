@@ -1,6 +1,6 @@
 import { useSemanticObject } from "@/features/chat/object-context";
 import { useChatDraft } from "@/features/chat/draft-context";
-import { clip, objectDocument } from "@/features/chat/semantic-objects";
+import { clip, objectDocument, objectPath } from "@/features/chat/semantic-objects";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -121,12 +121,10 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     const {id,title,revision} = info;
     const source = documentExcerpt(editor);
     const preview = clip(source.text,1000);
-    const document = "sem://docs/documents/"+id;
+    const document = objectPath("document",id);
     const selected = source.selected && source.text.length > 0;
     const path = selected ? document+"#text="+source.start+","+(source.start+Array.from(source.text).length) : document;
-    const name = selected ? title+" · "+clip(source.text,40).text : title;
-    return {type:"document",path,name,id,title,revision,start:source.start,
-      end:source.start+Array.from(preview.text).length,...preview,links:{document},unsaved:dirty};
+    return {type:"document",path,name:title,title,revision,text:preview.text};
   });
   const transferred = useRef(false);
   useLayoutEffect(() => {

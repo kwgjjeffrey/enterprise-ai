@@ -36,7 +36,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SemanticControl } from "@/components/semantic-control";
 import { useChatDraft } from "@/features/chat/draft-context";
 import { objectDocument } from "@/features/chat/semantic-objects";
-import { messageObject, selectedText, type Excerpt } from "./objects";
+import { messageObject, selectedMessages } from "./objects";
 import { avatarFor } from "./avatars";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import { useAction } from "@/lib/api";
@@ -73,6 +73,7 @@ function Content({ body }: { body: string }) {
 }
 
 type RowProps = {
+  visibleMessages: { current: readonly Message[] };
   roomId: string;
   testContact?: string;
   message: Message;
@@ -90,6 +91,7 @@ type RowProps = {
   jump: (seq: number) => void;
 };
 export const MessageRow = memo(function MessageRow({
+  visibleMessages,
   roomId,
   testContact,
   message: m,
@@ -124,15 +126,27 @@ export const MessageRow = memo(function MessageRow({
       : undefined;
   const actor = robot ? name : m.senderName;
   const row = useRef<HTMLElement>(null);
-  const excerpt = useRef<{revision:number; range:Excerpt} | null>(null);
-  const capture = () => {
-    const range = selectedText(row.current?.querySelector("[data-message-body]") ?? null,m.body);
-    excerpt.current = range ? {revision:m.revision,range} : null;
-  };
+  const excerpts = useRef<ReturnType<typeof selectedMessages>>(undefined);
+  function capture() {
+    excerpts.current = selectedMessages(row.current,visibleMessages.current,m);
+  }
   function reference() {
-    if (excerpt.current && excerpt.current.revision !== m.revision) return;
-    insert(objectDocument(messageObject(roomId, m, excerpt.current?.range)));
-    excerpt.current = null;
+    const selection = excerpts.current;
+    excerpts.current = undefined;
+    void task.run(async () => {
+      if (!selection) {
+        insert(objectDocument(messageObject(roomId,m)));
+        return;
+      }
+      if (selection.length > 16) throw new Error("Select up to 16 messages at once.");
+      const [first,...rest] = selection.map(({message,range})=>{
+        if (!visibleMessages.current.some(item=>item.id===message.id && item.revision===message.revision && !item.removed))
+          throw new Error("A selected message changed. Select the passage again.");
+        return messageObject(roomId,message,range);
+      });
+      if(!first)throw new Error("Select the message text again.");
+      insert(objectDocument(first,...rest));
+    });
   }
   function react(reaction: Reaction) {
     setPicker(false);

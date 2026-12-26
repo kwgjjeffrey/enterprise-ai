@@ -1,19 +1,42 @@
-import { labelFor, type SemanticObject } from "../chat/semantic-objects";
+import { labelFor, objectPath, recordObject, type SemanticObject } from "../chat/semantic-objects";
 import type { Message, Room } from "./model";
 
-const chatPath = (id: string) => "sem://messages/chats/" + id;
+const chatPath = (id: string) => objectPath("chat", id);
 export type Excerpt = { start: number; end: number };
-export function selectedText(element: Element | null, body: string): Excerpt | undefined {
-  const selection = element?.ownerDocument.getSelection();
-  if (!element || element.textContent !== body || !selection?.rangeCount || selection.isCollapsed) return;
+// Capture before a pointer or keyboard menu takes focus. Use message text nodes
+// only, excluding sender labels, quoted replies, timestamps and action buttons.
+export function selectedMessages(row: HTMLElement | null, items: readonly Message[], clicked: Message) {
+  const selection = row?.ownerDocument.getSelection();
+  const stream = row?.closest(".im-stream");
+  if (!row || !stream || !selection?.rangeCount || selection.isCollapsed) return;
   const range = selection.getRangeAt(0);
-  if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) return;
-  const prefix = range.cloneRange();
-  prefix.selectNodeContents(element);
-  prefix.setEnd(range.startContainer, range.startOffset);
-  const start = Array.from(prefix.toString()).length;
-  const end = start + Array.from(range.toString()).length;
-  if (start < end && Array.from(body).slice(start, end).join("") === range.toString()) return { start, end };
+  const target = row.querySelector("[data-message-body]");
+  if (!target || !range.intersectsNode(target)) return;
+  const result: { message: Message; range: Excerpt }[] = [];
+  const bySequence = new Map(items.map((m) => [m.seq, m]));
+  const bodies =
+    target.contains(range.startContainer) && target.contains(range.endContainer)
+      ? [target]
+      : Array.from(stream.querySelectorAll("[data-message-body]"));
+  for (const body of bodies) {
+    if (!range.intersectsNode(body)) continue;
+    const message = bySequence.get(Number(body.closest<HTMLElement>(".im-row")?.dataset.seq));
+    if (!message || message.removed || body.textContent !== message.body) return [];
+    const part = range.cloneRange();
+    if (!body.contains(part.startContainer)) part.setStart(body, 0);
+    if (!body.contains(part.endContainer)) part.setEnd(body, body.childNodes.length);
+    const excerpt = part.toString();
+    if (!excerpt) continue;
+    const before = body.ownerDocument.createRange();
+    before.selectNodeContents(body);
+    before.setEnd(part.startContainer, part.startOffset);
+    const start = Array.from(before.toString()).length;
+    const end = start + Array.from(excerpt).length;
+    if (Array.from(message.body).slice(start, end).join("") !== excerpt) return [];
+    result.push({ message, range: { start, end } });
+    if (result.length > 16) break;
+  }
+  return result.some((entry) => entry.message.id === clicked.id) ? result : [];
 }
 
 // Only a display snapshot and a stable address go into the editor.
@@ -39,5 +62,5 @@ export function messageObject(roomId: string, m: Message, selection?: Excerpt): 
 }
 
 export function chatObject(room: Room): SemanticObject {
-  return { type: "chat", path: chatPath(room.id), name: room.name, revision: room.membersRevision };
+  return recordObject("chat", room.id, room.name, room.membersRevision);
 }

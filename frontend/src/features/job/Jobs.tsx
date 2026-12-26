@@ -1,3 +1,5 @@
+import { useSemanticObject } from "@/features/chat/object-context";
+import { recordObject } from "@/features/chat/semantic-objects";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -46,6 +48,8 @@ export function JobList() {
 export function JobDetail() {
   const { id } = useParams();
   const job = useApi<Job>("/api/jobs/" + id);
+  useSemanticObject(() => job.data && job.data.id === id && !job.error
+    ? recordObject("job", job.data.id, job.data.title) : null);
   const applicants = useApi<JobPipeline[]>("/api/applications/pipeline?jobId="+id);
   const people=useApi<{id:string;displayName:string}[]>("/api/evaluators");
   const name=(ids:(string|null)[])=>ids.filter(Boolean).map(id=>people.data?.find(p=>p.id===id)?.displayName??id).join(", ")||"—";

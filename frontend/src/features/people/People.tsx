@@ -1,3 +1,5 @@
+import { useSemanticObject } from "@/features/chat/object-context";
+import { recordObject } from "@/features/chat/semantic-objects";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Tree from "@rc-component/tree";
@@ -289,6 +291,7 @@ function assignment({ title, departmentId, managerId, employeeNumber, location }
   return { title, departmentId, managerId, employeeNumber, location };
 }
 function Profile({ directory, index, person, userId, refresh }: Props & { person: Person; refresh: () => void }) {
+  useSemanticObject(() => recordObject("person", person.id, person.displayName, person.revision));
   const { hash, state } = useLocation();
   const navigate = useNavigate();
   const message = useAction();

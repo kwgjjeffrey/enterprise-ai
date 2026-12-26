@@ -1,5 +1,5 @@
 import { useSemanticObject } from "@/features/chat/object-context";
-import { clip } from "@/features/chat/semantic-objects";
+import { clip, objectPath } from "@/features/chat/semantic-objects";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -110,7 +110,7 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
   useSemanticObject(() => {
     if (!book || book.id!==id || !tab || store.blocked) return null;
     const range = rangeName(selected);
-    const workbook = "sem://sheets/workbooks/" + id;
+    const workbook = objectPath("workbook", id);
     const path = workbook + "/tabs/" + tabId + "/ranges/" + range.replace(":", "-");
     const cells = addresses(selected, 20).map(address => {
       const input = clip(store.get(tabId,address).input, 256);
@@ -118,8 +118,7 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
       const display = clip(result.display,256);
       return {address,input:input.text,display:display.text,type:result.type,truncated:input.truncated||display.truncated};
     });
-    return {type:"range", path, name:book.title+" · "+tab.name+"!"+range, id, tabId, range, revision:book.revision,
-      cells, truncated:selected.size>cells.length || cells.some(cell => cell.truncated), links:{workbook}};
+    return {type:"range", path, name:book.title+" · "+tab.name+"!"+range, revision:book.revision, cells};
   });
   const [panel, setPanel] = useState<Panel | null>(null);
   const [frozen, setFrozen] = useState(false);
