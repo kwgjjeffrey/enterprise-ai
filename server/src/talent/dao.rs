@@ -44,6 +44,16 @@ pub async fn list(
     }).await
 }
 
+// Keep the reference projection separate from the contact and resume DTO.
+pub async fn reference(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<(String, String, String)>> {
+    sqlx::query_as(
+        "SELECT left(name,120),left(headline,180),left(company,120) FROM talents WHERE id=$1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
 pub async fn get(pool: &PgPool, id: Uuid) -> sqlx::Result<Option<TalentDetail>> {
     crate::telemetry::step("ats.db.talent.get", async {
         sqlx::query_as(

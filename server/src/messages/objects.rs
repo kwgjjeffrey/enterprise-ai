@@ -1,5 +1,6 @@
 //! Read-only projections of message history for object references.
 use super::dao;
+use crate::objects::page::{decimal, invalid, page, selection, text_span, uuid};
 use crate::{auth::UserId, http::ApiError};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -8,7 +9,6 @@ use uuid::Uuid;
 
 const PAGE: usize = 20;
 const PREVIEW: usize = 200;
-const TEXT_PAGE: usize = 1000;
 
 pub(crate) struct Target {
     pub room: Uuid,
@@ -21,37 +21,6 @@ enum Part {
     Members,
     Message(Uuid, Option<Range<usize>>),
     Attachment(Uuid),
-}
-
-fn invalid() -> ApiError {
-    ApiError::Invalid("Invalid message object path, selection or cursor.".into())
-}
-
-fn uuid(value: &str) -> Result<Uuid, ApiError> {
-    Uuid::parse_str(value)
-        .ok()
-        .filter(|id| id.to_string() == value)
-        .ok_or_else(invalid)
-}
-
-fn decimal(value: &str) -> Result<usize, ApiError> {
-    value
-        .parse::<usize>()
-        .ok()
-        .filter(|v| v.to_string() == value)
-        .ok_or_else(invalid)
-}
-
-fn selection(fragment: &str) -> Result<Range<usize>, ApiError> {
-    let (start, end) = fragment
-        .strip_prefix("text=")
-        .and_then(|s| s.split_once(','))
-        .ok_or_else(invalid)?;
-    let range = decimal(start)?..decimal(end)?;
-    if range.is_empty() || range.end > 16_000 {
-        return Err(invalid());
-    }
-    Ok(range)
 }
 
 impl Target {
@@ -67,9 +36,10 @@ impl Target {
             ([], None) => Part::Chat,
             (["messages"], None) => Part::Messages,
             (["members"], None) => Part::Members,
-            (["messages", item], fragment) => {
-                Part::Message(uuid(item)?, fragment.map(selection).transpose()?)
-            }
+            (["messages", item], fragment) => Part::Message(
+                uuid(item)?,
+                fragment.map(|s| selection(s, 16_000)).transpose()?,
+            ),
             (["messages", item, "attachment"], None) => Part::Attachment(uuid(item)?),
             _ => return Err(invalid()),
         };
@@ -83,7 +53,6 @@ impl Target {
         self,
         pool: &PgPool,
         actor: UserId,
-        path: &str,
         cursor: Option<&str>,
     ) -> Result<Value, ApiError> {
         let id = self.room;
@@ -178,36 +147,8 @@ impl Target {
         };
         tx.commit().await?;
         result["links"] = links;
-        result["path"] = json!(path);
         Ok(result)
     }
-}
-
-// Continuations are positions, never proof of access. Re-bind to the current
-// revision and selection after membership is verified on each request.
-fn page(
-    cursor: Option<&str>,
-    key: &str,
-    len: usize,
-    size: usize,
-) -> Result<(Range<usize>, Option<String>), ApiError> {
-    let start = if let Some(cursor) = cursor {
-        let (scope, position) = cursor.rsplit_once(':').ok_or_else(invalid)?;
-        let position = decimal(position)?;
-        if scope != key {
-            return Err(ApiError::Conflict(
-                "Object or selection changed. Restart without a cursor.",
-            ));
-        }
-        if position == 0 || position >= len || position % size != 0 {
-            return Err(invalid());
-        }
-        position
-    } else {
-        0
-    };
-    let end = (start + size).min(len);
-    Ok((start..end, (end < len).then(|| format!("{key}:{end}"))))
 }
 
 // Project an allowlist. History may contain sender-only session identifiers,
@@ -244,30 +185,22 @@ fn message(
     cursor: Option<&str>,
 ) -> Result<Value, ApiError> {
     let body = row["body"].as_str().ok_or_else(invalid)?;
-    let len = body.chars().count();
-    let selected = selection.unwrap_or(0..len);
-    if selected.end > len {
-        return Err(invalid());
-    }
     let key = format!(
-        "t:{}:{}:{}:{}",
+        "t:{}:{}",
         row["id"].as_str().ok_or_else(invalid)?,
-        row["revision"],
-        selected.start,
-        selected.end
+        row["revision"]
     );
-    let (range, next) = page(cursor, &key, selected.len(), TEXT_PAGE)?;
-    let start = selected.start + range.start;
+    let (range, next) = text_span(&key, selection, cursor, body.chars().count())?;
     let mut output = metadata(row, messages);
     output["type"] = json!("message");
     output["text"] = json!(
         body.chars()
-            .skip(start)
+            .skip(range.start)
             .take(range.len())
             .collect::<String>()
     );
-    output["start"] = json!(start);
-    output["end"] = json!(selected.start + range.end);
+    output["start"] = json!(range.start);
+    output["end"] = json!(range.end);
     output["next"] = json!(next);
     Ok(output)
 }

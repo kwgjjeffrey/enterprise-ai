@@ -15,6 +15,8 @@ use sqlx::{PgPool, postgres::PgConnectOptions};
 use tower::ServiceExt;
 use uuid::Uuid;
 
+mod applications;
+
 const ROOM: &str = "407c78de-21ff-4828-8458-01d74815501e";
 const ITEM: &str = "82b1df7e-929d-4135-b2cc-807edb57504e";
 
@@ -120,10 +122,14 @@ async fn get(app: &Router, path: &str, cursor: Option<&str>, status: u16) -> Val
     serde_json::from_slice(&bytes).unwrap()
 }
 
-// ATS_OBJECT_TEST_SOCKET=/tmp/my-empty-cluster cargo test -p ats-server objects::tests::history -- --ignored
 #[tokio::test]
 #[ignore = "requires a disposable local PostgreSQL cluster with postgres access"]
 async fn history() {
+    database(exercise).await;
+}
+
+// ATS_OBJECT_TEST_SOCKET=/tmp/my-empty-cluster cargo test -p ats-server objects::tests -- --include-ignored
+async fn database<F: Future<Output = ()> + Send + 'static>(run: fn(PgPool) -> F) {
     let socket = std::env::var("ATS_OBJECT_TEST_SOCKET").unwrap();
     assert!(std::path::Path::new(&socket).join(".s.PGSQL.5432").exists());
     let options = PgConnectOptions::new()
@@ -139,7 +145,14 @@ async fn history() {
         .await
         .unwrap();
     let pool = PgPool::connect_with(options.database(&name)).await.unwrap();
-    let test = tokio::spawn(exercise(pool.clone())).await;
+    let test_pool = pool.clone();
+    let test = tokio::spawn(async move {
+        sqlx::migrate!().run(&test_pool).await.unwrap();
+        sqlx::query("INSERT INTO auth_users(id,issuer,subject,email,display_name)
+            SELECT 'u'||lpad(n::text,2,'0'),'test',n::text,n||'@test.invalid','User '||n FROM generate_series(1,21) n")
+            .execute(&test_pool).await.unwrap();
+        run(test_pool).await
+    }).await;
     pool.close().await;
     // An error response can leave a rollback queued in the pool while the
     // test finishes. Only disconnect sessions in this freshly created DB.
@@ -151,12 +164,8 @@ async fn history() {
 }
 
 async fn exercise(pool: PgPool) {
-    sqlx::migrate!().run(&pool).await.unwrap();
     let room = Uuid::parse_str(ROOM).unwrap();
     let item = Uuid::parse_str(ITEM).unwrap();
-    sqlx::query("INSERT INTO auth_users(id,issuer,subject,email,display_name)
-        SELECT 'u'||lpad(n::text,2,'0'),'test',n::text,n||'@test.invalid','User '||n FROM generate_series(1,21) n")
-        .execute(&pool).await.unwrap();
     sqlx::query(
         "INSERT INTO message_rooms(id,kind,name,owner_id,create_key,last_seq)
         VALUES ($1,'group','Fixture','u01',gen_random_uuid(),27)",
