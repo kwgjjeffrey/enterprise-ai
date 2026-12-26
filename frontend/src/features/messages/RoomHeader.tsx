@@ -2,7 +2,8 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Ellipsis, Info, Search, UsersRound } from "lucide-react";
 import { RoomPreferences } from "./ChatMenu";
-import { SemanticControl } from "@/components/semantic-control";
+import { GroupDialog } from "./GroupDialog";
+import { avatarFor } from "./avatars";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,10 +23,9 @@ import type { RegisteredPerson } from "@/components/omni/people-source";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import { useAction } from "@/lib/api";
 import { useOfficeConnection } from "@/lib/office-events";
-import { RoomIcon, follow } from "./Inbox";
+import { follow } from "./Inbox";
 import { useMessaging } from "./mailbox";
 import { address, type Member, type Room, write } from "./model";
-import { groupName, memberIds } from "./schema";
 
 type Props = {
   testContacts: RegisteredPerson[];
@@ -45,6 +45,26 @@ function RoomInfo({ room, members, userId, refresh, close, testContacts }: Props
   }));
   const [editing, setEditing] = useState(false);
   const save = useAction();
+  if (editing)
+    return (
+      <GroupDialog
+        editing
+        testOnly={testContacts.length > 0}
+        name={draft.name}
+        members={draft.memberIds}
+        pending={save.pending}
+        error={save.error}
+        change={(patch) => setDraft((state) => ({ ...state, ...patch }))}
+        cancel={close}
+        submit={(name) =>
+          void save.run(async () => {
+            await write(address(room.id), { ...draft, name }, "PUT");
+            refresh();
+            close();
+          })
+        }
+      />
+    );
   return (
     <Dialog
       open
@@ -54,87 +74,32 @@ function RoomInfo({ room, members, userId, refresh, close, testContacts }: Props
     >
       <DialogContent className="im-dialog">
         <DialogHeader className="">
-          <DialogTitle className="">{editing ? "Edit group" : room.name}</DialogTitle>
-          <DialogDescription className="">
-            {editing
-              ? "Members can read the full chat history. Removing a member ends access."
-              : members.length + " members"}
-          </DialogDescription>
+          <DialogTitle className="">{room.name}</DialogTitle>
+          <DialogDescription className="">{members.length} members</DialogDescription>
         </DialogHeader>
-        {editing ? (
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save.run(async () => {
-                await write(address(room.id), draft, "PUT");
-                refresh();
-                close();
-              });
-            }}
-          >
-            <div>
-              <label htmlFor="im-edit-name">Group name</label>
-              <SemanticControl
-                id="im-edit-name"
-                field={groupName}
-                value={draft.name}
-                disabled={save.pending}
-                change={(name) => setDraft({ ...draft, name: String(name) })}
-              />
-            </div>
-            <div>
-              <label htmlFor="im-edit-members">Members</label>
-              <SemanticControl
-                id="im-edit-members"
-                field={memberIds}
-                value={draft.memberIds}
-                disabled={save.pending}
-                choices={(testContacts.length ? testContacts : members).map((m) => ({
-                  label: m.displayName,
-                  value: m.id,
-                }))}
-                change={(values) =>
-                  setDraft({ ...draft, memberIds: (values as string[]).filter((id) => id !== userId) })
-                }
-              />
-            </div>
-            {save.error && <p role="alert">{save.error}</p>}
-            <DialogFooter className="">
-              <Button variant="outline" type="button" onClick={close} disabled={save.pending}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={save.pending || !draft.name.trim()}>
-                Save changes
-              </Button>
-            </DialogFooter>
-          </form>
-        ) : (
-          <>
-            <div className="im-members">
-              {members.map((m) =>
-                testContacts.some((t) => t.id === m.id) ? (
-                  <span key={m.id}>
-                    <PersonAvatar name={m.displayName} size={30} />
-                    {m.displayName}
-                  </span>
-                ) : (
-                  <Link key={m.id} to={"/people/" + encodeURIComponent(m.id) + hash}>
-                    <PersonAvatar name={m.displayName} src={m.avatarUrl} size={30} />
-                    {m.displayName}
-                    {room.kind === "group" && room.ownerId === m.id && <small>Owner</small>}
-                  </Link>
-                ),
-              )}
-            </div>
-            {editor && (
-              <DialogFooter className="">
-                <Button onClick={() => setEditing(true)}>
-                  <UsersRound />
-                  Edit group
-                </Button>
-              </DialogFooter>
-            )}
-          </>
+        <div className="im-members">
+          {members.map((m) =>
+            testContacts.some((t) => t.id === m.id) ? (
+              <span key={m.id}>
+                <PersonAvatar name={m.displayName} src={avatarFor(m.id, m.avatarUrl)} size={30} />
+                {m.displayName}
+              </span>
+            ) : (
+              <Link key={m.id} to={"/people/" + encodeURIComponent(m.id) + hash}>
+                <PersonAvatar name={m.displayName} src={m.avatarUrl} size={30} />
+                {m.displayName}
+                {room.kind === "group" && room.ownerId === m.id && <small>Owner</small>}
+              </Link>
+            ),
+          )}
+        </div>
+        {editor && (
+          <DialogFooter className="">
+            <Button onClick={() => setEditing(true)}>
+              <UsersRound />
+              Edit group
+            </Button>
+          </DialogFooter>
         )}
       </DialogContent>
     </Dialog>
@@ -158,20 +123,14 @@ export function RoomHeader(props: Props & { find: () => void; finding: boolean; 
         >
           <ArrowLeft size={20} />
         </Link>
-        <RoomIcon room={room} size={36} />
         <div>
-          <h2>{room.name}</h2>
-          <small>
-            {room.kind === "group" ? (members.length || room.memberCount) + " members" : "Direct message"}
-            {room.muted && " · Muted"}
-            {status !== "online" && (status === "offline" ? " · Offline" : " · Connecting…")}
-          </small>
+          <h2 aria-label={room.name}>
+            {room.name}
+            {room.kind === "group" && <span> ({members.length || room.memberCount})</span>}
+          </h2>
+          {status === "offline" && <small>Offline</small>}
+          {status === "recovering" && <small>Reconnecting…</small>}
         </div>
-        {props.compare && (
-          <Button size="sm" variant="outline" onClick={props.compare}>
-            Compare
-          </Button>
-        )}
         <Button
           variant="ghost"
           size="icon"
@@ -182,16 +141,6 @@ export function RoomHeader(props: Props & { find: () => void; finding: boolean; 
           aria-pressed={props.finding}
         >
           <Search />
-        </Button>
-        <Button
-          disabled={props.loading}
-          variant="ghost"
-          onClick={() => setInfo(true)}
-          aria-label="Chat details"
-          title="Chat details"
-          size="icon"
-        >
-          <UsersRound />
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -207,6 +156,12 @@ export function RoomHeader(props: Props & { find: () => void; finding: boolean; 
               <Info />
               Chat details
             </DropdownMenuItem>
+            {props.compare && (
+              <DropdownMenuItem onClick={props.compare}>
+                <UsersRound />
+                View as test contact
+              </DropdownMenuItem>
+            )}
             <RoomPreferences room={room} />
           </DropdownMenuContent>
         </DropdownMenu>

@@ -7,12 +7,32 @@ import { request, send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 export type PageAccess = { uri: string; navigationKeys?: string[]; allowed?: boolean; error?: string };
-type Session = { accessAdmin?: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
-export type SessionControls = { user: User; accessAdmin: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
+export type InitialRead = { path: string; data?: unknown };
+type Session = { initialRead?: InitialRead; accessAdmin?: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
+export type SessionControls = { initialRead?: InitialRead; user: User; accessAdmin: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
+
+// The server may have dispatched the ordinary session and resource GETs
+// inside this navigation. Consume the private response once for this URL.
+function initialSession(auth: string, uri?: string): Session | undefined {
+  const element = document.getElementById("docs-entry");
+  if (!(element instanceof HTMLScriptElement) || element.type !== "application/json") return;
+  element.remove();
+  if (!uri || embeddedTracePreview || tracePreviewConnect) return;
+  try {
+    const entry = JSON.parse(element.textContent ?? "");
+    const session: Session = entry.session;
+    if (entry.auth !== auth || !session.required || !session.user?.id ||
+        session.pageAccess?.uri !== uri || !session.pageAccess.allowed) return;
+    return { ...session, initialRead: { path: entry.path, data: entry.data ?? undefined } };
+  } catch {
+    return undefined;
+  }
+}
 
 export function AuthGate({ children, initialPage }: { children: (session?: SessionControls) => ReactNode; initialPage?: string }) {
   const [sessionPath] = useState(() => initialPage ? `/api/auth/session?${new URLSearchParams({workspace:"true",page:initialPage})}` : "/api/auth/session?workspace=true");
-  const session = useApi<Session>(sessionPath);
+  const [initial] = useState(() => initialSession(sessionPath, initialPage));
+  const session = useApi<Session>(sessionPath, initial);
   const signOut = useAction();
   const refreshDirectory = useAction();
   useEffect(() => {
@@ -25,6 +45,7 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
 
   if (session.data && !session.data.required) return children();
   if (session.data?.user) return children({
+    initialRead: session.data.initialRead,
     user: session.data.user,
     accessAdmin: session.data.accessAdmin === true,
     pageAccess: session.data.pageAccess,

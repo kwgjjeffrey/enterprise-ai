@@ -12,7 +12,7 @@ export const META = {
   "priority": "critical",
   "origin": "requirement",
   "status": "active",
-  "statusReason": "Reviewed Run 20261225T065858Z-6a0d068c Round 3, 27 assertions, expected lost acknowledgement, cleanup and four captures including mobile and assisted replies. Checked echo recovery leaves the next draft intact.",
+  "statusReason": "Reviewed Run 20261226T041923Z-f3ff5d07 Round 4. 30 checks covered people selection, a receipt-bound group, content navigation, live delivery, signed-in Page state and responsive composition.",
   "effects": "isolated-write",
   "locks": [
     "write:office-unread"
@@ -67,20 +67,24 @@ export async function run(ctx) {
     const name = marker + " Product";
     await p.setViewportSize({ width: 1440, height: 900 });
     await p.goto(origin + "/messages");
-    await button("New chat").first().click();
+    await button("New group").click();
     const modal = p.getByRole("dialog");
-    await check("No empty direct requests", await button("Start chat").isDisabled(), true);
-    await role("radio", "Group").click();
+    await check("Creating a group needs a recipient", await button("Create group").isDisabled(), true);
+    await check("No private chat mode selector", await modal.getByRole("radio").count(), 0);
     await box("Group name").fill(name);
-    await modal.getByRole("combobox").click();
     await box("Search people").fill("collaborator@regression");
-    await p.getByRole("option").filter({ hasText: "Regression Collaborator" }).waitFor();
+    const choice = modal.getByRole("checkbox", { name: /Regression Collaborator/ });
+    await choice.waitFor();
     await ctx.screenshot("Choose registered group members");
-    await p.keyboard.press("ArrowDown");
-    await p.keyboard.press("Enter");
-    if (await box("Search people").isVisible()) await p.keyboard.press("Escape");
-    await check("Nested picker does not close the group draft", await modal.isVisible(), true);
+    await box("Search people").press("Enter");
+    await check("Enter selects the matching person and leaves the group draft open",
+      [await modal.isVisible(), await choice.isChecked()], [true, true]);
+    // The previous read conversation may still be mounted while navigation
+    // starts. Only inspect the room in this operation's own receipt.
+    const receipt = p.waitForResponse((r) => r.request().method() === "POST" && r.url() === origin + "/api/messages");
     await button("Create group").click();
+    const createdRoom = await (await receipt).json();
+    await p.waitForURL(origin + "/messages/" + createdRoom.id);
     await p.getByRole("log").waitFor();
     const id = new URL(p.url()).pathname.split("/").at(-1),
       path = "/api/messages/" + id;
@@ -174,14 +178,15 @@ export async function run(ctx) {
       await p.locator("[data-highlight=true]").getAttribute("data-seq"),
       "4",
     );
-    await button("Clear search").click();
+    await check("Picking a message restores the chat list", await box("Search conversations and messages").inputValue(), "");
     await button("Chat options").click();
     await role("menuitem", "Pin chat").click();
     await p.locator(".im-room-link[aria-current] [aria-label=Pinned]").waitFor();
     await button("Chat options").click();
     await role("menuitem", "Mute").click();
     await p.locator(".im-room-link[aria-current] [aria-label=Muted]").waitFor();
-    await button("Chat details").click();
+    await button("Chat options").click();
+    await role("menuitem", "Chat details").click();
     await button("Edit group").click();
     await box("Group name").fill(name + " update");
     await button("Save changes").click();
@@ -263,8 +268,8 @@ export async function run(ctx) {
     await check("Group timeline fits phone width", await fits(), true);
     await ctx.screenshot("Group conversation on mobile");
     await role("link", "Back to chats").click();
-    await button("New chat").first().waitFor();
-    await role("tab", "Groups").click();
+    await button("New group").waitFor();
+    await check("No redundant tabs in the mobile inbox", await p.locator(".im-sidebar [role=tab]").count(), 0);
     await check("Mobile inbox fits", await fits(), true);
     await p.setViewportSize({ width: 1360, height: 870 });
     const search = await inbox({ q: marker });

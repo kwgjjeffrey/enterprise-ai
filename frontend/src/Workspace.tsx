@@ -1,3 +1,5 @@
+import { DocsIntent, DocsVisit, docsVisit, useDocsNavigation } from "@/lib/docs-navigation";
+import { useOfficeEvents } from "@/lib/office-events";
 import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { createPageTransition, pageAccess, PageTransition, usePageTransition } from "@/lib/page-transition";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
@@ -6,7 +8,7 @@ import { authorizeTracePreview } from "./lib/trace-preview";
 import { observePageCommit } from "./lib/performance";
 import { pageRoutes } from "./lib/pages/catalog";
 import type { ScreenId } from "./screen-ids";
-import { type ReactNode, Suspense, useLayoutEffect, useEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, useContext, useMemo, useLayoutEffect, useEffect, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import {
   BriefcaseBusiness,
@@ -28,7 +30,7 @@ import { Button } from "@/components/ui/button";
 import { jobListPage } from "./features/job/schema";
 import { talentListPage } from "./features/talent/schema";
 import { CreateMenu } from "./components/create-menu";
-import type { PageAccess, SessionControls } from "./features/auth/AuthGate";
+import type { InitialRead, PageAccess, SessionControls } from "./features/auth/AuthGate";
 import { AccountMenu } from "./features/auth/AccountMenu";
 import { createPageBridge, PageBridgeContext } from "./features/chat/page-bridge";
 import { AppSwitcher, DraftGuard, applicationAt, useApplications } from "./features/workspace/Applications";
@@ -38,7 +40,7 @@ import { PortablePage } from "./features/pages/PortablePage";
 import { customPageDirectory } from "./features/pages/custom-pages";
 import { ChatDraftContext, type PromptDraft } from "./features/chat/draft-context";
 
-import { screens } from "./screens";
+import { DocumentScreen, screens } from "./screens";
 import { screen } from "./lib/screen";
 
 const Permissions = screen("permissions", async () => {
@@ -56,10 +58,30 @@ const AssistantPanel = screen(
   ),
 );
 
-function SemanticPageAccess({ children, initial }: { children: ReactNode; initial?: PageAccess | null }) {
+function SemanticPageAccess({ children, initial, entry }: {
+  children: ReactNode;
+  initial?: PageAccess | null;
+  entry?: InitialRead;
+}) {
   const location = useLocation();
   const uri = location.pathname + location.search;
   const transition = usePageTransition();
+  const intent = useContext(DocsIntent);
+  // Keep the first read attached to this visit across hash-only changes
+  // (for instance opening the assistant). Its payload is consumed once.
+  const [firstRead] = useState(entry);
+  const visit = useMemo(() =>
+    intent && (location.pathname === "/docs" || location.pathname.startsWith("/docs/"))
+      ? docsVisit(firstRead) : undefined, [intent, location.pathname, firstRead]);
+  useEffect(() => () => visit?.dispose(), [visit]);
+  useOfficeEvents("docs", (id) => {
+    intent?.invalidate(id);
+    if (id) visit?.invalidate(id);
+  }, !!visit);
+  useOfficeEvents("sheets", (id) => {
+    intent?.invalidate(id);
+    if (id) visit?.invalidate(id);
+  }, !!visit);
   const [checked, setDecision] = useState<PageAccess | undefined>(() =>
     initial?.uri === uri ? initial : undefined,
   );
@@ -82,9 +104,19 @@ function SemanticPageAccess({ children, initial }: { children: ReactNode; initia
   useEffect(() => {
     if (covered) return;
     const controller = new AbortController();
-    pageAccess(uri, controller.signal)
-      .then((response) => { if (!controller.signal.aborted) setDecision(response); })
+    if (visit) {
+      screens.docs.preload();
+      if (location.pathname !== "/docs") DocumentScreen.preload();
+    }
+    const access = intent && visit?.start(uri, intent);
+    (access ?? pageAccess(uri, controller.signal))
+      .then((response) => {
+        if (controller.signal.aborted) return;
+        if (!response.allowed || response.error) visit?.dispose();
+        setDecision(response);
+      })
       .catch((error) => {
+        if (!controller.signal.aborted) visit?.dispose();
         if (!controller.signal.aborted)
           setDecision({
             uri,
@@ -92,11 +124,11 @@ function SemanticPageAccess({ children, initial }: { children: ReactNode; initia
           });
       });
     return () => controller.abort();
-  }, [covered, uri]);
+  }, [covered, uri, intent, visit, location.pathname]);
   if (!covered || !decision) return <WorkspaceSkeleton label="Checking page access" />;
   if (decision.error) return <p role="alert">{decision.error}</p>;
   if (!decision.allowed) return <p role="alert">This page is not available to your account.</p>;
-  return children;
+  return visit ? <DocsVisit.Provider value={visit}>{children}</DocsVisit.Provider> : children;
 }
 
 const sections = [
@@ -124,6 +156,7 @@ const sections = [
 export function Workspace({ session }: { session?: SessionControls }) {
   const location = useLocation();
   const [transition] = useState(createPageTransition);
+  const docs = useDocsNavigation();
   const firstLocation = useRef<typeof location | null>(location);
   if (firstLocation.current !== location) firstLocation.current = null;
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
@@ -150,7 +183,8 @@ export function Workspace({ session }: { session?: SessionControls }) {
   const [pageBridge] = useState(() =>
     createPageBridge((route) => {
       const target = new URL(route, window.location.origin);
-      navigateRef.current({ pathname: target.pathname, search: target.search, hash: window.location.hash });
+      navigateRef.current({ pathname: target.pathname, search: target.search, hash: window.location.hash },
+        target.pathname === "/messages" ? { state: { inbox: true } } : undefined);
     }),
   );
   const [assistantOpen, setAssistantOpen] = useState(() => {
@@ -283,6 +317,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
       }}
     >
       <PageBridgeContext.Provider value={pageBridge}>
+        <DocsIntent.Provider value={session?.user.id ? docs : null}>
         <div
           className="workspace-shell"
           data-office={office}
@@ -446,7 +481,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
                             route.screen === "semantics" ? (
                               renderScreen(route.screen)
                             ) : (
-                              <SemanticPageAccess initial={initialPageAccess}>
+                              <SemanticPageAccess initial={initialPageAccess} entry={firstLocation.current ? session?.initialRead : undefined}>
                                 {renderScreen(route.screen)}
                               </SemanticPageAccess>
                             )
@@ -477,6 +512,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
             {assistantMounted && <AssistantPanel userId={session?.user.id} closeAction={closeAssistant} />}
           </aside>
         </div>
+        </DocsIntent.Provider>
       </PageBridgeContext.Provider>
     </ChatDraftContext.Provider>
   );

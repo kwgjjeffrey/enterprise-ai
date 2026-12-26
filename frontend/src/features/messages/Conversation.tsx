@@ -14,12 +14,12 @@ import {
   ArrowDown,
   ArrowUp,
   FileText,
-  MessageCircle,
   Paperclip,
   SendHorizontal,
   Sparkles,
   X,
 } from "lucide-react";
+import { avatarFor } from "./avatars";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import type { RegisteredPerson } from "@/components/omni/people-source";
 import {
@@ -35,7 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useChatDraft } from "@/features/chat/draft-context";
 import { useOfficeResource } from "@/lib/office-resource";
 import { usePageForm } from "@/lib/pages/use-form";
-import { address, agentName, day, displaySize, type Hit, type Message, type Room, sameDay } from "./model";
+import { address, agentName, displaySize, type Hit, type Message, type Room, sameDay } from "./model";
 import { deliver } from "./delivery";
 import { useMessaging } from "./mailbox";
 import { PendingMessage } from "./PendingMessage";
@@ -500,7 +500,7 @@ function Chat({
     >
       {testPeer ? (
         <header className="im-header im-peer-header">
-          <PersonAvatar name={testPeer.displayName} size={36} />
+          <PersonAvatar name={testPeer.displayName} src={avatarFor(testPeer.id, testPeer.avatarUrl)} size={36} />
           <div>
             <h2>{testPeer.displayName}</h2>
             <small>Test view · {subject}</small>
@@ -610,31 +610,14 @@ function Chat({
                     Earlier messages
                   </Button>
                 )}
-                {!data.items.length && !outbox.items.length && (
-                  <div className="im-no-messages">
-                    <MessageCircle size={33} strokeWidth={1.5} />
-                    <h3>{subject}</h3>
-                    <p>
-                      {testRoom
-                        ? testPeer
-                          ? "Send a reply from this test contact."
-                          : "This chat is private to you. Compare both sides here."
-                        : room.kind === "group"
-                          ? "Everyone in the group can read this chat."
-                          : "Only the two of you can read this chat."}
-                    </p>
-                  </div>
-                )}
                 {data.items.map((m, index) => (
                   <Fragment key={m.id}>
-                    {(!index || !sameDay(m.sentAt, data.items[index - 1].sentAt)) && (
-                      <div className="im-day">{day(m.sentAt)}</div>
-                    )}
                     {m.seq === unreadAt && m.senderId !== userId && (
                       <div className="im-unread">New messages</div>
                     )}
                     <MessageRow
                       editRef={editableId === m.id ? editLast : undefined}
+                      group={room.kind === "group"}
                       testSender={testContacts.some((t) => t.id === m.senderId)}
                       grouped={Boolean(
                         index &&
@@ -769,38 +752,6 @@ function Chat({
               </Button>
             </div>
           )}
-          <Textarea
-            ref={composer}
-            className="im-text"
-            rows={1}
-            aria-label={testPeer ? "Message as " + testPeer.displayName : "Message"}
-            placeholder={testPeer ? "Reply as " + testPeer.displayName : "Message " + room.name}
-            maxLength={form.view.params.properties.body.maxLength}
-            value={body}
-            onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.change({ body: e.target.value })}
-            disabled={form.pending || blocked}
-            onPaste={(event: ClipboardEvent<HTMLTextAreaElement>) => {
-              if (event.clipboardData.files.length) {
-                event.preventDefault();
-                choose(event.clipboardData.files);
-              }
-            }}
-            onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
-              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-              if (event.key === "Enter" && !event.shiftKey && !event.altKey) {
-                event.preventDefault();
-                if (!event.repeat) submit();
-              } else if (event.key === "Escape" && waiting) setWaiting(undefined);
-              else if (event.key === "Escape" && replyId) form.change({ replyTo: "" });
-              else if (event.key === "Escape" && showFind) closeFind();
-              else if (event.key === "ArrowUp" && !dirty && !replyId && !event.altKey && !event.shiftKey) {
-                if (editLast.current) {
-                  event.preventDefault();
-                  editLast.current();
-                }
-              }
-            }}
-          />
           <div className="im-tools">
             <EmojiButton disabled={!available} insert={typeEmoji} />
             <Input
@@ -827,33 +778,61 @@ function Chat({
             >
               <Paperclip />
             </Button>
+          <Textarea
+            ref={composer}
+            className="im-text"
+            rows={1}
+            aria-label={testPeer ? "Message as " + testPeer.displayName : "Message"}
+            placeholder={testPeer ? "Reply as " + testPeer.displayName : "Message " + room.name}
+            aria-keyshortcuts="Enter Shift+Enter"
+            maxLength={form.view.params.properties.body.maxLength}
+            value={body}
+            onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.change({ body: e.target.value })}
+            disabled={form.pending || blocked}
+            onPaste={(event: ClipboardEvent<HTMLTextAreaElement>) => {
+              if (event.clipboardData.files.length) {
+                event.preventDefault();
+                choose(event.clipboardData.files);
+              }
+            }}
+            onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Enter" && !event.shiftKey && !event.altKey) {
+                event.preventDefault();
+                if (!event.repeat) submit();
+              } else if (event.key === "Escape" && waiting) setWaiting(undefined);
+              else if (event.key === "Escape" && replyId) form.change({ replyTo: "" });
+              else if (event.key === "Escape" && showFind) closeFind();
+              else if (event.key === "ArrowUp" && !dirty && !replyId && !event.altKey && !event.shiftKey) {
+                if (editLast.current) {
+                  event.preventDefault();
+                  editLast.current();
+                }
+              }
+            }}
+          />
             {!testPeer && (
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                title="Draft a request to summarize this conversation"
+                size="icon-sm"
+                aria-label="Summarize"
+                title="Summarize conversation"
                 onClick={ask}
               >
                 <Sparkles />
-                Summarize
               </Button>
             )}
-            <span>
-              {!data
-                ? "Opening chat…"
-                : body.length > 15500
-                  ? body.length + " / 16000"
-                  : "Shift + Enter for a new line"}
-            </span>
+            {body.length > 15500 && <span>{body.length} / 16000</span>}
             <Button
               type="submit"
               className="im-send"
-              size="sm"
+              size="icon"
+              aria-label="Send"
+              title="Send (Enter)"
               disabled={!dirty || preparing || blocked || form.pending || Boolean(waiting || unavailable)}
             >
               <SendHorizontal />
-              Send
             </Button>
           </div>
         </form>

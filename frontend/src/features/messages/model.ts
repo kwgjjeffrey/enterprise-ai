@@ -109,21 +109,9 @@ export function upload(file: File): Promise<Upload> {
 }
 const timeFormat = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
 const dayFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
-const dateFormat = new Intl.DateTimeFormat("en", {
-  month: "long",
-  day: "numeric",
-  weekday: "long",
-  year: "numeric",
-});
 export function sameDay(a: number, b: number) {
   return new Date(a).toDateString() === new Date(b).toDateString();
 }
 export function time(ms: number, short = false) {
   return short && !sameDay(Date.now(), ms) ? dayFormat.format(ms) : timeFormat.format(ms);
-}
-export function day(ms: number) {
-  if (sameDay(Date.now(), ms)) return "Today";
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  return sameDay(yesterday.getTime(), ms) ? "Yesterday" : dateFormat.format(ms);
 }

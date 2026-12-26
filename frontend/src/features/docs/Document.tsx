@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type RegisteredPerson } from "@/components/omni/people-source";
 import { useAction, useApi } from "@/lib/api";
+import { useDocsIntent, useDocsVisit } from "@/lib/docs-navigation";
 import { useOfficeDraft } from "@/lib/office-draft";
 import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { usePageForm, type FormController } from "@/lib/pages/use-form";
@@ -92,6 +93,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
   const state = useSyncExternalStore(sync.subscribe, sync.snapshot);
   const { info, dirty, blocked } = state;
   const { hash, state: route } = useLocation();
+  const intent = useDocsIntent();
   const connection = useOfficeConnection();
   const peers = usePresence(sync, !info.archived && !blocked && info.members.length > 1);
   const editorExtensions = useMemo(() => extensions(sync, userId), [sync, userId]);
@@ -241,6 +243,11 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
   useOfficeEvents("docs", (id) => {
     if (!id || id === info.id) sync.notify();
   });
+  // The socket may already have announced its initial sync while the editor
+  // chunk or local journal was loading. Catch up with deltas after mounting.
+  useEffect(() => {
+    if (connection === "online") sync.notify();
+  }, [sync, connection]);
   useEffect(() => {
     if (dirty) void sync.flush().catch(() => {});
     const wake = () => {
@@ -495,6 +502,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
       <div className="docs-document-bar">
         <Link
           className="docs-back"
+          {...intent?.("/docs")}
           aria-label="Back to documents"
           title="Back to documents"
           to={{ pathname: "/docs", hash }}
@@ -1014,7 +1022,7 @@ export default function DocumentScreen({ id, userId }: { id: string; userId: str
   const [state, setState] = useState<{ sync?: DocumentSync; input?: FirstInput; error?: string }>({});
   const { hash, state: route } = useLocation();
   const ticket = useRef(route?.accessTicket);
-  const fileTicket = useRef(route?.fileTicket);
+  const visit = useDocsVisit();
   const reload = useMemo(
     () => () => {
       setState({});
@@ -1031,7 +1039,7 @@ export default function DocumentScreen({ id, userId }: { id: string; userId: str
       setState({ sync: current, input: staged.input });
       return () => current?.close();
     }
-    void DocumentSync.open(id, userId, abort.signal, fileTicket.current)
+    void DocumentSync.open(id, userId, abort.signal, visit)
       .then((sync) => {
         if (abort.signal.aborted) {
           sync.close();

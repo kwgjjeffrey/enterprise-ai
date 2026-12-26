@@ -28,7 +28,7 @@ export const META = {
     "frontend/vite.config.js",
     "frontend/src/features/workspace"
   ],
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 1, 5 assertions, observations and cleanup. Checked The requested module was blocked and app navigation is still available, Recovery and navigation reuse the original browser document, No requests for hiring records."
+  "statusReason": "Reviewed Run 20261226T041923Z-f3ff5d07 Round 4. Five checks covered retry after a module failure, the app switcher and no recruitment record requests."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -63,7 +63,7 @@ export async function run(ctx) {
   };
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(origin + "/messages");
-  const chats = p.getByRole("heading", { name: "Chats", exact: true });
+  const chats = p.getByRole("complementary", { name: "Chats", exact: true });
   await chats.waitFor();
   await ctx.assert("Messages loads without the Docs editor or other feature entry points",
     paths.filter(path => /^\/assets\/(?:Docs|Document|Calendar|Sheets|Workbook|AssistantPanel|People|TalentList|Applications|Leads|Jobs|Tasks)-/.test(path)),

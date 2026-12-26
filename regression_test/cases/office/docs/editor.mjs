@@ -24,7 +24,7 @@ export const META = {
     "frontend/src/lib/office-draft.ts",
     "server/src/documents"
   ],
-  "statusReason": "Reviewed Run 20261225T013009Z-ea1ef920 Round 5. All 19 assertions passed. Screenshots show a near-selection action on the first word and the exact active highlight during composition. The injected update outage recovers once and fixture cleanup ran."
+  "statusReason": "Reviewed Run 20261226T041923Z-f3ff5d07 Round 4. 19 checks covered immediate typing, selection comments, sharing, interrupted save, the initial protected snapshot, journal recovery and version restore."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -221,9 +221,24 @@ export async function run(ctx) {
     p.once("dialog", (prompt) => {
       void prompt.accept().catch(() => {});
     });
-    const snapshot = p.waitForResponse((r) => r.url() === origin + "/api/docs" + path + "?since=0");
-    await p.reload();
-    await ctx.assert("Recovery opens a fresh authenticated snapshot", (await snapshot).status(), 200);
+    // A top-level navigation may carry the same protected read in the HTML.
+    // Check the actual snapshot in either transport, before the local replay.
+    const url = origin + "/api/docs" + path + "?since=0";
+    const fresh = await read();
+    let delivered;
+    const capture = (r) => {
+      if (r.ok() && r.url() === url) delivered = r;
+    };
+    p.on("response", capture);
+    const navigation = await p.reload();
+    await editor.waitFor();
+    p.off("response", capture);
+    const payload = (await navigation.text()).match(/<script id="docs-entry" type="application\/json">([^<]*)<\/script>/);
+    const entry = payload && JSON.parse(payload[1]);
+    const snapshot = delivered ? await delivered.json() :
+      entry?.session.pageAccess?.allowed && origin + entry.path === url ? entry.data : null;
+    await ctx.assert("Recovery opens a fresh authenticated snapshot",
+      [snapshot.id, snapshot.revision, Boolean(snapshot.snapshot)], [fresh.id, fresh.revision, true]);
     await editor.getByText("Added by a collaborator. Offline draft.").waitFor();
     await button("Retry").waitFor();
     await p.unroute(interrupted);

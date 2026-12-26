@@ -1,0 +1,307 @@
+/* The two surfaces separate search from selection without an extra rule. */
+[data-slot="dialog-content"].im-group-dialog {
+  --group-wash: #f2f3f5;
+  --group-quiet: #778079;
+  --group-active: #12835a;
+  width: min(760px, calc(100vw - 44px));
+  max-width: none;
+  height: min(554px, calc(100dvh - 60px));
+  border-radius: 17px;
+  padding: 0;
+  overflow: hidden;
+  color: #202422;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px #14241b18,
+    0 18px 64px #14241b21;
+  gap: 0;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.im-group-dialog form {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: 46% minmax(0, 1fr);
+  grid-template-rows: 70px minmax(0, 1fr) auto;
+  grid-template-areas: "contacts title" "contacts picked" "contacts actions";
+}
+.im-group-dialog :is(input, button) {
+  box-shadow: none;
+}
+.im-group-dialog button:focus-visible,
+.im-group-dialog label:has(:focus-visible) {
+  outline: 2px solid #11865f;
+  outline-offset: -2px;
+}
+.im-choose {
+  grid-area: contacts;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: var(--group-wash);
+}
+.im-member-search {
+  position: relative;
+  margin: 20px 20px 10px;
+}
+.im-member-search > svg,
+.im-member-search > button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #878e91;
+}
+.im-member-search > svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.65;
+  pointer-events: none;
+  left: 10px;
+  z-index: 1;
+}
+.im-member-search > button {
+  right: 6px;
+}
+.im-group-dialog .im-member-search input {
+  height: 33px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 4px 35px 4px 33px;
+  font-weight: 400;
+  font-size: 14px;
+  background: #fff;
+}
+.im-member-search input:focus {
+  border-color: #b4c8bf;
+}
+.im-roster,
+.im-picked {
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #70777550 transparent;
+}
+.im-roster {
+  padding-bottom: 14px;
+  flex: 1;
+}
+.im-index-letter {
+  color: #79817e;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 12px 0 5px 53px;
+}
+.im-choice,
+.im-selected {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 52px;
+  font-size: 15px;
+  line-height: 20px;
+  color: #1f2522;
+  font-weight: 410;
+}
+.im-choice {
+  cursor: pointer;
+  padding: 6px 19px 6px 23px;
+}
+.im-choice:hover,
+.im-choice:has(:focus-visible) {
+  background: #e5e7ea;
+}
+.im-choice:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.im-check {
+  display: grid;
+  place-content: center;
+  place-items: center;
+  width: 18px;
+  flex: none;
+}
+.im-check input,
+.im-check svg {
+  grid-area: 1 / 1;
+}
+.im-group-dialog .im-check input {
+  appearance: none;
+  display: block;
+  width: 17px;
+  height: 17px;
+  border: 1px solid #a1a7aa;
+  border-radius: 50%;
+  outline: none;
+  background: transparent;
+  margin: 0;
+}
+.im-group-dialog .im-check input:checked {
+  background: #11a573;
+  border-color: #11a573;
+}
+.im-check svg {
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+  color: white;
+  stroke-width: 2.2;
+}
+.im-person-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.im-person-name small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--group-quiet);
+}
+.im-roster-title {
+  grid-area: title;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 24px;
+  gap: 10px;
+}
+.im-roster-title [data-slot="dialog-title"] {
+  font-size: 16px;
+  font-weight: 560;
+}
+.im-roster-title > span {
+  color: #848b90;
+  font-size: 13px;
+}
+.im-picked {
+  grid-area: picked;
+  padding: 0 18px 4px 24px;
+}
+.im-selected > button {
+  color: #abb0b4;
+  padding: 0;
+  flex: none;
+}
+.im-selected > button:hover {
+  color: #59635f;
+  background: transparent;
+}
+.im-selected > button svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+  stroke: white;
+  stroke-width: 1.8;
+}
+.im-group-footer {
+  grid-area: actions;
+  display: flex;
+  flex-direction: column;
+  padding: 13px 24px 25px;
+  gap: 17px;
+  min-width: 0;
+}
+.im-group-footer [role="alert"] {
+  color: #a23826;
+  font-size: 13px;
+}
+.im-group-dialog .im-group-footer input {
+  padding: 6px 0;
+  height: 36px;
+  font-size: 14px;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid #e6e9e7;
+}
+.im-group-footer input:focus {
+  border-color: var(--group-active);
+}
+.im-group-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+}
+.im-group-actions button {
+  width: 121px;
+  border: 0;
+  height: 34px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 510;
+}
+.im-group-actions button[type="button"] {
+  background: #eff0f1;
+  color: #242a27;
+}
+.im-group-actions button[type="submit"] {
+  background: var(--group-active);
+  color: white;
+}
+.im-group-actions button:hover {
+  filter: brightness(0.94);
+}
+@media (max-width: 650px) {
+  [data-slot="dialog-content"].im-group-dialog {
+    height: min(730px, calc(100dvh - 24px));
+    width: calc(100vw - 24px);
+  }
+  .im-group-dialog form {
+    grid-template-areas: "title" "picked" "contacts" "actions";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 48px auto minmax(0, 1fr) auto;
+  }
+  .im-group-dialog .im-member-search input,
+  .im-group-dialog .im-group-footer input {
+    font-size: 16px;
+  }
+  .im-roster-title {
+    padding-inline: 16px;
+  }
+  .im-member-search {
+    margin: 12px 13px 4px;
+  }
+  .im-picked {
+    display: flex;
+    gap: 12px;
+    padding: 0 16px;
+  }
+  .im-selected {
+    gap: 2px;
+    width: 72px;
+    flex: none;
+    flex-direction: column;
+    position: relative;
+    padding: 4px 0 10px;
+  }
+  .im-selected .im-person-name {
+    max-width: 72px;
+    font-size: 12px;
+  }
+  .im-selected > button {
+    position: absolute;
+    top: -4px;
+    right: 2px;
+    background: transparent;
+    color: #89908d;
+  }
+  .im-selected > button svg {
+    width: 19px;
+    height: 19px;
+  }
+  .im-group-footer {
+    padding: 8px 16px 15px;
+    gap: 12px;
+  }
+  .im-group-actions button {
+    flex: 1;
+    height: 38px;
+  }
+}

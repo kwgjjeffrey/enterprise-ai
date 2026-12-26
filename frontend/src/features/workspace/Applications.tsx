@@ -30,6 +30,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useDocsIntent } from "@/lib/docs-navigation";
 import { useOfficeResource } from "@/lib/office-resource";
 import { blocksDraftNavigation, usePendingDrafts } from "@/lib/office-draft";
 import "./applications.css";
@@ -88,6 +89,7 @@ export function AppSwitcher({
   retry,
 }: Props & { compact: boolean }) {
   const { hash } = useLocation();
+  const intent = useDocsIntent();
   const group = registry.find((item) => item.applications.some((app) => app.id === active.id));
   return (
     <DropdownMenu>
@@ -140,7 +142,7 @@ export function AppSwitcher({
                 data-application={app.id}
                 className="app-picker-item"
                 aria-current={app.id === active.id ? "page" : undefined}
-                render={<Link to={{ pathname: app.home, hash }} />}
+                render={<Link to={{ pathname: app.home, hash }} {...(app.home === "/docs" && active.id !== app.id ? intent?.(app.home) : {})} />}
               >
                 <span className="app-tile">
                   <Glyph app={app} />

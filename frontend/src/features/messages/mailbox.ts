@@ -131,6 +131,8 @@ export function mailboxFor(workspace: object, account: string) {
   return mailbox;
 }
 export const Messaging = createContext<{
+  directory: ReturnType<typeof import("./use-directory").useDirectory>;
+  testContacts: import("@/components/omni/people-source").RegisteredPerson[];
   mailbox: Mailbox;
   open: (id?: string, at?: number) => void;
   updatePreference: (room: Room, field: "pinned" | "muted") => void;

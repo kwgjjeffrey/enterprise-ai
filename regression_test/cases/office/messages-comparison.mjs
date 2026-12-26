@@ -13,7 +13,7 @@ export const META = {
   "priority": "critical",
   "origin": "requirement",
   "status": "active",
-  "statusReason": "Reviewed Run 20261225T002917Z-ecc20c7e Round 7, 15 assertions, observations and cleanup. Checked Test contacts have no auth sessions, Directory and employee pickers exclude test identities, A real room rejects a test perspective.",
+  "statusReason": "Reviewed Run 20261226T041923Z-f3ff5d07 Round 4. 15 checks covered contact isolation, both participant views, narrow layout, quoted replies and removal by receipt.",
   "effects": "isolated-write",
   "locks": [
     "write:office-unread"
@@ -101,9 +101,19 @@ export async function run(ctx) {
     );
     await p.setViewportSize({ width: 1440, height: 900 });
     await p.goto(origin + "/messages");
-    await button("Chat with Lina Chen · Mock").waitFor();
-    await button("New test group").click();
-    await button("Compare").click();
+    await button("New group").click();
+    for (const name of ["Kai Lin", "Lina Chen", "Mia Zhou"]) {
+      await p.getByRole("checkbox", { name: new RegExp(name) }).check();
+    }
+    await p.getByRole("textbox", { name: "Group name" }).fill("Mock group");
+    // The previous read conversation may still be mounted while navigation
+    // starts. Only inspect the room in this operation's own receipt.
+    const receipt = p.waitForResponse((r) => r.request().method() === "POST" && r.url() === origin + "/api/messages");
+    await button("Create group").click();
+    const createdRoom = await (await receipt).json();
+    await p.waitForURL(origin + "/messages/" + createdRoom.id);
+    await button("Chat options").click();
+    await p.getByRole("menuitem", { name: "View as test contact" }).click();
     await peer.waitFor();
     const groupPath = root + "/" + new URL(p.url()).pathname.split("/").at(-1);
     const first = marker + " · Ready for review?";

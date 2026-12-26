@@ -5,6 +5,14 @@
 export const screenChunks = {
   includeDependenciesRecursively: false,
   groups: [
+    // Large dependencies must not inherit a new URL from the build revision
+    // or the dynamic import map of every other product in the application.
+    { name: "react", test: /\/node_modules\/(?:react|react-dom|scheduler)\//, priority: 70 },
+    { name: "router", test: /\/node_modules\/react-router(?:-dom)?\//, priority: 69 },
+    { name: "tracing", test: /\/node_modules\/@opentelemetry\//, priority: 68, includeDependenciesRecursively: true },
+    { name: "validation", test: /\/node_modules\/ajv\//, priority: 67, includeDependenciesRecursively: true },
+    { name: "prosemirror", test: /\/node_modules\/(?:prosemirror-(?:model|state|view|transform|commands|history|keymap|inputrules)|orderedmap|rope-sequence|w3c-keyname)\//, priority: 66 },
+    { name: "collaboration", test: /\/node_modules\/(?:yjs|lib0|y-protocols)\//, priority: 65 },
     { name: "bootstrap", test: /\/src\/main\.tsx$/, priority: 50, includeDependenciesRecursively: true },
     { name: "Workspace", test: /\/src\/Workspace\.tsx$/, priority: 40, includeDependenciesRecursively: true },
     { name: "icons", test: /\/node_modules\/lucide-react\/dist\/esm\/icons\//, priority: 25, minShareCount: 2 },
@@ -23,6 +31,39 @@ export function checkScreenChunks() {
   return {
     name: "enterprise-screen-boundaries",
     apply: "build",
+    // Expand release-specific imports only in an authenticated Docs
+    // response. The browser can transfer the shell, styles and editor
+    // concurrently without executing product code before AuthGate.
+    transformIndexHtml: {
+      order: "post",
+      handler(html, { bundle }) {
+        const chunks = Object.values(bundle).filter((item) => item.type === "chunk");
+        const seen = new Set();
+        const links = (name) => {
+          const entry = chunks.find((chunk) => chunk.moduleIds.some((id) => id.endsWith(name)));
+          if (!entry) throw new Error("Missing preload entry " + name);
+          const files = [];
+          function collect(chunk) {
+            if (seen.has(chunk.fileName)) return;
+            seen.add(chunk.fileName);
+            files.push(chunk.fileName);
+            for (const css of chunk.viteMetadata?.importedCss ?? []) {
+              if (!seen.has(css)) files.push(css);
+              seen.add(css);
+            }
+            for (const dependency of chunk.imports) collect(bundle[dependency]);
+          }
+          collect(entry);
+          return files.map((path) =>
+            '<link rel="' + (path.endsWith(".css") ? "stylesheet" : "modulepreload") + '" crossorigin href="/' + path + '">'
+          ).join("");
+        };
+        links("/src/main.tsx"); // Already in the static entry.
+        const list = links("/src/Workspace.tsx") + links("/src/features/docs/Docs.tsx");
+        const editor = links("/src/features/docs/Document.tsx");
+        return html.replace("</head>", "<!--docs-preload:" + list + "--><!--editor-preload:" + editor + "--></head>");
+      },
+    },
     generateBundle(_, bundle) {
       const chunks = Object.values(bundle).filter((output) => output.type === "chunk");
       const closure = (file) => {

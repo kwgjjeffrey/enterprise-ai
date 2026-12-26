@@ -7,7 +7,9 @@ import { useOfficeDraft } from "@/lib/office-draft";
 import { useAction } from "@/lib/api";
 import { usePageTransition } from "@/lib/page-transition";
 import { usePageForm } from "@/lib/pages/use-form";
-import { Inbox, NewChat, Welcome } from "./Inbox";
+import { Inbox } from "./Inbox";
+import { NewGroup } from "./GroupDialog";
+import { useDirectory } from "./use-directory";
 import { Conversation } from "./Conversation";
 import { address, chatUrl, type Hit, type Room, write } from "./model";
 import { messagesPage } from "./schema";
@@ -26,11 +28,12 @@ export function Messages({ userId = "" }: { userId?: string }) {
   const [switching, setSwitching] = useState<{ id?: string; at?: number; from: string }>();
   const [navigationError, setNavigationError] = useState("");
   const controller = useRef<AbortController>(undefined);
-  const [newRoom, setNewRoom] = useState<string>();
+  // The create receipt is authoritative while the refreshed inbox is in flight.
+  const [newRoom, setNewRoom] = useState<{ id: string; peerId?: string }>();
   const preparing = switching?.from === location.key ? switching : undefined;
   const selected = preparing ? preparing.id : id;
   const open = useCallback(
-    async (next?: string, at?: number) => {
+    async (next?: string, at?: number, replace = false) => {
       controller.current?.abort();
       const control = new AbortController();
       controller.current = control;
@@ -47,7 +50,7 @@ export function Messages({ userId = "" }: { userId?: string }) {
       try {
         const prepare = await transition.prepare(uri, control.signal);
         if (!control.signal.aborted)
-          navigate(uri + window.location.hash, { state: { accessTicket: prepare() } });
+          navigate(uri + window.location.hash, { replace, state: { accessTicket: prepare() } });
       } catch (failure) {
         if (control.signal.aborted) return;
         setSwitching(undefined);
@@ -81,25 +84,28 @@ export function Messages({ userId = "" }: { userId?: string }) {
   const search = useOfficeResource<{ items: Hit[] }>(
     query ? "/api/messages/search?" + new URLSearchParams({ q: query }) : null,
   );
-  const contacts = useOfficeResource<RegisteredPerson[]>(!id || creating || query ? "/api/evaluators" : null);
+  const contacts = useOfficeResource<{ people: RegisteredPerson[] }>("/api/people", userId);
+  const directory = useDirectory(userId, contacts.data?.people, inbox.data?.testContacts, inbox.data?.rooms);
   useOfficeEvents("messages", () => {
     inbox.refresh();
     search.refresh();
   });
-  useOfficeEvents("people", contacts.refresh, !id || creating);
+  useOfficeEvents("people", contacts.refresh);
   const intent = useRef<{ key: string; clientId: string }>(undefined);
   const all = inbox.data?.rooms ?? [];
   const testContacts = inbox.data?.testContacts ?? [];
   const active = all.find((room) => room.id === selected);
   useEffect(() => {
-    if (inbox.denied) mailbox.retain([]);
-    else if (inbox.data) {
+    if (inbox.denied) {
+      mailbox.retain([]);
+      setNewRoom(undefined);
+    } else if (inbox.data) {
       mailbox.retain(inbox.data.rooms);
-      if (inbox.data.rooms.some((room) => room.id === newRoom)) setNewRoom(undefined);
+      if (newRoom && inbox.data.rooms.some((room) => room.id === newRoom.id)) setNewRoom(undefined);
     }
   }, [inbox.data, inbox.denied, mailbox, newRoom]);
   function show(next: boolean) {
-    if (!next) form.change({ name: "", memberIds: [], kind: "direct" });
+    form.change({ name: "", memberIds: [], kind: next ? "group" : "direct" });
     setCreating(next);
   }
   const filters = useRef<Record<string, unknown>>({});
@@ -111,7 +117,7 @@ export function Messages({ userId = "" }: { userId?: string }) {
     enabled: !id,
     error: inbox.error,
     options: () => ({
-      people: personOptions([...(contacts.data ?? []).filter((p) => p.id !== userId), ...testContacts]),
+      people: personOptions(q ? directory.findPeople(q) : directory.people),
     }),
     loaded: (): object | undefined =>
       searching || (!contacts.data && !contacts.error)
@@ -131,8 +137,12 @@ export function Messages({ userId = "" }: { userId?: string }) {
           clientId: intent.current.clientId,
         });
         intent.current = undefined;
-        show(false);
-        setNewRoom(result.id);
+        setCreating(false);
+        form.change({ q: "", name: "", memberIds: [], kind: "direct" });
+        setNewRoom({
+          id: result.id,
+          peerId: input.kind === "direct" ? (input.memberIds as string[])[0] : undefined,
+        });
         inbox.refresh();
         await open(result.id);
         return result;
@@ -148,58 +158,99 @@ export function Messages({ userId = "" }: { userId?: string }) {
   useOfficeDraft(
     creating && Boolean(String(form.values.name).trim() || (form.values.memberIds as string[]).length),
   );
+  const roomMatches = q ? directory.findChats(q) : all;
   const filtered: Room[] = all.filter(
     (room) =>
       form.values.filter === "all" ||
       (form.values.filter === "unread" ? room.unread > 0 : room.kind === "group"),
   );
-  const rooms: Room[] = q
-    ? filtered.filter((room) => room.name.toLocaleLowerCase().includes(q.toLocaleLowerCase()))
-    : filtered;
-  const searching: boolean = Boolean(q && (query !== q || (!search.data && !search.error)));
   const visibleIds = new Set(filtered.map((room) => room.id));
+  const matchingPeople = q && form.values.filter === "all" ? directory.findPeople(q) : [];
+  const peers = new Set(matchingPeople.map((person) => person.id));
+  const rooms: Room[] = !q
+    ? filtered
+    : [
+        ...roomMatches.filter((room) => visibleIds.has(room.id)),
+        ...filtered.filter((room) => room.peerId && peers.has(room.peerId) && !roomMatches.includes(room)),
+      ];
+  const searching: boolean = Boolean(
+    q &&
+    (query !== q ||
+      (!search.data && !search.error) ||
+      (!contacts.data && !contacts.error) ||
+      (directory.indexing && /[a-z]/i.test(q))),
+  );
   const hits: Hit[] =
-    q && !searching ? (search.data?.items ?? []).filter((hit) => visibleIds.has(hit.roomId)) : [];
+    q && query === q ? (search.data?.items ?? []).filter((hit) => visibleIds.has(hit.roomId)) : [];
+
+  // Resume a read conversation on desktop. Never mark an unread room read
+  // on launch or navigate away from a requested Agent inbox or phone list.
+  const resumed = useRef(false);
+  const layout = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (resumed.current || !inbox.data || id) return;
+    resumed.current = true;
+    if (
+      location.state?.inbox ||
+      location.search ||
+      (layout.current?.clientWidth ?? 0) <= 730 ||
+      preparing ||
+      q ||
+      creating ||
+      form.pending ||
+      layout.current?.contains(document.activeElement)
+    )
+      return;
+    const recent = all.reduce<Room | undefined>(
+      (last, room) => (!last || last.activityAt < room.activityAt ? room : last),
+      undefined,
+    );
+    if (recent?.lastSeq && !recent.unread) void open(recent.id, undefined, true);
+  }, [inbox.data, id, all, location, preparing, q, creating, form.pending, open]);
+
   const start = () => show(true);
-  const people = [...(contacts.data ?? []).filter((p) => p.id !== userId), ...testContacts];
-  const visiblePeople =
-    q && form.values.filter === "all"
-      ? people
-          .filter(
-            (p) =>
-              !rooms.some((r) => r.peerId === p.id) &&
-              [p.displayName, p.email, p.id].some((s) =>
-                s?.toLocaleLowerCase().includes(q.toLocaleLowerCase()),
-              ),
-          )
-          .slice(0, 12)
-      : [];
   const direct = (person: RegisteredPerson) => {
-    const existing = all.find((room) => room.peerId === person.id);
-    if (existing) return void open(existing.id);
+    const existing =
+      all.find((room) => room.peerId === person.id) ?? (newRoom?.peerId === person.id ? newRoom : undefined);
+    if (existing) {
+      form.change({ q: "" });
+      return void open(existing.id);
+    }
     void form.run("create", { kind: "direct", memberIds: [person.id], name: "" }).catch(() => {});
   };
   return (
-    <Messaging.Provider value={{ mailbox, open, updatePreference, updating: preferences.pending }}>
+    <Messaging.Provider
+      value={{ mailbox, open, directory, testContacts, updatePreference, updating: preferences.pending }}
+    >
       <div className="im-root">
         {preferences.error && <p role="alert">{preferences.error}</p>}
-        <div className="im-layout" data-active={Boolean(selected)}>
+        <div ref={layout} className="im-layout" data-active={Boolean(selected)}>
           <Inbox
             active={selected}
             form={form}
-            rooms={rooms}
+            rooms={q ? rooms.filter((room) => !room.peerId || !peers.has(room.peerId)) : rooms}
             all={all}
             hits={hits}
-            people={visiblePeople}
+            people={matchingPeople}
             direct={direct}
             searching={searching}
             start={start}
-            error={navigationError || inbox.error || search.error || (!creating && form.error) || undefined}
+            error={
+              navigationError ||
+              inbox.error ||
+              (q &&
+                (contacts.error ||
+                  (q === query && search.error) ||
+                  (directory.unavailable && "Pinyin search is unavailable."))) ||
+              (!creating && form.error) ||
+              undefined
+            }
             loaded={Boolean(inbox.data)}
             retry={() => {
               setNavigationError("");
               inbox.refresh();
               search.refresh();
+              contacts.refresh();
             }}
           />
           {selected ? (
@@ -212,21 +263,22 @@ export function Messages({ userId = "" }: { userId?: string }) {
               room={active}
               testContacts={testContacts}
               refreshRooms={inbox.refresh}
-              loaded={Boolean(inbox.data) && newRoom !== selected}
+              loaded={Boolean(inbox.data) && newRoom?.id !== selected}
               error={inbox.error}
             />
           ) : (
-            <Welcome
-              start={start}
-              form={form}
-              contacts={testContacts}
-              people={people.filter((p) => !testContacts.includes(p))}
-              direct={direct}
-              rooms={all}
-            />
+            <div className="im-idle" aria-hidden="true" />
           )}
         </div>
-        <NewChat contacts={testContacts} form={form} open={creating} show={show} />
+        {creating && (
+          <NewGroup
+            loading={!contacts.data && !contacts.error}
+            error={contacts.error}
+            retry={contacts.refresh}
+            form={form}
+            show={show}
+          />
+        )}
       </div>
     </Messaging.Provider>
   );

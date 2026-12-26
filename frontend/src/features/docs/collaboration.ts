@@ -3,7 +3,8 @@ import { yDocToProsemirrorJSON } from "@tiptap/y-tiptap";
 import { Awareness } from "y-protocols/awareness";
 import { ApiError, request } from "@/lib/api";
 import { forget, record, type JournalEntry } from "./journal";
-import { documentRead, readOpening, type Opening } from "./opening";
+import type { docsVisit } from "@/lib/docs-navigation";
+import { readOpening, type Opening } from "./opening";
 import {
   documentPath,
   errorMessage,
@@ -81,8 +82,8 @@ export class DocumentSync {
     return new DocumentSync(info, userId, rows, storageUnavailable);
   }
 
-  static async open(id: string, userId: string, signal: AbortSignal, ticket?: unknown) {
-    const data = await (documentRead.take(ticket, id, userId, signal) ?? readOpening(id, userId, signal));
+  static async open(id: string, userId: string, signal: AbortSignal, visit?: ReturnType<typeof docsVisit>) {
+    const data = await readOpening(id, userId, signal, visit);
     signal.throwIfAborted();
     return DocumentSync.fromOpening(data);
   }

@@ -1,12 +1,15 @@
 import { request } from "@/lib/api";
-import { initialOfficeRead } from "@/lib/initial-office-read";
+import type { docsVisit } from "@/lib/docs-navigation";
 import { recover } from "./journal";
 import { documentPath, type Replica } from "./network";
 
-export async function readOpening(id: string, userId: string, signal: AbortSignal) {
+export async function readOpening(
+  id: string, userId: string, signal: AbortSignal, visit?: ReturnType<typeof docsVisit>,
+) {
+  const path = documentPath(id) + "?since=0";
   let storageUnavailable = false;
   const [info, rows] = await Promise.all([
-    request<Replica>(documentPath(id) + "?since=0", { signal }),
+    visit?.take<Replica>(path, signal) ?? request<Replica>(path, { signal }),
     recover(JSON.stringify([userId, id])).catch(() => {
       storageUnavailable = true;
       return [];
@@ -20,7 +23,6 @@ export async function readOpening(id: string, userId: string, signal: AbortSigna
 }
 
 export type Opening = Awaited<ReturnType<typeof readOpening>>;
-export const documentRead = initialOfficeRead(readOpening);
 export type FirstInput = {
   text: string;
   start: number;

@@ -178,9 +178,13 @@ async fn main() -> anyhow::Result<()> {
     }
     if let Some(path) = std::env::var_os("ATS_FRONTEND_DIR") {
         let path = PathBuf::from(path);
-        app = app.fallback_service(
-            ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html"))),
-        );
+        let entry = workspace::bootstrap::Entry {
+            api: app.clone(),
+            index: path.join("index.html"),
+        };
+        let web = axum::middleware::from_fn_with_state(entry, workspace::bootstrap::docs);
+        let files = ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html")));
+        app = app.fallback_service(tower::ServiceBuilder::new().layer(web).service(files));
     }
     if let Some(path) = std::env::var_os("ATS_PAGE_RUNNER_DIR") {
         let path = PathBuf::from(path);

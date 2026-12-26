@@ -35,6 +35,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SemanticControl } from "@/components/semantic-control";
 import { useChatDraft } from "@/features/chat/draft-context";
+import { avatarFor } from "./avatars";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import { useAction } from "@/lib/api";
 import {
@@ -42,6 +43,7 @@ import {
   agentName,
   chatUrl,
   displaySize,
+  sameDay,
   type Message,
   reactions,
   type Reaction,
@@ -72,6 +74,7 @@ type RowProps = {
   roomId: string;
   testContact?: string;
   message: Message;
+  group: boolean;
   grouped: boolean;
   testSender: boolean;
   editRef?: Ref<() => void>;
@@ -88,6 +91,7 @@ export const MessageRow = memo(function MessageRow({
   roomId,
   testContact,
   message: m,
+  group,
   grouped,
   testSender,
   editRef,
@@ -208,7 +212,7 @@ export const MessageRow = memo(function MessageRow({
       <div className="im-line">
         {testSender ? (
           <span className="im-sender" title={m.senderName}>
-            <PersonAvatar name={m.senderName} src={m.avatarUrl} size={34} />
+            <PersonAvatar name={m.senderName} src={avatarFor(m.senderId, m.avatarUrl)} size={34} />
           </span>
         ) : (
           <Link
@@ -226,13 +230,15 @@ export const MessageRow = memo(function MessageRow({
           </Link>
         )}
         <div className="im-content">
-          <div className="im-byline">
-            <strong>{actor}</strong>
-            {m.agent && (
-              <span className="im-provenance">{robot ? "for " + m.senderName : "via " + name}</span>
-            )}
-            {m.editedAt && !m.removed && <small>edited</small>}
-          </div>
+          {((group && !mine) || m.agent || (m.editedAt && !m.removed)) && (
+            <div className="im-byline">
+              {((group && !mine) || m.agent) && <strong>{actor}</strong>}
+              {m.agent && (
+                <span className="im-provenance">{robot ? "for " + m.senderName : "via " + name}</span>
+              )}
+              {m.editedAt && !m.removed && <small>edited</small>}
+            </div>
+          )}
           {m.removed ? (
             <p className="im-recalled">Message recalled</p>
           ) : (
@@ -347,6 +353,7 @@ export const MessageRow = memo(function MessageRow({
         <div className="im-quick" role="group" aria-label="Message actions">
           <div className="im-message-info">
             <time dateTime={new Date(m.sentAt).toISOString()} title={new Date(m.sentAt).toLocaleString()}>
+              {!sameDay(Date.now(), m.sentAt) && time(m.sentAt, true) + " · "}
               {time(m.sentAt)}
             </time>
             {mine && !m.removed && readCount > 0 && (

@@ -58,7 +58,7 @@ export const search = text("Search conversations and messages", 160, {
   ui: {
     label: "Search conversations and messages",
     widget: "text",
-    placeholder: "Search chats and messages",
+    placeholder: "Search",
   },
 });
 export const messagesPage: PageSchema = {

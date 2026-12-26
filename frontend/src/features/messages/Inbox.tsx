@@ -3,17 +3,10 @@ import { Link, useLocation } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { ChatMenuPopup, RoomPreferences } from "./ChatMenu";
-import { BellOff, MessageCircleMore, Pin, Search, SquarePen, UsersRound, X } from "lucide-react";
+import { BellOff, CirclePlus, Pin, Search, UsersRound, X } from "lucide-react";
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { avatarFor } from "./avatars";
 import { PersonAvatar } from "@/features/workspace/PersonAvatar";
 import type { RegisteredPerson } from "@/components/omni/people-source";
 import type { FormController } from "@/lib/pages/use-form";
@@ -44,10 +37,20 @@ export function RoomIcon({ room, size = 40 }: { room: Room; size?: number }) {
       <UsersRound aria-hidden="true" size={size * 0.49} />
     </span>
   ) : (
-    <PersonAvatar name={room.name} src={room.avatarUrl} size={size} />
+    <PersonAvatar name={room.name} src={avatarFor(room.peerId, room.avatarUrl)} size={size} />
   );
 }
-function ChatLink({ room, active, focused }: { room: Room; active: boolean; focused?: boolean }) {
+function ChatLink({
+  room,
+  active,
+  focused,
+  select,
+}: {
+  room: Room;
+  active: boolean;
+  focused?: boolean;
+  select?: () => void;
+}) {
   const { hash } = useLocation();
   const { mailbox, open } = useMessaging();
   const draft = !active && mailbox.draft(room.id);
@@ -61,7 +64,7 @@ function ChatLink({ room, active, focused }: { room: Room; active: boolean; focu
         className="im-room-link"
         data-focused={focused}
         data-unread={room.unread > 0 && !room.muted}
-        onClick={(e) => follow(e, () => open(room.id))}
+        onClick={(e) => follow(e, select ?? (() => open(room.id)))}
         aria-current={active ? "page" : undefined}
       >
         <RoomIcon room={room} />
@@ -148,146 +151,6 @@ function Recent({ rooms, active }: { rooms: Room[]; active?: string }) {
   );
 }
 
-type TestProps = { form: FormController; contacts: RegisteredPerson[] };
-function TestContacts({ form, contacts }: TestProps) {
-  if (!contacts.length) return null;
-  const launch = (contact?: RegisteredPerson) => {
-    void form
-      .run(
-        "create",
-        contact
-          ? { kind: "direct", memberIds: [contact.id], name: "" }
-          : { kind: "group", name: "Mock group", memberIds: contacts.map((p) => p.id) },
-      )
-      .catch(() => {});
-  };
-  return (
-    <section className="im-tests" aria-label="Test contacts">
-      <h3>Test contacts</h3>
-      <p>Compare both sides of a private test chat.</p>
-      <div>
-        {contacts.map((contact) => (
-          <Button
-            type="button"
-            size="sm"
-            key={contact.id}
-            variant="outline"
-            aria-label={"Chat with " + contact.displayName}
-            disabled={!form.ready || form.pending}
-            onClick={() => launch(contact)}
-          >
-            <PersonAvatar name={contact.displayName} size={24} />
-            {contact.displayName.split(" · ")[0]}
-          </Button>
-        ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={!form.ready || form.pending}
-          onClick={() => launch()}
-        >
-          <UsersRound />
-          New test group
-        </Button>
-      </div>
-    </section>
-  );
-}
-
-export function NewChat({
-  contacts,
-  form,
-  open,
-  show,
-}: {
-  form: FormController;
-  contacts: RegisteredPerson[];
-  open: boolean;
-  show: (open: boolean) => void;
-}) {
-  const group = form.values.kind === "group";
-  const members = form.values.memberIds as string[];
-  const tests = members.filter((id) => contacts.some((person) => person.id === id)).length;
-  const mixed = tests > 0 && tests < members.length;
-  const fields = form.view.params.properties;
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next: boolean) => {
-        if (!form.pending) show(next);
-      }}
-    >
-      <DialogContent className="im-dialog">
-        <DialogHeader className="">
-          <DialogTitle className="">New chat</DialogTitle>
-          <DialogDescription className="">
-            {group
-              ? "Invite up to 99 colleagues. New members can read earlier messages."
-              : "Start a private conversation with one colleague."}
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            form.invoke("create");
-          }}
-        >
-          <SemanticControl
-            field={fields.kind}
-            value={form.values.kind}
-            change={(kind) => form.change({ kind })}
-            disabled={form.pending}
-          />
-          {group && (
-            <div>
-              <label htmlFor="im-new-name">Group name</label>
-              <SemanticControl
-                id="im-new-name"
-                field={fields.name}
-                value={form.values.name}
-                change={(name) => form.change({ name })}
-                disabled={form.pending}
-              />
-            </div>
-          )}
-          <div>
-            <label htmlFor="im-new-members">{group ? "Members" : "To"}</label>
-            <SemanticControl
-              id="im-new-members"
-              field={fields.memberIds}
-              value={members}
-              change={(memberIds) => form.change({ memberIds })}
-              choices={form.getOptions().people}
-              disabled={form.pending}
-            />
-          </div>
-          {!members.length && !group && <TestContacts contacts={contacts} form={form} />}
-          {!group && members.length > 1 && <p role="alert">Choose one person or switch to Group.</p>}
-          {group && mixed && <p role="alert">Test contacts and colleagues need separate chats.</p>}
-          {form.error && <p role="alert">{form.error}</p>}
-          <DialogFooter className="">
-            <Button type="button" variant="outline" onClick={() => show(false)} disabled={form.pending}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              disabled={
-                form.pending ||
-                !form.ready ||
-                mixed ||
-                (group ? !String(form.values.name).trim() : members.length !== 1)
-              }
-            >
-              {group ? "Create group" : "Start chat"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 type InboxProps = {
   active?: string;
   form: FormController;
@@ -317,16 +180,26 @@ export function Inbox({
   start,
 }: InboxProps) {
   const { hash } = useLocation();
-  const { open } = useMessaging();
+  const { open: navigate } = useMessaging();
+  const open = (id: string, at?: number) => {
+    form.change({ q: "" });
+    navigate(id, at);
+  };
   const fields = form.view.params.properties;
   const q = String(form.values.q).trim();
   const names = new Map(all.map((room) => [room.id, room.name]));
   const searchInput = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState("");
+  const [limit, setLimit] = useState(12);
+  const namesShown = people.slice(0, limit);
   const results = q
     ? [
+        ...namesShown.map((p) => ({
+          key: "person:" + p.id,
+          label: p.displayName,
+          activate: () => direct(p),
+        })),
         ...rooms.map((r) => ({ key: "room:" + r.id, label: r.name, activate: () => open(r.id) })),
-        ...people.map((p) => ({ key: "person:" + p.id, label: p.displayName, activate: () => direct(p) })),
         ...hits.map((m) => ({
           key: "hit:" + m.id,
           label: names.get(m.roomId) + " " + (m.snippet || m.fileName),
@@ -363,6 +236,7 @@ export function Inbox({
   }, [active, rooms, open]);
   useEffect(() => {
     setCursor("");
+    setLimit(12);
     sidebar.current?.querySelector(".im-list-scroll")?.scrollTo(0, 0);
   }, [q, form.values.filter]);
   useEffect(() => {
@@ -371,71 +245,70 @@ export function Inbox({
   }, [current, cursor]);
   return (
     <aside ref={sidebar} aria-label="Chats" className="im-sidebar">
-      <header>
-        <h1>Chats</h1>
-        <Button onClick={start} variant="ghost" size="icon" title="New chat" aria-label="New chat">
-          <SquarePen />
+      <header className="im-search-row">
+        <div
+          className="im-find"
+          ref={searchInput}
+          onBlur={() => setCursor("")}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (!(event.target instanceof HTMLInputElement)) return;
+            if (event.key === "Escape") {
+              if (q) form.change({ q: "" });
+              else document.querySelector<HTMLTextAreaElement>(".im-text")?.focus();
+            }
+            if ((event.key === "ArrowDown" || event.key === "ArrowUp") && results.length && !event.altKey) {
+              event.preventDefault();
+              const step = event.key === "ArrowDown" ? 1 : -1;
+              const next =
+                current < 0 && step === -1
+                  ? results.length - 1
+                  : (current + results.length + step) % results.length;
+              setCursor(results[next].key);
+            }
+            if (event.key === "Enter" && q && results.length) {
+              event.preventDefault();
+              if (event.repeat || form.pending) return;
+              event.target.blur();
+              results[Math.max(0, current)].activate();
+            }
+          }}
+        >
+          <Search size={16} aria-hidden="true" />
+          <SemanticControl field={fields.q} value={form.values.q} change={(q) => form.change({ q })} />
+          {current >= 0 && (
+            <span className="sr-only" role="status">
+              {results[current].label}
+            </span>
+          )}
+          {!form.values.q && (
+            <kbd aria-hidden="true">{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
+          )}
+          {Boolean(form.values.q) && (
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Clear search"
+              onClick={() => {
+                form.change({ q: "" });
+                searchInput.current?.querySelector("input")?.focus();
+              }}
+            >
+              <X />
+            </Button>
+          )}
+        </div>
+        <Button
+          onClick={start}
+          variant="ghost"
+          size="icon"
+          title="New group"
+          aria-label="New group"
+          disabled={form.pending || !loaded}
+        >
+          <CirclePlus />
         </Button>
       </header>
-      <div
-        className="im-find"
-        ref={searchInput}
-        onBlur={() => setCursor("")}
-        onKeyDown={(event) => {
-          if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-          if (!(event.target instanceof HTMLInputElement)) return;
-          if (event.key === "Escape") {
-            if (q) form.change({ q: "" });
-            else document.querySelector<HTMLTextAreaElement>(".im-text")?.focus();
-          }
-          if ((event.key === "ArrowDown" || event.key === "ArrowUp") && results.length && !event.altKey) {
-            event.preventDefault();
-            const step = event.key === "ArrowDown" ? 1 : -1;
-            const next =
-              current < 0 && step === -1
-                ? results.length - 1
-                : (current + results.length + step) % results.length;
-            setCursor(results[next].key);
-          }
-          if (event.key === "Enter" && q && results.length) {
-            event.preventDefault();
-            if (event.repeat || form.pending) return;
-            event.target.blur();
-            results[Math.max(0, current)].activate();
-          }
-        }}
-      >
-        <Search size={16} aria-hidden="true" />
-        <SemanticControl field={fields.q} value={form.values.q} change={(q) => form.change({ q })} />
-        {current >= 0 && (
-          <span className="sr-only" role="status">
-            {results[current].label}
-          </span>
-        )}
-        {!form.values.q && (
-          <kbd aria-hidden="true">{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
-        )}
-        {Boolean(form.values.q) && (
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label="Clear search"
-            onClick={() => {
-              form.change({ q: "" });
-              searchInput.current?.querySelector("input")?.focus();
-            }}
-          >
-            <X />
-          </Button>
-        )}
-      </div>
-      <div className="im-filters">
-        <SemanticControl
-          field={fields.filter}
-          value={form.values.filter}
-          change={(filter) => form.change({ filter })}
-        />
-      </div>
       {error && (
         <div role="alert">
           {error}{" "}
@@ -452,23 +325,29 @@ export function Inbox({
         )
       ) : q ? (
         <div className="im-list-scroll">
-          {rooms.length > 0 && <h3>Chats</h3>}
-          {rooms.map((room) => (
-            <ChatLink
-              room={room}
-              active={active === room.id}
-              key={room.id}
-              focused={cursor === "room:" + room.id}
-            />
-          ))}
           {people.length > 0 && <h3>People</h3>}
-          {people.map((person) => (
+          {namesShown.map((person) => (
             <Contact
               key={person.id}
               person={person}
               direct={direct}
               disabled={form.pending}
               focused={cursor === "person:" + person.id}
+            />
+          ))}
+          {people.length > limit && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => setLimit(limit + 24)}>
+              More people
+            </Button>
+          )}
+          {rooms.length > 0 && <h3>Conversations</h3>}
+          {rooms.map((room) => (
+            <ChatLink
+              room={room}
+              active={active === room.id}
+              select={() => open(room.id)}
+              key={room.id}
+              focused={cursor === "room:" + room.id}
             />
           ))}
           {hits.length > 0 && <h3>Messages</h3>}
@@ -498,19 +377,7 @@ export function Inbox({
       ) : rooms.length ? (
         <Recent rooms={rooms} active={active} />
       ) : (
-        <div className="im-no-chats">
-          <MessageCircleMore size={28} strokeWidth={1.5} />
-          {!all.length ? (
-            <>
-              <p>No chats yet</p>
-              <Button variant="outline" size="sm" onClick={start}>
-                Start a chat
-              </Button>
-            </>
-          ) : (
-            <p>{form.values.filter === "unread" ? "You’re all caught up" : "No groups yet"}</p>
-          )}
-        </div>
+        <p className="im-hint">Search for a person to start chatting.</p>
       )}
     </aside>
   );
@@ -532,65 +399,16 @@ function Contact({
       type="button"
       variant="ghost"
       className="im-person"
+      aria-label={"Chat with " + person.displayName}
       disabled={disabled}
       data-focused={focused}
       onClick={() => direct(person)}
     >
-      <PersonAvatar name={person.displayName} src={person.avatarUrl} size={32} />
+      <PersonAvatar name={person.displayName} src={avatarFor(person.id, person.avatarUrl)} size={36} />
       <span>
         <strong>{person.displayName}</strong>
-        {person.email && <small>{person.email}</small>}
+        <small>@{person.id}</small>
       </span>
     </Button>
-  );
-}
-
-export function Welcome({
-  start,
-  form,
-  contacts,
-  people,
-  rooms,
-  direct,
-}: TestProps & {
-  start: () => void;
-  people: RegisteredPerson[];
-  rooms: Room[];
-  direct: (person: RegisteredPerson) => void;
-}) {
-  const latest = rooms.reduce<Room | undefined>(
-    (prev, room) => (!prev || prev.activityAt < room.activityAt ? room : prev),
-    undefined,
-  );
-  return (
-    <section className="im-welcome">
-      <section className="im-start">
-        <header>
-          <h2>Messages</h2>
-          <Button onClick={start}>
-            <SquarePen />
-            New chat
-          </Button>
-        </header>
-        {latest && (
-          <>
-            <h3>Continue conversation</h3>
-            <ChatLink room={latest} active={false} />
-          </>
-        )}
-        {people.length > 0 && (
-          <>
-            <h3>Start a chat</h3>
-            <div className="im-directory">
-              {people.slice(0, 6).map((person) => (
-                <Contact key={person.id} person={person} direct={direct} disabled={form.pending} />
-              ))}
-            </div>
-          </>
-        )}
-      </section>
-      <TestContacts form={form} contacts={contacts} />
-      {form.error && <p role="alert">{form.error}</p>}
-    </section>
   );
 }

@@ -1,5 +1,6 @@
 //! The launcher and discovery API share one domain registry. A launch link is
 //! never authority to open a page. Its own access check still runs each time.
+pub mod bootstrap;
 mod files;
 use crate::{
     assets::Assets,

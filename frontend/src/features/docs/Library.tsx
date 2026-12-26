@@ -21,8 +21,9 @@ import {
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
 import { request } from "@/lib/api";
+import { libraryPath, useDocsIntent, useDocsVisit } from "@/lib/docs-navigation";
 import { usePageTransition } from "@/lib/page-transition";
-import { useOfficeEvents } from "@/lib/office-events";
+import { useOfficeEvents, useOfficeConnection } from "@/lib/office-events";
 import { readParams } from "@/lib/pages/contract";
 import { usePageForm } from "@/lib/pages/use-form";
 import { pageUrl } from "@/lib/pages/navigation";
@@ -33,7 +34,7 @@ import { ImportSpreadsheet } from "../sheets/Import";
 import type { Template } from "../sheets/model";
 import { docPage, docsPage } from "./schema";
 import { FirstPage, type Creation } from "./FirstPage";
-import { documentRead, forgetInput, interruptedInputs, readOpening, stageOpening } from "./opening";
+import { forgetInput, interruptedInputs, readOpening, stageOpening } from "./opening";
 import { documentPath, errorMessage, write, type Item, type Receipt, type Result } from "./network";
 import "./docs.css";
 
@@ -66,9 +67,12 @@ function DocumentRow({
   restore: () => void;
   busy: boolean;
 }) {
+  const intent = useDocsIntent();
   const date = new Date(item.updatedAt);
   const sheet = item.kind === "spreadsheet";
   const Icon = sheet ? FileSpreadsheet : FileText;
+  const destination = fileUrl(item.kind, item.id);
+  const warm = !sheet ? intent?.(destination) : undefined;
   const content = (
     <>
       <span className="docs-glyph" data-kind={item.kind}>
@@ -117,10 +121,17 @@ function DocumentRow({
     </div>
   ) : (
     <Link
-      to={{ pathname: fileUrl(item.kind, item.id), hash }}
+      to={{ pathname: destination, hash }}
       className="docs-row"
-      onPointerEnter={sheet ? Workbook.preload : DocumentScreen.preload}
-      onFocus={sheet ? Workbook.preload : DocumentScreen.preload}
+      {...warm}
+      onPointerEnter={() => {
+        (sheet ? Workbook : DocumentScreen).preload();
+        warm?.onPointerEnter();
+      }}
+      onFocus={() => {
+        (sheet ? Workbook : DocumentScreen).preload();
+        warm?.onFocus();
+      }}
       onClick={(event) => {
         if (event.button || event.metaKey || event.altKey || event.shiftKey || event.ctrlKey) return;
         event.preventDefault();
@@ -152,7 +163,9 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
       }
     : { search: "q", cursor: "page", id: "fileId", document: "template", spreadsheet: "sheetTemplate" };
   const first = legacy ? 0 : 1;
-  const [reload, setReload] = useState(0);
+  const visit = useDocsVisit();
+  const connection = useOfficeConnection();
+  const refresh = useRef<() => void>(undefined);
   const [results, setResults] = useState<{ path: string; data?: Files; error?: string }>();
   const [initial] = useState(() => {
     const params = readParams(contract.views.main, new URLSearchParams(location.search));
@@ -161,13 +174,12 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     );
   });
   const operation = useRef<{ payload: string; key: ReturnType<typeof crypto.randomUUID> } | null>(null);
-  const throttled = useRef<number | undefined>(undefined);
   const mounted = useRef(true);
   let loaded: Files | undefined;
   function enter(kind: Kind, id: string, created = false) {
     if (!mounted.current) return;
     (kind === "document" ? DocumentScreen : Workbook).preload();
-    const fileTicket = (kind === "document" ? documentRead : spreadsheetRead).start(id, userId);
+    const fileTicket = kind === "spreadsheet" ? spreadsheetRead.start(id, userId) : undefined;
     navigate(fileUrl(kind, id) + window.location.hash, { state: { created, fileTicket } });
   }
   function target(values: Record<string, unknown>) {
@@ -304,16 +316,9 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   if (kind !== "all") query.set("kind", kind);
   if (cursor !== first) query.set(keys.cursor, String(cursor));
   const search = query.toString();
-  const path = "/api/workspace/files?" + new URLSearchParams({ q, scope, kind, offset: String(offset) });
+  const path = libraryPath(q, scope, kind, offset);
   loaded = results?.path === path ? results.data : undefined;
-  function reloadSoon() {
-    if (throttled.current === undefined) {
-      throttled.current = window.setTimeout(() => {
-        throttled.current = undefined;
-        setReload((n) => n + 1);
-      }, 360);
-    }
-  }
+  const reloadSoon = () => refresh.current?.();
   useOfficeEvents("docs", reloadSoon);
   useOfficeEvents("sheets", reloadSoon);
   useEffect(() => {
@@ -321,7 +326,6 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     return () => {
       mounted.current = false;
       opening.current?.abort();
-      window.clearTimeout(throttled.current);
     };
   }, []);
   useEffect(() => {
@@ -330,23 +334,44 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   }, [search, navigate, location.pathname]);
   useEffect(() => {
     const controller = new AbortController();
-    const timer = window.setTimeout(
-      () => {
-        void request<Files>(path, { signal: controller.signal })
-          .then((data) => {
-            if (!controller.signal.aborted) setResults({ path, data });
-          })
-          .catch((error) => {
-            if (!controller.signal.aborted) setResults({ path, error: errorMessage(error) });
-          });
-      },
-      q ? 180 : 0,
-    );
+    const { signal } = controller;
+    // A reconnect or write during a slow read must not abort that read and
+    // restart the wait. Publish its result and reconcile the burst once.
+    let running = false, queued = false;
+    let timer: number | undefined;
+    function schedule() {
+      if (running) queued = true;
+      else if (timer === undefined) timer = window.setTimeout(load, 360);
+    }
+    async function load() {
+      timer = undefined;
+      running = true;
+      queued = false;
+      try {
+        const data = await (visit?.take<Files>(path, signal) ?? request<Files>(path, { signal }));
+        if (!signal.aborted) setResults({ path, data });
+      } catch (error) {
+        if (!signal.aborted) setResults({ path, error: errorMessage(error) });
+      } finally {
+        running = false;
+        if (!signal.aborted && queued) schedule();
+      }
+    }
+    // If the socket's initial sync came before the library module, an
+    // embedded first read can predate that sync. Reconcile after paint.
+    const catchUp = visit?.hasEntry(path) && connection === "online";
+    refresh.current = schedule;
+    if (q) timer = window.setTimeout(load, 180);
+    else {
+      void load();
+      if (catchUp) schedule();
+    }
     return () => {
+      refresh.current = undefined;
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [path, reload]);
+  }, [path, visit]);
 
   const supported = results?.data?.creatable ?? [];
   const canDocument = supported.includes("document");
@@ -506,7 +531,7 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
           {results?.error ? (
             <div className="docs-empty" role="alert">
               <p>{results.error}</p>
-              <Button variant="outline" onClick={() => setReload((n) => n + 1)}>
+              <Button variant="outline" onClick={reloadSoon}>
                 Retry
               </Button>
             </div>

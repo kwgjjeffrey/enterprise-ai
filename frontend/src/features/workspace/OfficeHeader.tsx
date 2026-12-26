@@ -17,6 +17,8 @@ export function OfficeHeader({
         <Button
           ref={trigger}
           className="office-ask"
+          title="Ask assistant"
+          aria-label="Ask assistant"
           type="button"
           size="sm"
           variant="secondary"
@@ -25,7 +27,7 @@ export function OfficeHeader({
           onClick={open}
         >
           <Sparkles aria-hidden="true" />
-          Ask assistant
+          <span>Ask assistant</span>
         </Button>
       )}
     </div>
