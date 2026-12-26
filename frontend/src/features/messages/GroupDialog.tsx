@@ -20,6 +20,7 @@ type Props = {
   cancel: () => void;
   submit: (name: string) => void;
   pending: boolean;
+  blocked?: boolean;
   editing?: boolean;
   testOnly?: boolean;
   error?: string;
@@ -36,6 +37,7 @@ export function GroupDialog({
   cancel,
   submit,
   pending,
+  blocked,
   error,
   loading,
   retry,
@@ -80,7 +82,7 @@ export function GroupDialog({
     .slice(0, 120)
     .join("");
   const finalName = name.trim() || (!editing ? fallback : "");
-  const disabled = pending || mixed || !members.length || members.length > 99 || !finalName;
+  const disabled = pending || blocked || mixed || !members.length || members.length > 99 || !finalName;
   const update = (value: string) => {
     setTerm(value);
     setLimit(60);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, request } from "@/lib/api";
-import { useOfficeEvents } from "@/lib/office-events";
+import { useOfficeEvents, useOfficeConnection } from "@/lib/office-events";
 import { merge, prepend } from "./timeline";
 import { address, testHeaders, type Timeline, type Room, write } from "./model";
 import { useMessaging } from "./mailbox";
@@ -8,13 +8,24 @@ import { useMessaging } from "./mailbox";
 type Position = { before: number } | { around: number } | "latest";
 export function useTimeline(id: string, at: number, room?: Room, testContact?: string) {
   const { mailbox } = useMessaging();
-  const [data, setData] = useState<Timeline | undefined>(() =>
-    !at ? mailbox.tail(room, testContact) : undefined,
+  const connection = useOfficeConnection();
+  const [initial] = useState(() => mailbox.read(room, testContact));
+  const [savedWindow] = useState(() =>
+    !at || initial?.data.items.some((row) => row.seq === at) ? initial?.data : undefined,
   );
+  // A dirty window may be a delta base, but never paint it before the server
+  // has confirmed access and returned recalls and membership changes.
+  const [data, setData] = useState(() =>
+    connection === "online" && mailbox.fresh(room, testContact) ? savedWindow : undefined,
+  );
+  const currentRoom = useRef(room);
+  currentRoom.current = room;
+  const online = useRef(connection);
+  online.current = connection;
   const [error, setError] = useState("");
   const [denied, setDenied] = useState(false);
   const [target, setTarget] = useState<{ seq: number; edge: "first" | "last" | "center" }>();
-  const last = useRef<Timeline | undefined>(data);
+  const last = useRef<Timeline | undefined>(savedWindow);
   const active = useRef<AbortController>(undefined);
   const queued = useRef(false);
   const timer = useRef<number>(undefined);
@@ -48,7 +59,7 @@ export function useTimeline(id: string, at: number, room?: Room, testContact?: s
         if (result.id !== id) throw new Error("Unexpected conversation response.");
         const older = position && position !== "latest" && "before" in position;
         const next = older && current ? prepend(current, result) : merge(current, result);
-        mailbox.receive(next, testContact);
+        mailbox.receive(next, testContact, !queued.current);
         last.current = next;
         setError("");
         setDenied(false);
@@ -99,17 +110,21 @@ export function useTimeline(id: string, at: number, room?: Room, testContact?: s
   });
   useEffect(() => {
     mounted.current = true;
-    void load(at > 0 ? { around: at } : last.current && !last.current.later ? undefined : "latest").catch(
-      () => {},
-    );
+    mailbox.touch(id, testContact);
+    const current = last.current;
+    const covered = current && (!at || current.items.some((row) => row.seq === at));
+    if (covered && at) setTarget({ seq: at, edge: "center" });
+    if (!covered || online.current !== "online" || !mailbox.fresh(currentRoom.current, testContact)) {
+      void load(at && !covered ? { around: at } : current ? undefined : "latest").catch(() => {});
+    }
     return () => {
       mounted.current = false;
       clearTimeout(timer.current);
       active.current?.abort();
       active.current = undefined;
     };
-  }, [load, at]);
-  return { data, load, refresh, denied, error, target };
+  }, [load, at, mailbox, id, testContact]);
+  return { data, load, refresh, denied, error, target, anchor: initial?.anchor };
 }
 
 export function useReceipts(

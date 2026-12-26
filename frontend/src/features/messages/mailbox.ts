@@ -4,11 +4,19 @@ import type { Room, Timeline } from "./model";
 
 // The scope is the authenticated Workspace instance. A sign-out destroys
 // access to this object, even if another user opens the very same room.
+type Bookmark = { seq: number; offset: number; top: number };
+type WindowEntry = {
+  data: Timeline;
+  checked: number;
+  anchor?: Bookmark;
+};
+
 export class Mailbox {
   private boxes = new Map<string, Deliveries>();
   private drafts = new Map<string, Draft>();
   private recovered = new Set<string>();
-  private tails = new Map<string, Timeline>();
+  private tails = new Map<string, WindowEntry>();
+  private visits = new Map<string, { prepare: () => string; until: number }>();
   private listeners = new Set<() => void>();
   private version = 0;
   private changed = () => {
@@ -80,23 +88,58 @@ export class Mailbox {
     for (const box of this.boxes.values()) if (box.items.some((item) => item.state !== "sent")) return true;
     return false;
   }
-  tail(room: Room | undefined, peer?: string) {
-    if (!room) return;
-    const cached = this.tails.get(this.key(room.id, peer));
-    if (cached?.membersRevision === room.membersRevision) return cached;
+  // Only a successful check for this exact unfiltered URI can issue a
+  // new one-use ticket. Never extend its deadline on a cache hit.
+  rememberVisit(id: string, prepare: () => string) {
+    if (this.visits.size >= 12) this.visits.delete(this.visits.keys().next().value!);
+    this.visits.set(id, { prepare, until: performance.now() + 30_000 });
   }
-  receive(data: Timeline, peer?: string) {
+  revisit(room?: Room) {
+    if (!room || document.hidden || !navigator.onLine || !this.fresh(room)) return;
+    const visit = this.visits.get(room.id);
+    if (visit && visit.until > performance.now()) return visit.prepare;
+  }
+  invalidate(id: string | null) {
+    if (id) this.visits.delete(id);
+    else this.visits.clear();
+    for (const entry of this.tails.values()) {
+      if (!id || entry.data.id === id) entry.checked = 0;
+    }
+  }
+  read(room: Room | undefined, peer?: string) {
+    if (!room) return;
+    const entry = this.tails.get(this.key(room.id, peer));
+    if (entry?.data.membersRevision === room.membersRevision) return entry;
+  }
+  fresh(room?: Room, peer?: string) {
+    const entry = this.read(room, peer);
+    return Boolean(room && entry && entry.checked && performance.now() - entry.checked < 120_000
+      && entry.data.revision >= room.revision && entry.data.lastSeq >= room.lastSeq);
+  }
+  touch(id: string, peer?: string) {
+    const key = this.key(id, peer);
+    const value = this.tails.get(key);
+    if (!value) return;
+    this.tails.delete(key);
+    this.tails.set(key, value);
+  }
+  bookmark(id: string, peer: string | undefined, anchor?: Bookmark) {
+    const value = this.tails.get(this.key(id, peer));
+    if (value) value.anchor = anchor;
+  }
+  receive(data: Timeline, peer?: string, current = true) {
     this.box(data.id, peer).reconcile(data);
-    if (data.later) return;
     const key = this.key(data.id, peer);
+    const anchor = this.tails.get(key)?.anchor;
     this.tails.delete(key);
     if (this.tails.size >= 12) this.tails.delete(this.tails.keys().next().value!);
-    this.tails.set(key, data);
+    this.tails.set(key, { data, checked: current ? performance.now() : 0, anchor });
   }
   forget(id: string, peer?: string) {
     const key = this.key(id, peer);
     this.recovered.delete(key);
     this.tails.delete(key);
+    this.visits.delete(id);
     this.drafts.delete(key);
     try {
       sessionStorage.removeItem(this.storageKey(key));
@@ -115,6 +158,7 @@ export class Mailbox {
   pause() {
     for (const box of this.boxes.values()) box.pause();
     this.tails.clear();
+    this.visits.clear();
   }
   resume() {
     for (const box of this.boxes.values()) box.resume();

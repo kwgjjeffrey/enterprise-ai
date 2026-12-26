@@ -185,11 +185,15 @@ export async function run(ctx) {
     await button("Chat options").click();
     await role("menuitem", "Mute").click();
     await p.locator(".im-room-link[aria-current] [aria-label=Muted]").waitFor();
-    await button("Chat options").click();
-    await role("menuitem", "Chat details").click();
-    await button("Edit group").click();
+    await p.locator(".im-header h2 button").click();
+    const settings = role("complementary", "Group settings");
+    await settings.waitFor();
+    await check("Group title opens member search", await box("Search members").isVisible(), true);
+    await check("The owner can add members", await button("Add members").isVisible(), true);
+    await check("The owner can remove members", await button("Remove members").isVisible(), true);
+    await button("Edit group name").click();
     await box("Group name").fill(name + " update");
-    await button("Save changes").click();
+    await button("Save group name").click();
     await role("heading", name + " update").waitFor();
     await check(
       "Member change does not reset preferences",

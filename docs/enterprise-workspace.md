@@ -32,7 +32,13 @@ Use **New document**, **New spreadsheet** or a template to go straight into the 
 
 ## Messages and session links
 
-**New chat** starts a direct conversation or a named group with up to 100 members, including the creator. A pair shares one direct conversation. The group owner can manage the roster. New members see previous history. Removing a member revokes access to history, attachments and sends. Pinning, muting and unread positions are per member.
+Search for a person's name or username and select their photo or name to start chatting. This opens your existing conversation if you have one. Chinese names also match full pinyin and initials. Search results include matching chats and individual messages. Select a message to jump to its original position.
+
+Choose **+** beside Search to start a group. Select contacts on the left and review the names and photos on the right. On a phone the selected contacts appear above Search. Remove someone from either list. Leave the group name blank to use the first few names. A group can have up to 100 members including you.
+
+Click the group title or choose **Chat options → Chat details** to open the member panel. Search by name, username or pinyin. Owners can select the current name to rename the group, add people or select people to remove and confirm. New members see previous history. Removing a member revokes access to history, attachments and sends. Pinning, muting and unread positions are per member. The inbox and search results show up to nine group members’ avatars.
+
+Messages retains the last 12 conversation windows and reading positions in memory, scoped to the signed-in workspace and the selected identity. A live, unchanged window can reopen for up to two minutes. An exact, previously authorized conversation route can reuse the decision for 30 seconds. Switching never extends either deadline. Room events, losing the connection or hiding the page invalidate the affected cache. The server checks membership on every read and write. Leaving Messages clears the windows and route decisions.
 
 Enter sends, Shift+Enter adds a line, and composition events are respected. Attach one file of up to 10 MiB. Members can search message and attachment names, jump to a result, quote replies and react. An author can edit their own text or recall the message. Recall removes the text, file and reactions and clears quoted previews. File downloads check membership and use attachment disposition.
 
@@ -40,13 +46,13 @@ Enter sends, Shift+Enter adds a line, and composition events are respected. Atta
 
 Use ⌘/Ctrl+K to find a person, chat or message. Choose with the arrow keys and Enter. Alt+↑/↓ switches chats. Right-click a conversation to pin or mute it without marking it read. Within a conversation, ⌘/Ctrl+F searches that room. Enter and Shift+Enter step through matches. Escape returns to the composer. The same query and matches are available through the conversation Page.
 
-Right-click a message or tap it on mobile to see its actions. Swipe to reply on mobile. Press ↑ in an empty composer to edit the last eligible message. The emoji picker inserts at the selection. You can preview a raster image before sending.
+Hover over a message or focus its actions to see when it was sent. Right-click a message or tap it on mobile to see its actions. Swipe to reply on mobile. Press ↑ in an empty composer to edit the last eligible message. The emoji picker inserts at the selection. You can preview a raster image before sending.
 
 Each chat and test perspective has its own draft and delivery queue. After Enter you can type again immediately. A failed post holds later sends in that queue until you retry or discard it. Retries reuse the original ID. The server returns that ID only to the sender so a live update can confirm a post even when the response was lost. A refresh can recover text in the same tab, subject to browser storage. Unconfirmed text requires an explicit retry. Files stay in memory across chats and need reattaching after a refresh.
 
 ### Comparing senders
 
-Choose a contact marked **Mock** or **New test group**, then choose **Compare**. On desktop, both sides appear together. Use **Switch** to try another member in the group. On a phone, the comparison replaces the owner view until closed. Each side has its own draft, read position, sender and reply target. Finish the comparison draft before switching.
+Search for a contact marked **Mock** or start a group with only test contacts. Open **Chat options → View as test contact**. On desktop, both sides appear together. Use **Switch** to try another member in the group. On a phone, the comparison replaces the owner view until closed. Each side has its own draft, read position, sender and reply target. Finish the comparison draft before switching.
 
 These optional contacts have no login, sessions, administrative privileges or employee profiles. The [seed](../server/fixtures/message-mocks.sql) is idempotent and checks for collisions. The browser may request a test perspective only on a private room owned by the current account whose other members are all test contacts. A server-side check under the room lock or read snapshot also verifies the requested member. The test perspective cannot use a human account, another owner's room, an assistant identity or the owner's session locator. A group cannot switch between real and test participants. The server rejects mixed rosters. Both test and ordinary conversations persist until removed.
 
@@ -103,6 +109,10 @@ The applications are modules of the existing Rust and React workspace. They shar
 * The browser saves pending document edits and submitted cell patches in separate IndexedDB journals. Recovery requires the same identity and current record access. It is device-local. Users should wait for **Saved** before closing a page. Unsupported storage, browser data removal or closing before the local transaction commits can defeat recovery.
 
 Run the [isolated office regression suite](../regression_test/README.md#enterprise-workspace). Generate public Pages with `npm --prefix frontend run derive` and validate them alongside the HTTP assets. Release the built frontend, matching server and selected assets together. Use the guarded recruitment activator and the checked-in Semantics publisher. The independent portable page runner and the signed Skill channel can be reused unchanged.
+
+## Verification on 2026-12-26
+
+The [Messages and Docs checks](../packaging/verification/docs-messages-2026-12-26.json) cover contact search, direct conversations, message jumps and group membership. The production measurements distinguish the first readable content from the time when library controls and the collaborative editor become available. They include both a direct Chrome connection and the test Mac's configured proxy. The proxy still delays cold editor startup.
 
 ## Verification on 2026-12-25
 

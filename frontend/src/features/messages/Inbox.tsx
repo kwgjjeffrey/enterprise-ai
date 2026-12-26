@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { ChatMenuPopup, RoomPreferences } from "./ChatMenu";
-import { BellOff, CirclePlus, Pin, Search, UsersRound, X } from "lucide-react";
+import { BellOff, CirclePlus, Pin, Search, X } from "lucide-react";
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
 import { avatarFor } from "./avatars";
@@ -32,12 +32,26 @@ export function follow(event: React.MouseEvent, action: () => void) {
 }
 
 export function RoomIcon({ room, size = 40 }: { room: Room; size?: number }) {
-  return room.kind === "group" ? (
-    <span className="im-group-icon" style={{ width: size, height: size }}>
-      <UsersRound aria-hidden="true" size={size * 0.49} />
+  if (room.kind !== "group") {
+    return <PersonAvatar name={room.name} src={avatarFor(room.peerId, room.avatarUrl)} size={size} />;
+  }
+  const faces = room.faces?.slice(0, 9);
+  if (!faces?.length) return <PersonAvatar name={room.name} size={size} />;
+  const columns = faces.length < 2 ? 1 : faces.length < 5 ? 2 : 3;
+  const edge = Math.floor((size - 2 - (columns - 1)) / columns);
+  const start = faces.length % columns || columns;
+  const rows = [faces.slice(0, start)];
+  for (let i = start; i < faces.length; i += columns) rows.push(faces.slice(i, i + columns));
+  return (
+    <span className="im-mosaic" aria-hidden="true" style={{ width: size, height: size }}>
+      {rows.map((row) => (
+        <span key={row[0].id}>
+          {row.map((person) => (
+            <PersonAvatar key={person.id} name={person.displayName} src={avatarFor(person.id, person.avatarUrl)} size={edge} />
+          ))}
+        </span>
+      ))}
     </span>
-  ) : (
-    <PersonAvatar name={room.name} src={avatarFor(room.peerId, room.avatarUrl)} size={size} />
   );
 }
 function ChatLink({
@@ -187,7 +201,7 @@ export function Inbox({
   };
   const fields = form.view.params.properties;
   const q = String(form.values.q).trim();
-  const names = new Map(all.map((room) => [room.id, room.name]));
+  const byRoom = new Map(all.map((room) => [room.id, room]));
   const searchInput = useRef<HTMLDivElement>(null);
   const [cursor, setCursor] = useState("");
   const [limit, setLimit] = useState(12);
@@ -202,7 +216,7 @@ export function Inbox({
         ...rooms.map((r) => ({ key: "room:" + r.id, label: r.name, activate: () => open(r.id) })),
         ...hits.map((m) => ({
           key: "hit:" + m.id,
-          label: names.get(m.roomId) + " " + (m.snippet || m.fileName),
+          label: byRoom.get(m.roomId)?.name + " " + (m.snippet || m.fileName),
           activate: () => open(m.roomId, m.seq),
         })),
       ]
@@ -353,13 +367,14 @@ export function Inbox({
           {hits.length > 0 && <h3>Messages</h3>}
           {hits.map((hit) => (
             <Link
-              className="im-hit"
+              className="im-hit im-hit-room"
               key={hit.id}
               data-focused={cursor === "hit:" + hit.id}
               to={chatUrl(hit.roomId) + "?at=" + hit.seq + hash}
               onClick={(e) => follow(e, () => open(hit.roomId, hit.seq))}
             >
-              <strong>{names.get(hit.roomId)}</strong>
+              <div className="im-hit-icon"><RoomIcon room={byRoom.get(hit.roomId)!} size={36} /></div>
+              <strong>{byRoom.get(hit.roomId)?.name}</strong>
               <time>{time(hit.sentAt, true)}</time>
               <span>
                 <Highlight text={hit.snippet || hit.fileName || ""} q={q} />

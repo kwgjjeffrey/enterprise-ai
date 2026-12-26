@@ -12,6 +12,12 @@ pub async fn inbox(pool: &PgPool, actor: UserId) -> sqlx::Result<Vec<Value>> {
           'id',r.id,'kind',r.kind,'name',CASE WHEN r.kind='direct' THEN coalesce(nullif(other.display_name,''),other.id) ELSE r.name END,
           'ownerId',r.owner_id,'peerId',other.id,'avatarUrl',other.avatar_url,
           'memberCount',(SELECT count(*) FROM message_members n WHERE n.room_id=r.id),
+          'faces',CASE WHEN r.kind='group' THEN ARRAY(
+              SELECT jsonb_build_object('id',p.id,'displayName',coalesce(nullif(p.display_name,''),p.id),'avatarUrl',p.avatar_url)
+              FROM (SELECT n.user_id FROM message_members n WHERE n.room_id=r.id
+                    ORDER BY (n.user_id=r.owner_id) DESC,n.user_id LIMIT 9) face
+              JOIN auth_users p ON p.id=face.user_id ORDER BY (p.id=r.owner_id) DESC,p.id
+          ) END,
           'lastSeq',r.last_seq,'revision',r.revision,'membersRevision',r.members_revision,
           'unread',r.last_seq-a.read_seq,'pinned',a.pinned,'muted',a.muted,
           'activityAt',(extract(epoch FROM r.activity_at)*1000)::bigint,

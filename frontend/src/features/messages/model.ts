@@ -9,6 +9,7 @@ export type Room = {
   peerId: string | null;
   avatarUrl: string | null;
   memberCount: number;
+  faces?: Pick<Member, "id" | "displayName" | "avatarUrl">[] | null;
   lastSeq: number;
   revision: number;
   membersRevision: number;

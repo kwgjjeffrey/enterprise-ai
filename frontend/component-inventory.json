@@ -2174,6 +2174,40 @@
       "@/components/ui/dialog"
     ]
   },
+  "src/features/messages/GroupSettings.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "ChevronDown",
+      "ChevronRight",
+      "CircleMinus",
+      "GroupDialog",
+      "Link",
+      "Minus",
+      "Pencil",
+      "PersonAvatar",
+      "Plus",
+      "Search",
+      "SemanticControl",
+      "Switch",
+      "X",
+      "aside",
+      "div",
+      "form",
+      "h3",
+      "label",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/ui",
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
   "src/features/messages/ImageAttachment.tsx": {
     "source": "business composition",
     "controls": [
@@ -2213,7 +2247,6 @@
       "RoomPreferences",
       "Search",
       "SemanticControl",
-      "UsersRound",
       "X",
       "aside",
       "b",
@@ -2333,10 +2366,10 @@
     "controls": [
       "ArrowLeft",
       "Button",
+      "ChevronDown",
       "Dialog",
       "DialogContent",
       "DialogDescription",
-      "DialogFooter",
       "DialogHeader",
       "DialogTitle",
       "DropdownMenu",
@@ -2344,7 +2377,7 @@
       "DropdownMenuItem",
       "DropdownMenuTrigger",
       "Ellipsis",
-      "GroupDialog",
+      "GroupSettings",
       "Info",
       "Link",
       "PersonAvatar",
@@ -2352,6 +2385,7 @@
       "RoomPreferences",
       "Search",
       "UsersRound",
+      "b",
       "div",
       "h2",
       "header",

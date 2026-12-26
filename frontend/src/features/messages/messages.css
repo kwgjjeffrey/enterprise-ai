@@ -195,7 +195,19 @@
   background: #fcecc1;
   color: inherit;
 }
-.im-group-icon,
+.im-mosaic {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e2e6e4;
+}
+.im-mosaic > span { display: flex; gap: 1px; }
+.im-root .im-mosaic [data-slot^="avatar"] { border-radius: 1.5px; overflow: hidden; }
 .im-bot-icon {
   border-radius: 13px;
   flex-shrink: 0;
@@ -224,7 +236,7 @@
   gap: 10px;
 }
 .im-room-copy > div > :is(strong, span),
-.im-hit :is(strong, span),
+.im-hit > :is(strong, span),
 .im-header h2 {
   white-space: nowrap;
   overflow: hidden;
@@ -275,11 +287,14 @@
   border-radius: 8px;
   padding: 10px;
 }
-.im-hit span {
+.im-hit > span {
   color: var(--im-soft);
   font-size: 13px;
   grid-column: 1/-1;
 }
+.im-hit.im-hit-room { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
+.im-hit-room > span { grid-column: 2 / -1; }
+.im-hit-icon { grid-row: 1 / span 2; display: flex; margin-inline-end: 6px; }
 .im-idle {
   background: #fcfdfc;
 }

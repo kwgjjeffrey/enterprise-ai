@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { personOptions, type RegisteredPerson } from "@/components/omni/people-source";
-import { useOfficeEvents } from "@/lib/office-events";
+import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { useOfficeResource } from "@/lib/office-resource";
 import { useOfficeDraft } from "@/lib/office-draft";
 import { useAction } from "@/lib/api";
@@ -32,6 +32,8 @@ export function Messages({ userId = "" }: { userId?: string }) {
   const [newRoom, setNewRoom] = useState<{ id: string; peerId?: string }>();
   const preparing = switching?.from === location.key ? switching : undefined;
   const selected = preparing ? preparing.id : id;
+  const connection = useOfficeConnection();
+  const inbox = useOfficeResource<{ rooms: Room[]; testContacts?: RegisteredPerson[] }>("/api/messages");
   const open = useCallback(
     async (next?: string, at?: number, replace = false) => {
       controller.current?.abort();
@@ -46,27 +48,44 @@ export function Messages({ userId = "" }: { userId?: string }) {
           ?.focus();
         return;
       }
+      if (next && !at && connection === "online") {
+        const ready = mailbox.revisit(inbox.data?.rooms.find((room) => room.id === next));
+        if (ready) {
+          setSwitching(undefined);
+          navigate(uri + window.location.hash, { replace, state: { accessTicket: ready() } });
+          return;
+        }
+      }
       setSwitching({ id: next, at, from: location.key });
       try {
         const prepare = await transition.prepare(uri, control.signal);
-        if (!control.signal.aborted)
-          navigate(uri + window.location.hash, { replace, state: { accessTicket: prepare(), inbox: !next } });
+        if (control.signal.aborted) return;
+        if (next && !at) mailbox.rememberVisit(next, prepare);
+        navigate(uri + window.location.hash, { replace, state: { accessTicket: prepare(), inbox: !next } });
       } catch (failure) {
         if (control.signal.aborted) return;
         setSwitching(undefined);
         setNavigationError(failure instanceof Error ? failure.message : "Unable to open chat.");
       }
     },
-    [transition, navigate, location.key, location.pathname, location.search],
+    [transition, navigate, location.key, location.pathname, location.search, connection, inbox.data, mailbox],
   );
   useLayoutEffect(() => () => controller.current?.abort(), [location.key]);
   useEffect(() => {
     mailbox.resume();
-    return () => mailbox.pause();
+    const discard = () => mailbox.invalidate(null);
+    document.addEventListener("visibilitychange", discard);
+    window.addEventListener("offline", discard);
+    window.addEventListener("ats:session-expired", discard);
+    return () => {
+      document.removeEventListener("visibilitychange", discard);
+      window.removeEventListener("offline", discard);
+      window.removeEventListener("ats:session-expired", discard);
+      mailbox.pause();
+    };
   }, [mailbox]);
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
-  const inbox = useOfficeResource<{ rooms: Room[]; testContacts?: RegisteredPerson[] }>("/api/messages");
   const preferences = useAction();
   const updatePreference = (room: Room, field: "pinned" | "muted") =>
     void preferences.run(async () => {
@@ -86,7 +105,8 @@ export function Messages({ userId = "" }: { userId?: string }) {
   );
   const contacts = useOfficeResource<{ people: RegisteredPerson[] }>("/api/people", userId);
   const directory = useDirectory(userId, contacts.data?.people, inbox.data?.testContacts, inbox.data?.rooms);
-  useOfficeEvents("messages", () => {
+  useOfficeEvents("messages", (roomId) => {
+    mailbox.invalidate(roomId);
     inbox.refresh();
     search.refresh();
   });

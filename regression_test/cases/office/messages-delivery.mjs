@@ -4,7 +4,7 @@ import { officeBridge, officeFixture } from "../../support/office-fixtures.mjs";
 export const USECASE = {
   name: "Keep typing across a slow chat change and an interrupted send",
   description:
-    "With two private fixture groups, hold the page check and then the first send. Enter two identical messages, switch rooms, send in the other room, return to the quoted draft, lose a send before commit and reload. Verify recovery, explicit retry, keyboard editing, search isolation, the Agent view and cleanup.",
+    "With two private fixture groups, hold the page check and then the first send. Enter two identical messages, switch rooms, send in the other room, return to the quoted draft, lose a send before commit and reload. Verify recovery, retry, search, the Agent view, cached switches and delivery to an inactive room.",
 };
 export const META = {
   "id": "ats.office.messages.delivery",
@@ -271,6 +271,37 @@ export async function run(ctx) {
       await composer.evaluate((el) => document.activeElement === el),
       true,
     );
+    const visit = async (id, body) => {
+      await room(id).click();
+      await page.waitForURL("**/messages/" + id);
+      await row(body).first().waitFor();
+    };
+    await visit(a, unaffected);
+    await visit(b, other);
+    const reads = [];
+    const track = (request) => {
+      if (request.method() !== "GET") return;
+      const { pathname, searchParams } = new URL(request.url());
+      if ([path, "/api/messages/" + b, "/api/messages", "/api/people", "/api/semantics/page-access"].includes(pathname)) {
+        reads.push({ pathname, delta: searchParams.has("sinceRevision") });
+      }
+    };
+    page.on("request", track);
+    try {
+      await visit(a, unaffected);
+      await visit(b, other);
+      await check("Warm switches need no further permission, inbox, contact or timeline reads", reads, []);
+      const fresh = marker + " while away";
+      await api("POST", path + "/send", { clientId: randomUUID(), identity: "self", body: fresh }, "collaborator");
+      await room(a).getByText(fresh, { exact: false }).waitFor();
+      reads.length = 0;
+      await visit(a, fresh);
+      await check("An inactive room catches up from its own revision", reads.filter((r) => r.pathname === path),
+        [{ pathname: path, delta: true }]);
+      await check("The incoming message appears only once", await row(fresh).count(), 1);
+    } finally {
+      page.off("request", track);
+    }
     await check("No uncaught errors", errors, []);
   } finally {
     allow();

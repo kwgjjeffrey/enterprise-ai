@@ -53,6 +53,7 @@ export function useDirectory(userId: string, contacts = noPeople, testContacts =
   const lookup = useMemo(() => new Map(people.map((person) => [person.id, person])), [people]);
   return {
     people,
+    aliases,
     lookup,
     initial: (name: string) => {
       const letter = (aliases.get(name)?.initials || name).slice(0, 1).toUpperCase();

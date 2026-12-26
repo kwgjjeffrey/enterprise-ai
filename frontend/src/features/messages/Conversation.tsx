@@ -189,7 +189,12 @@ function Chat({
     const opening = initialRead.current === undefined;
     if (opening) initialRead.current = data.members.find((n) => n.id === userId)?.readSeq ?? 0;
     const unread = (initialRead.current ?? 0) + 1;
-    if (opening && !position && unread <= data.lastSeq && !testPeer) {
+    const saved = history.anchor;
+    if (opening && !position && saved) {
+      const mark = el.querySelector('[data-seq="' + saved.seq + '"]');
+      el.scrollTop = mark ? el.scrollTop + mark.getBoundingClientRect().top - el.getBoundingClientRect().top - saved.offset : saved.top;
+      previousTarget.current = target;
+    } else if (opening && !position && unread <= data.lastSeq && !testPeer) {
       previousTarget.current = target;
       const marker = el.querySelector('[data-seq="' + unread + '"]');
       if (marker) {
@@ -224,6 +229,25 @@ function Chat({
     sentToEnd.current = false;
     keepPosition(el);
   }, [data, target, room?.id, outbox.items.length]);
+  // Save the first visible message once, as we leave. Measuring every
+  // scroll frame would make an open conversation needlessly expensive.
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    if (!node || blocked) return;
+    return () => {
+      if (pinnedToEnd.current && !data?.later) {
+        mailbox.bookmark(id, testPeer?.id);
+        return;
+      }
+      const top = node.getBoundingClientRect().top;
+      for (const row of node.querySelectorAll<HTMLElement>("[data-seq]")) {
+        const rect = row.getBoundingClientRect();
+        if (rect.bottom <= top) continue;
+        mailbox.bookmark(id, testPeer?.id, { seq: Number(row.dataset.seq), offset: rect.top - top, top: node.scrollTop });
+        break;
+      }
+    };
+  }, [mailbox, id, testPeer?.id, Boolean(data), blocked, data?.later]);
   const form = usePageForm({
     page: roomPage,
     enabled: !testPeer && !preparing,
@@ -539,7 +563,7 @@ function Chat({
         <RoomHeader
           room={room}
           members={members}
-          loading={!data}
+          loading={!data || data.membersRevision !== room.membersRevision}
           find={() => (showFind ? closeFind() : setShowFind(true))}
           finding={showFind}
           userId={userId}
