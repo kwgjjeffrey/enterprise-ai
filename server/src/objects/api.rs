@@ -1,4 +1,7 @@
-use super::{model::View, service};
+use super::{
+    model::{Resolve, View},
+    service,
+};
 use crate::{
     assets::Assets,
     auth::{AssetAccess, UserId},
@@ -6,14 +9,32 @@ use crate::{
 };
 use axum::{
     Extension, Json, Router,
-    extract::{Query, State},
+    extract::{DefaultBodyLimit, Query, State},
     http::HeaderMap,
-    routing::get,
+    routing::{get, post},
 };
 use serde_json::Value;
 
 pub fn routes(assets: Assets) -> Router {
-    Router::new().route("/view", get(view)).with_state(assets)
+    Router::new()
+        .route("/view", get(view))
+        .route(
+            "/resolve",
+            post(resolve).layer(DefaultBodyLimit::max(16 * 1024)),
+        )
+        .with_state(assets)
+}
+
+async fn resolve(
+    State(assets): State<Assets>,
+    Extension(actor): Extension<UserId>,
+    Extension(access): Extension<AssetAccess>,
+    headers: HeaderMap,
+    Json(input): Json<Resolve>,
+) -> Result<Json<Value>, ApiError> {
+    service::resolve(assets, actor, access, headers, input)
+        .await
+        .map(Json)
 }
 
 async fn view(

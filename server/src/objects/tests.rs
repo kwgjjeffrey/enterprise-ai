@@ -16,6 +16,7 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 mod applications;
+mod batch;
 
 const ROOM: &str = "407c78de-21ff-4828-8458-01d74815501e";
 const ITEM: &str = "82b1df7e-929d-4135-b2cc-807edb57504e";
@@ -24,6 +25,7 @@ fn router(pool: PgPool) -> Router {
     let state = Assets::new(pool, None).unwrap();
     Router::new()
         .nest("/api/objects", api::routes(state.clone()))
+        .nest("/api/messages", crate::messages::api::routes(state.clone()))
         .route_layer(middleware::from_fn(realtime::require_actor))
         .route_layer(middleware::from_fn_with_state(state, assets::enforce))
 }
@@ -107,6 +109,26 @@ async fn rejects_nonlocal_paths_invalid_ranges_and_missing_grants_before_reading
         app.oneshot(projected).await.unwrap().status(),
         StatusCode::FORBIDDEN
     );
+}
+
+async fn at_revision(app: &Router, path: &str, revision: &str, status: u16) {
+    let mut req = request(path, None);
+    *req.uri_mut() = format!("{}&revision={revision}", req.uri())
+        .parse()
+        .unwrap();
+    let response = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(response.status(), status, "{path}");
+}
+
+async fn put(app: &Router, endpoint: &str, body: Value) {
+    let mut req = request("unused", None);
+    *req.uri_mut() = endpoint.parse().unwrap();
+    *req.method_mut() = axum::http::Method::PUT;
+    req.headers_mut()
+        .insert("content-type", "application/json".parse().unwrap());
+    *req.body_mut() = Body::from(body.to_string());
+    let response = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(response.status(), 200, "{endpoint}");
 }
 
 async fn get(app: &Router, path: &str, cursor: Option<&str>, status: u16) -> Value {
@@ -209,7 +231,7 @@ async fn exercise(pool: PgPool) {
     let direct = format!("sem://messages/chats/{other}");
     let empty = get(&app, &direct, None, 200).await;
     assert_eq!(empty["name"], "User 2");
-    assert_eq!(empty["items"], json!([]));
+    assert_eq!(empty["preview"]["messages"]["items"], json!([]));
     assert_eq!(empty["next"], Value::Null);
     // Membership in both rooms must never let one room resolve another's item.
     get(&app, &format!("{direct}/messages/{ITEM}"), None, 404).await;
@@ -228,39 +250,92 @@ async fn exercise(pool: PgPool) {
         app.clone().oneshot(outsider).await.unwrap().status(),
         StatusCode::NOT_FOUND
     );
-    let first = get(&app, &chat, None, 200).await;
+    let summary = get(&app, &chat, None, 200).await;
+    assert_eq!(
+        summary["links"],
+        json!({"messages":messages,"members":members})
+    );
+    assert_eq!(summary["memberCount"], 21);
+    assert_eq!(summary["next"], Value::Null);
+    assert_eq!(summary["revision"], "1");
+    assert!(summary.get("items").is_none());
+    let first = &summary["preview"]["messages"];
     assert_eq!(first["items"].as_array().unwrap().len(), 5);
     assert_eq!(first["items"][0]["seq"], 23);
-    assert_eq!(first["next"], "23");
-    assert_eq!(first["memberCount"], 21);
-    assert_eq!(
-        first["links"],
-        json!({"chat":chat,"messages":messages,"members":members})
-    );
-    assert_eq!(first["items"][4]["attachment"]["path"], file);
-    assert_eq!(first["items"][4]["truncated"], true);
-    assert_eq!(
-        first["items"][4]["text"].as_str().unwrap().chars().count(),
-        200
-    );
+    assert_eq!(first["revision"], "1");
+    assert_eq!(first["items"][4]["links"]["attachment"], file);
     assert!(!first.to_string().contains("session-private"));
-    let second = get(&app, &messages, first["next"].as_str(), 200).await;
+    let latest = &first["items"][4];
+    assert_eq!(latest["text"].as_str().unwrap().chars().count(), 200);
+    let continuation = get(&app, &message, latest["next"].as_str(), 200).await;
+    assert_eq!(continuation["start"], 200);
+    assert_eq!(continuation["text"], format!("{}好尾", "🙂".repeat(801)));
+    let cursor = first["next"].as_str().unwrap();
+    let second = get(&app, &messages, Some(cursor), 200).await;
     assert_eq!(second["items"].as_array().unwrap().len(), 20);
     assert_eq!(second["items"][19]["seq"], 22);
-    assert_eq!(second["next"], "3");
     let last = get(&app, &messages, second["next"].as_str(), 200).await;
     assert_eq!(last["items"].as_array().unwrap().len(), 2);
     assert_eq!(last["next"], Value::Null);
-    get(&app, &messages, Some("0"), 400).await;
-    get(&app, &messages, Some("9223372036854775808"), 400).await;
-    let again = get(&app, &chat, first["next"].as_str(), 200).await;
-    assert_eq!(again["items"][0]["seq"], 18);
+    // A sequence number is not a cursor. Changing the order boundary,
+    // principal or relation invalidates an otherwise valid continuation.
+    get(&app, &messages, Some("23"), 400).await;
+    let changed = format!("22.{}", cursor.split_once('.').unwrap().1);
+    get(&app, &messages, Some(&changed), 409).await;
+    get(&app, &chat, Some(cursor), 400).await;
+    get(&app, &members, Some(cursor), 409).await;
+    get(&app, &format!("{direct}/messages"), Some(cursor), 409).await;
+    let mut peer = request(&messages, Some(cursor));
+    peer.extensions_mut()
+        .insert("u02".parse::<UserId>().unwrap());
+    assert_eq!(app.clone().oneshot(peer).await.unwrap().status(), 409);
     let roster = get(&app, &members, None, 200).await;
     assert_eq!(roster["items"].as_array().unwrap().len(), 20);
+    let tail = get(&app, &members, roster["next"].as_str(), 200).await;
+    assert_eq!(tail["items"].as_array().unwrap().len(), 1);
+    let member = &tail["items"][0];
+    assert_eq!(member["userId"], "u21");
+    assert_eq!(member["displayName"], "User 21");
+    assert_eq!(member["role"], "member");
+    assert_eq!(roster["items"][0]["role"], "owner");
     assert_eq!(
-        get(&app, &members, roster["next"].as_str(), 200).await["items"],
-        json!([{"id":"u21","displayName":"User 21"}])
+        member,
+        &get(&app, member["path"].as_str().unwrap(), None, 200).await
     );
+    let person_path = member["links"]["person"].as_str().unwrap();
+    assert_eq!(person_path, "sem://people/users/u21");
+    let profile = get(&app, person_path, None, 200).await;
+    assert_eq!(profile["displayName"], "User 21");
+    assert!(profile.get("email").is_none());
+    sqlx::query("INSERT INTO auth_users (id,issuer,subject,email,display_name) VALUES ('mock.contact','urn:enterprise-ai:message-mock','mock.contact','mock@test.invalid','Mock Contact')").execute(&pool).await.unwrap();
+    sqlx::query("INSERT INTO message_members (room_id,user_id) VALUES ($1,'mock.contact')")
+        .bind(other)
+        .execute(&pool)
+        .await
+        .unwrap();
+    get(&app, "sem://people/users/mock.contact", None, 404).await;
+    let projected = get(&app, &format!("{direct}/members/mock.contact"), None, 200).await;
+    assert!(projected["links"].get("person").is_none());
+    put(
+        &app,
+        &format!("/api/messages/{room}/items/{item}/reaction"),
+        json!({"reaction":"heart","active":true}),
+    )
+    .await;
+    get(&app, &messages, Some(cursor), 409).await;
+    at_revision(&app, &chat, "1", 200).await;
+    at_revision(&app, &message, "1", 200).await;
+    at_revision(&app, &messages, "1", 409).await;
+    put(
+        &app,
+        &format!("/api/messages/{room}"),
+        json!({"name":"Renamed","expectedRevision":1,
+        "memberIds":(2..=21).map(|n|format!("u{n:02}")).collect::<Vec<_>>()}),
+    )
+    .await;
+    at_revision(&app, &chat, "1", 409).await;
+    assert_eq!(get(&app, &chat, None, 200).await["name"], "Renamed");
+    get(&app, &members, roster["next"].as_str(), 409).await;
     let selected = format!("{message}#text=1,1002");
     let full = get(&app, &message, None, 200).await;
     assert_eq!(full["start"], 0);
@@ -291,12 +366,24 @@ async fn exercise(pool: PgPool) {
     assert_eq!(attachment["size"], 6);
     assert!(attachment.get("content").is_none() && !attachment.to_string().contains("secret"));
     get(&app, &file, Some("1"), 400).await;
+    let mut download = request("unused", None);
+    *download.uri_mut() = attachment["downloadPath"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let response = app.clone().oneshot(download).await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert_eq!(to_bytes(response.into_body(), 32).await.unwrap(), "secret");
+    at_revision(&app, &selected, "1", 200).await;
     sqlx::query("UPDATE message_items SET revision=revision+1 WHERE id=$1")
         .bind(item)
         .execute(&pool)
         .await
         .unwrap();
     get(&app, &selected, part["next"].as_str(), 409).await;
+    at_revision(&app, &selected, "1", 409).await;
+    at_revision(&app, &file, "1", 409).await;
     sqlx::query("UPDATE message_items SET removed=true WHERE id=$1")
         .bind(item)
         .execute(&pool)
@@ -304,15 +391,17 @@ async fn exercise(pool: PgPool) {
         .unwrap();
     get(&app, &message, None, 404).await;
     get(&app, &file, None, 404).await;
-    let recalled = &get(&app, &chat, None, 200).await["items"][4];
-    assert_eq!(recalled["text"], "");
-    assert_eq!(recalled["attachment"], Value::Null);
-    sqlx::query("UPDATE message_rooms SET members_revision=members_revision+1 WHERE id=$1")
-        .bind(room)
-        .execute(&pool)
-        .await
+    let mut download = request("unused", None);
+    *download.uri_mut() = attachment["downloadPath"]
+        .as_str()
+        .unwrap()
+        .parse()
         .unwrap();
-    get(&app, &members, roster["next"].as_str(), 409).await;
+    assert_eq!(app.clone().oneshot(download).await.unwrap().status(), 404);
+    let summary = get(&app, &chat, None, 200).await;
+    let visible = &summary["preview"]["messages"]["items"];
+    assert_eq!(visible[4]["seq"], 26);
+    assert_eq!(visible.as_array().unwrap().len(), 5);
     let read: i64 = sqlx::query_scalar(
         "DELETE FROM message_members WHERE room_id=$1 AND user_id='u01' RETURNING read_seq",
     )

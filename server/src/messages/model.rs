@@ -98,3 +98,26 @@ pub struct Viewer {
     pub account: UserId,
     pub test_contact: Option<UserId>,
 }
+
+#[derive(sqlx::FromRow)]
+pub struct ObjectMessage {
+    pub id: Uuid,
+    pub seq: i64,
+    pub revision: i64,
+    pub sender_id: UserId,
+    pub author: String,
+    pub identity: String,
+    pub agent: Option<String>,
+    pub sent_at: i64,
+    pub body: String,
+    pub body_len: i32,
+    pub file_name: Option<String>,
+    pub file_size: Option<i32>,
+}
+
+#[derive(sqlx::FromRow)]
+pub struct ObjectMember {
+    pub user_id: UserId,
+    pub display_name: String,
+    pub in_directory: bool,
+}

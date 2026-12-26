@@ -103,23 +103,19 @@ fn receipt(header: &Header) -> Value {
 
 pub(crate) async fn object(
     pool: &PgPool,
-    actor: UserId,
+    read: crate::objects::page::Read<'_>,
     id: Uuid,
     selection: Option<std::ops::Range<usize>>,
-    cursor: Option<&str>,
 ) -> Result<Value, ApiError> {
-    let (mut tx, header) = dao::open(pool, id, actor, false).await?;
+    let (mut tx, header) = dao::open(pool, id, read.actor, false).await?;
+    let revision = header.revision.to_string();
+    let page = read.page(&revision, "unicode")?;
     let len = dao::text_len(&mut tx, id).await?;
-    let (range, next) = crate::objects::page::text_span(
-        &format!("d:{id}:{}", header.revision),
-        selection,
-        cursor,
-        len as usize,
-    )?;
+    let (range, next) = page.text_span(selection, len as usize)?;
     let text = dao::excerpt(&mut tx, id, range.clone()).await?;
     tx.commit().await?;
     Ok(
-        json!({"type":"document","id":id,"title":header.title,"revision":header.revision,
+        json!({"type":"document","id":id,"title":header.title,"revision":revision,
         "text":text,"start":range.start,"end":range.end,"next":next,
         "links":{"document":format!("sem://docs/documents/{id}")}}),
     )

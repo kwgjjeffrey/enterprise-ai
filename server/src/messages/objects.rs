@@ -1,9 +1,12 @@
 //! Read-only projections of message history for object references.
-use super::dao;
-use crate::objects::page::{decimal, invalid, page, selection, text_span, uuid};
+use super::{
+    dao,
+    model::{ObjectMember, ObjectMessage, Room},
+};
+use crate::objects::page::{Read, invalid, selection, uuid};
 use crate::{auth::UserId, http::ApiError};
 use serde_json::{Value, json};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use std::ops::Range;
 use uuid::Uuid;
 
@@ -19,6 +22,7 @@ enum Part {
     Chat,
     Messages,
     Members,
+    Member(UserId),
     Message(Uuid, Option<Range<usize>>),
     Attachment(Uuid),
 }
@@ -36,6 +40,7 @@ impl Target {
             ([], None) => Part::Chat,
             (["messages"], None) => Part::Messages,
             (["members"], None) => Part::Members,
+            (["members", id], None) => Part::Member(id.parse().map_err(|_| invalid())?),
             (["messages", item], fragment) => Part::Message(
                 uuid(item)?,
                 fragment.map(|s| selection(s, 16_000)).transpose()?,
@@ -49,158 +54,176 @@ impl Target {
         })
     }
 
-    pub async fn read(
-        self,
-        pool: &PgPool,
-        actor: UserId,
-        cursor: Option<&str>,
-    ) -> Result<Value, ApiError> {
+    pub async fn read(self, pool: &PgPool, read: Read<'_>) -> Result<Value, ApiError> {
         let id = self.room;
         let mut tx = pool.begin().await?;
         sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
             .execute(&mut *tx)
             .await?;
-        let room = dao::room(&mut tx, actor, id, false).await?;
+        let room = dao::room(&mut tx, read.actor, id, false).await?;
         let chat = format!("sem://messages/chats/{id}");
         let messages = format!("{chat}/messages");
-        let mut links =
-            json!({"chat":chat, "messages":messages, "members":format!("{chat}/members")});
-        let mut result = match self.part {
-            Part::Chat | Part::Messages => {
-                let summary = matches!(self.part, Part::Chat);
-                let limit = if summary { 5 } else { PAGE };
-                let high = match cursor {
-                    Some(before) => {
-                        let seq = i64::try_from(decimal(before)?).map_err(|_| invalid())?;
-                        if seq == 0 {
-                            return Err(invalid());
-                        }
-                        (seq - 1).min(room.last_seq)
-                    }
-                    None => room.last_seq,
-                };
-                let mut rows =
-                    dao::window(&mut tx, id, actor, 1, high, 0, (limit + 1) as i64).await?;
-                let next = if rows.len() > limit {
-                    rows.remove(0);
-                    Some(rows[0]["seq"].to_string())
+        let members = format!("{chat}/members");
+        let result = match self.part {
+            Part::Chat => {
+                read.single()?;
+                let revision = room.members_revision.to_string();
+                read.check(&revision)?;
+                let roster = dao::object_members(&mut tx, id).await?;
+                let name = if room.kind == "direct" {
+                    roster
+                        .iter()
+                        .find(|m| m.user_id != read.actor)
+                        .map_or(&room.name, |m| &m.display_name)
                 } else {
-                    None
+                    &room.name
                 };
-                let items = rows
-                    .iter()
-                    .map(|row| preview(row, &messages))
-                    .collect::<Vec<_>>();
-                if summary {
-                    let members = dao::members(&mut tx, id).await?;
-                    let name = if room.kind == "direct" {
-                        members
-                            .iter()
-                            .find(|m| m["id"] != actor.as_str())
-                            .and_then(|m| m["displayName"].as_str())
-                            .unwrap_or(&room.name)
-                    } else {
-                        &room.name
-                    };
-                    json!({"type":"chat", "id":id, "name":name, "kind":room.kind, "memberCount":members.len(),
-                        "revision":room.revision, "items":items, "next":next})
-                } else {
-                    json!({"type":"messages", "items":items, "next":next})
-                }
+                let preview = history(&mut tx, read.child(&messages), id, &room, 5).await?;
+                json!({"type":"chat","id":id,"name":name,"kind":room.kind,"memberCount":roster.len(),
+                    "revision":revision,"links":{"members":members,"messages":messages},
+                    "preview":{"messages":preview},"next":null})
+            }
+            Part::Messages => {
+                let mut result = history(&mut tx, read, id, &room, PAGE).await?;
+                result["type"] = json!("messages");
+                result["links"] = json!({"chat":chat});
+                result
             }
             Part::Members => {
-                let mut members = dao::members(&mut tx, id).await?;
-                // Names can change independently of the room's membership revision.
-                members.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
-                let key = format!("m:{id}:{}", room.members_revision);
-                let (range, next) = page(cursor, &key, members.len(), PAGE)?;
-                let items = members[range]
+                let roster = dao::object_members(&mut tx, id).await?;
+                let revision = room.members_revision.to_string();
+                let (range, next) = read
+                    .page(&revision, "user-id")?
+                    .window(roster.len(), PAGE)?;
+                let items = roster[range]
                     .iter()
-                    .map(|m| json!({"id":m["id"],"displayName":m["displayName"]}))
+                    .map(|m| member(m, id, &room))
                     .collect::<Vec<_>>();
-                json!({"type":"members","items":items,"next":next})
+                json!({"type":"members","revision":revision,"items":items,"links":{"chat":chat},"next":next})
+            }
+            Part::Member(user) => {
+                read.single()?;
+                let roster = dao::object_members(&mut tx, id).await?;
+                let person = roster
+                    .iter()
+                    .find(|m| m.user_id == user)
+                    .ok_or(ApiError::NotFound("Conversation member not found."))?;
+                member(person, id, &room)
             }
             Part::Message(item, _) | Part::Attachment(item) => {
                 let seq = dao::visible_position(&mut tx, id, item).await?;
-                let row = dao::window(&mut tx, id, actor, seq, seq, 0, 1)
+                let body_limit = if matches!(self.part, Part::Attachment(_)) {
+                    0
+                } else {
+                    16_000
+                };
+                let row = dao::object_messages(&mut tx, id, seq, seq, 1, body_limit)
                     .await?
                     .pop()
                     .ok_or(ApiError::NotFound("Message not found."))?;
-                links["message"] = json!(format!("{messages}/{item}"));
-                if !row["attachment"].is_null() {
-                    links["attachment"] = json!(format!("{messages}/{item}/attachment"));
-                }
                 if let Part::Message(_, selection) = self.part {
-                    message(&row, &messages, selection, cursor)?
+                    message(&row, id, read, selection, false)?
                 } else {
-                    if cursor.is_some() {
-                        return Err(invalid());
-                    }
-                    let file = &row["attachment"];
-                    if file.is_null() {
-                        return Err(ApiError::NotFound("Attachment not found."));
-                    }
-                    json!({"type":"attachment","name":file["name"],"size":file["size"],
-                        "downloadPath":format!("/api/messages/{id}/items/{item}/file"),"next":null})
+                    read.single()?;
+                    let name = row
+                        .file_name
+                        .ok_or(ApiError::NotFound("Attachment not found."))?;
+                    json!({"type":"attachment","name":name,"size":row.file_size,"revision":row.revision.to_string(),
+                        "downloadPath":format!("/api/messages/{id}/items/{item}/file"),
+                        "links":{"message":format!("{messages}/{item}")},"next":null})
                 }
             }
         };
         tx.commit().await?;
-        result["links"] = links;
         Ok(result)
     }
 }
 
-// Project an allowlist. History may contain sender-only session identifiers,
-// reply bodies and reaction data, none of which belongs in a selected excerpt.
-fn metadata(row: &Value, messages: &str) -> Value {
-    let path = format!("{messages}/{}", row["id"].as_str().unwrap_or_default());
-    let file = &row["attachment"];
-    let attachment = (!file.is_null() && row["removed"] == false).then(
-        || json!({"name":file["name"],"size":file["size"],"path":format!("{path}/attachment")}),
-    );
-    json!({"id":row["id"], "path":path, "seq":row["seq"], "author":row["senderName"],
-        "senderId":row["senderId"], "identity":row["identity"], "agent":row["agent"],
-        "removed":row["removed"], "revision":row["revision"], "sentAt":row["sentAt"],
-        "attachment":attachment})
+fn member(member: &ObjectMember, id: Uuid, room: &Room) -> Value {
+    let chat = format!("sem://messages/chats/{id}");
+    let user = member.user_id;
+    let mut links = json!({"chat":chat});
+    // Account IDs are already URI-unreserved. Synthetic chat contacts have
+    // no entry in workspace_users and therefore no person reference.
+    if member.in_directory {
+        links["person"] = json!(format!("sem://people/users/{user}"));
+    }
+    let role = if user == room.owner_id {
+        "owner"
+    } else {
+        "member"
+    };
+    json!({"type":"chatMember","path":format!("{chat}/members/{user}"),
+        "revision":room.members_revision.to_string(),"chatId":id,"userId":user,
+        "displayName":member.display_name,"role":role,"links":links,"next":null})
 }
 
-fn preview(row: &Value, messages: &str) -> Value {
-    let mut item = metadata(row, messages);
-    let body = if row["removed"] == false {
-        row["body"].as_str().unwrap_or_default()
-    } else {
-        ""
+async fn history(
+    conn: &mut PgConnection,
+    read: Read<'_>,
+    id: Uuid,
+    room: &Room,
+    limit: usize,
+) -> Result<Value, ApiError> {
+    let revision = room.revision.to_string();
+    let page = read.page(&revision, "seq-desc")?;
+    let high = match page.position()? {
+        Some(position) => i64::try_from(position).map_err(|_| invalid())? - 1,
+        None => room.last_seq,
     };
-    let mut chars = body.chars();
-    item["text"] = json!(chars.by_ref().take(PREVIEW).collect::<String>());
-    item["truncated"] = json!(chars.next().is_some());
-    item
+    let mut rows = dao::object_messages(conn, id, 1, high, limit + 1, PREVIEW as i32).await?;
+    let next = if rows.len() > limit {
+        rows.pop();
+        Some(page.next(rows[limit - 1].seq as usize)?)
+    } else {
+        None
+    };
+    rows.reverse();
+    let items = rows
+        .iter()
+        .map(|row| {
+            let path = format!("{}/{}", read.path, row.id);
+            message(row, id, read.child(&path), None, true)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(json!({"revision":revision,"items":items,"next":next}))
 }
 
 fn message(
-    row: &Value,
-    messages: &str,
+    row: &ObjectMessage,
+    id: Uuid,
+    read: Read<'_>,
     selection: Option<Range<usize>>,
-    cursor: Option<&str>,
+    preview: bool,
 ) -> Result<Value, ApiError> {
-    let body = row["body"].as_str().ok_or_else(invalid)?;
-    let key = format!(
-        "t:{}:{}",
-        row["id"].as_str().ok_or_else(invalid)?,
-        row["revision"]
-    );
-    let (range, next) = text_span(&key, selection, cursor, body.chars().count())?;
-    let mut output = metadata(row, messages);
-    output["type"] = json!("message");
-    output["text"] = json!(
-        body.chars()
-            .skip(range.start)
-            .take(range.len())
-            .collect::<String>()
-    );
-    output["start"] = json!(range.start);
-    output["end"] = json!(range.end);
-    output["next"] = json!(next);
-    Ok(output)
+    let chat = format!("sem://messages/chats/{id}");
+    let source = format!("{chat}/messages/{}", row.id);
+    let mut links = json!({"chat":chat});
+    if selection.is_some() {
+        links["message"] = json!(source);
+    }
+    let attachment = row.file_name.as_ref().map(|name| {
+        let path = format!("{source}/attachment");
+        links["attachment"] = json!(path);
+        json!({"name":name,"size":row.file_size,"path":path})
+    });
+    let revision = row.revision.to_string();
+    let page = read.page(&revision, "unicode")?;
+    let (range, next) = if preview {
+        page.window(row.body_len as usize, PREVIEW)?
+    } else {
+        page.text_span(selection, row.body_len as usize)?
+    };
+    let text = row
+        .body
+        .chars()
+        .skip(range.start)
+        .take(range.len())
+        .collect::<String>();
+    Ok(
+        json!({"type":"message","path":read.path,"revision":revision,"id":row.id,"seq":row.seq,
+        "author":row.author,"senderId":row.sender_id,"identity":row.identity,"agent":row.agent,
+        "sentAt":row.sent_at,"attachment":attachment,"text":text,"start":range.start,"end":range.end,
+        "links":links,"next":next}),
+    )
 }

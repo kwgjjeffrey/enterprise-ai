@@ -24,17 +24,16 @@ pub async fn list(pool: &PgPool, actor: UserId, mut index: Index) -> Result<Book
 
 pub(crate) async fn object(
     pool: &PgPool,
-    actor: UserId,
+    read: crate::objects::page::Read<'_>,
     id: Uuid,
     cells: Option<(Uuid, String)>,
-    cursor: Option<&str>,
 ) -> Result<Value, ApiError> {
-    use crate::objects::page::{invalid, page};
+    use crate::objects::page::invalid;
     const PAGE: usize = 100;
     const INPUT_LIMIT: i32 = 256;
     let mut tx = dao::snapshot(pool).await?;
-    let summary = dao::summary(&mut tx, actor, id).await?;
-    let revision = summary.revision;
+    let summary = dao::summary(&mut tx, read.actor, id).await?;
+    let revision = summary.revision.to_string();
     let workbook = format!("sem://sheets/workbooks/{id}");
     let result = if let Some((tab, range)) = cells {
         let rect = parse_range(&range)?;
@@ -43,8 +42,8 @@ pub(crate) async fn object(
         }
         // Paginate the same sparse, row-major cells exposed by GET /range.
         // The first extra row signals continuation without a second scan.
-        let scope = format!("r:{id}:{tab}:{range}:{revision}");
-        let (positions, next) = page(cursor, &scope, MAX_EDITS, PAGE)?;
+        let scope = read.page(&revision, "row-column")?;
+        let (positions, next) = scope.window(MAX_EDITS, PAGE)?;
         let mut rows = dao::object_cells(
             &mut tx,
             id,
@@ -55,7 +54,7 @@ pub(crate) async fn object(
             INPUT_LIMIT,
         )
         .await?;
-        if cursor.is_some() && rows.is_empty() {
+        if read.cursor.is_some() && rows.is_empty() {
             return Err(invalid());
         }
         let next = if rows.len() > PAGE {
@@ -75,9 +74,7 @@ pub(crate) async fn object(
         json!({"type":"range","id":id,"tabId":tab,"range":range,"revision":revision,
             "cells":cells,"inputLimit":INPUT_LIMIT,"next":next,"links":{"workbook":workbook}})
     } else {
-        if cursor.is_some() {
-            return Err(invalid());
-        }
+        read.single()?;
         let tabs = dao::tabs(&mut tx, id).await?;
         json!({"type":"workbook","id":id,"revision":revision,"title":summary.title,
             "tabs":tabs,"next":null,"links":{"workbook":workbook}})

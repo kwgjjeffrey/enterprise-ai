@@ -395,3 +395,48 @@ pub async fn unread(pool: &PgPool, actor: UserId) -> sqlx::Result<i64> {
     .fetch_one(pool)
     .await
 }
+
+// Called only inside the same read-only snapshot as room(). Select no local
+// session ID, reply, reaction, private sender receipt or attachment bytes.
+pub async fn object_messages(
+    conn: &mut PgConnection,
+    id: Uuid,
+    low: i64,
+    high: i64,
+    limit: usize,
+    text_limit: i32,
+) -> sqlx::Result<Vec<ObjectMessage>> {
+    sqlx::query_as(
+        "SELECT i.id,i.seq,i.revision,i.sender_id,i.identity,i.agent,
+           left(coalesce(nullif(u.display_name,''),u.id),180) AS author,
+           (extract(epoch FROM i.sent_at)*1000)::bigint AS sent_at,
+           left(i.body,$5) AS body,char_length(i.body) AS body_len,
+           f.name AS file_name,octet_length(f.content) AS file_size
+         FROM message_items i JOIN auth_users u ON u.id=i.sender_id
+         LEFT JOIN message_files f ON f.item_id=i.id
+         WHERE i.room_id=$1 AND i.seq BETWEEN $2 AND $3 AND NOT i.removed
+         ORDER BY i.seq DESC LIMIT $4",
+    )
+    .bind(id)
+    .bind(low)
+    .bind(high)
+    .bind(limit as i64)
+    .bind(text_limit)
+    .fetch_all(conn)
+    .await
+}
+
+pub async fn object_members(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<ObjectMember>> {
+    // Chat membership is capped at 100. Read only the current roster, using
+    // immutable IDs instead of mutable names as the pagination order.
+    sqlx::query_as(
+        r#"SELECT m.user_id,left(coalesce(nullif(u.display_name,''),u.id),180) AS display_name,
+                w.id IS NOT NULL AS in_directory
+           FROM message_members m JOIN auth_users u ON u.id=m.user_id
+           LEFT JOIN workspace_users w ON w.id=m.user_id
+           WHERE m.room_id=$1 ORDER BY m.user_id COLLATE "C""#,
+    )
+    .bind(id)
+    .fetch_all(conn)
+    .await
+}

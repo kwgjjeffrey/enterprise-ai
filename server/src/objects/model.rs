@@ -1,5 +1,5 @@
 use super::page::{invalid, selection, uuid};
-use crate::{http::ApiError, messages};
+use crate::{auth::UserId, http::ApiError, messages};
 use std::ops::Range;
 use uuid::Uuid;
 
@@ -7,16 +7,34 @@ use uuid::Uuid;
 #[serde(deny_unknown_fields)]
 pub struct View {
     pub path: String,
+    pub revision: Option<String>,
     pub cursor: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Resolve {
+    pub references: Vec<Reference>,
+}
+
+#[derive(serde::Deserialize, PartialEq, Eq, Hash)]
+#[serde(deny_unknown_fields)]
+pub struct Reference {
+    pub path: String,
+    pub revision: Option<String>,
 }
 
 pub enum Target {
     Messages(messages::objects::Target),
+    Person(UserId),
     Document(Uuid, Option<Range<usize>>),
     Workbook(Uuid),
     Cells(Uuid, Uuid, String),
     Event(Uuid),
     Candidate(Uuid),
+    Applications(Uuid),
+    Application(Uuid),
+    Job(Uuid),
 }
 
 impl Target {
@@ -28,6 +46,7 @@ impl Target {
             return messages::objects::Target::parse(path).map(Self::Messages);
         }
         match path.split('/').collect::<Vec<_>>().as_slice() {
+            ["people", "users", id] => Ok(Self::Person(id.parse().map_err(|_| invalid())?)),
             ["docs", "documents", target] => {
                 let (id, selected) = match target.split_once('#') {
                     Some((id, fragment)) => (id, Some(selection(fragment, 1024 * 1024)?)),
@@ -51,6 +70,9 @@ impl Target {
             }
             ["calendar", "events", id] => Ok(Self::Event(uuid(id)?)),
             ["ats", "candidates", id] => Ok(Self::Candidate(uuid(id)?)),
+            ["ats", "candidates", id, "applications"] => Ok(Self::Applications(uuid(id)?)),
+            ["ats", "applications", id] => Ok(Self::Application(uuid(id)?)),
+            ["ats", "jobs", id] => Ok(Self::Job(uuid(id)?)),
             _ => Err(invalid()),
         }
     }
@@ -58,6 +80,10 @@ impl Target {
     // Each resolver inherits the grant of the corresponding application GET.
     pub fn resource(&self) -> (&'static str, String) {
         match self {
+            Self::Person(id) => (
+                "recruitment/api/people/profile",
+                format!("/api/people/{id}"),
+            ),
             Self::Messages(target) => (
                 "recruitment/api/messages/history",
                 format!("/api/messages/{}", target.room),
@@ -73,6 +99,15 @@ impl Target {
                 format!("/api/calendar/events/{id}"),
             ),
             Self::Candidate(id) => ("recruitment/api/talent/get", format!("/api/talent/{id}")),
+            Self::Applications(_) => (
+                "recruitment/api/applications/list",
+                "/api/applications".into(),
+            ),
+            Self::Application(id) => (
+                "recruitment/api/applications/get",
+                format!("/api/applications/{id}"),
+            ),
+            Self::Job(id) => ("recruitment/api/jobs/get", format!("/api/jobs/{id}")),
         }
     }
 }

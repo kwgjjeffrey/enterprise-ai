@@ -2,6 +2,27 @@ use super::model::{Edit, Person};
 use crate::{auth::UserId, http::ApiError};
 use sqlx::PgConnection;
 
+// Same directory boundary as profile. Do not materialize other people's
+// profiles, contact details, reports or organizational graph for a reference.
+pub(crate) async fn reference(
+    pool: &sqlx::PgPool,
+    id: UserId,
+) -> sqlx::Result<Option<serde_json::Value>> {
+    sqlx::query_scalar(
+        "SELECT jsonb_build_object(
+           'revision',coalesce(p.revision,0)::text,
+           'displayName',coalesce(nullif(btrim(u.display_name),''),u.id),
+           'title',coalesce(p.title,''),'departmentId',p.department_id,
+           'department',(SELECT d->>'name' FROM workspace_settings s,
+                        LATERAL jsonb_array_elements(s.value->'nodes') d
+                        WHERE s.key='departments' AND d->>'id'=p.department_id::text LIMIT 1))
+         FROM workspace_users u LEFT JOIN org_people p ON p.user_id=u.id WHERE u.id=$1",
+    )
+    .bind(id)
+    .fetch_optional(pool)
+    .await
+}
+
 pub async fn directory(conn: &mut PgConnection) -> sqlx::Result<Vec<Person>> {
     sqlx::query_as(
         "SELECT u.id, u.email, COALESCE(NULLIF(trim(u.display_name),''),u.email) AS display_name,

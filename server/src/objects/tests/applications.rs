@@ -1,4 +1,4 @@
-use super::{database, get, request, router};
+use super::{at_revision, database, get, request, router};
 use crate::{auth::AssetAccess, objects::model::Target};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -107,6 +107,7 @@ async fn check_documents(pool: PgPool) {
         .await
         .unwrap();
     get(&app, &selected, next, 409).await;
+    at_revision(&app, &selected, "1", 409).await;
     let full = get(&app, &doc, None, 200).await;
     assert_eq!(
         get(&app, &doc, full["next"].as_str(), 200).await["text"],
@@ -213,6 +214,7 @@ async fn check_workbooks(pool: PgPool) {
         .await
         .unwrap();
     get(&app, &path, next, 409).await;
+    at_revision(&app, &path, "1", 409).await;
     let current = get(&app, &path, None, 200).await;
     sqlx::query("DELETE FROM sheet_members WHERE workbook_id=$1")
         .bind(id)
@@ -276,11 +278,13 @@ async fn check_candidates(pool: PgPool) {
     let app = router(pool.clone());
     let path = format!("sem://ats/candidates/{id}");
     let summary = get(&app, &path, None, 200).await;
+    assert!(summary["revision"].is_string());
     assert_eq!(
         summary,
         json!({"type":"candidate","id":id,"path":path,
             "name":"Kai","headline":"a".repeat(180),"company":"Example",
-            "links":{"candidate":path},"next":null})
+            "links":{"applications":format!("{path}/applications"),"schema":"sem://assets/recruitment/tables/talent"},
+            "revision":summary["revision"],"next":null})
     );
     get(&app, &path, Some("1"), 400).await;
     get(
@@ -290,4 +294,65 @@ async fn check_candidates(pool: PgPool) {
         404,
     )
     .await;
+}
+
+#[tokio::test]
+#[ignore = "requires a disposable PostgreSQL cluster"]
+async fn candidate_applications_and_job_permissions() {
+    database(check_relations).await;
+}
+
+async fn check_relations(pool: PgPool) {
+    let id:Uuid=sqlx::query_scalar("INSERT INTO talents(name,phone_e164,headline,company,location,experience_years,availability,resume)
+        VALUES ('Kai','private phone','','','',0,'open','{}') RETURNING id").fetch_one(&pool).await.unwrap();
+    sqlx::query("WITH created AS (
+           INSERT INTO jobs(title,owner_id,description) SELECT 'Role '||n,'u01','private description' FROM generate_series(1,21)n RETURNING id)
+           INSERT INTO applications(talent_id,job_id) SELECT $1,id FROM created").bind(id).execute(&pool).await.unwrap();
+    let job:Uuid=sqlx::query_scalar("INSERT INTO jobs(title,owner_id,description) VALUES ('Private','u02','private description') RETURNING id")
+        .fetch_one(&pool).await.unwrap();
+    let application: Uuid = sqlx::query_scalar(
+        "INSERT INTO applications(talent_id,job_id) VALUES ($1,$2) RETURNING id",
+    )
+    .bind(id)
+    .bind(job)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let app = router(pool.clone());
+    let path = format!("sem://ats/candidates/{id}/applications");
+    let detail = format!("sem://ats/applications/{application}");
+    let posting = format!("sem://ats/jobs/{job}");
+    let first = get(&app, &path, None, 200).await;
+    assert_eq!(first["items"].as_array().unwrap().len(), 20);
+    let next = first["next"].as_str();
+    let second = get(&app, &path, next, 200).await;
+    assert_eq!(second["items"].as_array().unwrap().len(), 1);
+    assert_eq!(second["revision"], first["revision"]);
+    let visible = &second["items"][0];
+    let record = get(&app, visible["path"].as_str().unwrap(), None, 200).await;
+    assert_eq!(&record, visible);
+    let job_info = get(&app, record["links"]["job"].as_str().unwrap(), None, 200).await;
+    assert!(job_info.get("description").is_none() && job_info.get("ownerId").is_none());
+    assert!(!first.to_string().contains("private"));
+    get(&app, &detail, None, 404).await;
+    get(&app, &posting, None, 404).await;
+    sqlx::query(
+        "INSERT INTO resume_evaluations(application_id,title,reviewer_id,reviewer,outcome)
+                 VALUES ($1,'Review','u01','User 1','yes')",
+    )
+    .bind(application)
+    .execute(&pool)
+    .await
+    .unwrap();
+    // The reviewer may now see the application, independently of the job.
+    get(&app, &path, next, 409).await;
+    let granted = get(&app, &detail, None, 200).await;
+    assert_eq!(granted["links"]["job"], posting);
+    get(&app, &posting, None, 404).await;
+    sqlx::query("DELETE FROM resume_evaluations WHERE application_id=$1")
+        .bind(application)
+        .execute(&pool)
+        .await
+        .unwrap();
+    get(&app, &detail, None, 404).await;
 }

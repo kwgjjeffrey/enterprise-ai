@@ -5,6 +5,61 @@ use super::model::{
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+// Keep the detail and list reader checks inside the projection query, so an
+// access revocation cannot race a separate permission probe.
+const VISIBLE: &str = "FROM applications a WHERE EXISTS (
+    SELECT 1 FROM ats_application_readers r WHERE r.application_id=a.id AND r.subject_id=$1)";
+const FIELDS: &str = "SELECT a.id,a.talent_id,a.job_id,a.stage,a.status,
+    (extract(epoch FROM a.updated_at)*1000)::bigint AS updated_at";
+
+pub(crate) async fn reference(
+    pool: &PgPool,
+    actor: crate::auth::UserId,
+    id: Uuid,
+) -> sqlx::Result<Option<super::model::Reference>> {
+    sqlx::query_as(&format!("{FIELDS} {VISIBLE} AND a.id=$2"))
+        .bind(actor)
+        .bind(id)
+        .fetch_optional(pool)
+        .await
+}
+
+pub(crate) async fn reference_revision(
+    conn: &mut PgConnection,
+    actor: crate::auth::UserId,
+    candidate: Uuid,
+) -> sqlx::Result<(i64, String)> {
+    // Count plus max(updated_at) would miss an equally sized change in the
+    // visible subset. Fingerprint the ordered visible IDs and projected state.
+    sqlx::query_as(&format!(
+        "SELECT count(*),encode(sha256(convert_to(coalesce(string_agg(
+           concat_ws(':',a.id,a.job_id,a.stage,a.status,extract(epoch FROM a.updated_at)),
+           ',' ORDER BY a.updated_at DESC,a.id),''),'UTF8')),'hex')
+        {VISIBLE} AND a.talent_id=$2"
+    ))
+    .bind(actor)
+    .bind(candidate)
+    .fetch_one(conn)
+    .await
+}
+
+pub(crate) async fn references(
+    conn: &mut PgConnection,
+    actor: crate::auth::UserId,
+    candidate: Uuid,
+    range: std::ops::Range<usize>,
+) -> sqlx::Result<Vec<super::model::Reference>> {
+    sqlx::query_as(&format!(
+        "{FIELDS} {VISIBLE} AND a.talent_id=$2 ORDER BY a.updated_at DESC,a.id LIMIT $3 OFFSET $4"
+    ))
+    .bind(actor)
+    .bind(candidate)
+    .bind(range.len() as i64)
+    .bind(range.start as i64)
+    .fetch_all(conn)
+    .await
+}
+
 pub async fn list(
     pool: &PgPool,
     query: ApplicationQuery,
