@@ -40,6 +40,30 @@ impl Store {
             connection: Mutex::new(connection),
         })
     }
+    // Older launchers inherited Desktop's client name. A successful operation
+    // joined by the local broker to this native thread and browser tab is
+    // independent evidence of which application actually started the thread.
+    // Keep only a one-way origin receipt when the 7-day journal rolls over.
+    pub fn verified_workspace_origin(&self, thread: &str, created_at: i64) -> Result<bool> {
+        use sha2::{Digest, Sha256};
+        let digest = Sha256::digest(format!("ats_workspace/{thread}/{created_at}"));
+        let key = format!("workspace_origin_v1:{digest:x}");
+        if self.setting(&key)?.as_deref() == Some("verified") {
+            return Ok(true);
+        }
+        let verified: bool = self.connection.lock().expect("sqlite").query_row(
+            "SELECT EXISTS (SELECT 1 FROM operation_audit
+             WHERE thread_id=?1 AND started_at>=?2 AND length(tab_id)=36
+               AND status='completed' AND asset_path LIKE 'recruitment/%'
+               AND operation IN ('action.page','action.function','semantics.view'))",
+            params![thread, created_at],
+            |row| row.get(0),
+        )?;
+        if verified {
+            self.set(&key, "verified")?;
+        }
+        Ok(verified)
+    }
     pub fn begin_operation(
         &self,
         thread: Option<&str>,

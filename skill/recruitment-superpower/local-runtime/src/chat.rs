@@ -223,6 +223,7 @@ impl Driver {
         socket: &mut WebSocket,
         input: &mut Option<ChildStdin>,
         mut event: Value,
+        store: &crate::store::Store,
     ) -> Result<()> {
         if let Self::Codex(s) = self {
             return s
@@ -230,6 +231,7 @@ impl Driver {
                     socket,
                     input.as_mut().context("Codex stdin unavailable")?,
                     event,
+                    store,
                 )
                 .await;
         }
@@ -368,7 +370,7 @@ pub async fn run(
                     }
                     continue;
                 }
-                driver.event(socket, &mut input, event).await?;
+                driver.event(socket, &mut input, event, &broker.store).await?;
                 if !driver.busy() { views.abort_all(); if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
             }
             Some(view) = views.join_next(), if !views.is_empty() => {

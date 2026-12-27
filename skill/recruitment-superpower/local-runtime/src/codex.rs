@@ -59,8 +59,43 @@ pub struct Session {
     raw_tools: HashMap<String, (String, Value)>,
 }
 
-pub async fn spawn(page_dir: &std::path::Path) -> Result<tokio::process::Child> {
+// The app server normally takes its originator from initialize.clientInfo.
+fn app_server_command() -> Command {
     let mut command = Command::new("codex");
+    command.env_remove("CODEX_INTERNAL_ORIGINATOR_OVERRIDE");
+    command
+}
+
+fn workspace_thread(
+    thread: &Value,
+    output_dir: &std::path::Path,
+    store: &crate::store::Store,
+) -> Result<bool> {
+    if thread["originator"] == CLIENT {
+        return Ok(true);
+    }
+    // Never take a Desktop conversation just because it was run in a known
+    // directory, had a similar title, or was supplied in a URL.
+    let (Some(id), Some(created), Some(cwd)) = (
+        thread["id"].as_str(),
+        thread["createdAt"].as_i64(),
+        thread["cwd"].as_str(),
+    ) else {
+        return Ok(false);
+    };
+    if thread["originator"] != "Codex Desktop"
+        || thread["source"] != "vscode"
+        || std::path::Path::new(cwd) != output_dir
+        || created <= 0
+        || id.len() != 36
+    {
+        return Ok(false);
+    }
+    store.verified_workspace_origin(id, created)
+}
+
+pub async fn spawn(page_dir: &std::path::Path) -> Result<tokio::process::Child> {
+    let mut command = app_server_command();
     command
         .args(["app-server", "--listen", "stdio://", "-c"])
         .arg(format!("model={MODEL:?}"))
@@ -221,7 +256,7 @@ impl Session {
                 {
                     return emit(
                         socket,
-                        json!({"type":"error","message":"This ATS conversation could not be found."}),
+                        json!({"type":"error","code":"THREAD_UNAVAILABLE","message":"This conversation is unavailable. Your message was not sent."}),
                     )
                     .await;
                 }
@@ -275,6 +310,7 @@ impl Session {
         socket: &mut WebSocket,
         input: &mut ChildStdin,
         event: Value,
+        store: &crate::store::Store,
     ) -> Result<()> {
         if let Some(method) = event["method"].as_str() {
             if !event["id"].is_null() {
@@ -413,7 +449,7 @@ impl Session {
             LIST => {
                 if let Some(list) = &mut self.listing {
                     for thread in result["data"].as_array().into_iter().flatten() {
-                        if thread["originator"] != CLIENT {
+                        if !workspace_thread(thread, &artifacts::output_dir(), store)? {
                             continue;
                         }
                         let Some(id) = thread["id"].as_str() else {
@@ -570,6 +606,60 @@ async fn emit(socket: &mut WebSocket, payload: Value) -> Result<()> {
 #[cfg(test)]
 mod view_tests {
     use super::*;
+    #[test]
+    fn a_parent_originator_cannot_replace_the_workspace_client() {
+        let cmd = app_server_command();
+        assert!(
+            cmd.as_std()
+                .get_envs()
+                .any(|(key, value)| key == "CODEX_INTERNAL_ORIGINATOR_OVERRIDE" && value.is_none())
+        );
+    }
+
+    #[test]
+    fn legacy_desktop_origin_requires_the_private_root_and_a_verified_operation() {
+        let dir = std::env::temp_dir().join(crate::broker::random().unwrap());
+        let store = crate::store::Store::open(&dir).unwrap();
+        let id = "aaaabbbb-2222-4333-8444-555566667777";
+        let tab = "00000000-1111-4222-8333-444455556666";
+        let created = crate::broker::now() as i64 - 2;
+        let thread = json!({"originator":"Codex Desktop","cwd":dir,"source":"vscode","id":id,"createdAt":created});
+        assert!(workspace_thread(&json!({"originator":CLIENT}), &dir, &store).unwrap());
+        assert!(!workspace_thread(&thread, &dir, &store).unwrap());
+        let op = store
+            .begin_operation(
+                Some(id),
+                Some(tab),
+                "action.page",
+                Some("recruitment/sheets/workbook"),
+                None,
+            )
+            .unwrap();
+        assert!(!workspace_thread(&thread, &dir, &store).unwrap());
+        store.finish_operation(op, "completed", 20).unwrap();
+        assert!(workspace_thread(&thread, &dir, &store).unwrap());
+        assert!(!workspace_thread(&thread, &dir.join("other"), &store).unwrap());
+        for (key, value) in [
+            ("source", json!("cli")),
+            ("originator", json!("other")),
+            ("id", json!(tab)),
+            ("createdAt", json!(created + 3600)),
+        ] {
+            let mut unrelated = thread.clone();
+            unrelated[key] = value;
+            assert!(!workspace_thread(&unrelated, &dir, &store).unwrap());
+        }
+        drop(store);
+        rusqlite::Connection::open(dir.join("runtime.sqlite3"))
+            .unwrap()
+            .execute("DELETE FROM operation_audit", [])
+            .unwrap();
+        let resumed = crate::store::Store::open(&dir).unwrap();
+        assert!(workspace_thread(&thread, &dir, &resumed).unwrap());
+        drop(resumed);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn separate_context_requires_a_supported_server_build() {
         for agent in [
