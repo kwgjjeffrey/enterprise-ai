@@ -140,8 +140,16 @@ pub async fn view(
                 "links":{},"next":null})
         }
         Target::Document(id, selected) => documents::object(pool, read, id, selected).await?,
-        Target::Workbook(id) => sheets::object(pool, read, id, None).await?,
-        Target::Cells(id, tab, range) => sheets::object(pool, read, id, Some((tab, range))).await?,
+        Target::Workbook(id) => sheets::object(pool, read, id, sheets::Selection::Book).await?,
+        Target::Worksheet(id, tab) => {
+            sheets::object(pool, read, id, sheets::Selection::Tab(tab)).await?
+        }
+        Target::CellText(id, tab, cell, display) => {
+            sheets::object(pool, read, id, sheets::Selection::Text(tab, cell, display)).await?
+        }
+        Target::Cells(id, tab, range) => {
+            sheets::object(pool, read, id, sheets::Selection::Range(tab, range)).await?
+        }
         Target::Event(id) => {
             let event = calendar::detail(pool, actor, id).await?;
             let revision = event.revision.to_string();

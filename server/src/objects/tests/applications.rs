@@ -160,25 +160,41 @@ async fn check_workbooks(pool: PgPool) {
         .unwrap();
     let summary = get(&app, &book, None, 200).await;
     assert_eq!(summary["title"], "Report");
-    assert_eq!(summary["tabs"], json!([{"id":tab,"name":"Main"}]));
-    assert!(summary.get("cells").is_none() && summary.get("members").is_none());
+    let sheet = format!("{book}/tabs/{tab}");
+    assert_eq!(
+        summary["tabs"],
+        json!([{"id":tab,"name":"Main","path":sheet,"cellCount":101,"usedRange":"A1:B51"}])
+    );
+    assert_eq!(summary["cellCount"], 101);
+    assert_eq!(summary["calculation"], "evaluated");
+    assert_eq!(summary["complete"], false);
+    assert!(summary.get("members").is_none());
+    assert_eq!(summary["cells"].as_array().unwrap().len(), 100);
+    let second = get(&app, &book, summary["next"].as_str(), 200).await;
+    assert_eq!(second["offset"], 100);
+    assert_eq!(second["cells"][0]["address"], "A51");
+    assert!(second["next"].is_null());
+    get(&app, &sheet, summary["next"].as_str(), 409).await;
+    let worksheet = get(&app, &sheet, None, 200).await;
+    assert_eq!(worksheet["usedRange"], "A1:B51");
+    assert_eq!(worksheet["cells"], summary["cells"]);
     get(&app, &book, Some("1"), 400).await;
     let first = get(&app, &path, None, 200).await;
     assert_eq!(first["links"]["workbook"], book);
     assert_eq!(first["range"], "A1:B100");
     assert_eq!(first["cells"].as_array().unwrap().len(), 100);
-    assert_eq!(
-        first["cells"][0],
-        json!({"address":"A1","input":format!("={}","🙂".repeat(255)),"truncated":true})
-    );
+    let long = &first["cells"][0];
+    assert_eq!(long["address"], "A1");
+    assert_eq!(long["input"], format!("={}", "🙂".repeat(255)));
+    assert_eq!(long["truncated"], true);
+    let full = get(&app, long["links"]["input"].as_str().unwrap(), None, 200).await;
+    assert_eq!(full["text"], format!("={}hidden-tail", "🙂".repeat(255)));
+    assert!(full["next"].is_null());
     assert_eq!(first["cells"][99]["address"], "B50");
     assert!(!first.to_string().contains("hidden-tail"));
     let next = first["next"].as_str();
     let rest = get(&app, &path, next, 200).await;
-    assert_eq!(
-        rest["cells"],
-        json!([{"address":"A51","input":"101","truncated":false}])
-    );
+    assert_eq!(rest["cells"], json!([{"address":"A51","input":"101"}]));
     assert_eq!(rest["next"], Value::Null);
     let cell = format!("{tab_path}/B3");
     assert_eq!(get(&app, &cell, None, 200).await["cells"][0]["input"], "6");
@@ -222,6 +238,8 @@ async fn check_workbooks(pool: PgPool) {
         .await
         .unwrap();
     get(&app, &path, current["next"].as_str(), 404).await;
+    get(&app, &book, None, 404).await;
+    get(&app, &sheet, None, 404).await;
 }
 
 #[tokio::test]

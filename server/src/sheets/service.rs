@@ -4,7 +4,6 @@ use crate::{
     http::{self, ApiError},
 };
 use serde::Serialize;
-use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use sqlx::{PgConnection, PgPool};
 use std::collections::{HashMap, HashSet};
@@ -20,67 +19,6 @@ pub async fn list(pool: &PgPool, actor: UserId, mut index: Index) -> Result<Book
         return Err(ApiError::Invalid("Invalid workbook offset.".into()));
     }
     Ok(dao::list(pool, actor, &index).await?)
-}
-
-pub(crate) async fn object(
-    pool: &PgPool,
-    read: crate::objects::page::Read<'_>,
-    id: Uuid,
-    cells: Option<(Uuid, String)>,
-) -> Result<Value, ApiError> {
-    use crate::objects::page::invalid;
-    const PAGE: usize = 100;
-    const INPUT_LIMIT: i32 = 256;
-    let mut tx = dao::snapshot(pool).await?;
-    let summary = dao::summary(&mut tx, read.actor, id).await?;
-    let revision = summary.revision.to_string();
-    let workbook = format!("sem://sheets/workbooks/{id}");
-    let result = if let Some((tab, range)) = cells {
-        let rect = parse_range(&range)?;
-        if !dao::has_tab(&mut tx, id, tab).await? {
-            return Err(ApiError::NotFound("Worksheet not found."));
-        }
-        // Paginate the same sparse, row-major cells exposed by GET /range.
-        // The first extra row signals continuation without a second scan.
-        let scope = read.page(&revision, "row-column")?;
-        let (positions, next) = scope.window(MAX_EDITS, PAGE)?;
-        let mut rows = dao::object_cells(
-            &mut tx,
-            id,
-            tab,
-            rect,
-            positions.start,
-            PAGE + 1,
-            INPUT_LIMIT,
-        )
-        .await?;
-        if read.cursor.is_some() && rows.is_empty() {
-            return Err(invalid());
-        }
-        let next = if rows.len() > PAGE {
-            rows.pop();
-            next
-        } else {
-            None
-        };
-        let cells = rows
-            .into_iter()
-            .map(|(r, c, input, truncated)| {
-                json!({
-                    "address":address(r,c),"input":input,"truncated":truncated
-                })
-            })
-            .collect::<Vec<_>>();
-        json!({"type":"range","id":id,"tabId":tab,"range":range,"revision":revision,
-            "cells":cells,"inputLimit":INPUT_LIMIT,"next":next,"links":{"workbook":workbook}})
-    } else {
-        read.single()?;
-        let tabs = dao::tabs(&mut tx, id).await?;
-        json!({"type":"workbook","id":id,"revision":revision,"title":summary.title,
-            "tabs":tabs,"next":null,"links":{"workbook":workbook}})
-    };
-    tx.commit().await?;
-    Ok(result)
 }
 
 pub async fn read(
@@ -221,7 +159,7 @@ fn parse_address(value: &str) -> Result<(i32, i32), ApiError> {
     Ok((row, col))
 }
 
-fn parse_range(value: &str) -> Result<[i32; 4], ApiError> {
+pub(super) fn parse_range(value: &str) -> Result<[i32; 4], ApiError> {
     let (start, end) = value.split_once(':').unwrap_or((value, value));
     let (r1, c1) = parse_address(start)?;
     let (r2, c2) = parse_address(end)?;

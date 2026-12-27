@@ -120,7 +120,7 @@ async fn exercise(pool: PgPool) {
             .len(),
         16
     );
-    // Repeated addresses are read once but every serialized copy counts.
+    // Dense cells should page by encoded size without breaking a multi-object query.
     let book: Uuid = sqlx::query_scalar(
         "INSERT INTO sheet_workbooks(owner_id,title,created_by_mutation,updated_by)
         VALUES ('u01','Book',gen_random_uuid(),'u01') RETURNING id",
@@ -145,5 +145,75 @@ async fn exercise(pool: PgPool) {
     .await
     .unwrap();
     let dense = json!({"path":format!("sem://sheets/workbooks/{book}/tabs/{tab}/ranges/A1-A100")});
-    resolve(&app, vec![dense; 3], 400).await;
+    let dense_batch = resolve(&app, vec![dense; 16], 200).await;
+    let first = &dense_batch["objects"][0];
+    assert!(first["cells"].as_array().unwrap().len() < 100);
+    assert!(first["next"].is_string());
+    assert_eq!(first["complete"], false);
+    assert_eq!(first, &dense_batch["objects"][15]);
+    let second = super::get(
+        &app,
+        first["path"].as_str().unwrap(),
+        first["next"].as_str(),
+        200,
+    )
+    .await;
+    let n = first["cells"].as_array().unwrap().len();
+    assert_eq!(second["offset"], n);
+    assert_eq!(second["cells"][0]["address"], format!("A{}", n + 1));
+    // A distant point on a second tab cannot be discovered by guessing A1:Z100.
+    let extra: Uuid = sqlx::query_scalar(
+        "INSERT INTO sheet_tabs(workbook_id,ordinal,name) VALUES ($1,2,'Extra') RETURNING id",
+    )
+    .bind(book)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        r#"INSERT INTO sheet_cells(workbook_id,tab_id,row_idx,col_idx,input,style,revision) VALUES
+        ($1,$2,100000,1024,'=SUM(Main!A1,7790)','{"format":"currency"}',2),
+        ($1,$2,1,1,'','{"bold":true}',2),
+        ($1,$2,3,1,repeat('😺',1001),'{}',2)"#,
+    )
+    .bind(book)
+    .bind(extra)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE sheet_workbooks SET revision=2 WHERE id=$1")
+        .bind(book)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let root = format!("sem://sheets/workbooks/{book}");
+    let tab2 = format!("{root}/tabs/{extra}");
+    let mixed = resolve(
+        &app,
+        vec![
+            json!({"path":root}),
+            json!({"path":tab2}),
+            json!({"path":format!("sem://docs/documents/{id}")}),
+        ],
+        200,
+    )
+    .await;
+    let tabs = &mixed["objects"][0]["tabs"];
+    assert_eq!(tabs[1]["usedRange"], "A3:AMJ100000");
+    let data = &mixed["objects"][1];
+    assert_eq!(data["cellCount"], 2);
+    assert_eq!(data["cells"][1]["address"], "AMJ100000");
+    assert_eq!(data["cells"][1]["display"], "$7,790.00");
+    assert_eq!(data["complete"], false);
+    let text_path = data["cells"][0]["links"]["input"].as_str().unwrap();
+    let chunk = super::get(&app, text_path, None, 200).await;
+    assert_eq!(chunk["text"], "😺".repeat(1000));
+    let tail = super::get(&app, text_path, chunk["next"].as_str(), 200).await;
+    assert_eq!(tail["text"], "😺");
+    assert!(tail["next"].is_null());
+    let isolated = super::get(&app, &format!("{tab2}/ranges/AMJ100000"), None, 200).await;
+    assert_eq!(isolated["complete"], true);
+    assert_eq!(isolated["cells"][0]["display"], "$7,790.00");
+    let empty = super::get(&app, &format!("{tab2}/ranges/A1"), None, 200).await;
+    assert_eq!(empty["complete"], true);
+    assert!(empty["usedRange"].is_null());
 }

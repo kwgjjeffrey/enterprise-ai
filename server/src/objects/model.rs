@@ -29,6 +29,8 @@ pub enum Target {
     Person(UserId),
     Document(Uuid, Option<Range<usize>>),
     Workbook(Uuid),
+    Worksheet(Uuid, Uuid),
+    CellText(Uuid, Uuid, String, bool),
     Cells(Uuid, Uuid, String),
     Event(Uuid),
     Candidate(Uuid),
@@ -55,6 +57,29 @@ impl Target {
                 Ok(Self::Document(uuid(id)?, selected))
             }
             ["sheets", "workbooks", book] => Ok(Self::Workbook(uuid(book)?)),
+            ["sheets", "workbooks", book, "tabs", tab] => {
+                Ok(Self::Worksheet(uuid(book)?, uuid(tab)?))
+            }
+            [
+                "sheets",
+                "workbooks",
+                book,
+                "tabs",
+                tab,
+                "cells",
+                cell,
+                field @ ("input" | "display"),
+            ] => {
+                if !cell.bytes().all(|c| c.is_ascii_alphanumeric()) {
+                    return Err(invalid());
+                }
+                Ok(Self::CellText(
+                    uuid(book)?,
+                    uuid(tab)?,
+                    cell.to_ascii_uppercase(),
+                    *field == "display",
+                ))
+            }
             ["sheets", "workbooks", book, "tabs", tab, "ranges", cells] => {
                 if !cells
                     .bytes()
@@ -89,7 +114,9 @@ impl Target {
                 format!("/api/messages/{}", target.room),
             ),
             Self::Document(id, _) => ("recruitment/api/docs/get", format!("/api/docs/{id}")),
-            Self::Workbook(id) => ("recruitment/api/sheets/get", format!("/api/sheets/{id}")),
+            Self::Workbook(id) | Self::Worksheet(id, _) | Self::CellText(id, _, _, _) => {
+                ("recruitment/api/sheets/get", format!("/api/sheets/{id}"))
+            }
             Self::Cells(id, _, _) => (
                 "recruitment/api/sheets/range",
                 format!("/api/sheets/{id}/range"),

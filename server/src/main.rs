@@ -59,8 +59,15 @@ async fn upgrade_guard(
     next.run(request).await
 }
 
+fn main() -> anyhow::Result<()> {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--calculate-sheet")) {
+        return sheets::calculator::worker();
+    }
+    serve()
+}
+
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
+async fn serve() -> anyhow::Result<()> {
     let telemetry = telemetry::Telemetry::initialize()?;
     let database_url = std::env::var("DATABASE_URL")?;
     let pool = PgPoolOptions::new()
