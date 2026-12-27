@@ -19,7 +19,7 @@ from utils.app_files import git_head, invoke_maker, read, require, verify_file
 def instruction(origin, result):
     files = f"{origin}/api/agent-apps/builder"
     return f"""Install Agent App Builder {result["version"]} for the current user's local agent on macOS or Linux.
-Use Python 3.9+ and curl. Verify the workspace origin {origin} before installing anything.
+Use Python 3.9+ with up-to-date TLS support. Verify the workspace origin {origin} before installing anything.
 Use the existing awesome-skill-maker installation. If absent, install it from
 https://github.com/kwgjjeffrey/awesome-skill-maker/releases/latest
 following https://github.com/kwgjjeffrey/awesome-skill-maker/blob/main/setup/install-skill-prompt.md
@@ -37,13 +37,28 @@ if [ ! -f "$maker/setup/scripts/manage_skill_installation.py" ]; then maker="$HO
 test -f "$maker/setup/scripts/manage_skill_installation.py"
 tmp="$(mktemp -d)"
 cd "$tmp"
-curl -fsS --proto '=https' '{files}/agent-app-builder-release.json' -o release.json
-curl -fsS --proto '=https' '{files}/{result["asset"]}' -o release.tgz
+python3 -I - <<'PY'
+from pathlib import Path
+from urllib.request import urlopen
+
+for name, output, limit in (("agent-app-builder-release.json", "release.json", 65536),
+                            ("{result["asset"]}", "release.tgz", {result["size"]})):
+    url = "{files}/" + name
+    with urlopen(url, timeout=45) as response:
+        if response.url != url or response.status != 200:
+            raise SystemExit("Unexpected download source")
+        data = response.read(limit + 1)
+    if len(data) > limit:
+        raise SystemExit("Oversized Builder download")
+    Path(output).write_bytes(data)
+PY
 python3 -I -c 'import json,hashlib,pathlib,sys; r=json.load(open("release.json")); b=pathlib.Path("release.tgz").read_bytes(); sys.exit(0 if (r["name"],r["repository"],r["sourceCommit"],r["version"],r["asset"],r["size"],r["sha256"],len(b),hashlib.sha256(b).hexdigest())==("agent-app-builder","{result["repository"]}","{result["sourceCommit"]}","{result["version"]}","{result["asset"]}",{result["size"]},"{result["sha256"]}",{result["size"]},"{result["sha256"]}") else "Unexpected Builder release")'
 target="$HOME/.agents/skills/agent-app-builder"
 python3 -I "$maker/setup/scripts/manage_skill_installation.py" install --archive release.tgz --manifest release.json --target "$target" --store "$HOME/.local/share/agent-app-builder"
 python3 -I "$maker/setup/scripts/manage_skill_installation.py" check --target "$target"
 python3 "$target/project/scripts/manage_agent_app.py" --help
+
+If the system Python cannot establish TLS, repeat the download with a current OpenSSL-based Python or use curl -fsS --proto '=https' on the same two URLs. Keep certificate verification enabled and run the same integrity checks.
 
 Read the registered Builder's SKILL.md. Use the workspace's existing authenticated connector.
 If the connector is missing, use the signed installer and your own workspace login.
