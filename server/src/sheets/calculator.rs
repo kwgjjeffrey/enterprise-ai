@@ -1,8 +1,10 @@
 //! Calculate untrusted spreadsheets outside the HTTP server's address space.
 //! A fixed executable, no shell, credentials, database connection or page.
 //! Abort, timeout and oversized spills fall back to the saved inputs.
+mod plan;
 use super::model::{MAX_CELLS, MAX_COLUMNS, MAX_ROWS, Tab};
 use ironcalc_base::{Model, types::CellType};
+pub(crate) use plan::Area;
 use std::{
     collections::HashMap,
     io::{Read, Write},
@@ -75,6 +77,11 @@ fn evaluate(
 }
 
 type Grid = Vec<(usize, i32, i32, String, Option<String>)>;
+#[derive(serde::Serialize, serde::Deserialize, Clone, Copy)]
+enum Operation {
+    Evaluate,
+    Plan,
+}
 pub fn worker() -> anyhow::Result<()> {
     #[cfg(target_os = "linux")]
     for (resource, max) in [
@@ -92,17 +99,34 @@ pub fn worker() -> anyhow::Result<()> {
             return Err(std::io::Error::last_os_error().into());
         }
     }
-    let (tabs, cells): (Vec<String>, Grid) =
+    let (op, tabs, cells): (Operation, Vec<String>, Grid) =
         serde_json::from_reader(std::io::stdin().lock().take(128 * 1024 * 1024))?;
-    let values =
-        evaluate(&tabs, &cells).map_err(|_| anyhow::anyhow!("Sheet calculation unavailable"))?;
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
-    serde_json::to_writer(&mut out, &values)?;
+    match op {
+        Operation::Evaluate => {
+            let values = evaluate(&tabs, &cells)
+                .map_err(|_| anyhow::anyhow!("Sheet calculation unavailable"))?;
+            serde_json::to_writer(&mut out, &values)?;
+        }
+        Operation::Plan => serde_json::to_writer(&mut out, &plan::analyze(&tabs, &cells))?,
+    }
     out.flush()?;
     Ok(())
 }
 
 pub async fn calculate(tabs: &[Tab], cells: &[Input]) -> Option<Vec<Output>> {
+    run(tabs, cells, Operation::Evaluate).await
+}
+
+pub async fn precedents(tabs: &[Tab], cells: &[Input]) -> Option<Vec<Vec<Area>>> {
+    run(tabs, cells, Operation::Plan).await
+}
+
+async fn run<T: serde::de::DeserializeOwned + Send + 'static>(
+    tabs: &[Tab],
+    cells: &[Input],
+    op: Operation,
+) -> Option<Vec<T>> {
     if cells.is_empty() {
         return Some(vec![]);
     }
@@ -126,13 +150,17 @@ pub async fn calculate(tabs: &[Tab], cells: &[Input]) -> Option<Vec<Output>> {
         .collect::<Option<_>>()?;
     #[cfg(test)]
     {
-        evaluate(&names, &grid).ok()
+        let value = match op {
+            Operation::Evaluate => serde_json::to_value(evaluate(&names, &grid).ok()?).ok()?,
+            Operation::Plan => serde_json::to_value(plan::analyze(&names, &grid)?).ok()?,
+        };
+        serde_json::from_value(value).ok()
     }
     #[cfg(not(test))]
     {
         use std::{process::Stdio, time::Duration};
         use tokio::{io::AsyncWriteExt, process::Command, time::timeout};
-        let data = tokio::task::spawn_blocking(move || serde_json::to_vec(&(names, grid)))
+        let data = tokio::task::spawn_blocking(move || serde_json::to_vec(&(op, names, grid)))
             .await
             .ok()?
             .ok()?;
@@ -157,11 +185,9 @@ pub async fn calculate(tabs: &[Tab], cells: &[Input]) -> Option<Vec<Output>> {
         if !output.status.success() {
             return None;
         }
-        tokio::task::spawn_blocking(move || {
-            serde_json::from_slice::<Vec<Output>>(&output.stdout).ok()
-        })
-        .await
-        .ok()?
+        tokio::task::spawn_blocking(move || serde_json::from_slice::<Vec<T>>(&output.stdout).ok())
+            .await
+            .ok()?
     }
 }
 

@@ -18,6 +18,7 @@ use uuid::Uuid;
 mod applications;
 mod batch;
 mod discovery;
+mod sheet_values;
 
 const ROOM: &str = "407c78de-21ff-4828-8458-01d74815501e";
 const ITEM: &str = "82b1df7e-929d-4135-b2cc-807edb57504e";

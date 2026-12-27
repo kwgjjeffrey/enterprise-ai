@@ -1,3 +1,4 @@
+pub(super) mod reference;
 use super::model::*;
 use super::service::address;
 use crate::{auth::UserId, http::ApiError};
@@ -8,7 +9,7 @@ const SUMMARY: &str = r#"
     SELECT b.id, b.title, b.owner_id, COALESCE(NULLIF(TRIM(u.display_name),''),u.id) AS owner_name,
            CASE WHEN b.owner_id=$1 THEN 'owner' ELSE m.role END AS role,
            b.updated_by, (extract(epoch FROM b.updated_at) * 1000)::bigint AS updated_at,
-           b.revision, b.live_cells AS cell_count, b.archived
+           b.revision, b.structure_revision, b.live_cells AS cell_count, b.archived
     FROM sheet_workbooks b
     JOIN auth_users u ON u.id=b.owner_id
     LEFT JOIN sheet_members m ON m.workbook_id=b.id AND m.user_id=$1

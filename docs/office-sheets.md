@@ -58,6 +58,16 @@ The eight [API assets](../semantic-assets/recruitment/api/sheets) expose library
 
 IronCalc infers an automatic number format at the moment a formula is entered. The [worker's formatting index](../frontend/src/features/sheets/formats.ts) orders source cells before dependent formulas even when a snapshot arrives out of order. It tracks explicit references and the upper-left cell of a range, including references to another worksheet. A format change refreshes linked automatic formats. Explicit formats remain under the editor's control. This derived index stays in the worker and performs no additional server writes.
 
+### Reading saved values from an agent
+
+[Semantic references](./semantics-objects.md#21-从-messages-读取工作簿) check access and the requested revision in a repeatable-read transaction. A small range reads its own cells from PostgreSQL. For a worksheet or workbook, the API computes per-tab counts and bounds and reads at most 100 populated cells per page. Responses retain the byte budget and signed, revision-specific continuation.
+
+[The range reader](../server/src/sheets/reference/sparse.rs) caches formatted displays and errors in `sheet_reference_values`. Each row belongs to one source coordinate and records its calculation revision and engine version. The cache is private to the reader. It stores no grants or edits. A concurrent write causes the cache publish to skip that revision. Bump `ENGINE` in [the DAO](../server/src/sheets/dao/reference.rs) when formatting, evaluation or dependency semantics change.
+
+On first use, the [planner](../server/src/sheets/calculator/plan.rs) parses possible formulas with IronCalc in the isolated worker. A fully populated range of up to 100 literals can skip this step. On later revisions the reader updates the address graph from edited cells, including clears. It checks the transitive references of requested results, including blank addresses and references across tabs. It evaluates stale targets and their input ranges together on demand. After a structure change or expiry of the 512-revision tombstone window it drops the old plan and disregards old results.
+
+Dynamic addresses, volatile functions, possible array spills and dependencies beyond the planning limits use the bounded whole-workbook worker. If calculation fails the API marks the result `unavailable` and serves saved inputs. The editor's calculation worker and the write path are unchanged.
+
 ## Controls and compatibility
 
 The original installed Omni builder skill was unavailable during implementation. The repository's copied Omni controls, source manifest and recruitment builder guidance supplied the component contracts. The library, creator, editing fields and sharing use the host `SemanticControl` adapter, Omni AutoInput, person picker, select and tabs. Worksheet tabs use Omni navigation. The existing shadcn buttons, menu, dialog and input adapters handle commands, focus, the jump box, local find and file selection. The business cell draft is shared by the inline Omni editor and formula bar. A two-axis virtual spreadsheet grid and formula engine are outside the generic form controls.

@@ -45,6 +45,8 @@ pub struct Summary {
     pub updated_by: UserId,
     pub updated_at: i64,
     pub revision: i64,
+    #[serde(skip)]
+    pub structure_revision: i64,
     pub cell_count: i32,
     pub archived: bool,
 }
@@ -62,7 +64,7 @@ pub struct Member {
     pub role: String,
 }
 
-#[derive(Serialize, sqlx::FromRow)]
+#[derive(Clone, Serialize, sqlx::FromRow)]
 pub struct Tab {
     pub id: Uuid,
     pub name: String,

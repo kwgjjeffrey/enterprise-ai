@@ -78,7 +78,7 @@
 
 ### 2.1 从 Messages 读取工作簿
 
-`POST /api/objects/resolve` 一次解析本轮引用。工作簿由[快照服务](../server/src/sheets/reference.rs)读取已保存版本，并用[隔离计算进程](../server/src/sheets/calculator.rs)在服务端求值。每次先检查读权限与版本，再复用同一工作簿同一修订的快照。无需加载工作表编辑器。
+`POST /api/objects/resolve` 一次解析本轮引用。[工作簿读取服务](../server/src/sheets/reference.rs)在同一数据库快照内校验权限和修订号，按所选范围或当前页读取已保存的单元格。只重算失效的公式及其依赖。动态引用、可能溢出的数组等无法安全裁剪时，由[隔离计算进程](../server/src/sheets/calculator.rs)对整个工作簿求值。两条路径都无需加载编辑器。
 
 - `tabs[]` 含 `id, name, path, cellCount, usedRange`，包括空页签。范围由非空单元格界定。稀疏结果按表、行、列排序，整簿有多张表时附页签标识。单元格保留 `input`，显示值不同或内容截断时附 `display`。例 `{"address":"C6","input":"=SUM(C2:C5)","display":"$7,790.00"}`。
 - 每页最多 100 个非空单元格，单元格数据预算 11 KiB。原文或显示值超过 256 个码点会给出截断标志和补读地址。单个矩形最多 10,000 格。

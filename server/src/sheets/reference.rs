@@ -1,5 +1,7 @@
-//! One sparse snapshot for the inline reference, view, tab, and precise range.
+//! Bounded reads for scalar sheets, with a complete snapshot for dynamic grids.
 //! Authorization and expected revision are checked before every cache lookup.
+mod graph;
+mod sparse;
 use super::{
     calculator::{self, Input, Output},
     dao,
@@ -10,6 +12,7 @@ use crate::{
     http::ApiError,
     objects::page::{Read, invalid},
 };
+use graph::Graph;
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use std::{
@@ -41,6 +44,7 @@ struct ValueCell {
 type Row = (usize, i32, i32, ValueCell);
 struct Snapshot {
     cells: Vec<Row>,
+    bounds: Option<Vec<Bounds>>,
     tabs: Vec<Tab>,
     calculated: bool,
     size: usize,
@@ -50,6 +54,9 @@ struct Entry {
     revision: i64,
     created: Instant,
     data: OnceCell<Arc<Snapshot>>,
+    graph: OnceCell<Option<Arc<Graph>>>,
+    prior: Mutex<Option<(i64, Arc<Graph>)>>,
+    extents: OnceCell<Vec<dao::reference::Extent>>,
 }
 
 // Bounded, short-lived in-process values. Coalesce simultaneous lookups of
@@ -58,8 +65,18 @@ fn entry(book: Uuid, revision: i64) -> Arc<Entry> {
     static CACHE: Mutex<VecDeque<Arc<Entry>>> = Mutex::new(VecDeque::new());
     let mut cache = CACHE.lock().unwrap_or_else(|p| p.into_inner());
     let mut available = CACHE_BYTES;
+    let mut prior = None;
     cache.retain(|e| {
-        let size = e.data.get().map_or(0, |v| v.size);
+        // Literal-only reads can advance a revision without needing a new
+        // graph. Keep its actual base revision to include every pending edit.
+        let plan = match e.graph.get() {
+            Some(g) => g.as_ref().map(|g| (e.revision, Arc::clone(g))),
+            None => e.prior.lock().unwrap_or_else(|p| p.into_inner()).clone(),
+        };
+        let size = e.data.get().map_or(0, |v| v.size) + plan.as_ref().map_or(0, |(_, p)| p.size);
+        if book == e.book && revision > e.revision && size <= available {
+            prior = plan;
+        }
         if (book == e.book && revision != e.revision)
             || e.created.elapsed() >= Duration::from_secs(60)
             || e.data.get().is_some_and(|v| !v.calculated)
@@ -83,6 +100,9 @@ fn entry(book: Uuid, revision: i64) -> Arc<Entry> {
         revision,
         created: Instant::now(),
         data: OnceCell::new(),
+        prior: Mutex::new(prior),
+        graph: OnceCell::new(),
+        extents: OnceCell::new(),
     });
     cache.push_front(entry.clone());
     cache.truncate(12);
@@ -123,6 +143,7 @@ fn assemble(tabs: Vec<Tab>, inputs: Vec<Input>, outputs: Option<Vec<Output>>) ->
     Snapshot {
         cells,
         tabs,
+        bounds: None,
         calculated,
         size,
     }
@@ -166,7 +187,7 @@ fn cell_json(row: &Row, tab: &Tab, book: &str, include_tab: bool) -> Value {
     out
 }
 
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct Bounds {
     count: usize,
     r1: i32,
@@ -270,11 +291,13 @@ fn project(
         },
     )?;
     let start = page.position()?.unwrap_or(0);
-    let mut bounds = Vec::new();
-    bounds.resize_with(s.tabs.len(), Bounds::default);
+    let mut bounds = s
+        .bounds
+        .clone()
+        .unwrap_or_else(|| vec![Bounds::default(); s.tabs.len()]);
     let mut cells = Vec::new();
     let mut bytes = 0;
-    let mut count = 0;
+    let mut count: usize = bounds.iter().map(|b| b.count).sum();
     let mut truncated = false;
     let mut full = false;
     for row @ (i, r, c, _) in &s.cells {
@@ -283,9 +306,14 @@ fn project(
         {
             continue;
         }
-        bounds[*i].include(*r, *c);
-        count += 1;
-        if count <= start || full || cells.len() >= PAGE {
+        if s.bounds.is_none() {
+            bounds[*i].include(*r, *c);
+            count += 1;
+            if count <= start {
+                continue;
+            }
+        }
+        if full || cells.len() >= PAGE {
             continue;
         }
         let out = cell_json(row, &s.tabs[*i], &book, tab.is_none() && s.tabs.len() > 1);
@@ -348,10 +376,29 @@ pub async fn object(
     let version = summary.revision.to_string();
     read.check(&version)?;
     let slot = entry(id, summary.revision);
+    let tabs = dao::tabs(&mut tx, id).await?;
+    if let Some(window) = sparse::load(&mut tx, &summary, &slot, &tabs, &selection, read).await? {
+        tx.commit().await?;
+        let response = project(
+            read,
+            id,
+            &summary.title,
+            &version,
+            &window.snapshot,
+            selection,
+        )?;
+        // A failed cache write cannot change the answer, permissions or revision.
+        if dao::reference::save(pool, &summary, &window.calculated)
+            .await
+            .is_err()
+        {
+            eprintln!("Could not cache derived worksheet values.");
+        }
+        return Ok(response);
+    }
     let data = slot
         .data
         .get_or_try_init(|| async move {
-            let tabs = dao::tabs(&mut tx, id).await?;
             let rows = dao::reference_cells(&mut tx, id).await?;
             tx.commit().await?;
             let results = calculator::calculate(&tabs, &rows).await;
