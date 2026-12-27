@@ -707,3 +707,10 @@ The Docs navigation review also covered the HTML response before any external sc
 | Shared object editor and history | Current-page actions and search hits use the same object node and authenticated resolver. | Real isolated service checks covered Docs passages, Sheet cells, a calendar occurrence, candidate, job, application and person. Production at 1320×806 resolved eight references in one request, with all eight restored by history replay. Local Codex App Server verified both runtime paths with a controlled model endpoint. |
 
 [Verification record](../packaging/verification/office-references-2026-12-26.json) and [reproducible regression](../regression_test/cases/office/message-references.mjs).
+
+## Assistant history and rejected sends · 2026-12-27
+
+| Surface | Existing component and scope | Checks |
+| --- | --- | --- |
+| Messages → Assistant → Conversations, shared by the workspace | [CodexChat](../frontend/src/features/chat/CodexChat.jsx) uses the existing assistant-ui ThreadList, Collapsible and shadcn Button. The native runtime owns history. Selection, retry and send acknowledgment belong to this adapter. | Chrome on desktop and at 390 px. Select by mouse or keyboard, dismiss with Escape, restore focus, distinguish a delayed list from a missing session, recover list and history failures. A real Codex session answered twice across a full reload. Switching back from New chat left both replies visible. |
+| Assistant composer and image preview | [StructuredPromptInput](../frontend/src/components/assistant-ui/structured-prompt.tsx), assistant-ui composer and [useAttachmentSrc](../frontend/src/hooks/use-attachment-src.js). Reuse prepared image content after a rejected turn. | Trace run 20261227T043800Z-9cba1e05, round 20261227T045743Z-270e41e3. The real Messages API resolved an isolated reference. Controlled daemon frames exercised both forms of rejection, thread creation followed by turn rejection, explicit retry and reconnect without replay. Image decoding passed at five checkpoints. The 25 history checks and 16 cross-app reference checks passed. |
