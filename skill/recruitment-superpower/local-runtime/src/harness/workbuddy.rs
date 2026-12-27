@@ -65,7 +65,7 @@ impl Desktop {
         tokio::time::timeout(Duration::from_secs(180), async {
             loop {
                 let mut line = String::new();
-                let n = (&mut *pipe).read_line(&mut line).await?;
+                let n = (*pipe).read_line(&mut line).await?;
                 anyhow::ensure!(
                     n > 0 && line.len() <= 4 * 1024 * 1024,
                     "WorkBuddy task service disconnected"

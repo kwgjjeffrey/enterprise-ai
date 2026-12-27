@@ -62,12 +62,12 @@ impl Http {
                     "application/json"
                 },
             );
-        if path == "/api/v1/acp" {
-            if let Some((id, token)) = &self.connection {
-                request = request
-                    .header("acp-connection-id", id)
-                    .header("acp-session-token", token);
-            }
+        if path == "/api/v1/acp"
+            && let Some((id, token)) = &self.connection
+        {
+            request = request
+                .header("acp-connection-id", id)
+                .header("acp-session-token", token);
         }
         if let Some(body) = body {
             request = request.json(body);
@@ -188,10 +188,10 @@ impl Rpc {
                 while let Some(pos) = buffer.iter().position(|&c| c == b'\n') {
                     let line: Vec<_> = buffer.drain(..=pos).collect();
                     // Native ACP emits one JSON data line per SSE message.
-                    if let Some(raw) = line.strip_prefix(b"data:") {
-                        if let Ok(event) = serde_json::from_slice(raw) {
-                            owner.dispatch(event).await;
-                        }
+                    if let Some(raw) = line.strip_prefix(b"data:")
+                        && let Ok(event) = serde_json::from_slice(raw)
+                    {
+                        owner.dispatch(event).await;
                     }
                 }
             }
@@ -211,10 +211,10 @@ impl Rpc {
         let _ = self.notifications.send(event).await;
     }
     pub async fn resolve(&self, event: Value) {
-        if let Some(id) = event["id"].as_u64() {
-            if let Some(reply) = self.pending.lock().await.remove(&id) {
-                let _ = reply.send(event);
-            }
+        if let Some(id) = event["id"].as_u64()
+            && let Some(reply) = self.pending.lock().await.remove(&id)
+        {
+            let _ = reply.send(event);
         }
     }
     pub async fn write(&self, payload: Value) -> Result<()> {
@@ -255,10 +255,10 @@ impl Rpc {
                         anyhow::ensure!(buffer.len() <= MAX_FRAME, "ACP reply is too large");
                         while let Some(pos) = buffer.iter().position(|&c| c == b'\n') {
                             let line: Vec<_> = buffer.drain(..=pos).collect();
-                            if let Some(raw) = line.strip_prefix(b"data:") {
-                                if let Ok(event) = serde_json::from_slice(raw) {
-                                    self.dispatch(event).await;
-                                }
+                            if let Some(raw) = line.strip_prefix(b"data:")
+                                && let Ok(event) = serde_json::from_slice(raw)
+                            {
+                                self.dispatch(event).await;
                             }
                         }
                     }
@@ -267,10 +267,10 @@ impl Rpc {
                         .await?
                         .map_err(|_| anyhow::anyhow!("Local ACP reply failed"))?;
                     anyhow::ensure!(bytes.len() <= MAX_FRAME, "ACP reply is too large");
-                    if let Ok(event) = serde_json::from_slice::<Value>(&bytes) {
-                        if event.get("jsonrpc").is_some() {
-                            self.dispatch(event).await;
-                        }
+                    if let Ok(event) = serde_json::from_slice::<Value>(&bytes)
+                        && event.get("jsonrpc").is_some()
+                    {
+                        self.dispatch(event).await;
                     }
                 }
             }
@@ -341,7 +341,13 @@ mod tests {
         let server = tokio::spawn(async move {
             let (mut socket, _) = listener.accept().await.unwrap();
             let mut request = [0; 4096];
-            socket.read(&mut request).await.unwrap();
+            let mut used = 0;
+            while !request[..used].windows(4).any(|bytes| bytes == b"\r\n\r\n") {
+                let n = socket.read(&mut request[used..]).await.unwrap();
+                assert!(n > 0, "expected complete HTTP request headers");
+                used += n;
+            }
+            assert!(request[..used].starts_with(b"POST "));
             socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n").await.unwrap();
             let event = b"data: {\"jsonrpc\":\"2.0\",\"id\":77,\"method\":\"session/request_permission\",\"params\":{}}\n\n";
             socket

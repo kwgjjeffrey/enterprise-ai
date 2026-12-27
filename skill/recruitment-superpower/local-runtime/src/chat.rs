@@ -122,10 +122,10 @@ impl Driver {
         ))
     }
     async fn close(&mut self) {
-        if let Self::Harness { client, .. } = self {
-            if let Some(client) = client.take() {
-                client.close().await;
-            }
+        if let Self::Harness { client, .. } = self
+            && let Some(client) = client.take()
+        {
+            client.close().await;
         }
     }
     fn ready(&self) -> bool {
@@ -417,13 +417,12 @@ pub async fn run(
     broker.unregister(&tab_id, &lease).await;
     driver.close().await;
     drop(input);
-    if let Some(child) = child.as_mut() {
-        if tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
+    if let Some(child) = child.as_mut()
+        && tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
             .await
             .is_err()
-        {
-            let _ = child.kill().await;
-        }
+    {
+        let _ = child.kill().await;
     }
     outcome
 }
