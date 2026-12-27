@@ -95,8 +95,16 @@ export function createPageBridge(open: (url: string) => void) {
       if (pending?.key === key) { const next = pending; pending = undefined; next.run(handler); }
       return () => { if (handlers.get(key) === handler) handlers.delete(key); };
     },
-    invoke(request: PageRequest, session?: NativeSession) {
+    invoke(request: PageRequest, session?: NativeSession, readingReferences = false) {
       request = { ...request, invocation: { session, assigned: Object.keys(request.params ?? {}) } };
+      // Applying even just a range can navigate and replace the active editor's
+      // selection. Enforce this before consulting any handler or opening a route.
+      if (readingReferences && (request.method === "get_state"
+        ? describeAgentPage(window.location.pathname, window.location.search).asset_path !== request.asset_path
+        : !request.params?.action)) {
+        return Promise.resolve(pageError("REFERENCE_READ_ONLY",
+          "No page was opened. Read the supplied Enterprise AI references. For missing data use view with the exact sem:// path, revision and next cursor, or the supplied continuation command."));
+      }
       if (request.method === 'get_state') return readCurrent(request);
       if(request.target?.handler==='mf-page'){
         const pathname='/mf/'+request.asset_path;

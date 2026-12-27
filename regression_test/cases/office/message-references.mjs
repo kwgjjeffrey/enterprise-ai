@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { officeBridge, officeFixture } from "../../support/office-fixtures.mjs";
 
 export const USECASE = {
-  name: "Mix selected messages and a document in one assistant draft",
-  description: `Use an isolated group with three messages and an owned document.
+  name: "Read messages, a document and a calculated workbook without leaving the conversation",
+  description: `Use an isolated group with three messages and an owned document and workbook.
 Check the third and first messages, keep an unrelated chat draft, then type @ and search Docs.
 Retry a failed search and press Enter to select. Confirm one authorized batch, original order,
-the actual contents, no middle message, and no action inferred from the references.`,
+the actual contents and a computed total. Probe an old page read and verify the chat does not move.`,
 };
 
 export const META = {
@@ -17,7 +17,7 @@ export const META = {
   origin: "bug",
   status: "active",
   statusReason:
-    "Reviewed Run 20261226T151436Z-796b06f0, Round 2. All 11 assertions passed after targeting the selectable row. Retry preserved the two references, the submitted turn matched the three authorized objects and no test records remained.",
+    "Reviewed run 20261227T002548Z-22ebbcc8. All 16 assertions passed, including search retry, one ordered batch, a calculated workbook, preserved chat draft, no navigation and an unmodified next turn.",
   effects: "isolated-write",
   locks: ["write:office-unread"],
   cost: "normal",
@@ -28,6 +28,7 @@ export const META = {
     "frontend/src/features/chat",
     "frontend/src/components/assistant-ui",
     "server/src/objects",
+    "server/src/sheets",
   ],
 };
 
@@ -41,6 +42,8 @@ export async function run(ctx) {
   const p = ctx.page;
   const { origin, marker, key, api, cleanRooms, sql } = officeFixture(ctx);
   const operationId = randomUUID();
+  const mutationId = randomUUID();
+  const title = "Team budget " + marker;
   const doc = "Brief " + marker;
   const contents = "Schedule 📅 " + marker;
   const texts = ["First", "Skip", "Last"].map((item) => item + " " + marker);
@@ -61,6 +64,15 @@ export async function run(ctx) {
     for (const body of texts)
       await api("POST", "/api/messages/" + id + "/send", { body, identity: "self", clientId: randomUUID() });
     const record = await api("POST", "/api/docs", { title: doc, text: contents, operationId });
+    const sheet = await api("POST", "/api/sheets", {
+      title, mutationId,
+      tabs: [{ name: "Team budget", cells: [
+        { address: "A1", input: "Planned" }, { address: "B1", input: "11300" },
+        { address: "B2", input: "7790" },
+        { address: "B3", input: "=IFERROR(B2/B1,0)", style: { format: "percent" } },
+        { address: "B7", input: "=" },
+      ] }],
+    });
     await p.goto(origin + "/messages/" + id);
     const rows = p.locator(".im-row");
     await rows.nth(2).waitFor();
@@ -99,15 +111,20 @@ export async function run(ctx) {
     await find.press("Enter");
     await chips.nth(2).waitFor();
     await inEditor();
+    await p.keyboard.press("@");
+    await find.fill(title);
+    await picker.getByRole("option").filter({ hasText: title }).waitFor();
+    await find.press("Enter");
+    await chips.nth(3).waitFor();
+    await inEditor();
     ctx.assert("Picking an object does not send", outbox.length, 0);
     await p.keyboard.insertText(" Check these");
-    await ctx.screenshot("Two selected messages and one document");
+    await ctx.screenshot("Two selected messages, a document and a workbook");
     await editor.press("Enter");
-    await p.locator(".prompt-sent-object").nth(2).waitFor();
+    await p.locator(".prompt-sent-object").nth(3).waitFor();
     ctx.assert("One turn", outbox.length, 1);
-    bridge.finish();
     ctx.assert("One batch", batches.length, 1);
-    ctx.assert("Three identities", batches[0].length, 3);
+    ctx.assert("Four identities", batches[0].length, 4);
     const { text } = outbox[0];
     const objects = text
       .split("## Referenced Enterprise AI object:\n")
@@ -115,17 +132,36 @@ export async function run(ctx) {
       .map((part) => JSON.parse(part.split("\n")[0]));
     ctx.assert(
       "Timeline order and document body",
-      objects.map((item) => item.text),
+      objects.slice(0, 3).map((item) => item.text),
       [texts[0], texts[2], contents],
     );
+    const book = objects[3];
+    ctx.assert("Reference is complete", [book.id, book.complete, book.cellCount, book.tabs[0].usedRange],
+      [sheet.id, true, 5, "A1:B7"]);
+    ctx.assert("Calculated display and literal text", [book.cells[3].display,book.cells[4].input], ["68.94%","="]);
+    const probe = await bridge.invoke("recruitment/sheets/workbook", "/sheets/:id", {
+      id: sheet.id, tabId: book.tabs[0].id, range: "A1:Z100",
+    }, false);
+    ctx.assert("A legacy range request cannot navigate", probe.error.code, "REFERENCE_READ_ONLY");
+    ctx.assert("The route and draft survive", [new URL(p.url()).pathname, await input.inputValue()], ["/messages/" + id, "Keep my draft"]);
+    bridge.finish();
     ctx.assert("The selected document", objects[2].path, "sem://docs/documents/" + record.id);
     ctx.assert(
       "No unselected text or implied action",
       text.includes(texts[1]) || /Draft a reply|Summarize decisions/.test(text),
       false,
     );
+    const followUp = "How did you get that?";
+    await editor.click();
+    await p.keyboard.insertText(followUp);
+    await editor.press("Enter");
+    await p.getByText(followUp, {exact:true}).first().waitFor();
+    ctx.assert("No appended instructions or stale context", [outbox[1].text, outbox[1].pageContext.asset_path, batches.length],
+      [followUp, "recruitment/messages/conversation", 1]);
+    bridge.finish();
   } finally {
     cleanRooms();
+    sql("DELETE FROM sheet_workbooks WHERE owner_id='" + key("owner") + "' AND created_by_mutation='" + mutationId + "'");
     sql(
       "DELETE FROM office_documents WHERE owner_id='" +
         key("owner") +

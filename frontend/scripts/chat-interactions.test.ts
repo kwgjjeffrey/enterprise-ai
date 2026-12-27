@@ -95,7 +95,7 @@ test('fallback includes callable commands with independent continuation versions
  const links={members:obj.path+'/members',messages:obj.path+'/messages'};
  const record={...obj,links,preview:{messages:{items:[],revision:'50',next:'token_1'}}};
  const result=objectTurn(draft.text,draft.fields,[record],false);
- assert.ok(result.text.includes(viewCommand(obj.path,'3')));
+ assert.ok(!result.text.includes(viewCommand(obj.path,'3')));
  assert.ok(result.text.includes(viewCommand(links.members)));
  assert.ok(result.text.includes(viewCommand(links.messages,'50','token_1')));
  assert.doesNotMatch(result.text,/Draft a reply|Summarize|action\/invoke_a_page/);
@@ -105,6 +105,37 @@ test('fallback includes callable commands with independent continuation versions
  const rows=await resolveReferences(ref.fields,async()=>{throw Error('unexpected call')});
  assert.ok(objectTurn(ref.text,ref.fields,rows,false).text.includes("view_semantics_asset.py"));
  assert.ok(!objectTurn(ref.text,ref.fields,rows,true).text.includes(".py"));
+});
+
+test('an authorized workbook is immediately usable without a page, a second read or appended instructions',async()=>{
+ const obj=recordObject('workbook','W','Team budget',5);
+ const raw='请看 '+literal(obj)+' 🍎 '+literal(obj);
+ const fields=[{offset:3,object:obj},{offset:raw.lastIndexOf('['),object:obj}];
+ const record={...obj,complete:true,calculation:"evaluated",links:{workbook:obj.path},cells:[{address:"C6",input:"=SUM(C2:C5)",display:"$7,790.00"}]};
+ const data=await resolveReferences(fields,async refs=>{
+   assert.deepEqual(refs,[{path:obj.path,revision:"5"}]);return [record];
+ });
+ const fallback=objectTurn(raw,fields,data,false);
+ assert.match(fallback.text,/7,790\.00/);
+ assert.doesNotMatch(fallback.text,/\.py|## Reference reader|Enterprise AI page|invoke_a_page/);
+ const native=objectTurn(raw,fields,data,true,true);
+ assert.equal(native.text,raw);
+ assert.deepEqual(native.references,[record]);
+ assert.equal(native.textElements[0].byteRange.start,Buffer.byteLength("请看 "));
+ assert.deepEqual(readObjectTurn(native.text,native.textElements)?.spans.map(s=>s.name),[obj.name,obj.name]);
+ assert.equal(readObjectTurn(native.text),null);
+ assert.equal(readObjectTurn(native.text,[{...native.textElements[0],placeholder:"fake"}]),null);
+ assert.equal(readableTitle(native.text),"请看 @Team budget 🍎 @Team budget");
+ const partial={...record,complete:false,next:"p.1",cells:[{links:{input:obj.path+"/tabs/T/cells/A1/input"}}]};
+ const paged=objectTurn(raw,fields,[partial],false);
+ assert.ok(paged.text.includes(viewCommand(obj.path,"5","p.1")));
+ assert.ok(paged.text.includes(viewCommand(partial.cells[0].links.input,"5")));
+ assert.ok(!paged.text.includes(viewCommand(obj.path,"5")));
+});
+test('authorized cell display wins over old tab cache',async()=>{
+ const obj={...recordObject("workbook","W","Cells",5),type:"range",cells:[{address:"A1",input:"=1",display:"999"}]};
+ const [record]=await resolveReferences([{offset:0,object:obj}],async()=>[{...obj,calculation:"evaluated",cells:[{address:"A1",input:"=1",display:"1"}]}]);
+ assert.deepEqual(record.cells,[{address:"A1",input:"=1",display:"1"}]);
 });
 
 test('reject invalid paths, hidden label controls, oversized and ambiguous inputs',()=>{

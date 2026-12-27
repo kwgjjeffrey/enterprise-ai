@@ -13,7 +13,7 @@ import { LocalPathContext, PromptProjectionContext, useChatDraft } from "./draft
 import { groupToolMessages, imageInput } from './message-content';
 import { useCurrentObject } from "./object-context";
 import { objectDocument, objectTurn, readObjectTurn, readableTitle, resolveReferences } from "./semantic-objects";
-import { contextLabel, threadTitle, userText, withOfficeContext } from "./office-context";
+import { contextLabel, threadTitle, userText } from "./office-context";
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
 import { DisplayToUserCards } from './DisplayToUserCards';
@@ -89,6 +89,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const projection = useRef(null);
   const resolving = useRef(null);
   const objectView = useRef(false);
+  const referenceContext = useRef(false);
   const [agent, setAgent] = useState(() => {
     const value = new URLSearchParams(location.hash.slice(1)).get('agent');
     return agents.some(({ id }) => id === value) ? value : 'codex';
@@ -225,7 +226,8 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         if (event.type === "page.invoke") {
           const origin = activeTurn.current && selectedRef.current
             ? { agent, threadId: selectedRef.current } : undefined;
-          Promise.resolve().then(() => pageBridge?.invoke(event.request, origin))
+          const readingReferences = activeTurn.current === "references";
+          Promise.resolve().then(() => pageBridge?.invoke(event.request, origin, readingReferences))
             .catch(() => pageError("PAGE_ERROR", "The page could not handle the request."))
             .then((result) => {
               if (disposed || socket.readyState !== WebSocket.OPEN) return;
@@ -238,6 +240,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         }
         if (event.type === "ready") {
           objectView.current = agent === "codex" && event.objectView === true;
+          referenceContext.current = objectView.current && event.referenceContext === true;
           setAuthenticating(false);
           setCanSend(event.canSend !== false);
           setImageInputAvailable(event.imageInput===true);
@@ -315,6 +318,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       socket.onclose = () => {
         resolving.current?.abort();
         objectView.current = false;
+        referenceContext.current = false;
         setImageInputAvailable(false);
         setPathPickerAvailable(false);
         for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
@@ -337,6 +341,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       disposed = true;
       resolving.current?.abort();
       objectView.current = false;
+      referenceContext.current = false;
       clearTimeout(retry);
       const socket = socketRef.current;
       if (socket) {
@@ -437,9 +442,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         if (controller.signal.aborted || socket !== socketRef.current || socket.readyState !== WebSocket.OPEN ||
             threadId !== (selectedRef.current || null))
           throw new Error("The connection changed. Review the draft and try again.");
-        input = objectTurn(draft.text, draft.fields, objects, objectView.current);
+        input = objectTurn(draft.text, draft.fields, objects, objectView.current, referenceContext.current);
       } else {
-        input = { text: withOfficeContext(text, pageContext.asset_path) };
+        input = { text };
       }
       const entry = { id: crypto.randomUUID(), role: "user", content: [
         ...(text ? [{ type: "text", text: input.text, textElements: input.textElements }] : []),
@@ -447,7 +452,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       ] };
       socket.send(JSON.stringify({ type: "send", threadId, ...input, images, pageContext, userId }));
       projection.current = null;
-      activeTurn.current = true;
+      activeTurn.current = input.mentions?.length ? "references" : "plain";
       setMessages(current => [...current, entry]);
       setFeedback("");
       setRun("running");

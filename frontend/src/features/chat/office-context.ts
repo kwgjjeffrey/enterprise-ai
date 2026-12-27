@@ -1,7 +1,5 @@
-// Existing signed clients write pageContext to the turn's context.json, but
-// their model only sees that file if it already knows to ask for it. Supply
-// the public page identity at send time, including after switching apps.
-// Never interpolate a URL, title, selection, user ID or other editable string.
+// The active page travels in pageContext. Only decode the exact annotation
+// saved by older clients, never append it to a new user message.
 const connectedPages = new Map([
   ["recruitment/people/directory", "Directory"],
   ["recruitment/people/profile", "Profile"],
@@ -29,12 +27,6 @@ function annotation(asset: string) {
   return separator + asset + "]\n" + guidance;
 }
 
-export function withOfficeContext(text: string, asset: string | null | undefined) {
-  return text && asset && connectedPages.has(asset) ? text + annotation(asset) : text;
-}
-
-// The native transcript includes the context sent to the provider. Project
-// the user's own text on history replay, exactly as for a live submission.
 export function userText(text: string) {
   const start = text.lastIndexOf(separator);
   if (start <= 0) return text;
