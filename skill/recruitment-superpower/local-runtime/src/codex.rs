@@ -419,7 +419,7 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"objectView":true,"referenceContext":self.reference_context,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
+                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"objectView":true,"referenceContext":self.reference_context,"referenceText":self.reference_context,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }

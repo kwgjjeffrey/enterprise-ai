@@ -129,23 +129,25 @@ export async function run(ctx) {
     const objects = text
       .split("## Referenced Enterprise AI object:\n")
       .slice(1)
-      .map((part) => JSON.parse(part.split("\n")[0]));
+      .map(part => part.split("\n").filter(line => line.startsWith("> ")).map(line => line.slice(2)));
+    ctx.assert("Each reading is bound to its exact mention",objects.map(parts=>parts[0]),batches[0].map(ref=>ref.path));
     ctx.assert(
       "Timeline order and document body",
-      objects.slice(0, 3).map((item) => item.text),
-      [texts[0], texts[2], contents],
+      [objects[0][1].endsWith(" — " + texts[0]),objects[1][1].endsWith(" — " + texts[2]),objects[2][2]],
+      [true, true, contents],
     );
-    const book = objects[3];
-    ctx.assert("Reference is complete", [book.id, book.complete, book.cellCount, book.tabs[0].usedRange],
-      [sheet.id, true, 5, "A1:B7"]);
-    ctx.assert("Calculated display and literal text", [book.cells[3].display,book.cells[4].input], ["68.94%","="]);
+    const book=objects[3].join("\n");
+    ctx.assert("Complete sheet with no transport fields", [objects[3][0],book.includes("A1:B7"),book.includes("cursor="),text.includes('"revision"')],
+      ["sem://sheets/workbooks/"+sheet.id,true,false,false]);
+    ctx.assert("Calculated display and literal text", [book.includes("68.94% (=IFERROR(B2/B1,0))"),/7\t\t=$/.test(book)], [true,true]);
+    const tabId=sql("SELECT id FROM sheet_tabs WHERE workbook_id='"+sheet.id+"' AND ordinal=1");
     const probe = await bridge.invoke("recruitment/sheets/workbook", "/sheets/:id", {
-      id: sheet.id, tabId: book.tabs[0].id, range: "A1:Z100",
+      id: sheet.id, tabId, range: "A1:Z100",
     }, false);
     ctx.assert("A legacy range request cannot navigate", probe.error.code, "REFERENCE_READ_ONLY");
     ctx.assert("The route and draft survive", [new URL(p.url()).pathname, await input.inputValue()], ["/messages/" + id, "Keep my draft"]);
     bridge.finish();
-    ctx.assert("The selected document", objects[2].path, "sem://docs/documents/" + record.id);
+    ctx.assert("The selected document", objects[2][0], "sem://docs/documents/" + record.id);
     ctx.assert(
       "No unselected text or implied action",
       text.includes(texts[1]) || /Draft a reply|Summarize decisions/.test(text),

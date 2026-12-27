@@ -171,6 +171,7 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry_sdk",
  "percent-encoding",
+ "reference-text",
  "regex",
  "reqwest 0.12.28",
  "rfd",
@@ -203,6 +204,7 @@ dependencies = [
  "opentelemetry-proto",
  "opentelemetry_sdk",
  "prost",
+ "reference-text",
  "reqwest 0.12.28",
  "ring",
  "semantic-query",
@@ -2332,6 +2334,14 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "reference-text"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "serde_json",
 ]
 
 [[package]]

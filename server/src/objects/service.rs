@@ -47,6 +47,9 @@ pub async fn resolve(
     for (i, reference) in input.references.into_iter().enumerate() {
         unique.entry(reference).or_default().push(i);
     }
+    // An opt-in representation of the same authorized page. Do not load
+    // extra fields or cross object boundaries to produce the text.
+    let readable = headers.get("x-reference-text").is_some_and(|v| v == "1");
     let shared = Arc::new((assets, access, headers));
     let mut jobs = JoinSet::new();
     for (reference, indices) in unique {
@@ -86,6 +89,17 @@ pub async fn resolve(
         for i in indices {
             objects[i] = object.clone();
         }
+    }
+    if readable {
+        let readings: Vec<_> = objects.iter().map(reference_text::render).collect();
+        if readings.iter().any(|s| s.len() > 32 * 1024)
+            || readings.iter().map(String::len).sum::<usize>() > MAX_BATCH_BYTES
+        {
+            return Err(ApiError::Invalid(
+                "Choose fewer references or a smaller selection.".into(),
+            ));
+        }
+        return Ok(json!({"objects":objects,"readings":readings}));
     }
     Ok(json!({"objects":objects}))
 }

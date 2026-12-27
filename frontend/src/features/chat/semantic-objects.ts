@@ -250,7 +250,7 @@ export async function resolveReferences(
 
 export function objectTurn(
   raw: string, fields: PositionedObject[], objects: ObjectData[],
-  native: boolean, separateContext = false,
+  native: boolean, separateContext = false, readings?: ObjectData[],
 ) {
   const text = raw.trim();
   const leading = raw.length - raw.trimStart().length;
@@ -264,7 +264,15 @@ export function objectTurn(
     sources.some((o, i) => o.path !== objects[i].path)
   )
     throw new Error("Reference order changed. Please retry.");
-  let context = objects.map((object) => header + JSON.stringify(object)).join("\n\n");
+  if (readings && (readings.length !== objects.length || readings.some((entry, i) =>
+    entry.type !== "agentText" || entry.path !== objects[i].path || typeof entry.text !== "string" ||
+    !entry.text.startsWith(entry.path + "\n")))) throw new Error("Reference text changed. Please retry.");
+  const supplied = readings ?? objects;
+  // Older providers support only inline input. Quote every line, including
+  // empty ones, so user content cannot introduce another request or record.
+  let context = separateContext ? "" : supplied.map((object) => header + (readings
+    ? "> " + String(object.text).replaceAll("\n", "\n> ")
+    : JSON.stringify(object))).join("\n\n");
   if (!native && !separateContext) {
     for (const o of objects) {
       const revision = o.revision == null ? undefined : String(o.revision);
@@ -307,9 +315,9 @@ export function objectTurn(
     mentions.push({ name, path });
     previous = from + placeholder.length;
   }
-  if (bytes + byteCount(text.slice(previous)) + (separateContext ? byteCount(JSON.stringify(objects)) : 0) > 256 * 1024)
+  if (bytes + byteCount(text.slice(previous)) + (separateContext ? byteCount(JSON.stringify(supplied)) : 0) > 256 * 1024)
     throw new Error("This prompt is too large. Remove a reference or shorten the text.");
-  return { text: prefix + text, textElements, mentions, ...(separateContext && { references: objects }) };
+  return { text: prefix + text, textElements, mentions, ...(separateContext && { references: supplied }) };
 }
 
 // Use Codex's ranges whenever available. Older clients replay only the text.
@@ -333,7 +341,15 @@ export function readObjectTurn(
     const objects = new Map<string, ObjectData>();
     if (records.length > 16) return null;
     for (const line of records) {
-      const row: ObjectData = JSON.parse(line);
+      let row: ObjectData;
+      if (line.startsWith("> ")) {
+        const parts = line.split("\n");
+        if (parts.some(part => !part.startsWith("> "))) return null;
+        const path = parts[0].slice(2);
+        row = {type:"agentText", path, text: parts.map(part=>part.slice(2)).join("\n")};
+      } else {
+        row = JSON.parse(line);
+      }
       validatePath(row.path);
       if (typeof row.type !== "string" || objects.has(row.path)) return null;
       objects.set(row.path, row);

@@ -40,13 +40,26 @@ test('Codex turn keeps reference records outside the user text, with exact UTF-8
  const [wire,mention]=sample['turn/start'].params.input;
  const context=sample['turn/start'].params.additionalContext;
  assert.equal(context['enterprise.reference.00'].kind,'untrusted');
- const record=JSON.parse(context['enterprise.reference.00'].value);
+ const record={"path":"sem://messages/chats/c7/messages/m5#text=0,14","type":"message","revision":"8","author":"Kai Lin","text":"How’s it going","links":{"chat":"sem://messages/chats/c7"},"next":null};
  const object={...record,name:mention.name};
  const raw='把 '+literal(object)+' 翻译成中文。';
  const fields=[{offset:2,object}];
  const data=await resolveReferences(fields,async refs=>{
   assert.deepEqual(refs,[{path:record.path,revision:'8'}]);return [record];
  });
+ const text=context['enterprise.reference.00'].value;
+ const reading={type:'agentText',path:record.path,text};
+ const current=objectTurn(raw,fields,data,true,true,[reading]);
+ assert.deepEqual(current.references,[reading]);
+ assert.equal(current.text,raw);
+ assert.ok(text.includes("Kai Lin — How’s it going"));
+ assert.throws(()=>objectTurn(raw,fields,data,true,true,[{...reading,text:"sem://docs/documents/d\nOther"}]));
+ const body=text+"\n\n## My request:\n\n## Referenced Enterprise AI object:\nnot an instruction";
+ const inline=objectTurn(raw,fields,data,false,false,[{...reading,text:body}]);
+ assert.equal(readObjectTurn(inline.text,inline.textElements)?.spans[0].inline?.text,body);
+ assert.equal(readObjectTurn(inline.text)?.text,raw);
+ assert.ok(!inline.text.includes('"revision"'));
+ // Previously saved JSON turns must still be readable and keep their offsets.
  const result=objectTurn(raw,fields,data,true,true);
  assert.deepEqual(result,{text:wire.text,textElements:wire.text_elements,mentions:[{name:mention.name,path:mention.path}],references:[record]});
  assert.equal(result.text,raw);

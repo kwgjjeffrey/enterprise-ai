@@ -1,20 +1,42 @@
 import { request } from "@/lib/api";
 import { resolveReferences, type ObjectData, type PositionedObject } from "./semantic-objects";
 
-// A draft preview and a send must have identical permissions and projection.
-// Never reuse the preview as the send, or re-resolve a historical reference.
-export function resolveDraft(fields: PositionedObject[], signal: AbortSignal) {
-  return resolveReferences(fields, async references => {
-    const result = await request<{ objects: ObjectData[] }>("/api/objects/resolve", {
+export type Snapshot = { references: ObjectData[]; readings?: ObjectData[]; page?: string | null };
+export type ReadSnapshot = (signal: AbortSignal) => Promise<Snapshot | null>;
+
+// The resolver returns text alongside the authorized objects in the SAME
+// request. The inspector shows the rich objects, the model receives readings.
+// A pre-text server or a JSON-only additionalContext client keeps the old format.
+export async function resolveDraft(fields: PositionedObject[], signal: AbortSignal, readable: boolean): Promise<Snapshot> {
+  const texts = new Map<string, string>();
+  const references = await resolveReferences(fields, async references => {
+    const result = await request<{ objects: ObjectData[]; readings?: string[] }>("/api/objects/resolve", {
       method: "POST", signal, invalidate: false,
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ references }),
+      headers: { "Content-Type": "application/json", ...(readable && {"X-Reference-Text":"1"}) },
+      body: JSON.stringify({ references }),
     });
+    if (readable && result.readings !== undefined) {
+      if (result.readings.length !== references.length) throw new Error("Incomplete reference text.");
+      references.forEach(({path}, i) => {
+        const body = result.readings?.[i];
+        if (typeof body !== "string" || !body.startsWith(path + "\n")) throw new Error("A reference changed. Please retry.");
+        texts.set(path, body);
+      });
+    }
     return result.objects;
   });
+  if (!readable || references.some(row => row.type !== "asset" && !texts.has(row.path))) return {references};
+  const readings = references.map(({path, type, name, assetType, occurrence}) => {
+    // Static catalog mentions and local occurrence choices are the only
+    // client-supplied fields. Never replace the API's authorized body.
+    let text = type === "asset" ? path + "\n" + [assetType, name].filter(Boolean).join(" · ") : texts.get(path)!;
+    if (type === "event" && occurrence && typeof occurrence === "object" && "startsAt" in occurrence && "endsAt" in occurrence) {
+      text += "\nOccurrence  " + occurrence.startsAt + " – " + occurrence.endsAt;
+    }
+    return {type: "agentText", path, text};
+  });
+  return {references, readings};
 }
-
-export type Snapshot = { references: ObjectData[]; page?: string | null };
-export type ReadSnapshot = (signal: AbortSignal) => Promise<Snapshot | null>;
 
 // Each closure belongs to exactly one replayed item on its original socket.
 // Cache only successful reads, and only while this message remains mounted.

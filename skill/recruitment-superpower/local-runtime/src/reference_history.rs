@@ -223,6 +223,11 @@ impl Lookup {
                     if total > MAX_CONTEXT_BYTES {
                         return None;
                     }
+                    if crate::chat_input::reading_matches(path, value) {
+                        objects.push(json!({"type":"agentText","path":path,"text":value}));
+                        continue;
+                    }
+                    // Prior turns contain a JSON object. Preserve its original representation.
                     let object: Value = serde_json::from_str(value).ok()?;
                     if object["path"] != *path || !object["type"].is_string() {
                         return None;
@@ -346,6 +351,20 @@ mod tests {
     }
     fn lines(records: &[Value]) -> String {
         records.iter().map(|v| format!("{v}\n")).collect()
+    }
+
+    #[test]
+    fn issued_text_is_recovered_verbatim_only_with_the_original_mention() {
+        let mut rows = recorded();
+        let body = format!("{BOOK}\nBudget\nA1\t$700");
+        rows[3]["payload"]["output"] = json!(body);
+        let data = lookup().extract(Cursor::new(lines(&rows))).unwrap();
+        assert_eq!(
+            data["references"][0],
+            json!({"type":"agentText","path":BOOK,"text":body})
+        );
+        rows[3]["payload"]["output"] = json!(format!("sem://sheets/workbooks/other\n{body}"));
+        assert!(lookup().extract(Cursor::new(lines(&rows))).is_none());
     }
 
     #[test]

@@ -13,7 +13,7 @@ pub type Pending = JoinSet<(Value, Value)>;
 
 pub fn spec() -> Value {
     json!({"type":"function","name":"view","deferLoading":false,
-        "description":"Read a referenced Enterprise AI object or a visible relationship. Use the exact sem:// address from path or links. preview contains included data. To continue a page, pass the same path and revision with cursor set to next. Read-only.",
+        "description":"Read a referenced Enterprise AI object. Use its sem:// address. For a chat append /members or /messages. For More use the indicated address, revision and cursor. Read-only.",
         "inputSchema":{"type":"object","required":["path"],"additionalProperties":false,
             "properties":{"path":{"type":"string","description":"The complete semantic URI, including any #text selection."},
                 "revision":{"type":"string","description":"Expected version of this object, when known."},
@@ -75,7 +75,18 @@ fn failure(reason: &str) -> Value {
 }
 
 fn project(data: Value, image: Option<Vec<u8>>) -> Result<Value> {
-    let text = serde_json::to_string(&data)?;
+    ensure!(
+        data.to_string().len() <= 256 * 1024,
+        "This object is too large. Request a smaller selection."
+    );
+    ensure!(
+        data["path"]
+            .as_str()
+            .is_some_and(crate::chat_input::object_path)
+            && data["type"].is_string(),
+        "Invalid reference."
+    );
+    let text = reference_text::render(&data);
     ensure!(
         text.len() <= 256 * 1024,
         "This object is too large. Request a smaller selection."
@@ -246,12 +257,12 @@ mod tests {
     }
     #[test]
     fn binary_contents_are_native_parts_only() {
-        let data = json!({"type":"attachment","name":"plot.png"});
+        let data = json!({"type":"attachment","name":"plot.png","path":"sem://messages/chats/c/messages/m/attachment"});
         let reply = project(data.clone(), Some(b"\x89PNG\r\n\x1a\n".to_vec())).unwrap();
         let parts = reply["contentItems"].as_array().unwrap();
         assert_eq!(
             parts[0],
-            json!({"type":"inputText","text":data.to_string()})
+            json!({"type":"inputText","text":"sem://messages/chats/c/messages/m/attachment\nattachment\nname  plot.png"})
         );
         assert_eq!(
             parts[1],

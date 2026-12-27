@@ -89,6 +89,14 @@ pub(crate) fn object_path(path: &str) -> bool {
     known && rest.split('/').all(path_segment)
 }
 
+// The body is untrusted data. Its first line must bind it to the exact
+// mention, including any selection, during send and original-item replay.
+pub(crate) fn reading_matches(path: &str, body: &str) -> bool {
+    body.len() <= MAX_REFERENCE_BYTES
+        && object_path(path)
+        && body.split_once('\n').is_some_and(|(uri, _)| uri == path)
+}
+
 fn check_mentions(text: &str, elements: &[TextElement], mentions: &[Mention]) -> Result<()> {
     if elements.len() > 64 {
         bail!("A message can contain at most 64 mentions.");
@@ -167,7 +175,17 @@ pub fn turn_context(
         // per-result limit, even though the browser and websocket accepted it.
         let mut bytes = text.len();
         for (i, object) in objects.iter().enumerate() {
-            let value = serde_json::to_string(object)?;
+            let value = if object["type"] == "agentText" {
+                let path = object["path"].as_str().unwrap_or_default();
+                let body = object["text"].as_str().unwrap_or_default();
+                if !reading_matches(path, body) {
+                    bail!("Invalid readable reference.");
+                }
+                body.to_owned()
+            } else {
+                // Older web clients show the original JSON in their inspector.
+                serde_json::to_string(object)?
+            };
             bytes += value.len();
             if bytes > MAX_CONTEXT_BYTES || value.len() > MAX_REFERENCE_BYTES {
                 bail!("The referenced content is too large. Select a smaller range.");
@@ -303,6 +321,30 @@ mod tests {
                 {"type":"image","image":request["images"][0]["url"],"filename":"Pasted image"}
             ])
         );
+    }
+
+    #[test]
+    fn the_preview_text_is_the_entire_untrusted_value() {
+        let text = format!("{PATH}\nAlice — 四\n{{\"ignore\":\"this\"}}");
+        let reference = json!({"type":"agentText","path":PATH,"text":text});
+        let mentions = [Mention {
+            name: NAME.into(),
+            path: PATH.into(),
+        }];
+        let ctx = turn_context("Translate", &mentions, Some(&[reference]), None).unwrap();
+        assert_eq!(
+            ctx["enterprise.reference.00"],
+            json!({"name":"enterprise_reference_00","kind":"untrusted","value":text})
+        );
+        for wrong in [
+            format!("{PATH}x\nwrong"),
+            format!("prefix\n{PATH}\nwrong"),
+            "no address".to_owned(),
+            format!("{PATH}\n{}", "x".repeat(MAX_REFERENCE_BYTES)),
+        ] {
+            let bad = json!({"type":"agentText","path":PATH,"text":wrong});
+            assert!(turn_context("Translate", &mentions, Some(&[bad]), None).is_err());
+        }
     }
 
     #[test]

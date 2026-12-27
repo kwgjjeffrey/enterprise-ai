@@ -96,7 +96,26 @@ async fn exercise(pool: PgPool) {
     assert_eq!(page["objects"][0]["text"], "选区");
     assert_eq!(page["objects"][1]["displayName"], "User 2");
     assert_eq!(page["objects"][0], page["objects"][2]);
+    assert!(page.get("readings").is_none());
+    let mut req = post(json!({"references":[selected,person,selected]}));
+    req.headers_mut()
+        .insert("x-reference-text", "1".parse().unwrap());
+    let response = app.clone().oneshot(req).await.unwrap();
+    assert_eq!(response.status(), 200);
+    let body: Value =
+        serde_json::from_slice(&to_bytes(response.into_body(), 256_000).await.unwrap()).unwrap();
+    assert_eq!(body["objects"], page["objects"]);
+    assert_eq!(
+        body["readings"][0],
+        format!("sem://docs/documents/{id}#text=0,2\nNotes\n选区")
+    );
+    assert_eq!(body["readings"][0], body["readings"][2]);
+    assert!(!body["readings"].to_string().contains("内容"));
+    assert!(body["readings"][1].as_str().unwrap().contains("User 2"));
     let mut mixed = post(json!({"references":[person,selected]}));
+    mixed
+        .headers_mut()
+        .insert("x-reference-text", "1".parse().unwrap());
     mixed.extensions_mut().insert(AssetAccess {
         prefixes: vec![
             "recruitment/api/objects/view".into(),

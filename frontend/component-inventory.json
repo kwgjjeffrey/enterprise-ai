@@ -1727,6 +1727,7 @@
       "Inspect.Provider",
       "InspectorBody",
       "ReferenceContent",
+      "ReferenceText",
       "code",
       "div",
       "h4",

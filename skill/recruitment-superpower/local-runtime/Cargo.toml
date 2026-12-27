@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow = "1"
+reference-text = { path = "../../../reference-text" }
 libc = "0.2"
 shlex = "2"
 axum = { version = "0.8", features = ["ws"] }

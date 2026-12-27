@@ -18,7 +18,7 @@ Open the `enterprise-ai` checkout as one workspace. [The app registry](server/co
 [Office locations](server/src/office/) belong to recruiting. The collaboration apps each own their domain code.
 
 - **Semantics** owns [metadata](semantics/src/metadata/), [indexing](semantics/src/index/), [access](semantics/src/access/) and [invocation](semantics/src/invocation/). Each asset path is an [access resource](docs/semantics-access.md). Preserve `recruitment/...` and its inherited grants when moving source files. [Query Core](query-core/src/) validates SQL for the shared query path.
-- **References** connect the [assistant](frontend/src/features/chat/) to the [object API](server/src/objects/). The API checks the source asset and dispatches to domain readers, which enforce record access. A `sem://` reference addresses an object independently of the current route.
+- **References** connect the [assistant](frontend/src/features/chat/) to the [object API](server/src/objects/). The API checks the source asset and dispatches to domain readers, which enforce record access. A `sem://` reference addresses an object independently of the current route. The object API and local `view` tool share the [text renderer](reference-text/src/lib.rs).
 - **Execution** uses the [page runtime](page-runtime/) and the [installed Skill](skill/recruitment-superpower/) with its [local daemon](skill/recruitment-superpower/local-runtime/). The deployed service and binary names remain stable.
 - **Delivery** uses [regression cases](regression_test/), [packaging](packaging/) and [deployment scripts](deploy/aliyun/).
 

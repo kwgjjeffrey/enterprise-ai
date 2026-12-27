@@ -93,6 +93,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const resolving = useRef(null);
   const objectView = useRef(false);
   const referenceContext = useRef(false);
+  const readableReferences = useRef(false);
   const [agent, setAgent] = useState(() => {
     const value = new URLSearchParams(location.hash.slice(1)).get('agent');
     return agents.some(({ id }) => id === value) ? value : 'codex';
@@ -250,6 +251,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         if (event.type === "ready") {
           objectView.current = agent === "codex" && event.objectView === true;
           referenceContext.current = objectView.current && event.referenceContext === true;
+          readableReferences.current = !referenceContext.current || event.referenceText === true;
           setAuthenticating(false);
           setCanSend(event.canSend !== false);
           setImageInputAvailable(event.imageInput===true);
@@ -365,6 +367,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         resolving.current?.abort();
         objectView.current = false;
         referenceContext.current = false;
+        readableReferences.current = false;
         setImageInputAvailable(false);
         setPathPickerAvailable(false);
         for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
@@ -397,6 +400,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       resolving.current?.abort();
       objectView.current = false;
       referenceContext.current = false;
+      readableReferences.current = false;
       clearTimeout(retry);
       const socket = socketRef.current;
       if (socket) {
@@ -505,22 +509,22 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       if ((!text && !images.length) || !canSend || activeTurn.current || resolving.current || loadingHistory ||
           connection !== "ready" || socket?.readyState !== WebSocket.OPEN)
         throw new Error("Wait until the conversation is connected and ready to send.");
-      let input;
+      let input, resolved;
       if (draft?.fields.length) {
         if (draft.text.trim() !== text) throw new Error("Your draft changed. Check the references before retrying.");
         resolving.current = controller;
         setFeedback("");
         setRun("preparing");
-        const objects = await resolveDraft(draft.fields, controller.signal);
+        resolved = await resolveDraft(draft.fields, controller.signal, readableReferences.current);
         if (controller.signal.aborted || socket !== socketRef.current || socket.readyState !== WebSocket.OPEN ||
             threadId !== (selectedRef.current || null))
           throw new Error("The connection changed. Review the draft and try again.");
-        input = objectTurn(draft.text, draft.fields, objects, objectView.current, referenceContext.current);
+        input = objectTurn(draft.text, draft.fields, resolved.references, objectView.current, referenceContext.current, resolved.readings);
       } else {
         input = { text };
       }
       const entry = { id: crypto.randomUUID(), role: "user",
-        snapshot: input.references && {references: input.references, page: pageContext?.asset_path},
+        snapshot: input.references && {...resolved, page: pageContext?.asset_path},
         content: [
         ...(text ? [{ type: "text", text: input.text, textElements: input.textElements }] : []),
         ...images.map(image => ({ type: "image", image: image.url, filename: image.name })),
@@ -618,7 +622,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const switchingDisabled = Boolean(run) || loadingHistory;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ReferenceInspector>
+      <ReferenceInspector readable={readableReferences}>
       <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: agentSwitchingAvailable }}>
       <PromptProjectionContext.Provider value={projection}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
