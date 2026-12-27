@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link, useBlocker, useLocation } from "react-router-dom";
 import {
+  Blocks,
   CalendarDays,
   Check,
   ChevronsUpDown,
@@ -43,6 +44,7 @@ const icons: Record<string, LucideIcon> = {
   messages: MessageCircleMore,
   docs: FileText,
   calendar: CalendarDays,
+  "agent-apps": Blocks,
   people: ContactRound,
   ats: ScanFace,
 };

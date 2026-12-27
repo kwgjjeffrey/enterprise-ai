@@ -4,6 +4,7 @@ use std::{net::SocketAddr, path::PathBuf};
 use tower_http::services::{ServeDir, ServeFile};
 
 mod activity;
+mod agent_apps;
 mod application;
 mod assessment;
 mod assets;
@@ -165,7 +166,13 @@ async fn serve() -> anyhow::Result<()> {
             auth::api::require_session,
         ));
     let page_targets = Router::new().nest("/api", resources.clone());
-    let page_routes = pages::routes(assets.clone(), page_targets)
+    let page_routes = Router::new()
+        .nest("/pages", pages::routes(assets.clone(), page_targets))
+        .nest(
+            "/agent-apps",
+            agent_apps::routes(assets.clone())
+                .route_layer(axum::middleware::from_fn(realtime::require_actor)),
+        )
         .route_layer(axum::middleware::from_fn_with_state(
             assets.clone(),
             assets::enforce,
@@ -176,7 +183,8 @@ async fn serve() -> anyhow::Result<()> {
         ));
     let api = Router::new()
         .merge(resources)
-        .nest("/pages", page_routes)
+        .merge(page_routes)
+        .merge(agent_apps::downloads())
         .nest("/video", video::api::public(video))
         .nest("/auth", auth::api::routes(auth, assets))
         .route("/health", get(|| async { "ok" }))

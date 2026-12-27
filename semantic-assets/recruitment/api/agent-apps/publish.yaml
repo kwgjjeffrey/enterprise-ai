@@ -1,0 +1,26 @@
+{
+  "type": "function",
+  "description": "Verify the page build and component checksums, then make this version available in your private Agent Apps directory.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "releaseId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "releaseId"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/publish"
+  }
+}

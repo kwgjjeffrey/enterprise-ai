@@ -1,0 +1,43 @@
+{
+  "type": "function",
+  "description": "Read one verified part of a shared Skill or native binary using Agent App Builder. The contents are binary, not Agent context.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string"
+      },
+      "component": {
+        "type": "string",
+        "enum": [
+          "skill",
+          "daemon"
+        ]
+      },
+      "part": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "code",
+      "digest",
+      "component",
+      "part"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/download"
+  }
+}

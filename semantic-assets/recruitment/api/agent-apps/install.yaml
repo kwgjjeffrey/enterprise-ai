@@ -1,0 +1,30 @@
+{
+  "type": "function",
+  "description": "Add a shared app version to your workspace, registering its precompiled page under your own identity. Agent App Builder activates local components separately.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "digest"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/install"
+  }
+}

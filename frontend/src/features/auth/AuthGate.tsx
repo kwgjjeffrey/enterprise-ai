@@ -3,13 +3,13 @@ import { Grid2X2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { embeddedTracePreview, tracePreviewConnect } from "@/lib/trace-preview-session";
-import { request, send, useAction, useApi } from "@/lib/api";
+import { send, useAction, useApi } from "@/lib/api";
 
 export type User = { id: string; email: string; displayName: string; avatarUrl?: string | null };
 export type PageAccess = { uri: string; navigationKeys?: string[]; allowed?: boolean; error?: string };
 export type InitialRead = { path: string; data?: unknown; focusedFile?: string };
-type Session = { initialRead?: InitialRead; accessAdmin?: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
-export type SessionControls = { initialRead?: InitialRead; user: User; accessAdmin: boolean; pageAccess?: PageAccess | null; customPages?: string[] | null; refresh: () => void; refreshing: boolean; directoryError: string; signOut: () => void; pending: boolean; error: string };
+type Session = { initialRead?: InitialRead; accessAdmin?: boolean; pageAccess?: PageAccess | null; required: boolean; user: User | null; providers: { id: string; label: string }[] };
+export type SessionControls = { initialRead?: InitialRead; user: User; accessAdmin: boolean; pageAccess?: PageAccess | null; signOut: () => void; pending: boolean; error: string };
 
 // The server may have dispatched the ordinary session and resource GETs
 // inside this navigation. Consume the private response once for this URL.
@@ -35,7 +35,6 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
   const [initial] = useState(() => initialSession(sessionPath, initialPage));
   const session = useApi<Session>(sessionPath, initial);
   const signOut = useAction();
-  const refreshDirectory = useAction();
   useEffect(() => {
     window.addEventListener("ats:session-expired", session.retry);
     return () => window.removeEventListener("ats:session-expired", session.retry);
@@ -50,18 +49,6 @@ export function AuthGate({ children, initialPage }: { children: (session?: Sessi
     user: session.data.user,
     accessAdmin: session.data.accessAdmin === true,
     pageAccess: session.data.pageAccess,
-    customPages: session.data.customPages,
-    refresh: () => void refreshDirectory.run(async () => {
-      const updated = await request<Session>(sessionPath);
-      if (!updated.user || updated.user.id !== session.data?.user?.id) {
-        session.retry();
-        return;
-      }
-      if (!updated.customPages) throw new Error("Could not load your pages.");
-      session.setData(updated);
-    }),
-    refreshing: refreshDirectory.pending,
-    directoryError: refreshDirectory.error,
     pending: signOut.pending,
     error: signOut.error,
     signOut: () => void signOut.run(async () => {

@@ -15,7 +15,7 @@ export const screens = {
   sheets: screen("Sheets", () => import("./features/sheets/Sheets").then((m) => m.Sheets)),
   calendar: screen("Calendar", () => import("./features/calendar/Calendar").then((m) => m.Calendar)),
   semantics: screen("Semantics", () => import("./features/semantics/Semantics").then((m) => m.Semantics)),
-  "custom-pages": screen("custom pages", () => import("./features/pages/CustomPages").then((m) => m.CustomPages)),
+  "agent-apps": screen("Agent Apps", () => import("./features/pages/AgentApps").then((m) => m.AgentApps)),
   settings: screen("settings", () => import("./features/settings/Settings").then((m) => m.Settings)),
   "settings-departments": screen("departments", () =>
     import("./features/settings/Departments").then((m) => m.Departments),

@@ -1,0 +1,35 @@
+{
+  "type": "function",
+  "description": "Preview the components, publisher, active page build and share status of your own or installed app. Specify an assetPath or releaseId.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "releaseId": {
+        "type": "string"
+      },
+      "assetPath": {
+        "type": "string"
+      },
+      "buildId": {
+        "type": "string"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "GET",
+    "path": "/api/agent-apps/detail",
+    "query": [
+      "releaseId",
+      "assetPath",
+      "buildId"
+    ]
+  }
+}

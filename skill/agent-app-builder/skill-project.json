@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "name": "agent-app-builder",
+  "version": "0.1.0",
+  "repository": "kwgjjeffrey/enterprise-ai",
+  "artifactPaths": ["SKILL.md", "skill-project.json", "project", "setup", "release", "utils"]
+}

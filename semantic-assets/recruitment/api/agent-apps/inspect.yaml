@@ -1,0 +1,30 @@
+{
+  "type": "function",
+  "description": "Inspect the immutable version and publisher selected by a private installation instruction, before installing anything.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "code",
+      "digest"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/inspect"
+  }
+}

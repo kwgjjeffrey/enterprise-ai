@@ -1,5 +1,9 @@
 /* The app registry owns the labels and grouping. The glyph belongs to the
    navigation, so the same color and shape follow each app at every size. */
+[data-application="agent-apps"] {
+  --app-fg: #6643a3;
+  --app-bg: #f1ebff;
+}
 [data-application="docs"] {
   --app-fg: #3263bc;
   --app-bg: #e9f0ff;

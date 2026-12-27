@@ -9,6 +9,13 @@
     ]
   },
   {
+    "id": "tools",
+    "name": "Tools",
+    "applications": [
+      {"id": "agent-apps", "name": "Agent Apps", "home": "/agent-apps", "asset": "recruitment/agent-apps", "aliases": ["/custom-pages", "/mf/users"]}
+    ]
+  },
+  {
     "id": "people",
     "name": "People & talent",
     "applications": [

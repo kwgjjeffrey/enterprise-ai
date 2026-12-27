@@ -1,0 +1,43 @@
+{
+  "type": "function",
+  "description": "Write one 192 KiB part of a packaged Skill or native daemon to your own draft release. The last part may be smaller. Repeated identical bytes are safe.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "releaseId": {
+        "type": "string"
+      },
+      "component": {
+        "type": "string",
+        "enum": [
+          "skill",
+          "daemon"
+        ]
+      },
+      "part": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "content": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "releaseId",
+      "component",
+      "part",
+      "content"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/upload"
+  }
+}

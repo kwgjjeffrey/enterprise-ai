@@ -17,10 +17,10 @@ pub struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Begin {
-    name: String,
-    version: String,
-    page: Value,
-    files: Vec<File>,
+    pub(super) name: String,
+    pub(super) version: String,
+    pub(super) page: Value,
+    pub(super) files: Vec<File>,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -230,6 +230,16 @@ pub async fn activate(
     headers: &HeaderMap,
     id: Uuid,
 ) -> Result<Value, ApiError> {
+    activate_build(s, actor, access, headers, id, false).await
+}
+pub(super) async fn activate_build(
+    s: &Assets,
+    actor: crate::auth::UserId,
+    access: &AssetAccess,
+    headers: &HeaderMap,
+    id: Uuid,
+    fresh: bool,
+) -> Result<Value, ApiError> {
     let (name, version, mut page, files, _) = build(s, actor, id).await?;
     permit(access, actor, &name)?;
     let mut tx = s.pool.begin().await?;
@@ -237,6 +247,21 @@ pub async fn activate(
         .bind(asset(actor, &name))
         .execute(&mut *tx)
         .await?;
+    // A shared release can add a page or reuse its own installation. It
+    // never replaces an existing private page, even during a concurrent build.
+    if fresh
+        && sqlx::query_scalar::<_, bool>(
+            "SELECT EXISTS(SELECT FROM user_pages WHERE asset_path=$1 AND build_id<>$2)",
+        )
+        .bind(asset(actor, &name))
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?
+    {
+        return Err(ApiError::Conflict(
+            "A different page already has this name.",
+        ));
+    }
     sqlx::query("SELECT id FROM user_page_builds WHERE id=$1 FOR UPDATE")
         .bind(id)
         .fetch_one(&mut *tx)
@@ -356,20 +381,6 @@ pub async fn open(s: &Assets, path: &str) -> Result<Value, ApiError> {
     Ok(
         json!({"assetPath":path,"buildId":id,"version":version,"manifest":format!("/page-files/{id}/mf-manifest.json"),"page":page,"daemonUrl":std::env::var("ATS_PAGE_DAEMON_URL").unwrap_or_else(|_|"ws://127.0.0.1:4184/api/pages".into())}),
     )
-}
-
-pub async fn active_paths(
-    pool: &sqlx::PgPool,
-    actor: crate::auth::UserId,
-) -> Result<Vec<String>, sqlx::Error> {
-    sqlx::query_scalar(
-        "SELECT p.asset_path FROM user_pages p
-         JOIN user_page_builds b ON b.id=p.build_id
-         WHERE p.owner_id=$1 AND b.ready ORDER BY p.asset_path",
-    )
-    .bind(actor)
-    .fetch_all(pool)
-    .await
 }
 
 #[cfg(test)]

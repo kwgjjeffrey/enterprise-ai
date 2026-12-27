@@ -1,0 +1,132 @@
+{
+  "type": "function",
+  "description": "Prepare one immutable app version from a clean source commit. Supply at least one of page, skill and daemon. Use Agent App Builder for packaging and upload.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "sourceCommit": {
+        "type": "string"
+      },
+      "components": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object",
+            "properties": {
+              "buildId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "buildId",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "skill": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "preview": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "repository",
+              "version",
+              "size",
+              "sha256",
+              "preview"
+            ],
+            "additionalProperties": false
+          },
+          "daemon": {
+            "type": "object",
+            "properties": {
+              "protocol": {
+                "type": "integer"
+              },
+              "platform": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "preview": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "protocol",
+              "platform",
+              "version",
+              "size",
+              "sha256",
+              "preview"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "name",
+      "title",
+      "version",
+      "sourceCommit",
+      "components"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/begin"
+  }
+}

@@ -1,6 +1,8 @@
 import { SemanticObjectScope } from "./features/chat/object-context";
 import { DocsIntent, DocsVisit, docsVisit, useDocsNavigation } from "@/lib/docs-navigation";
 import { useOfficeEvents } from "@/lib/office-events";
+import { useOfficeResource } from "@/lib/office-resource";
+import type { AppDetail } from "@/features/pages/agent-apps";
 import { WorkspaceSkeleton } from "@/components/workspace-skeleton";
 import { createPageTransition, pageAccess, PageTransition, usePageTransition } from "@/lib/page-transition";
 import { PageAgentActions } from "@/features/pages/PageAgentActions";
@@ -16,8 +18,6 @@ import {
   Database,
   ChevronRight,
   ClipboardList,
-  FileText,
-  FolderOpen,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRight,
@@ -38,11 +38,13 @@ import { AppSwitcher, DraftGuard, applicationAt, useApplications } from "./featu
 import { OfficeHeader } from "./features/workspace/OfficeHeader";
 import { useUnread } from "./features/workspace/use-unread";
 import { PortablePage } from "./features/pages/PortablePage";
-import { customPageDirectory } from "./features/pages/custom-pages";
+
 import { ChatDraftContext, type PromptDraft } from "./features/chat/draft-context";
 
 import { DocumentScreen, screens } from "./screens";
 import { screen } from "./lib/screen";
+
+const AppControls = screen("app controls", () => import("./features/pages/AppActions").then(m => m.AppActions), () => null);
 
 const Permissions = screen("permissions", async () => {
   const { AccessCenter, permissionRequest } = await import("./features/semantics/Access");
@@ -148,7 +150,6 @@ const sections = [
   },
   { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
   { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
-  { path: "/custom-pages", label: "Custom pages", detail: "Page", icon: FolderOpen },
   { path: "/semantics", label: "Semantics", detail: "Asset", icon: Database },
   { path: "/permissions", label: "Permission Center", detail: "Permissions", icon: ShieldCheck },
   { path: "/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
@@ -162,7 +163,6 @@ export function Workspace({ session }: { session?: SessionControls }) {
   if (firstLocation.current !== location) firstLocation.current = null;
   const initialPageAccess = firstLocation.current ? session?.pageAccess : undefined;
   const accessAdmin = session?.accessAdmin ?? false;
-  const customPages = customPageDirectory(session);
   const currentApp = applicationAt(location.pathname);
   const office = currentApp.id !== "ats";
   const apps = useApplications(session?.user.id);
@@ -205,14 +205,15 @@ export function Workspace({ session }: { session?: SessionControls }) {
   const assistantTrigger = useRef<HTMLButtonElement>(null);
   const moveAssistantFocus = useRef(false);
   const portablePage = location.pathname.startsWith("/mf/users/");
-  const section = portablePage
-    ? sections.find((section) => section.path === "/custom-pages")!
-    : (sections.find(({ path }) => location.pathname === path || location.pathname.startsWith(path + "/")) ??
-      sections[1]);
-  const isDetail = portablePage || location.pathname.startsWith(section.path + "/");
-  let detailLabel = portablePage
-    ? (customPages.pages.find((page) => page.route === location.pathname)?.name ?? "User page")
-    : section.detail;
+  const details = useOfficeResource<AppDetail>(
+    portablePage && session ? "/api/agent-apps/detail?" + new URLSearchParams({
+      assetPath: decodeURIComponent(location.pathname.slice(4)),
+    }) : null, session?.user.id,
+  );
+  const pageTitle = details.data?.manifest.title;
+  const section = sections.find(({path}) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
+  const isDetail = location.pathname.startsWith(section.path + "/");
+  let detailLabel = section.detail;
   if (!portablePage && location.pathname.includes("/applications/")) detailLabel = "Application";
   else if (!portablePage && location.pathname.endsWith("/new"))
     detailLabel = "New " + section.detail.toLowerCase();
@@ -247,8 +248,8 @@ export function Workspace({ session }: { session?: SessionControls }) {
   useEffect(() => pageBridge.routeChanged(location.pathname), [pageBridge, location.pathname]);
 
   useEffect(() => {
-    document.title = (office ? activeApp.name : isDetail ? detailLabel : section.label) + " · Enterprise AI";
-  }, [office, activeApp, isDetail, detailLabel, section.label]);
+    document.title = (pageTitle ?? (office ? activeApp.name : isDetail ? detailLabel : section.label)) + " · Enterprise AI";
+  }, [office, activeApp, isDetail, detailLabel, section.label, pageTitle]);
 
   useEffect(() => {
     if (!moveAssistantFocus.current) return;
@@ -286,16 +287,13 @@ export function Workspace({ session }: { session?: SessionControls }) {
       case "sheets":
       case "calendar":
       case "messages":
+      case "agent-apps":
       case "people": {
         const View = screens[id];
         return <View userId={userId} />;
       }
       case "semantics":
         return <screens.semantics userId={userId} accessAdmin={accessAdmin} />;
-      case "custom-pages": {
-        const Directory = screens[id];
-        return <Directory directory={customPages} />;
-      }
       case "talent-profile": {
         const Profile = screens[id];
         return <Profile currentUserId={userId} />;
@@ -373,22 +371,6 @@ export function Workspace({ session }: { session?: SessionControls }) {
                         <Icon size={17} aria-hidden="true" />
                         <span>{label}</span>
                       </Link>
-                      {path === "/custom-pages" && customPages.pages.length > 0 && (
-                        <div className="custom-pages-nav" role="group" aria-label="Custom pages">
-                          {customPages.pages.map((page) => (
-                            <Link
-                              key={page.assetPath}
-                              to={{ pathname: page.route, hash: location.hash }}
-                              className="workspace-nav-link"
-                              aria-current={location.pathname === page.route ? "page" : undefined}
-                              aria-label={page.name}
-                            >
-                              <FileText size={15} aria-hidden="true" />
-                              <span>{page.name}</span>
-                            </Link>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   ))}
               </nav>
@@ -397,7 +379,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
           )}
 
           <div className="workspace-body">
-            <header className="workspace-header">
+            <header className="workspace-header" data-agent-app={portablePage || undefined}>
               {office && (
                 <div className="office-app-switch">
                   <AppSwitcher {...launcher} compact />
@@ -423,7 +405,14 @@ export function Workspace({ session }: { session?: SessionControls }) {
                 ) : (
                   <span aria-current="page">{section.label}</span>
                 )}
+                {pageTitle && <><ChevronRight size={13} aria-hidden="true" />
+                  <span aria-current="page" className="truncate">{pageTitle}</span></>}
               </nav>
+              {portablePage && userId && (details.error ? (
+                <Button variant="outline" size="sm" title={details.error} onClick={details.refresh}>Retry app controls</Button>
+              ) : details.data && (
+                <AppControls key={location.pathname} userId={userId} app={details.data} refresh={details.refresh} page />
+              ))}
               {office ? (
                 <OfficeHeader trigger={assistantTrigger} expanded={assistantOpen} open={openAssistant} />
               ) : (

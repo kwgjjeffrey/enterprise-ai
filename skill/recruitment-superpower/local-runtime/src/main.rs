@@ -10,6 +10,7 @@ use axum::{
 };
 use std::io::ErrorKind;
 
+mod agent_apps;
 mod agent_context;
 mod artifacts;
 mod broker;
@@ -98,6 +99,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/api/runtime", get(runtime_info))
         .route("/api/chat", get(chat))
         .route("/api/pages", get(pages_socket))
+        .route("/api/agent-apps", get(agent_apps::preview))
         .route("/api/execute", post(execute))
         .route("/api/auth/callback", get(callback))
         .with_state(AppState {
