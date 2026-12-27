@@ -19,13 +19,37 @@ const HISTORY: u64 = 7;
 const MODEL: &str = "gpt-6-sol";
 const CLIENT: &str = "ats_workspace";
 
+struct TurnInput {
+    parts: Vec<Value>,
+    context: Option<Value>,
+}
+
+// The initialize response exposes the server version, but no per-field
+// capability list. Choose the old inline wire format on unrecognized builds,
+// since a server that ignores additionalContext would silently drop the data.
+fn supports_turn_context(user_agent: &str) -> bool {
+    let Some((_, version)) = user_agent
+        .split(" (")
+        .next()
+        .and_then(|s| s.rsplit_once('/'))
+    else {
+        return false;
+    };
+    let mut parts = version.split('.');
+    let (Some("0"), Some(minor)) = (parts.next(), parts.next()) else {
+        return false;
+    };
+    minor.parse::<u32>().is_ok_and(|n| n >= 180)
+}
+
 #[derive(Default)]
 pub struct Session {
     pub page_dir: std::path::PathBuf,
     pub ready: bool,
     pub thread_id: Option<String>,
     turn_id: Option<String>,
-    pending_input: Option<Vec<Value>>,
+    pending_input: Option<TurnInput>,
+    reference_context: bool,
     start_without_tools: Option<Value>,
     pub busy: bool,
     pub stopping: bool,
@@ -145,6 +169,8 @@ impl Session {
                 images,
                 text_elements,
                 mentions,
+                references,
+                page_context,
                 ..
             } => {
                 if self.busy {
@@ -162,7 +188,24 @@ impl Session {
                     .await;
                 }
                 let content =
-                    match crate::chat_input::input(&text, &images, &text_elements, &mentions) {
+                    match crate::chat_input::input(&text, &images, &text_elements, &mentions)
+                        .and_then(|parts| {
+                            if references.is_some() && !self.reference_context {
+                                bail!("Reconnect before sending separated references.");
+                            }
+                            let context = self
+                                .reference_context
+                                .then(|| {
+                                    crate::chat_input::turn_context(
+                                        &text,
+                                        &mentions,
+                                        references.as_deref(),
+                                        page_context.as_ref(),
+                                    )
+                                })
+                                .transpose()?;
+                            Ok(TurnInput { parts, context })
+                        }) {
                         Ok(content) => content,
                         Err(error) => {
                             return emit(
@@ -187,7 +230,7 @@ impl Session {
                     return self.start_turn(input, content).await;
                 }
                 self.pending_input = Some(content);
-                let instructions = crate::agent_context::instructions().await?;
+                let instructions = crate::agent_context::CODEX_INSTRUCTIONS;
                 let mut settings = json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL,"developerInstructions":instructions});
                 match thread_id {
                     Some(thread_id) => {
@@ -322,6 +365,9 @@ impl Session {
         let result = &event["result"];
         match id {
             INITIALIZE => {
+                self.reference_context = result["userAgent"]
+                    .as_str()
+                    .is_some_and(supports_turn_context);
                 write(input, json!({"method":"initialized"})).await?;
                 rpc(
                     input,
@@ -335,7 +381,7 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"objectView":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
+                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"objectView":true,"referenceContext":self.reference_context,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }
@@ -416,21 +462,19 @@ impl Session {
         Ok(())
     }
 
-    async fn start_turn(&self, input: &mut ChildStdin, content: Vec<Value>) -> Result<()> {
-        rpc(
-            input,
-            START,
-            "turn/start",
-            json!({
-                "threadId": self.thread_id,
-                "model": MODEL,
-                "cwd":artifacts::output_dir(),
-                "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir(), self.page_dir.clone()],
-                  "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
-                "input": content
-            }),
-        )
-        .await
+    async fn start_turn(&self, input: &mut ChildStdin, content: TurnInput) -> Result<()> {
+        let mut params = json!({
+            "threadId": self.thread_id,
+            "model": MODEL,
+            "cwd":artifacts::output_dir(),
+            "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir(), self.page_dir.clone()],
+              "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
+            "input": content.parts
+        });
+        if let Some(context) = content.context {
+            params["additionalContext"] = context;
+        }
+        rpc(input, START, "turn/start", params).await
     }
 
     async fn interrupt(&self, input: &mut ChildStdin) -> Result<()> {
@@ -526,6 +570,18 @@ async fn emit(socket: &mut WebSocket, payload: Value) -> Result<()> {
 #[cfg(test)]
 mod view_tests {
     use super::*;
+    #[test]
+    fn separate_context_requires_a_supported_server_build() {
+        for agent in [
+            "Codex Desktop/0.180.0-alpha.5.1 (Mac OS 27.2.1) dumb (ats_workspace; 0.2.28)",
+            "codex_cli_rs/0.180.1 (Linux)",
+        ] {
+            assert!(supports_turn_context(agent));
+        }
+        for agent in ["", "codex/unknown", "cli/0.179.9 (Linux) app/0.180.0"] {
+            assert!(!supports_turn_context(agent));
+        }
+    }
     #[test]
     fn only_the_active_thread_and_turn_can_read() {
         let mut session = Session {

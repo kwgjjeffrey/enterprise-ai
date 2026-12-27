@@ -32,6 +32,9 @@ pub enum Action {
         text_elements: Vec<crate::chat_input::TextElement>,
         #[serde(default, skip_serializing)]
         mentions: Vec<crate::chat_input::Mention>,
+        // Only enabled for native clients advertising referenceContext.
+        #[serde(default, skip_serializing)]
+        references: Option<Vec<Value>>,
         page_context: Option<Value>,
         user_id: Option<String>,
     },
@@ -178,10 +181,14 @@ impl Driver {
                     images,
                     text_elements,
                     mentions,
+                    references,
                     ..
                 } => {
                     if !*ready || !*can_send || *busy {
                         return emit(socket,json!({"type":"error","message":"Wait until the Agent is connected and ready."})).await;
+                    }
+                    if references.is_some() {
+                        return emit(socket,json!({"type":"error","message":"This provider requires inline references."})).await;
                     }
                     if let Err(error) =
                         crate::chat_input::input(text, images, text_elements, mentions)
