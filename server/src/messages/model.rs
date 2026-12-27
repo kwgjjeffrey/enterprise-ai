@@ -58,6 +58,8 @@ pub struct Origin {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Send {
+    #[serde(default)]
+    pub references: Vec<crate::objects::inline::Span>,
     pub client_id: Uuid,
     #[serde(default)]
     pub body: String,
@@ -69,6 +71,8 @@ pub struct Send {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Edit {
+    #[serde(default)]
+    pub references: Vec<crate::objects::inline::Span>,
     pub expected_revision: i64,
     pub body: String,
     #[serde(default)]
@@ -101,6 +105,7 @@ pub struct Viewer {
 
 #[derive(sqlx::FromRow)]
 pub struct ObjectMessage {
+    pub object_refs: sqlx::types::Json<Vec<crate::objects::inline::Span>>,
     pub id: Uuid,
     pub seq: i64,
     pub revision: i64,

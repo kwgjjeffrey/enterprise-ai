@@ -1,3 +1,4 @@
+import type { MessageText } from "@/components/office-references/model";
 import { request } from "@/lib/api";
 import type { NativeSession } from "@/features/chat/page-bridge";
 
@@ -30,7 +31,7 @@ export type Hit = Sender & {
   snippet: string;
   fileName: string | null;
 };
-export type Message = Sender & {
+export type Message = Sender & MessageText & {
   id: string;
   clientId?: string | null;
   seq: number;
@@ -38,7 +39,6 @@ export type Message = Sender & {
   senderName: string;
   avatarUrl: string | null;
   threadId: string | null;
-  body: string;
   sentAt: number;
   editedAt: number | null;
   removed: boolean;

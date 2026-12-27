@@ -84,16 +84,16 @@ function RecordFields({data}: {data: ObjectData}) {
   </dl>;
 }
 
-export function ReferenceContent({data}: {data: ObjectData}) {
+export function ReferenceContent({data, preview = false}: {data: ObjectData; preview?: boolean}) {
   const links = followUps(data);
   const chat = messages(data);
   return <>
     <section className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p>{coverage(data)}</p>
-        {data.type === "chat" && data.preview?.messages ? <p>
+        {!preview && (data.type === "chat" && data.preview?.messages ? <p>
           Members v{plain(data.revision)} · Messages v{plain(data.preview.messages.revision)}
-        </p> : plain(data.revision) && <p>Version {plain(data.revision)}</p>}
+        </p> : plain(data.revision) && <p>Version {plain(data.revision)}</p>)}
       </div>
       {isSheet(data) ? <Workbook data={data} /> :
         data.type === "chat" ? (chat.length
@@ -103,7 +103,7 @@ export function ReferenceContent({data}: {data: ObjectData}) {
         : typeof data.text === "string" ? <p className="whitespace-pre-wrap">{data.text || "No text included."}</p>
         : <RecordFields data={data} />}
     </section>
-    {links.length > 0 && <section className="grid gap-1 border-t pt-4">
+    {!preview && links.length > 0 && <section className="grid gap-1 border-t pt-4">
       <h3 className="text-sm font-medium">What the agent can request separately</h3>
       <p className="text-sm">{links.join(" · ")}</p>
       <p className="text-xs text-muted-foreground">These reads use your permissions. Their contents are not included here.</p>

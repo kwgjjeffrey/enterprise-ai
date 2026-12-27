@@ -878,7 +878,7 @@
 .im-conversation[data-drop="true"] .im-composer {
   background: #f4faf4;
 }
-.im-text[data-slot="textarea"] {
+.im-text[data-slot="textarea"], .im-text.ProseMirror {
   border: none;
   width: 100%;
   font-size: 14px;
@@ -1075,7 +1075,7 @@
   .im-bubble {
     padding: 8px 12px;
   }
-  .im-text[data-slot="textarea"] {
+  .im-text[data-slot="textarea"], .im-text.ProseMirror {
     font-size: 16px;
     min-height: 35px;
     max-height: 22dvh;

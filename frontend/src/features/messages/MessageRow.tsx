@@ -34,7 +34,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SemanticControl } from "@/components/semantic-control";
+import { trimMessage, type MessageText } from "@/components/office-references/model";
+import { InlineBody } from "@/components/office-references/InlineBody";
+import { ReferencePreviews } from "@/components/office-references/preview";
+import { InlineComposer } from "@/components/office-references/InlineComposer";
 import { useChatDraft } from "@/features/chat/draft-context";
 import { Checkbox } from "@/components/omni/field-controls";
 import { MAX_OBJECTS, objectDocument } from "@/features/chat/semantic-objects";
@@ -57,22 +60,6 @@ import {
 import { roomPage } from "./schema";
 import { ChatMenuPopup } from "./ChatMenu";
 import { ImageAttachment } from "./ImageAttachment";
-
-function Content({ body }: { body: string }) {
-  return (
-    <p dir="auto" data-message-body="">
-      {body.split(/(https?:\/\/[^\s<>"\u0000-\u001f]+)/gi).map((part, index) =>
-        index % 2 ? (
-          <a key={index} href={part} target="_blank" rel="noreferrer noopener">
-            {part}
-          </a>
-        ) : (
-          part
-        ),
-      )}
-    </p>
-  );
-}
 
 type RowProps = {
   checked?: boolean;
@@ -119,7 +106,7 @@ export const MessageRow = memo(function MessageRow({
   const { insert } = useChatDraft();
   const [panel, setPanel] = useState<"edit" | "recall">();
   const [picker, setPicker] = useState(false);
-  const [draft, setDraft] = useState({ body: "", revision: 0 });
+  const [draft, setDraft] = useState<MessageText & { revision: number }>({ body: "", revision: 0 });
   const [copied, setCopied] = useState(false);
   const swipe = useRef<{ x: number; y: number }>(undefined);
   const path = address(roomId) + "/items/" + m.id;
@@ -172,7 +159,7 @@ export const MessageRow = memo(function MessageRow({
     });
   }
   function open(action: "edit" | "recall") {
-    setDraft({ body: m.body, revision: m.revision });
+    setDraft({ body: m.body, references: m.references, revision: m.revision });
     setPanel(action);
   }
   useImperativeHandle(editRef, () => () => open("edit"), [m]);
@@ -333,7 +320,7 @@ export const MessageRow = memo(function MessageRow({
                     <span>{m.reply.removed ? "Message recalled" : m.reply.body}</span>
                   </Button>
                 )}
-                {m.body && <Content body={m.body} />}
+                {m.body && <InlineBody message={m} />}
                 {m.attachment && <ImageAttachment file={m.attachment} path={path + "/file"} />}
                 {m.attachment && (
                   <a className="im-download" href={path + "/file"} download={m.attachment.name}>
@@ -492,7 +479,7 @@ export const MessageRow = memo(function MessageRow({
                   await write(
                     path,
                     {
-                      body: panel === "recall" ? "" : draft.body,
+                      ...(panel === "recall" ? { body: "" } : trimMessage(draft)),
                       remove: panel === "recall",
                       expectedRevision: draft.revision,
                     },
@@ -505,13 +492,16 @@ export const MessageRow = memo(function MessageRow({
               }}
             >
               {panel === "edit" ? (
-                <SemanticControl
-                  field={roomPage.views.main.params.properties.body}
-                  value={draft.body}
-                  change={(body) => setDraft({ ...draft, body: String(body) })}
-                  disabled={task.pending}
-                  autoFocus
-                />
+                <ReferencePreviews>
+                  <InlineComposer
+                    label="Message"
+                    maxLength={roomPage.views.main.params.properties.body.maxLength}
+                    value={draft}
+                    change={next => setDraft({ ...next, revision: draft.revision })}
+                    disabled={task.pending}
+                    autoFocus
+                  />
+                </ReferencePreviews>
               ) : (
                 <p className="im-preview">{draft.body || m.attachment?.name}</p>
               )}

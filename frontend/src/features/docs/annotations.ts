@@ -1,7 +1,8 @@
+import type { MessageText } from "@/components/office-references/model";
 import { useEffect, useState } from "react";
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import {
   absolutePositionToRelativePosition,
   relativePositionToAbsolutePosition,
@@ -10,8 +11,22 @@ import {
 import * as Y from "yjs";
 import type { Comment } from "./network";
 
+// Anchor the typed character itself, so a peer inserting just before the
+// picker cannot move the pending replacement to a different @.
+export function trackTrigger(view: EditorView, position: number) {
+  const sync = ySyncPluginKey.getState(view.state);
+  if (!sync) return () => position;
+  const { type, doc, binding } = sync;
+  const start = absolutePositionToRelativePosition(position, type, binding.mapping);
+  const point = Y.createAbsolutePositionFromRelativePosition(start, doc);
+  const anchor = point?.type instanceof Y.XmlText
+    ? Y.createRelativePositionFromTypeIndex(point.type, point.index, 0)
+    : start;
+  return () => relativePositionToAbsolutePosition(doc, type, anchor, binding.mapping);
+}
+
 export type CommentTarget = Pick<Comment, "quote" | "generation" | "position">;
-export type Draft = { target: CommentTarget; body: string };
+export type Draft = MessageText & { target: CommentTarget };
 
 /** Stable endpoint IDs distinguish equal words, including in adjacent paragraphs.
  * Associate each edge towards the inside so typing next to a highlighted word

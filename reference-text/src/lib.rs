@@ -34,6 +34,35 @@ fn timestamp(ms: i64) -> String {
         .unwrap_or_default()
 }
 
+// A human @mention is a link, not a request to include private target data.
+// Only the referring object's visible page can contribute new addresses.
+fn references(out: &mut String, value: &Value) {
+    let links = list(&value["references"]);
+    if links.is_empty() {
+        return;
+    }
+    let base = value["start"].as_u64().unwrap_or_default();
+    let chars: Vec<_> = text(&value["text"]).chars().collect();
+    let mut seen = std::collections::HashSet::new();
+    for item in links {
+        let (Some(path), Some(start), Some(end)) = (
+            item["path"].as_str(),
+            item["start"].as_u64(),
+            item["end"].as_u64(),
+        ) else {
+            continue;
+        };
+        if start < base || start >= end || !seen.insert(path) {
+            continue;
+        }
+        let label = chars
+            .get((start - base) as usize..(end - base) as usize)
+            .map(|s| s.iter().collect::<String>())
+            .unwrap_or_else(|| "Reference".to_owned());
+        let _ = write!(out, "\n    {}  {}", line(&label), line(path));
+    }
+}
+
 fn message(out: &mut String, m: &Value, detailed: bool, disambiguate: bool, single: bool) {
     out.push('\n');
     if detailed && let Some(ms) = m["sentAt"].as_i64() {
@@ -58,6 +87,7 @@ fn message(out: &mut String, m: &Value, detailed: bool, disambiguate: bool, sing
             out.push_str(&line(body));
         }
     }
+    references(out, m);
     let file = &m["attachment"];
     if let Some(path) = file["path"]
         .as_str()
@@ -203,6 +233,7 @@ pub fn render(value: &Value) -> String {
             }
             out.push('\n');
             out.push_str(text(&value["text"]));
+            references(&mut out, value);
             more(&mut out, value, path);
         }
         "workbook" | "worksheet" | "range" => sheet::write(&mut out, value, path),

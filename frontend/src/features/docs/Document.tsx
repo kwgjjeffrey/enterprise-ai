@@ -1,3 +1,5 @@
+import { useInlinePicker } from "@/components/office-references/useInlinePicker";
+import { triggerAfter, trimMessage, type InlineSpan } from "@/components/office-references/model";
 import { useSemanticObject } from "@/features/chat/object-context";
 import { useChatDraft } from "@/features/chat/draft-context";
 import { clip, objectDocument, objectPath } from "@/features/chat/semantic-objects";
@@ -35,7 +37,7 @@ import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { usePageForm, type FormController } from "@/lib/pages/use-form";
 import { DocumentSync, recoveredDocuments } from "./collaboration";
 import { forgetInput, takeOpening, type FirstInput } from "./opening";
-import { captureTarget, draftKey, useCommentMarks, type Draft, type CommentTarget } from "./annotations";
+import { captureTarget, trackTrigger, draftKey, useCommentMarks, type Draft, type CommentTarget } from "./annotations";
 import {
   acceptFirstInput,
   commentQuote,
@@ -102,6 +104,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
   const connection = useOfficeConnection();
   const peers = usePresence(sync, !info.archived && !blocked && info.members.length > 1);
   const editorExtensions = useMemo(() => extensions(sync, userId), [sync, userId]);
+  const { editorProps, begin, picker } = useInlinePicker(trackTrigger);
   const editor = useEditor(
     {
       extensions: editorExtensions,
@@ -109,6 +112,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
       autofocus: !input && route?.created && sync.editable ? "start" : false,
       shouldRerenderOnTransaction: false,
       editorProps: {
+        ...editorProps,
         attributes: { class: "docs-prose", "aria-label": "Document content", spellcheck: "true" },
       },
     },
@@ -134,6 +138,9 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
       setUnmerged(Boolean(input.text));
       return;
     }
+    if (input.start === input.end && input.text[input.start - 1] === "@" &&
+        triggerAfter(input.text.slice(0, input.start - 1)))
+      begin(editor.view, editor.state.selection.from - 1);
     // A retry can succeed after the first flush failed while IndexedDB
     // was unavailable. Wait for either durable storage or a clean replica.
     const clear = () => {
@@ -146,7 +153,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     void sync.journaled().then((safe) => { if (safe) clear(); });
     void sync.flush().catch(() => {});
     return stop;
-  }, [editor, sync, userId, input]);
+  }, [editor, sync, userId, input, begin]);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [modal, setModal] = useState<Modal | null>(null);
   const [menu, setMenu] = useState(false);
@@ -154,6 +161,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
   const [before, setBefore] = useState<number[]>([]);
   const [quote, setQuote] = useState("");
   const [inlineTarget, setInlineTarget] = useState<CommentTarget | null>(null);
+  const [commentRefs, setCommentRefs] = useState<InlineSpan[]>();
   const [commentAnchor, setCommentAnchor] = useState<CommentTarget | null>(null);
   const [activeComment, setActiveComment] = useState<string | null>(null);
   const [drafts, setDrafts] = useState(new Map<string, Draft>());
@@ -180,8 +188,9 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     const saved = new Map(drafts);
     const body = String(form.values.comment || "");
     const current = inlineTarget ?? commentAnchor ?? { quote };
-    if (body.trim()) saved.set(draftKey(current), { target: current, body });
+    if (body.trim()) saved.set(draftKey(current), { target: current, body, references: commentRefs });
     const key = next ? draftKey(next) : null;
+    setCommentRefs(key === null ? undefined : saved.get(key)?.references);
     form.change({ comment: key === null ? "" : (saved.get(key)?.body ?? "") });
     if (key !== null) saved.delete(key);
     setDrafts(saved);
@@ -204,7 +213,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
       if (!editor.isDestroyed) {
         editor.commands.setMeta("commentSelection", "updatePosition");
         scrollTarget
-          ?.querySelector<HTMLTextAreaElement>(".docs-selection textarea")
+          ?.querySelector<HTMLElement>('.docs-selection [role="textbox"], .docs-selection textarea')
           ?.focus({ preventScroll: true });
       }
     });
@@ -215,6 +224,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     else {
       setInlineTarget(null);
       setCommentAnchor(null);
+      setCommentRefs(undefined);
       form.change({ comment: "" });
     }
     editor?.commands.focus(undefined, { scrollIntoView: false });
@@ -387,6 +397,11 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     page: docPage,
     view: "main",
     initial: { title: info.title },
+    preparePatch: (patch, _current, invocation) => {
+      if (invocation && commentRefs?.length && Object.hasOwn(patch, "comment"))
+        throw new Error("Finish the open comment draft first.");
+      return patch;
+    },
     ready: Boolean(editor),
     error: blocked === "denied" ? "Document access is no longer available." : undefined,
     options: () => ({ people: peopleOptions }),
@@ -445,15 +460,17 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
         const target =
           inlineTarget ?? commentAnchor ?? captureTarget(editor, info.generation, commentQuote(editor));
         await sync.flush();
-        const payload = JSON.stringify([values.comment, target]);
+        const content = trimMessage({ body: String(values.comment), references: commentRefs });
+        const payload = JSON.stringify([content, target]);
         if (pendingComment.current?.payload !== payload)
           pendingComment.current = { payload, id: crypto.randomUUID() };
         const result = await write<{ id: string }>(sync.path + "/comments", "POST", {
           operationId: pendingComment.current.id,
-          body: values.comment,
+          ...content,
           ...target,
         });
         pendingComment.current = undefined;
+        setCommentRefs(undefined);
         form.change({ comment: "" });
         setInlineTarget(null);
         setCommentAnchor(null);
@@ -760,6 +777,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                 info.title
               )}
             </h1>
+            {picker}
             <EditorContent
               editor={editor}
               onPointerDownCapture={(event) => {
@@ -838,7 +856,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                   </Button>
                   </>
                 ) : (
-                  <CommentForm form={form} quote={inlineTarget.quote} dismiss={dismissComment} />
+                  <CommentForm form={form} references={commentRefs} changeReferences={setCommentRefs} quote={inlineTarget.quote} dismiss={dismissComment} />
                 )}
               </BubbleMenu>
             )}
@@ -849,6 +867,8 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
             <PanelHeader name={panel} close={closePanel} />
             {panel === "comments" ? (
               <CommentsPanel
+                references={commentRefs}
+                changeReferences={setCommentRefs}
                 form={form}
                 editable={sync.editable}
                 quote={commentAnchor?.quote ?? quote}

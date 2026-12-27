@@ -24,7 +24,7 @@ export const META = {
     "frontend/src/lib/office-draft.ts",
     "server/src/documents"
   ],
-  "statusReason": "Reviewed Run 20261226T041923Z-f3ff5d07 Round 4. 19 checks covered immediate typing, selection comments, sharing, interrupted save, the initial protected snapshot, journal recovery and version restore."
+  "statusReason": "Reviewed Run 20261227T145038Z-cba8df59 Round 5. 19 checks covered editing, sharing, real interrupted retry before reconnect, saved journal replay exactly once, narrow view and version restore."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -241,8 +241,13 @@ export async function run(ctx) {
       [snapshot.id, snapshot.revision, Boolean(snapshot.snapshot)], [fresh.id, fresh.revision, true]);
     await editor.getByText("Added by a collaborator. Offline draft.").waitFor();
     await button("Retry").waitFor();
+    // Keep the failure in place until the click. Auto-recovery can otherwise
+    // remove Retry between Playwright's actionability check and the click.
+    await Promise.all([
+      p.waitForResponse((response) => response.url() === origin + "/api/docs" + path + "/updates" && response.status() === 503),
+      button("Retry").click(),
+    ]);
     await p.unroute(interrupted);
-    await button("Retry").click();
     await saved();
     await ctx.assert(
       "Reloaded draft saves once on reconnect",

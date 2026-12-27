@@ -252,7 +252,7 @@ pub async fn window(
       SELECT jsonb_build_object(
         'id',i.id,'seq',i.seq,'revision',i.revision,'senderId',i.sender_id,
         'senderName',coalesce(nullif(u.display_name,''),u.id),'avatarUrl',u.avatar_url,
-        'body',i.body,'identity',i.identity,'agent',i.agent,
+        'body',i.body,'references',i.object_refs,'identity',i.identity,'agent',i.agent,
         'threadId', CASE WHEN i.sender_id=$2 THEN i.thread_id END,
         'clientId', CASE WHEN i.sender_id=$2 THEN i.client_id END,
         'sentAt',(extract(epoch FROM i.sent_at)*1000)::bigint,'removed',i.removed,
@@ -306,10 +306,11 @@ pub async fn insert(
 ) -> sqlx::Result<(Uuid, i64)> {
     let row:(Uuid,i64)= sqlx::query_as(r#"
         WITH r AS (UPDATE message_rooms SET last_seq=last_seq+1,revision=revision+1,activity_at=clock_timestamp() WHERE id=$1 RETURNING last_seq,revision)
-        INSERT INTO message_items(room_id,seq,change_seq,sender_id,body,client_id,request_hash,reply_to,identity,agent,thread_id)
-        SELECT $1,last_seq,revision,$2,$3,$4,$5,$6,$7,$8,$9 FROM r RETURNING id,seq
+        INSERT INTO message_items(room_id,seq,change_seq,sender_id,body,client_id,request_hash,reply_to,identity,agent,thread_id,object_refs)
+        SELECT $1,last_seq,revision,$2,$3,$4,$5,$6,$7,$8,$9,$10 FROM r RETURNING id,seq
     "#).bind(id).bind(actor).bind(&msg.body).bind(msg.client_id).bind(digest).bind(msg.reply_to)
         .bind(&msg.identity).bind(msg.origin.as_ref().map(|v|&v.agent)).bind(msg.origin.as_ref().map(|v|&v.thread_id))
+        .bind(sqlx::types::Json(&msg.references))
         .fetch_one(&mut *conn).await?;
     if let (Some(upload), Some(data)) = (&msg.attachment, file) {
         sqlx::query("INSERT INTO message_files(item_id,name,content) VALUES($1,$2,$3)")
@@ -346,6 +347,7 @@ pub async fn edit(conn: &mut PgConnection, room: Uuid, id: Uuid, edit: &Edit) ->
         r#"WITH r AS (UPDATE message_rooms SET revision=revision+1 WHERE id=$1 RETURNING revision)
         UPDATE message_items SET change_seq=r.revision,
            body=CASE WHEN id=$2 THEN $3 ELSE body END,
+           object_refs=CASE WHEN id=$2 THEN $5 ELSE object_refs END,
            revision=message_items.revision+(id=$2)::integer,
            edited_at=CASE WHEN id=$2 THEN clock_timestamp() ELSE edited_at END,
            removed=CASE WHEN id=$2 THEN $4 ELSE removed END
@@ -355,6 +357,7 @@ pub async fn edit(conn: &mut PgConnection, room: Uuid, id: Uuid, edit: &Edit) ->
     .bind(id)
     .bind(&edit.body)
     .bind(edit.remove)
+    .bind(sqlx::types::Json(&edit.references))
     .execute(conn)
     .await?;
     Ok(())
@@ -410,7 +413,7 @@ pub async fn object_messages(
         "SELECT i.id,i.seq,i.revision,i.sender_id,i.identity,i.agent,
            left(coalesce(nullif(u.display_name,''),u.id),180) AS author,
            (extract(epoch FROM i.sent_at)*1000)::bigint AS sent_at,
-           left(i.body,$5) AS body,char_length(i.body) AS body_len,
+           left(i.body,$5) AS body,char_length(i.body) AS body_len,i.object_refs,
            f.name AS file_name,octet_length(f.content) AS file_size
          FROM message_items i JOIN auth_users u ON u.id=i.sender_id
          LEFT JOIN message_files f ON f.item_id=i.id

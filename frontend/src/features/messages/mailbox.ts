@@ -57,7 +57,7 @@ export class Mailbox {
       try {
         const stored = JSON.parse(sessionStorage.getItem(this.storageKey(key)) ?? "null");
         if (typeof stored?.body === "string" && typeof stored.replyTo === "string")
-          this.drafts.set(key, { body: stored.body, replyTo: stored.replyTo });
+          this.drafts.set(key, { body: stored.body, references: stored.references, replyTo: stored.replyTo });
       } catch {
         /* Draft recovery is optional. */
       }
@@ -74,7 +74,7 @@ export class Mailbox {
       if (draft.body || draft.replyTo)
         sessionStorage.setItem(
           this.storageKey(key),
-          JSON.stringify({ body: draft.body, replyTo: draft.replyTo }),
+          JSON.stringify({ body: draft.body, references: draft.references, replyTo: draft.replyTo }),
         );
       else sessionStorage.removeItem(this.storageKey(key));
     } catch {

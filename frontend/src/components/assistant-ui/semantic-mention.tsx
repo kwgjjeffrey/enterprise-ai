@@ -122,15 +122,18 @@ function useObjectSearch(scope: Category, q: string) {
   };
 }
 
-/** One browser-authorized discovery path from every assistant composer.
- * Domain readers resolve fresh data at submit time. */
+/** Discovery is shared. Only the assistant can capture a transient page selection. */
 export function SemanticMentionPicker({
   anchor,
+  inline = false,
+  preparing = false,
   onSelect,
   onClose,
   onErase,
 }: {
-  anchor: HTMLElement;
+  anchor: HTMLElement | { getBoundingClientRect(): DOMRect; contextElement: Element };
+  inline?: boolean;
+  preparing?: boolean;
   onSelect: (object: SemanticObject) => void;
   onClose: () => void;
   onErase: () => void;
@@ -141,18 +144,18 @@ export function SemanticMentionPicker({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const current = useCurrentObject();
-  const [source] = useState(current);
+  const [source] = useState(() => inline ? null : current());
   const results = useObjectSearch(scope, q);
   const needCatalog = scope === "assets" || (scope === "all" && Boolean(q));
   const catalog = useApi<{ assets: AssetEntry[] }>(needCatalog ? "/api/semantics/catalog" : null);
   const [assetLimit, setAssetLimit] = useState(40);
-  const waitingForHits = Boolean(q && results.loading && !results.page.items.length);
+  const waitingForHits = preparing || Boolean(q && results.loading && !results.page.items.length);
   const choices = useMemo(
     () =>
       waitingForHits ? [] : objectChoices(source, results.page.items, catalog.data?.assets ?? [], scope, q),
     [source, results.page.items, catalog.data, scope, q, waitingForHits],
   );
-  const loading = results.loading || (needCatalog && catalog.loading);
+  const loading = preparing || results.loading || (needCatalog && catalog.loading);
   const error = results.error || (needCatalog && catalog.error);
   const limit = assetLimit + results.page.items.length;
   const options = useMemo(() => choices.slice(0, limit), [choices, limit]);
@@ -171,16 +174,17 @@ export function SemanticMentionPicker({
       <Popover.Portal>
         <Popover.Positioner
           anchor={anchor}
-          side="top"
-          align="end"
+          side={inline ? "bottom" : "top"}
+          align={inline ? "start" : "end"}
           sideOffset={8}
           collisionPadding={10}
-          collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
+          collisionAvoidance={inline ? undefined : { side: "none", align: "shift", fallbackAxisSide: "none" }}
           className="z-50"
         >
           <Popover.Popup
             initialFocus={input}
             finalFocus={false}
+            onKeyDown={event => event.stopPropagation()}
             aria-label="Reference an object"
             className="mention-picker rounded-xl border border-border bg-popover text-popover-foreground shadow-lg"
           >
@@ -204,6 +208,7 @@ export function SemanticMentionPicker({
                 <Search size={16} strokeWidth={1.6} aria-hidden />
                 <Combobox.Input
                   ref={input}
+                  autoFocus={inline}
                   aria-label="Search objects and assets"
                   placeholder="Search docs, messages, events, people…"
                   maxLength={120}

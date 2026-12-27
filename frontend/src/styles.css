@@ -732,6 +732,61 @@
 .prompt-field[data-kind="object"] .prompt-remove {height:20px;width:20px;margin-right:2px;border-radius:50%;opacity:.72}
 .prompt-field[data-kind="object"] .prompt-remove:hover {opacity:1;background:color-mix(in srgb,var(--color-primary) 10%,transparent)}
 
+.office-rich {
+  flex: 1;
+  min-width: 0;
+}
+.office-rich .ProseMirror {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  cursor: text;
+}
+.office-rich .ProseMirror p { margin: 0; }
+.office-rich .ProseMirror p.is-editor-empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+.office-multiline.ProseMirror {
+  width: 100%;
+  min-height: 74px;
+  max-height: 40dvh;
+  padding: 8px 10px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px #d7dfd9;
+  outline: none;
+}
+.office-multiline.ProseMirror:focus { box-shadow: inset 0 0 0 1px #89a998; }
+.office-rich .ProseMirror[contenteditable="false"] { opacity: .65; }
+.office-ref, :is(.im-bubble, .docs-comment) .office-ref[data-slot="button"] {
+  display: inline-block;
+  max-width: 100%;
+  color: #165d44;
+  background: #e7f1ec;
+  border: 0;
+  border-radius: .42em;
+  box-shadow: none;
+  font: inherit;
+  font-weight: 500;
+  line-height: inherit;
+  padding: .08em .3em;
+  margin: 0;
+  height: auto;
+  vertical-align: baseline;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: pointer;
+  text-decoration: none;
+}
+:is(.im-bubble, .docs-comment) .office-ref[data-slot="button"] { background: #1b714816; }
+.office-ref:hover, :is(.im-bubble, .docs-comment) .office-ref[data-slot="button"]:hover { background: #1b714826; }
+.office-ref:focus-visible { outline: 2px solid #438164; outline-offset: 2px; }
+
 /* The editor and the picker share the live browser object. Keep the
    search field and filters visible while the results scroll. */
 .mention-picker {

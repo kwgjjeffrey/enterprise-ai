@@ -1,3 +1,4 @@
+import type { MessageText } from "@/components/office-references/model";
 import { request } from "@/lib/api";
 
 export type Role = "owner" | "editor" | "viewer";
@@ -22,11 +23,10 @@ export type Version = {
   name: string;
   changedAt: number;
 };
-export type Comment = {
+export type Comment = MessageText & {
   id: string;
   actorId: string;
   name: string;
-  body: string;
   quote: string;
   generation?: number;
   position?: { anchor: unknown; head: unknown };

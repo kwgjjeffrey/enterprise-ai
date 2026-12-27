@@ -73,6 +73,8 @@ pub struct Comment {
     pub operation_id: Uuid,
     pub body: String,
     #[serde(default)]
+    pub references: Vec<crate::objects::inline::Span>,
+    #[serde(default)]
     pub quote: String,
     pub generation: Option<i64>,
     pub position: Option<Value>,
@@ -161,6 +163,9 @@ pub struct Version {
 #[derive(Serialize, sqlx::FromRow)]
 #[serde(rename_all = "camelCase")]
 pub struct CommentItem {
+    #[sqlx(json)]
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub references: Vec<crate::objects::inline::Span>,
     pub id: Uuid,
     pub actor_id: UserId,
     pub name: String,

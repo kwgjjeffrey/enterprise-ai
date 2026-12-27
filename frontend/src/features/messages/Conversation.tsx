@@ -34,7 +34,8 @@ import {
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { trimMessage, type InlineSpan, type MessageText } from "@/components/office-references/model";
+import { InlineComposer, type MessageInput } from "@/components/office-references/InlineComposer";
 import { objectDocument } from "@/features/chat/semantic-objects";
 import { chatObject } from "./objects";
 import { useMessageSelection } from "./selection";
@@ -112,7 +113,7 @@ function Chat({
   );
   let finding = false;
   const viewport = useRef<HTMLDivElement>(null);
-  const composer = useRef<HTMLTextAreaElement>(null);
+  const composer = useRef<MessageInput>(null);
   const uploadControl = useRef<HTMLInputElement>(null);
   const [atEnd, setAtEnd] = useState(true);
   const pinnedToEnd = useRef(true);
@@ -122,6 +123,7 @@ function Chat({
     setAtEnd(end);
   };
   const [highlight, setHighlight] = useState(0);
+  const [references, setReferences] = useState<InlineSpan[] | undefined>(draft?.references);
   const [file, setFile] = useState<File | undefined>(draft?.file);
   const [fileError, setFileError] = useState("");
   const [drop, setDrop] = useState(false);
@@ -289,7 +291,7 @@ function Chat({
       if (!invocation) return patch;
       if (Object.hasOwn(patch, "body")) {
         if (
-          file ||
+          file || references?.length ||
           (current.body && current.body !== patch.body) ||
           (current.replyTo && current.replyTo !== patch.replyTo)
         )
@@ -327,6 +329,7 @@ function Chat({
         const replyTo = String(values.replyTo || "");
         const clear = () => {
           form.change({ body: "", replyTo: "", identity: "agent" });
+          setReferences(undefined);
           setFile(undefined);
           setFileError("");
           setHighlight(0);
@@ -334,9 +337,11 @@ function Chat({
           if (data?.later) void load("latest").catch(() => {});
         };
         if (!invocation) {
-          const queued = outbox.send({ body, replyTo, file: attachment, parent });
+          const queued = outbox.send({
+            ...trimMessage({ body: String(values.body), references }), replyTo, file: attachment, parent,
+          });
           clear();
-          composer.current?.focus({ preventScroll: true });
+          focusComposer();
           try {
             return await queued;
           } finally {
@@ -372,16 +377,17 @@ function Chat({
   // The composer can receive Enter before either page access or history
   // completes. Hold that exact intent only in this mounted chat. A change
   // to the text, quote or sender, navigation or any read error cancels it.
-  const [waiting, setWaiting] = useState<{ body: string; replyId: string; file?: File }>();
+  const [waiting, setWaiting] = useState<MessageText & { replyId: string; file?: File }>();
   const submit = () => {
     if (!dirty || waiting || form.pending || blocked || unavailable) return;
     if (available) form.invoke("send");
-    else setWaiting({ body, replyId, file });
+    else setWaiting({ body, references, replyId, file });
   };
   useLayoutEffect(() => {
     if (!waiting) return;
     if (
       waiting.body !== body ||
+      waiting.references !== references ||
       waiting.replyId !== replyId ||
       waiting.file !== file ||
       unavailable ||
@@ -392,7 +398,7 @@ function Chat({
       setWaiting(undefined);
       form.invoke("send");
     }
-  }, [waiting, body, replyId, file, unavailable, blocked, available, preparing, data, userId, form]);
+  }, [waiting, body, references, replyId, file, unavailable, blocked, available, preparing, data, userId, form]);
   const find = String(form.values.find).trim();
   finding = find !== lookup || Boolean(lookup && !results.data && !results.error);
   const closeFind = () => {
@@ -411,8 +417,8 @@ function Chat({
   }, [find]);
   useLayoutEffect(() => {
     if (blocked) return;
-    mailbox.saveDraft(id, testPeer?.id, { body, replyTo: replyId, file, parent });
-  }, [mailbox, id, testPeer?.id, body, replyId, file, parent, blocked]);
+    mailbox.saveDraft(id, testPeer?.id, { body, references, replyTo: replyId, file, parent });
+  }, [mailbox, id, testPeer?.id, body, references, replyId, file, parent, blocked]);
   useLayoutEffect(() => {
     if (
       promptedFocus.current ||
@@ -487,18 +493,7 @@ function Chat({
     .filter((item) => item.senderId === userId && !item.removed && !item.agent && item.body)
     .at(-1)?.id;
   const unreadAt = (initialRead.current ?? members.find((m) => m.id === userId)?.readSeq ?? 0) + 1;
-  const typeEmoji = (value: string) => {
-    const node = composer.current;
-    if (!node) return;
-    const start = node.selectionStart;
-    const next = body.slice(0, start) + value + body.slice(node.selectionEnd);
-    if (next.length > 16000) return;
-    form.change({ body: next });
-    requestAnimationFrame(() => {
-      node.focus();
-      node.setSelectionRange(start + value.length, start + value.length);
-    });
-  };
+  const typeEmoji = (value: string) => composer.current?.insertText(value);
   const referenceChat = () => {
     const chat = currentChat();
     if (chat) insert(objectDocument(chat));
@@ -817,24 +812,24 @@ function Chat({
             >
               <Paperclip />
             </Button>
-          <Textarea
+          <InlineComposer
             ref={composer}
-            className="im-text"
-            rows={1}
-            aria-label={testPeer ? "Message as " + testPeer.displayName : "Message"}
+            label={testPeer ? "Message as " + testPeer.displayName : "Message"}
             placeholder={testPeer ? "Reply as " + testPeer.displayName : "Message " + room.name}
-            aria-keyshortcuts="Enter Shift+Enter"
             maxLength={form.view.params.properties.body.maxLength}
-            value={body}
-            onChange={(e: ChangeEvent<HTMLTextAreaElement>) => form.change({ body: e.target.value })}
+            value={{ body, references }}
+            change={next => {
+              setReferences(next.references);
+              form.change({ body: next.body });
+            }}
             disabled={form.pending || blocked}
-            onPaste={(event: ClipboardEvent<HTMLTextAreaElement>) => {
+            onPaste={(event: ClipboardEvent<HTMLElement>) => {
               if (event.clipboardData.files.length) {
                 event.preventDefault();
                 choose(event.clipboardData.files);
               }
             }}
-            onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
+            onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
               if (event.nativeEvent.isComposing || event.keyCode === 229) return;
               if (event.key === "Enter" && !event.shiftKey && !event.altKey) {
                 event.preventDefault();

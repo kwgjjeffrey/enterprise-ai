@@ -1,3 +1,4 @@
+import { OfficeReference, leafText } from "@/components/office-references/node";
 import type { Editor } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
 import type { FirstInput } from "./opening";
@@ -30,6 +31,7 @@ export function extensions(sync: DocumentSync, userId: string) {
         isAllowedUri: (href, ctx) => safeUrl(href) && ctx.defaultValidate(href),
       },
     }),
+    OfficeReference,
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: true } }),
@@ -52,7 +54,7 @@ export function editorText(editor: Editor, until = Infinity) {
     if (node.isTextblock || node.type.name === "horizontalRule") {
       const size = Math.min(node.content.size, until - position - 1);
       lines.push(
-        node.textBetween(0, size, "", (child) => (child.type.name === "hardBreak" ? "\n" : "")),
+        node.textBetween(0, size, "", leafText),
       );
       return false;
     }
@@ -116,7 +118,7 @@ export function reconcileCaret(editor: Editor, event: KeyboardEvent) {
 
 export function selection(editor: Editor) {
   const { from, to } = editor.state.selection;
-  return { from, to, text: editor.state.doc.textBetween(from, to, "\n") };
+  return { from, to, text: editor.state.doc.textBetween(from, to, "\n", leafText) };
 }
 
 // A double click followed immediately by a shortcut can precede ProseMirror's

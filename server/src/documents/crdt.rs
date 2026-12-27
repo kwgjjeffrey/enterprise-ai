@@ -1,7 +1,11 @@
 //! The persisted document is a Yjs V1 update for Tiptap's "default" XML fragment.
 //! The plain-text search/Agent projection is derived on the server, never supplied
-//! alongside a binary update. All offsets below use JavaScript's UTF-16 convention.
-use crate::http::ApiError;
+//! alongside a binary update. CRDT edits use UTF-16 offsets. Projected
+//! references use the same Unicode scalar offsets as semantic text selections.
+use crate::{
+    http::ApiError,
+    objects::inline::{self, Span},
+};
 use yrs::types::Attrs;
 use yrs::updates::decoder::Decode;
 use yrs::{
@@ -19,6 +23,7 @@ const ROOT: &str = "default";
 pub struct Body {
     pub state: Vec<u8>,
     pub text: String,
+    pub references: Vec<Span>,
     pub starts_with_heading: bool,
     pub delta: Option<Vec<u8>>,
 }
@@ -115,6 +120,7 @@ fn apply(state: &[u8], change: Change) -> Result<Body, ApiError> {
     Ok(Body {
         state,
         text: projection.text,
+        references: projection.references,
         starts_with_heading: matches!(root.children(&txn).next(), Some(XmlOut::Element(first)) if first.tag().as_ref() == "heading"),
         delta,
     })
@@ -207,11 +213,37 @@ fn replace_text(
 #[derive(Default)]
 struct Projection {
     text: String,
+    references: Vec<Span>,
+    counted_bytes: usize,
     blocks: usize,
     nodes: usize,
 }
 
 impl Projection {
+    fn reference<T: ReadTxn>(&mut self, txn: &T, el: &XmlElementRef) -> Result<(), ApiError> {
+        // Validate an actual inline atom, never infer links from user text.
+        let get = |key| match el.get_attribute(txn, key) {
+            Some(Out::Any(Any::String(s))) => Ok(s),
+            _ => Err(invalid("Incomplete object reference.")),
+        };
+        let label = get("label")?;
+        let path = get("path")?;
+        inline::validate(&path, &label)?;
+        if self.references.len() >= 4096 {
+            return Err(invalid("Too many object references in the document."));
+        }
+        let start = self.references.last().map_or(0, |s| s.end)
+            + self.text[self.counted_bytes..].chars().count();
+        self.text.push('@');
+        self.text.push_str(&label);
+        self.counted_bytes = self.text.len();
+        self.references.push(Span {
+            start,
+            end: start + 1 + label.chars().count(),
+            path: path.to_string(),
+        });
+        Ok(())
+    }
     fn walk<T: ReadTxn>(
         &mut self,
         txn: &T,
@@ -243,6 +275,8 @@ impl Projection {
                             self.text.push('\n');
                         }
                         self.blocks += 1;
+                    } else if tag == "officeReference" {
+                        self.reference(txn, &el)?;
                     } else if tag == "hardBreak" {
                         self.text.push('\n');
                     }
@@ -266,6 +300,7 @@ impl Projection {
                         | "codeBlock"
                         | "horizontalRule"
                         | "hardBreak"
+                        | "officeReference"
                         | "tableRow"
                 )
         {
@@ -293,7 +328,7 @@ impl Projection {
 
 fn accepts(parent: &str, child: &str, index: u32) -> bool {
     match parent {
-        "paragraph" | "heading" => child == "hardBreak",
+        "paragraph" | "heading" => matches!(child, "hardBreak" | "officeReference"),
         "orderedList" | "bulletList" => child == "listItem",
         "taskList" => child == "taskItem",
         "table" => child == "tableRow",
@@ -327,6 +362,7 @@ fn validate_attributes<T: ReadTxn>(txn: &T, el: &XmlElementRef) -> Result<(), Ap
             return Err(invalid("Unsupported nested attribute."));
         };
         let valid = match (el.tag().as_ref(), name) {
+            ("officeReference", "path" | "label") => matches!(value, Any::String(_)),
             ("heading", "level") => bounded_integer(&value, 6),
             ("taskItem", "checked") => matches!(value, Any::Bool(_)),
             ("orderedList", "start") => bounded_integer(&value, 1_000_000) || value == Any::from(0),
@@ -408,6 +444,30 @@ mod tests {
         assert_eq!(edited.text, "👩‍💻 计划确认\nLaunch\nLaunch");
         assert!(apply(&start.state, change("Launch")).is_err());
         assert!(apply(&start.state, change("Unknown")).is_err());
+    }
+
+    #[test]
+    fn inline_links_survive_replay_and_validate_their_shape() {
+        fn fixture(path: &str) -> Vec<u8> {
+            let doc = Doc::new();
+            let root = doc.get_or_insert_xml_fragment(ROOT);
+            let mut tx = doc.transact_mut();
+            let p = root.push_back(&mut tx, XmlElementPrelim::empty("paragraph"));
+            p.push_back(&mut tx, XmlTextPrelim::new("🌿提及 "));
+            for _ in 0..2 {
+                let tag = p.push_back(&mut tx, XmlElementPrelim::empty("officeReference"));
+                tag.insert_attribute(&mut tx, "label", "人事");
+                tag.insert_attribute(&mut tx, "path", path.to_owned());
+            }
+            tx.encode_state_as_update_v1(&StateVector::default())
+        }
+        let a = apply(&[], Change::Merge(fixture("sem://people/users/owner"))).unwrap();
+        assert_eq!(a.text, "🌿提及 @人事@人事");
+        assert_eq!((a.references[0].start, a.references[1].end), (4, 10));
+        let b = apply(&a.state, Change::Append("下一行".into())).unwrap();
+        assert_eq!(b.text, "🌿提及 @人事@人事\n下一行");
+        assert_eq!(b.references.len(), 2);
+        assert!(apply(&[], Change::Merge(fixture("javascript:alert(1)"))).is_err());
     }
 
     #[test]

@@ -575,6 +575,81 @@
       "@/components/ui/button"
     ]
   },
+  "src/components/office-references/InlineBody.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Fragment",
+      "a",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/components/office-references/InlineComposer.tsx": {
+    "source": "business composition",
+    "controls": [
+      "InlinePicker",
+      "RichText",
+      "Textarea",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/textarea"
+    ]
+  },
+  "src/components/office-references/Picker.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Picker"
+    ],
+    "imports": [
+      "@/components/assistant-ui/semantic-mention"
+    ]
+  },
+  "src/components/office-references/PreviewDialog.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogTitle",
+      "Link",
+      "ReferenceContent",
+      "div",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/components/office-references/RichText.tsx": {
+    "source": "business composition",
+    "controls": [
+      "EditorContent",
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/office-references/preview.tsx": {
+    "source": "business composition",
+    "controls": [
+      "OpenReference.Provider",
+      "PreviewDialog",
+      "Suspense"
+    ],
+    "imports": []
+  },
+  "src/components/office-references/useInlinePicker.tsx": {
+    "source": "business composition",
+    "controls": [
+      "InlinePicker"
+    ],
+    "imports": []
+  },
   "src/components/omni/auto.tsx": {
     "source": "omni-builder mother / declared host adapter",
     "controls": [
@@ -1749,9 +1824,12 @@
   "src/features/chat/object-context.tsx": {
     "source": "business composition",
     "controls": [
-      "ObjectContext.Provider"
+      "ObjectContext.Provider",
+      "ReferencePreviews"
     ],
-    "imports": []
+    "imports": [
+      "@/components/office-references/preview"
+    ]
   },
   "src/features/docs/Docs.tsx": {
     "source": "business composition",
@@ -1814,6 +1892,8 @@
     ],
     "imports": [
       "./schema",
+      "@/components/office-references/model",
+      "@/components/office-references/useInlinePicker",
       "@/components/omni/people-source",
       "@/components/ui/button",
       "@/components/ui/dialog",
@@ -1889,6 +1969,8 @@
       "DateStamp",
       "DocField",
       "History",
+      "InlineBody",
+      "InlineComposer",
       "Link2",
       "LoadError",
       "MessageSquare",
@@ -1909,6 +1991,9 @@
       "time"
     ],
     "imports": [
+      "@/components/office-references/InlineBody",
+      "@/components/office-references/InlineComposer",
+      "@/components/office-references/model",
       "@/components/semantic-control",
       "@/components/ui/button"
     ]
@@ -2154,6 +2239,7 @@
       "FindInChat",
       "Fragment",
       "ImageAttachment",
+      "InlineComposer",
       "Input",
       "Link",
       "ListChecks",
@@ -2165,7 +2251,6 @@
       "RoomHeader",
       "SendHorizontal",
       "Sparkles",
-      "Textarea",
       "X",
       "div",
       "form",
@@ -2179,11 +2264,12 @@
     ],
     "imports": [
       "./schema",
+      "@/components/office-references/InlineComposer",
+      "@/components/office-references/model",
       "@/components/omni/people-source",
       "@/components/ui/button",
       "@/components/ui/dropdown-menu",
-      "@/components/ui/input",
-      "@/components/ui/textarea"
+      "@/components/ui/input"
     ]
   },
   "src/features/messages/EmojiButton.tsx": {
@@ -2364,7 +2450,6 @@
       "Check",
       "CheckCheck",
       "Checkbox",
-      "Content",
       "ContextMenu.Root",
       "ContextMenu.Trigger",
       "Copy",
@@ -2382,6 +2467,8 @@
       "Ellipsis",
       "FileText",
       "ImageAttachment",
+      "InlineBody",
+      "InlineComposer",
       "Link",
       "Link2",
       "ListChecks",
@@ -2390,8 +2477,8 @@
       "Popover",
       "PopoverContent",
       "PopoverTrigger",
+      "ReferencePreviews",
       "Reply",
-      "SemanticControl",
       "SmilePlus",
       "Sparkles",
       "Undo2",
@@ -2407,8 +2494,11 @@
     ],
     "imports": [
       "./schema",
+      "@/components/office-references/InlineBody",
+      "@/components/office-references/InlineComposer",
+      "@/components/office-references/model",
+      "@/components/office-references/preview",
       "@/components/omni/field-controls",
-      "@/components/semantic-control",
       "@/components/ui/button",
       "@/components/ui/dialog",
       "@/components/ui/dropdown-menu",
@@ -2439,14 +2529,15 @@
       "Clock3",
       "FileText",
       "ImageAttachment",
+      "InlineBody",
       "LoaderCircle",
       "article",
       "div",
-      "p",
       "span",
       "strong"
     ],
     "imports": [
+      "@/components/office-references/InlineBody",
       "@/components/ui/button"
     ]
   },

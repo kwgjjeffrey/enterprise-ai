@@ -203,6 +203,7 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry-proto",
  "opentelemetry_sdk",
+ "percent-encoding",
  "prost",
  "reference-text",
  "reqwest 0.12.28",

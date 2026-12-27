@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { parts, reference, trimMessage, triggerAfter } from "../src/components/office-references/model";
 import assert from "node:assert/strict";
 import {
   bindingKey,
@@ -20,6 +21,34 @@ Object.defineProperty(globalThis, "window", {
   value: { location, setTimeout, clearTimeout },
 });
 const id = "11111111-1111-4111-8111-111111111111";
+
+test("inline references keep only the visible label and address across UTF-16 and Unicode offsets", () => {
+  const path = "sem://messages/chats/" + id + "/messages/" + id;
+  assert.deepEqual(reference({ type: "message", name: "Kai · Message", path, snippet: "private" }),
+    { label: "Kai · Message", path });
+  const other = "sem://people/users/lina";
+  const incoming = { body: "  \n😀@安✨/@Lina   ", references: [
+    { start: 4, end: 7, path }, { start: 8, end: 13, path: other },
+  ] };
+  const sent = trimMessage(incoming);
+  assert.deepEqual(sent.references, [
+    { start: 1, end: 4, path }, { start: 5, end: 10, path: other },
+  ]);
+  assert.deepEqual(parts(sent), ["😀", { label: "安✨", path }, "/", { label: "Lina", path: other }]);
+  assert.equal(incoming.references[0].start, 4);
+  assert.equal(triggerAfter("test.user+account"), false);
+  assert.equal(triggerAfter("看一下"), true);
+});
+
+test("ordinary at signs and corrupt draft metadata are always plain text", () => {
+  const body = "@Kai email@example.org";
+  const good = { start: 0, end: 4, path: "sem://people/users/kai" };
+  for (const references of [
+    undefined, [], [good, good], [{ ...good, end: body.length + 1 }],
+    [{ ...good, start: 2 }], [{ ...good, path: "https://example.org/" }],
+    [{ ...good, path: "sem://docs/documents/../users" }], [{ ...good, path: "sem://assets/recruitment/%2E%2E" }],
+  ]) assert.deepEqual(parts({ body, references }), [body]);
+});
 
 test("replay strips only the exact retired annotation and preserves plain text", () => {
   const prompt = "把本段分成两段\n并保留格式";

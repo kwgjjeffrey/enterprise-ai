@@ -1,4 +1,5 @@
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from "react";
+import { ReferencePreviews } from "@/components/office-references/preview";
 import { useLocation } from "react-router-dom";
 import { assetObject, type SemanticObject } from "./semantic-objects";
 import { pageAssetAt } from "../pages/agent-prompts";
@@ -10,7 +11,7 @@ const ObjectContext = createContext<Set<Reader> | null>(null);
  * not subscribe the assistant or the workspace to every keystroke or cell. */
 export function SemanticObjectScope({ children }: { children: ReactNode }) {
   const readers = useRef(new Set<Reader>());
-  return <ObjectContext.Provider value={readers.current}>{children}</ObjectContext.Provider>;
+  return <ObjectContext.Provider value={readers.current}><ReferencePreviews>{children}</ReferencePreviews></ObjectContext.Provider>;
 }
 
 export function useSemanticObject(read: Reader, active = true) {

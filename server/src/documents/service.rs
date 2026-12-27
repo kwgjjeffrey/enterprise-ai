@@ -111,14 +111,17 @@ pub(crate) async fn object(
     let revision = header.revision.to_string();
     let page = read.page(&revision, "unicode")?;
     let len = dao::text_len(&mut tx, id).await?;
-    let (range, next) = page.text_span(selection, len as usize)?;
-    let text = dao::excerpt(&mut tx, id, range.clone()).await?;
+    let (range, next) = page.text_span(selection.clone(), len as usize)?;
+    let (text, spans) = dao::excerpt(&mut tx, id, range.clone()).await?;
     tx.commit().await?;
-    Ok(
+    Ok(crate::objects::inline::project(
         json!({"type":"document","id":id,"title":header.title,"revision":revision,
         "text":text,"start":range.start,"end":range.end,"next":next,
         "links":{"document":format!("sem://docs/documents/{id}")}}),
-    )
+        &spans,
+        &range,
+        selection.as_ref(),
+    ))
 }
 
 pub async fn read(
@@ -377,6 +380,7 @@ pub async fn add_comment(
     mut input: Comment,
 ) -> Result<Value, ApiError> {
     text(&mut input.body, "Comment", 4000, true)?;
+    crate::objects::inline::check_message(&input.body, &input.references)?;
     text(&mut input.quote, "Quote", 1000, false)?;
     if input.body.contains('\0') || input.quote.contains('\0') {
         return Err(invalid("The comment contains an invalid character."));

@@ -212,7 +212,7 @@ fn message(
     let (range, next) = if preview {
         page.window(row.body_len as usize, PREVIEW)?
     } else {
-        page.text_span(selection, row.body_len as usize)?
+        page.text_span(selection.clone(), row.body_len as usize)?
     };
     let text = row
         .body
@@ -220,10 +220,13 @@ fn message(
         .skip(range.start)
         .take(range.len())
         .collect::<String>();
-    Ok(
+    Ok(crate::objects::inline::project(
         json!({"type":"message","path":read.path,"revision":revision,"id":row.id,"seq":row.seq,
         "author":row.author,"senderId":row.sender_id,"identity":row.identity,"agent":row.agent,
         "sentAt":row.sent_at,"attachment":attachment,"text":text,"start":range.start,"end":range.end,
         "links":links,"next":next}),
-    )
+        &row.object_refs,
+        &range,
+        selection.as_ref(),
+    ))
 }

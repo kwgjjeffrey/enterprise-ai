@@ -113,14 +113,15 @@ pub async fn create(
     body: &Body,
 ) -> sqlx::Result<(Uuid, bool)> {
     let id: Option<Uuid> = sqlx::query_scalar(
-        "INSERT INTO office_documents(owner_id,create_key,title,state,plain_text,updated_by)
-         VALUES ($1,$2,$3,$4,$5,$1) ON CONFLICT (owner_id,create_key) DO NOTHING RETURNING id",
+        "INSERT INTO office_documents(owner_id,create_key,title,state,plain_text,updated_by,object_refs)
+         VALUES ($1,$2,$3,$4,$5,$1,$6) ON CONFLICT (owner_id,create_key) DO NOTHING RETURNING id",
     )
     .bind(actor)
     .bind(input.operation_id)
     .bind(&input.title)
     .bind(&body.state)
     .bind(&body.text)
+    .bind(sqlx::types::Json(&body.references))
     .fetch_optional(&mut *conn)
     .await?;
     if let Some(id) = id {
@@ -166,11 +167,15 @@ pub async fn excerpt(
     conn: &mut PgConnection,
     id: Uuid,
     range: std::ops::Range<usize>,
-) -> sqlx::Result<String> {
+) -> sqlx::Result<(String, sqlx::types::Json<Vec<crate::objects::inline::Span>>)> {
     // PostgreSQL indexes UTF-8 characters from one. The object protocol uses
     // zero-based Unicode scalar offsets. Never fetch the binary editor state.
-    sqlx::query_scalar(
-        "SELECT substring(plain_text FROM $2 FOR $3) FROM office_documents WHERE id=$1",
+    sqlx::query_as(
+        "SELECT substring(plain_text FROM $2 FOR $3),
+          coalesce((SELECT jsonb_agg(item ORDER BY (item->>'start')::integer)
+              FROM jsonb_array_elements(object_refs) item
+              WHERE (item->>'start')::integer >= $2-1 AND (item->>'start')::integer < $2-1+$3),'[]')
+         FROM office_documents WHERE id=$1",
     )
     .bind(id)
     .bind(range.start as i32 + 1)
@@ -228,7 +233,7 @@ pub async fn save(
     let (revision, updated_at): (i64, i64) = sqlx::query_as(
         "UPDATE office_documents
             SET title=$2, generation=$3, archived=$4, updated_by=$5, updated_at=clock_timestamp(),
-                state=coalesce($6,state), plain_text=coalesce($7,plain_text), revision=revision+1
+                state=coalesce($6,state), plain_text=coalesce($7,plain_text), object_refs=coalesce($8,object_refs), revision=revision+1
           WHERE id=$1 RETURNING revision, (extract(epoch FROM updated_at)*1000)::bigint",
     )
     .bind(header.id)
@@ -238,6 +243,7 @@ pub async fn save(
     .bind(actor)
     .bind(body.as_ref().map(|b| &b.state))
     .bind(body.as_ref().map(|b| &b.text))
+    .bind(body.as_ref().map(|b| sqlx::types::Json(&b.references)))
     .fetch_one(&mut *conn)
     .await?;
     header.revision = revision;
@@ -364,7 +370,7 @@ pub async fn comment_count(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<i6
 pub async fn comments(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<Vec<CommentItem>> {
     sqlx::query_as(
         "SELECT c.id,c.actor_id,coalesce(nullif(btrim(u.display_name),''),u.email) AS name,
-                c.body,c.quote,c.generation,c.position,c.revision,c.resolved,
+                c.body,c.object_refs AS \"references\",c.quote,c.generation,c.position,c.revision,c.resolved,
                 (extract(epoch FROM c.created_at)*1000)::bigint AS created_at
            FROM office_document_comments c JOIN auth_users u ON u.id=c.actor_id
           WHERE c.document_id=$1 ORDER BY c.resolved,c.created_at DESC LIMIT 200",
@@ -381,15 +387,17 @@ pub async fn add_comment(
     input: Comment,
 ) -> Result<Uuid, ApiError> {
     let id = sqlx::query_scalar(
-        "INSERT INTO office_document_comments(document_id,actor_id,operation_id,revision,body,quote,generation,position)
-         VALUES($1,$2,$3,$4,$5,$6,$7,$8)
+        "INSERT INTO office_document_comments(document_id,actor_id,operation_id,revision,body,quote,generation,position,object_refs)
+         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
          ON CONFLICT(document_id,actor_id,operation_id) DO UPDATE SET id=office_document_comments.id
          WHERE office_document_comments.body=excluded.body AND office_document_comments.quote=excluded.quote
+           AND office_document_comments.object_refs=excluded.object_refs
            AND office_document_comments.generation IS NOT DISTINCT FROM excluded.generation
            AND office_document_comments.position IS NOT DISTINCT FROM excluded.position
          RETURNING id"
     ).bind(header.id).bind(actor).bind(input.operation_id).bind(header.revision)
         .bind(input.body).bind(input.quote).bind(input.generation).bind(input.position)
+        .bind(sqlx::types::Json(input.references))
         .fetch_optional(&mut *conn).await?
         .ok_or(ApiError::Conflict("This comment ID has already been used."))?;
     announce(conn, header.id, None).await?;

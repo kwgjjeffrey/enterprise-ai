@@ -73,3 +73,19 @@ fn sparse_dense_and_incomplete_cells_cannot_be_confused() {
         {"address":"B1","input":"="}],"calculation":"unavailable"});
     assert!(render(&sparse).ends_with("Calculation unavailable. Saved inputs only.\nB1  ="));
 }
+
+#[test]
+fn embedded_links_survive_mentions_without_expansion_or_repetition() {
+    for kind in ["document", "message"] {
+        let data = json!({"type":kind,"path":"sem://docs/documents/d","start":42,
+            "text":"😊 @计划 @计划","references":[
+                {"start":44,"end":47,"path":"sem://docs/documents/p"},
+                {"start":48,"end":51,"path":"sem://docs/documents/p"}]});
+        let s = render(&data);
+        assert!(
+            s.ends_with("😊 @计划 @计划\n    @计划  sem://docs/documents/p"),
+            "{s}"
+        );
+        assert_eq!(s.matches("sem://docs/documents/p").count(), 1);
+    }
+}

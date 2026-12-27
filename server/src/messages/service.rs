@@ -276,18 +276,24 @@ pub async fn send(
     }
     validate_identity(&msg)?;
     text(&mut msg.body, "Message", 16000, msg.attachment.is_none())?;
+    crate::objects::inline::check_message(&msg.body, &msg.references)?;
     let file = msg.attachment.as_mut().map(decode_file).transpose()?;
     let mut hasher = Sha256::new();
-    hasher.update(
-        json!([
-            msg.body,
-            msg.reply_to,
-            msg.identity,
-            msg.origin,
-            msg.attachment.as_ref().map(|u| &u.name)
-        ])
-        .to_string(),
-    );
+    let mut payload = json!([
+        msg.body,
+        msg.reply_to,
+        msg.identity,
+        msg.origin,
+        msg.attachment.as_ref().map(|u| &u.name)
+    ]);
+    // Keep the old digest for all existing plain-text retries.
+    if !msg.references.is_empty() {
+        payload
+            .as_array_mut()
+            .expect("request tuple")
+            .push(json!(&msg.references));
+    }
+    hasher.update(payload.to_string());
     if let Some(data) = &file {
         hasher.update(data);
     }
@@ -322,8 +328,10 @@ pub async fn edit(
 ) -> Result<Value, ApiError> {
     if value.remove {
         value.body.clear();
+        value.references.clear();
     } else {
         text(&mut value.body, "Message", 16000, true)?;
+        crate::objects::inline::check_message(&value.body, &value.references)?;
     }
     let mut tx = pool.begin().await?;
     let (_, actor) = open(&mut tx, viewer, room, true).await?;
@@ -387,6 +395,7 @@ mod tests {
     #[test]
     fn agent_needs_a_real_session_locator_and_no_path_components() {
         let mut msg = Send {
+            references: Vec::new(),
             client_id: Uuid::nil(),
             body: "Hi".into(),
             identity: "agent".into(),

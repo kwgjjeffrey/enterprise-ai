@@ -1,3 +1,6 @@
+import { InlineComposer } from "@/components/office-references/InlineComposer";
+import { InlineBody } from "@/components/office-references/InlineBody";
+import type { InlineSpan } from "@/components/office-references/model";
 import { useEffect, useState } from "react";
 import {
   Check,
@@ -235,12 +238,19 @@ function LoadError({ error, retry }: { error: string; retry: () => void }) {
   );
 }
 
+type CommentReferences = {
+  references?: InlineSpan[];
+  changeReferences: (refs?: InlineSpan[]) => void;
+};
+
 export function CommentForm({
+  references,
+  changeReferences,
   form,
   quote,
   dismiss,
   anchor,
-}: {
+}: CommentReferences & {
   form: FormController;
   quote: string;
   dismiss?: (save: boolean) => void;
@@ -268,14 +278,18 @@ export function CommentForm({
       }}
     >
       {quote && <blockquote>{quote}</blockquote>}
-      <SemanticControl
+      <InlineComposer
+        label="Comment"
+        multiline
+        placeholder="Add a comment…"
+        maxLength={form.view.params.properties.comment.maxLength}
         autoFocus={Boolean(dismiss)}
-        field={form.view.params.properties.comment}
-        value={form.values.comment}
+        value={{ body: String(form.values.comment || ""), references }}
         disabled={form.pending}
-        change={(comment) => {
-          anchor?.(comment ? quote : null);
-          form.change({ comment });
+        change={next => {
+          anchor?.(next.body ? quote : null);
+          changeReferences(next.references);
+          form.change({ comment: next.body });
         }}
       />
       <div className="docs-actions">
@@ -299,6 +313,8 @@ export function CommentForm({
 }
 
 export function CommentsPanel({
+  references,
+  changeReferences,
   form,
   comments,
   quote,
@@ -312,7 +328,7 @@ export function CommentsPanel({
   resume,
   discard,
   anchor,
-}: {
+}: CommentReferences & {
   form: FormController;
   comments: ReturnType<typeof useApi<{ items: Comment[] }>>;
   quote: string;
@@ -329,14 +345,14 @@ export function CommentsPanel({
 }) {
   return (
     <>
-      {editable && <CommentForm form={form} quote={quote} anchor={anchor} />}
+      {editable && <CommentForm form={form} quote={quote} anchor={anchor} references={references} changeReferences={changeReferences} />}
       <div className="docs-panel-items">
         {editable &&
-          Array.from(drafts, ([key, { target, body }]) => (
+          Array.from(drafts, ([key, { target, body, references }]) => (
             <article key={key} className="docs-comment" aria-label="Unsent comment">
               <strong>Draft</strong>
               {target.quote && <blockquote>{target.quote}</blockquote>}
-              <p>{body}</p>
+              <InlineBody message={{ body, references }} comment />
               <div className="docs-actions">
                 <Button size="xs" variant="ghost" disabled={form.pending} onClick={() => discard(key)}>
                   Discard draft
@@ -399,7 +415,7 @@ export function CommentsPanel({
                   )}
                 </blockquote>
               )}
-              <p>{item.body}</p>
+              <InlineBody message={item} comment />
               {item.resolved && <small>Resolved</small>}
             </article>
           ))

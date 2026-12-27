@@ -1,9 +1,10 @@
+import type { MessageText } from "@/components/office-references/model";
 import type { NativeSession } from "@/features/chat/page-bridge";
 import { address, upload, write, type Message, type Timeline } from "./model";
 
-export type Draft = { body: string; replyTo: string; file?: File; parent?: Message };
+export type Draft = MessageText & { replyTo: string; file?: File; parent?: Message };
 export type Receipt = { id: string; roomId: string; seq: number };
-type Post = { body: string; replyTo: string | null; identity: "self" | "agent"; origin?: NativeSession };
+type Post = MessageText & { replyTo: string | null; identity: "self" | "agent"; origin?: NativeSession };
 
 export async function deliver(
   id: string,
@@ -58,7 +59,7 @@ export class Deliveries {
       try {
         const unconfirmed = this.items
           .filter((item) => !item.file && item.state !== "sent")
-          .map(({ body, clientId, replyTo }) => ({ body, clientId, replyTo }));
+          .map(({ body, references, clientId, replyTo }) => ({ body, references, clientId, replyTo }));
         if (unconfirmed.length) sessionStorage.setItem(this.storageKey, JSON.stringify(unconfirmed));
         else sessionStorage.removeItem(this.storageKey);
       } catch {
@@ -84,6 +85,7 @@ export class Deliveries {
           continue;
         this.items.push({
           body: row.body,
+          references: row.references,
           clientId: row.clientId,
           replyTo: row.replyTo,
           state: "failed",
@@ -112,7 +114,7 @@ export class Deliveries {
     item.state = "sending";
     this.changed();
     try {
-      const post: Post = { body: item.body, identity: "self", replyTo: item.replyTo || null };
+      const post: Post = { body: item.body, references: item.references, identity: "self", replyTo: item.replyTo || null };
       item.receipt = await deliver(
         this.roomId,
         post,

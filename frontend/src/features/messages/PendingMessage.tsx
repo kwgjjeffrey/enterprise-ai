@@ -1,3 +1,4 @@
+import { InlineBody } from "@/components/office-references/InlineBody";
 import { CircleAlert, Clock3, FileText, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageAttachment } from "./ImageAttachment";
@@ -14,7 +15,7 @@ export function PendingMessage({ item, box }: { item: Outgoing; box: Deliveries 
             <span>{item.parent.body || item.parent.attachment?.name}</span>
           </div>
         )}
-        {item.body && <p dir="auto">{item.body}</p>}
+        {item.body && <InlineBody message={item} />}
         {item.file && (
           <>
             <ImageAttachment file={item.file} />
