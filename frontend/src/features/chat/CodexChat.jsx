@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import { CollapsibleRoot, CollapsibleTrigger, CollapsibleContent } from "@/components/assistant-ui/elements/collapsible-root";
 import { useLocation, useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
-import { invalidateReads, request } from "@/lib/api";
+import { invalidateReads } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
 import { LocalPathContext, PromptProjectionContext, useChatDraft } from "./draft-context";
 import { groupToolMessages, imageInput } from './message-content';
 import { useCurrentObject } from "./object-context";
-import { objectDocument, objectTurn, readObjectTurn, readableTitle, resolveReferences } from "./semantic-objects";
+import { objectDocument, objectTurn, readObjectTurn, readableTitle } from "./semantic-objects";
+import { ReferenceButton, ReferenceInspector } from "./ReferenceInspector";
+import { historyReader, resolveDraft } from "./reference-snapshot";
 import { contextLabel, threadTitle, userText } from "./office-context";
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
@@ -52,12 +54,13 @@ function ComposerContext() {
   </>;
 }
 function UserText({ text }) {
-  const spans = useAuiState(s => s.message.metadata.custom?.references);
+  const { references: spans, snapshot, readSnapshot } = useAuiState(s => s.message.metadata.custom) ?? {};
   if (!spans?.length) return <span className="whitespace-pre-wrap">{text}</span>;
   let from = 0;
   const parts = [];
-  for (const {start,end,name} of spans) {
-    parts.push(text.slice(from,start), <span className="prompt-sent-object" key={start} title={name}>@{name}</span>);
+  for (const span of spans) {
+    const { start, end } = span;
+    parts.push(text.slice(from, start), <ReferenceButton key={start} target={{span, snapshot, readSnapshot, text}} />);
     from = end;
   }
   return <span className="whitespace-pre-wrap">{parts}{text.slice(from)}</span>;
@@ -65,13 +68,13 @@ function UserText({ text }) {
 const threadComponents = { UserText, ComposerInput: StructuredPromptInput, ComposerExtra: ComposerContext, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
 
-function toThreadMessage({ id, role, content }) {
+function toThreadMessage({ id, role, content, snapshot, readSnapshot }) {
   if (role !== "user") return {id,role,content};
   const first = content.find(part => part.type === "text");
   const projection = first && readObjectTurn(first.text, first.textElements);
   return {
     id,role,
-    metadata: {custom: {references: projection?.spans}},
+    metadata: {custom: {references: projection?.spans, snapshot, readSnapshot}},
     content: content.map(part => part.type==="text" ? {...part, text:part === first && projection ? projection.text : userText(part.text)} : part),
   };
 }
@@ -292,7 +295,11 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         if (event.type === "historyItem" || event.type === "historyDone" || event.type === "historyError") {
           if (event.threadId !== selectedRef.current) return;
           if (event.type === "historyItem") {
-            setMessages((current) => upsert(current, event.message));
+            const item = event.message;
+            if (item.role === "user" && item.referenceHistory) {
+              item.readSnapshot = historyReader(socket, event.threadId, item.id);
+            }
+            setMessages((current) => upsert(current, item));
           } else {
             setLoadingHistory(false);
             if (event.type === "historyError") {
@@ -504,13 +511,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         resolving.current = controller;
         setFeedback("");
         setRun("preparing");
-        const objects = await resolveReferences(draft.fields, async references => {
-          const result = await request("/api/objects/resolve", {
-            method: "POST", signal: controller.signal, invalidate: false,
-            headers: { "Content-Type": "application/json" }, body: JSON.stringify({ references }),
-          });
-          return result.objects;
-        });
+        const objects = await resolveDraft(draft.fields, controller.signal);
         if (controller.signal.aborted || socket !== socketRef.current || socket.readyState !== WebSocket.OPEN ||
             threadId !== (selectedRef.current || null))
           throw new Error("The connection changed. Review the draft and try again.");
@@ -518,7 +519,9 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       } else {
         input = { text };
       }
-      const entry = { id: crypto.randomUUID(), role: "user", content: [
+      const entry = { id: crypto.randomUUID(), role: "user",
+        snapshot: input.references && {references: input.references, page: pageContext?.asset_path},
+        content: [
         ...(text ? [{ type: "text", text: input.text, textElements: input.textElements }] : []),
         ...images.map(image => ({ type: "image", image: image.url, filename: image.name })),
       ] };
@@ -615,6 +618,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const switchingDisabled = Boolean(run) || loadingHistory;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <ReferenceInspector>
       <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: agentSwitchingAvailable }}>
       <PromptProjectionContext.Provider value={projection}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
@@ -729,6 +733,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       </LocalPathContext.Provider>
       </PromptProjectionContext.Provider>
       </AgentSelectionContext.Provider>
+      </ReferenceInspector>
     </AssistantRuntimeProvider>
   );
 }

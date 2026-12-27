@@ -15,7 +15,12 @@ export type ObjectData = {
 export type SemanticObject = Mention & ObjectData;
 export type TextElement = { byteRange: { start: number; end: number }; placeholder: string };
 export type PositionedObject = { offset: number; object: SemanticObject };
-export type ReferenceSpan = { start: number; end: number; name: string };
+export type ReferenceSpan = Mention & {
+  start: number;
+  end: number;
+  slot: number;
+  inline?: ObjectData;
+};
 export type ObjectRequest = { path: string; revision?: string };
 
 // Project only a typed identity from a business record. Sensitive fields and
@@ -346,8 +351,11 @@ export function readObjectTurn(
       }
       const row = objects.get(path);
       if (!row || labelFor(name) !== name) return false;
-      spans.push({ start, end: start + token.length, name: caption(row, name) });
       seen.add(path);
+      spans.push({
+        start, end: start + token.length, name: caption(row, name), path,
+        slot: [...seen].indexOf(path), ...(embedded && { inline: row }),
+      });
       return true;
     };
     if (elements?.length) {

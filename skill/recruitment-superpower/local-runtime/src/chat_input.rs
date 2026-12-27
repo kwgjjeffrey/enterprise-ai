@@ -5,6 +5,9 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+pub(crate) const MAX_REFERENCES: usize = 16;
+pub(crate) const MAX_REFERENCE_BYTES: usize = 32 * 1024;
+pub(crate) const MAX_CONTEXT_BYTES: usize = 256 * 1024;
 pub const MAX_MESSAGE_BYTES: usize = 32 * 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 8 * 1024 * 1024;
 const MAX_TOTAL_BYTES: usize = 20 * 1024 * 1024;
@@ -116,6 +119,17 @@ fn check_mentions(text: &str, elements: &[TextElement], mentions: &[Mention]) ->
     Ok(())
 }
 
+pub(crate) fn page_asset(asset: &str) -> bool {
+    asset.len() <= 256
+        && (asset.starts_with("recruitment/") || asset.starts_with("users/"))
+        && asset.split('/').all(|part| {
+            !matches!(part, "" | "." | "..")
+                && part
+                    .chars()
+                    .all(|c| c.is_alphanumeric() || "._-".contains(c))
+        })
+}
+
 // Prompt material is untrusted even if it arrived over the authenticated
 // browser connection. No value from here is a developer instruction. Each
 // referenced record must be anchored in an actual validated inline mention.
@@ -127,14 +141,7 @@ pub fn turn_context(
 ) -> Result<Value> {
     let mut context = json!({});
     if let Some(asset) = page.and_then(|v| v["asset_path"].as_str())
-        && asset.len() <= 256
-        && (asset.starts_with("recruitment/") || asset.starts_with("users/"))
-        && asset.split('/').all(|part| {
-            !matches!(part, "" | "." | "..")
-                && part
-                    .chars()
-                    .all(|c| c.is_alphanumeric() || "._-".contains(c))
-        })
+        && page_asset(asset)
     {
         // The full page locator stays in the turn-local bridge file.
         context["enterprise.page"] = json!({
@@ -147,7 +154,7 @@ pub fn turn_context(
             .iter()
             .filter_map(|m| seen.insert(m.path.as_str()).then_some(m.path.as_str()));
         if objects.is_empty()
-            || objects.len() > 16
+            || objects.len() > MAX_REFERENCES
             || !paths
                 .map(Some)
                 .eq(objects.iter().map(|o| o["path"].as_str()))
@@ -162,7 +169,7 @@ pub fn turn_context(
         for (i, object) in objects.iter().enumerate() {
             let value = serde_json::to_string(object)?;
             bytes += value.len();
-            if bytes > 256 * 1024 || value.len() > 32 * 1024 {
+            if bytes > MAX_CONTEXT_BYTES || value.len() > MAX_REFERENCE_BYTES {
                 bail!("The referenced content is too large. Select a smaller range.");
             }
             context[format!("enterprise.reference.{i:02}")] = json!({
@@ -183,7 +190,7 @@ pub fn input(
     if text.trim().is_empty() && images.is_empty() {
         bail!("The message is empty.");
     }
-    if text.len() > 256 * 1024 {
+    if text.len() > MAX_CONTEXT_BYTES {
         bail!("The message text is too long.");
     }
     if images.len() > 4 {

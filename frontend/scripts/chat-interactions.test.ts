@@ -51,7 +51,7 @@ test('Codex turn keeps reference records outside the user text, with exact UTF-8
  assert.deepEqual(result,{text:wire.text,textElements:wire.text_elements,mentions:[{name:mention.name,path:mention.path}],references:[record]});
  assert.equal(result.text,raw);
  assert.deepEqual(readObjectTurn(result.text,result.textElements),{
-   text:raw,spans:[{start:2,end:2+literal(object).length,name:mention.name}]
+   text:raw,spans:[{start:2,end:2+literal(object).length,name:mention.name,path:mention.path,slot:0}]
  });
  assert.equal(readableTitle(result.text),'把 @Kai Lin 的消息 翻译成中文。');
  const legacy=objectTurn(raw,fields,data,false);
@@ -199,4 +199,50 @@ test('Shift selection skips recalled messages, keeps original revisions and reje
  assert.match(tooMany.warning??'',/16/);
  const removed=toggleSelection(allowed,updated[2],updated,true);
  assert.deepEqual([...removed.items.keys()],['0']);
+});
+
+import { coverage, followUps, tableData } from '../src/features/chat/reference-content';
+
+test("each chip retains its own path, unique turn slot and exact inline version",()=>{
+ const a=recordObject("workbook","budget","Same label",1), b=recordObject("document","budget","Same label",7);
+ const raw="📌 "+literal(a)+" / "+literal(b)+" / "+literal(a);
+ const fields=[{offset:3,object:a},{offset:raw.indexOf(literal(b)),object:b},{offset:raw.lastIndexOf(literal(a)),object:a}];
+ for(const separate of [true,false]){
+   const turn=objectTurn(raw,fields,[a,b],true,separate);
+   const projection=readObjectTurn(turn.text,turn.textElements)!;
+   assert.deepEqual(projection.spans.map(x=>[x.path,x.slot]),[[a.path,0],[b.path,1],[a.path,0]]);
+   assert.deepEqual(projection.spans.map(x=>x.inline?.revision),separate?[undefined,undefined,undefined]:[1,7,1]);
+   assert.equal(projection.text,raw);
+ }
+ const newer={...a,revision:2};
+ const replay=(data:typeof a)=>readObjectTurn(objectTurn(literal(data),[{offset:0,object:data}],[data],false).text);
+ assert.equal(replay(newer)?.spans[0].inline?.revision,2);
+ assert.equal(replay(a)?.spans[0].inline?.revision,1);
+});
+
+test("distinguish an included preview from on-demand reads without treating the parent as a continuation",()=>{
+ const chat={...recordObject("chat","group","Planning",3),memberCount:4,
+  links:{members:"sem://messages/chats/group/members",messages:"sem://messages/chats/group/messages"},
+  preview:{messages:{revision:"9",next:"before-17",items:[{next:"after-200",attachment:{name:"demo.png"}},{text:"End"}]}}};
+ assert.equal(coverage(chat),"4 members · 2 recent messages");
+ assert.deepEqual(followUps(chat),["Member list","Earlier messages","Full message text","Attachments"]);
+ assert.deepEqual(followUps({...chat,preview:{messages:{next:null,items:[]}}}),["Member list"]);
+ const doc=recordObject("document","doc","Brief");
+ assert.deepEqual(followUps({...doc,path:doc.path+"#text=2,8",links:{document:doc.path}}),["Full document"]);
+ assert.deepEqual(followUps({...doc,links:{document:doc.path}}),[]);
+});
+
+test("sheet coverage counts only projected cells and stays bounded for sparse references",()=>{
+ const record={...recordObject("workbook","budget","Budget"),cellCount:10000,complete:false,next:"page2",
+    cells:[{address:"B7",input:"="},{address:"A3",input:"1"}]};
+ assert.equal(coverage(record),"2 of 10,000 cells · Partial data");
+ assert.deepEqual(followUps(record),["More cells"]);
+ assert.match(coverage({...record,calculation:"unavailable"}),/Saved inputs only/);
+ assert.deepEqual(followUps({...record,cells:[{truncated:true}]}),["More cells","Full cell values"]);
+ const table=tableData([...record.cells,{address:"AA1"}])!;
+ assert.deepEqual(table.columns,["A","B","AA"]);
+ assert.deepEqual(table.numbers,[1,3,7]);
+ assert.equal(table.entries.get("B7")?.input,"=");
+ assert.equal(tableData(Array.from({length:26},(_,i)=>({address:String.fromCharCode(65+i)+(i+1)}))),null);
+ assert.equal(tableData([{address:"A-1"}]),null);
 });

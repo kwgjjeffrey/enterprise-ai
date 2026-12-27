@@ -55,6 +55,7 @@ pub struct Session {
     pub stopping: bool,
     listing: Option<Vec<Value>>,
     listed_threads: HashSet<String>,
+    pub reference_history: crate::reference_history::History,
     reading: Option<String>,
     raw_tools: HashMap<String, (String, Value)>,
 }
@@ -298,6 +299,7 @@ impl Session {
                 if !self.listed_threads.contains(&thread_id) {
                     return emit(socket, json!({"type":"historyError","threadId":thread_id,"message":"This ATS conversation could not be found."})).await;
                 }
+                self.reference_history.begin(&thread_id);
                 self.reading = Some(thread_id.clone());
                 read_history(input, &thread_id, &Value::Null).await
             }
@@ -456,6 +458,7 @@ impl Session {
                             continue;
                         };
                         self.listed_threads.insert(id.to_owned());
+                        self.reference_history.listed(thread);
                         let title = thread["name"]
                             .as_str()
                             .or_else(|| {
@@ -479,7 +482,10 @@ impl Session {
             HISTORY => {
                 if let Some(thread_id) = &self.reading {
                     for entry in result["data"].as_array().into_iter().flatten() {
-                        if let Some(message) = items::message(&entry["item"], true).await {
+                        if let Some(mut message) = items::message(&entry["item"], true).await {
+                            if self.reference_history.register(entry).is_some() {
+                                message["referenceHistory"] = json!(true);
+                            }
                             emit(socket, json!({"type":"historyItem","threadId":thread_id,"message":message})).await?;
                         }
                     }

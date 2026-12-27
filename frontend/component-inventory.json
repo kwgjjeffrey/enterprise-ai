@@ -549,6 +549,7 @@
       "Input",
       "NodeViewWrapper",
       "PromptEditorState.Provider",
+      "ReferenceButton",
       "SemanticMentionPicker",
       "X",
       "div",
@@ -1618,6 +1619,8 @@
       "LocalPathContext.Provider",
       "PlusIcon",
       "PromptProjectionContext.Provider",
+      "ReferenceButton",
+      "ReferenceInspector",
       "Select",
       "SelectContent",
       "SelectItem",
@@ -1671,6 +1674,70 @@
       "@/components/ui/button",
       "@/components/ui/dialog",
       "@assistant-ui/react"
+    ]
+  },
+  "src/features/chat/ReferenceContent.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Calculator",
+      "Cell",
+      "Message",
+      "Paperclip",
+      "RecordFields",
+      "Sheet",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "Workbook",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "h3",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/table"
+    ]
+  },
+  "src/features/chat/ReferenceInspector.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "ChevronDown",
+      "Collapsible.Panel",
+      "Collapsible.Root",
+      "Collapsible.Trigger",
+      "Copy",
+      "DeveloperDetails",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "Info",
+      "Inspect.Provider",
+      "InspectorBody",
+      "ReferenceContent",
+      "code",
+      "div",
+      "h4",
+      "p",
+      "pre",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@base-ui/react/collapsible"
     ]
   },
   "src/features/chat/draft-context.tsx": {

@@ -16,6 +16,12 @@ use tokio::{
     rename_all_fields = "camelCase"
 )]
 pub enum Action {
+    #[serde(rename = "reference.read")]
+    ReferenceRead {
+        request_id: String,
+        thread_id: String,
+        message_id: String,
+    },
     #[serde(rename = "local.pickPath")]
     PickPath {
         request_id: String,
@@ -313,6 +319,7 @@ pub async fn run(
     };
     let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
     let mut views = crate::object_view::Pending::new();
+    let mut lookups = tokio::task::JoinSet::new();
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
     let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
     emit(socket, json!({"type":"agents","agents":[
@@ -330,6 +337,15 @@ pub async fn run(
             message = socket.recv() => match message {
                 Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
                     Ok(Action::PageReady) => pages.ready = true,
+                    Ok(Action::ReferenceRead {request_id,thread_id,message_id}) if request_id.len()<=64 => {
+                        if let Driver::Codex(session)=&driver
+                            && session.ready && lookups.len()<2
+                            && let Some(lookup)=session.reference_history.lookup(&thread_id,&message_id) {
+                            lookups.spawn_blocking(move || (request_id,lookup.read()));
+                        } else {
+                            emit(socket,json!({"type":"reference.data","requestId":request_id,"snapshot":null})).await?;
+                        }
+                    }
                     Ok(Action::PickPath { request_id, kind }) => {
                         if !driver.ready() || request_id.len()>64 || picker.is_some() {
                             emit(socket,json!({"type":"local.path","requestId":request_id,"error":"A path picker is already open or the connection is not ready."})).await?;
@@ -372,6 +388,9 @@ pub async fn run(
                 }
                 driver.event(socket, &mut input, event, &broker.store).await?;
                 if !driver.busy() { views.abort_all(); if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+            }
+            Some(Ok((id,snapshot))) = lookups.join_next(), if !lookups.is_empty() => {
+                emit(socket,json!({"type":"reference.data","requestId":id,"snapshot":snapshot})).await?;
             }
             Some(view) = views.join_next(), if !views.is_empty() => {
                 match view {

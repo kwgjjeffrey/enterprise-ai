@@ -8,6 +8,7 @@ import { File, Folder, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { projectPrompt } from "@/features/chat/prompt-document";
+import { ReferenceButton } from "@/features/chat/ReferenceInspector";
 import { objectNode } from "@/features/chat/semantic-objects";
 import { LocalPathContext, PromptProjectionContext, useChatDraft } from "@/features/chat/draft-context";
 import {SemanticMentionPicker} from './semantic-mention';
@@ -32,7 +33,7 @@ function PromptField({ node, updateAttributes, deleteNode, editor, getPos }: Nod
     finally { returnFocus.current = true; setBusy(false); }
   }
   return <NodeViewWrapper as="span" className="prompt-field" contentEditable={false} data-kind={kind} data-filled={Boolean(value)}>
-    {kind === "object" ? <span className="prompt-reference" title={node.attrs.object?.text || label} aria-label={node.attrs.object?.type === "asset" ? "Semantic asset: "+decodeURIComponent(node.attrs.object.path.slice("sem://assets/".length)) : label}>@{label}</span>
+    {kind === "object" ? <ReferenceButton target={{draft: node.attrs.object, label}} />
      : kind === "reference" || kind === "semantic" ? <span className="prompt-reference" title={value} aria-label={kind==='semantic'?`Semantic asset: ${value}`:label||undefined}>{kind==='semantic'?`@${label||value}`:value}</span> : kind === "input" ? <Input aria-label={label || placeholder} placeholder={placeholder} value={value} disabled={disabled}
       style={{ width: `${Math.min(36, Math.max(14, String(value || placeholder).length + 1))}ch` }}
       onChange={event => updateAttributes({ value: event.target.value })}

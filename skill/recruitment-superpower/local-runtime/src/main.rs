@@ -24,6 +24,7 @@ mod local_paths;
 mod network;
 mod object_view;
 mod pages;
+mod reference_history;
 mod runtime;
 mod sql_trace;
 mod store;

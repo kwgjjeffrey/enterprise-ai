@@ -692,7 +692,43 @@
   padding:2px 4px 2px 8px; font:inherit; font-size:.94em; font-weight:500;
   min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.prompt-sent-object {display:inline-block;padding-right:8px}
+.prompt-field[data-kind="object"] .prompt-reference, .prompt-sent-object {
+  display:inline-flex; flex-shrink:1; height:auto; gap:4px; cursor:pointer; border-radius:999px;
+}
+.prompt-sent-object {padding-right:7px}
+.prompt-field[data-kind="object"] .prompt-reference:hover, .prompt-sent-object:hover {
+  background:color-mix(in srgb, var(--color-primary) 15%, var(--color-background)); color:var(--color-primary);
+}
+.reference-inspector {
+  width: min(42rem, calc(100vw - 1.5rem)); max-width: none;
+  max-height: min(86dvh, 52rem); grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr); padding: 1.25rem 0 0;
+  overflow-wrap: anywhere; gap: 0;
+}
+.reference-inspector > [data-slot=dialog-header] {padding:0 3rem 1rem 1.25rem;}
+.reference-inspector > [data-slot=dialog-close] {top:1rem; right:1rem;}
+.reference-body {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:1.15rem; padding:1rem 1.25rem;
+  overflow-y:auto; overscroll-behavior:contain; border-top:1px solid var(--color-border);
+}
+.reference-body pre {overflow-wrap:anywhere; overscroll-behavior:contain;}
+.reference-grid {min-width:0; border:1px solid var(--color-border);border-radius:8px;overflow:hidden;}
+.reference-grid [data-slot=table-container] {max-height:42dvh;overflow:auto}
+.reference-grid table {font-size:13px; font-variant-numeric:tabular-nums}
+.reference-grid th, .reference-grid td {height:auto; padding:7px 10px; border-right:1px solid var(--color-border)}
+.reference-grid tr > :last-child {border-right:none}
+.reference-grid th {background:var(--color-muted);color:var(--color-muted-foreground);text-align:center; font-size:11px; font-weight:500;}
+.reference-grid thead th {position:sticky;top:0;z-index:2}
+.reference-grid th:first-child {position:sticky;left:0;width:2rem}
+.reference-grid thead th:first-child {z-index:3}
+.reference-grid td {text-align:right; white-space:pre-wrap; overflow-wrap:break-word; min-width:5rem;max-width:18rem;}
+.reference-grid td:nth-child(2) {text-align:left}
+.reference-body .border-t, .reference-grid tr {border-color:var(--color-border)}
+@media(max-width: 520px) {
+  .reference-inspector {max-height:90dvh; padding-top:1rem;}
+  .reference-inspector > [data-slot=dialog-header] {padding-left:1rem;}
+  .reference-body {padding:1rem;}
+}
 .prompt-field[data-kind="object"] .prompt-remove {height:20px;width:20px;margin-right:2px;border-radius:50%;opacity:.72}
 .prompt-field[data-kind="object"] .prompt-remove:hover {opacity:1;background:color-mix(in srgb,var(--color-primary) 10%,transparent)}
 
