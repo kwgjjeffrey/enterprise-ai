@@ -1,0 +1,119 @@
+{
+  "dateUTC": "2026-12-27",
+  "scenario": "Messages references a saved workbook together with other Office objects. Resolve without navigating the active tab or losing the draft.",
+  "source": {
+    "server": "6476c07954dd7aec53a55dde742e442e4616ce07",
+    "web": "43867af20d045a62f54c99d87e53820865a4c7df",
+    "codexContext": "1ba330488cd5acb35eea6583a9050c06cfec3d08",
+    "localRuntimeBuild": "57645686a7416c1aa2bc3cf29e7e47ebd0f73db6",
+    "viewCatalog": "537126ad14bdd37f940d877bf4bef59b7a2687ed"
+  },
+  "production": {
+    "application": "refread-43867af20",
+    "serverSHA256": "4c42e732aff44063ad8d312b92ba56ec0674cbab962e3d06dec57e4763f8b349",
+    "webIndexSHA256": "e97b1525fdcbd7baad39bdcc0c6975af244322d4bd7f8141115efefe0edec654",
+    "catalog": "metadata-537126ad14bdd37f940d877bf4bef59b7a2687ed-18d5bce6a594",
+    "catalogFiles": {
+      "recruitment/api/objects/view.yaml": "caa3eafec448e280c9321526afd207dc0d00efcdf4a1e67fc25d45fdf11e5b52"
+    },
+    "republishNoOp": true,
+    "health": "ok",
+    "testBoundary": "Real deployed UI and authenticated production API with disposable fixtures, controlled assistant WebSocket. Timings are single observations in milliseconds, exclude model inference and do not establish a percentile.",
+    "chrome": {
+      "desktop": [
+        1320,
+        806
+      ],
+      "mobile": [
+        390,
+        844
+      ],
+      "sendFrom": "Messages",
+      "objects": 8,
+      "resolveCalls": 1,
+      "resolveMs": 76,
+      "returnedBudgetCells": 31,
+      "budgetComplete": true,
+      "tabsOpen": 1,
+      "sameRoute": true,
+      "draftKept": true,
+      "editorRequests": [],
+      "legacyRangeProbes": {
+        "A1:Z100": "REFERENCE_READ_ONLY",
+        "A1:E7": "REFERENCE_READ_ONLY"
+      },
+      "followup": "exact text, no appended page guidance"
+    },
+    "apiView": {
+      "cells": 31,
+      "range": "A1:E7",
+      "tab": 31,
+      "values": [
+        "$7,790.00",
+        "$3,510.00",
+        "68.94%"
+      ],
+      "ms": 116,
+      "ts": 47,
+      "rs": 47,
+      "stale": 409,
+      "bad": 400,
+      "anonymous": 401,
+      "timingKeys": [
+        "ms (workbook)",
+        "ts (worksheet)",
+        "rs (range)"
+      ]
+    },
+    "isolatedDataRemoved": true
+  },
+  "local": {
+    "boundary": "Real Chrome, API, isolated accounts, local runtimes and Codex App Server using a controlled Responses endpoint. These checks cover the model inputs and requested tool paths, not autonomous production model behavior.",
+    "appServer": "0.180.0-alpha.5.1",
+    "protocolExampleSchemas": [
+      "ClientRequest (initialize)",
+      "ThreadStartParams",
+      "TurnStartParams",
+      "DynamicToolCallParams",
+      "DynamicToolCallResponse"
+    ],
+    "stable": "0.2.27 with Skill 0.2.63. The complete 31-cell workbook was in the first model request without another read command. 16 workbooks also reached the model. Reference data remains prefixed in user text. A plain follow-up was transmitted unchanged.",
+    "development": "0.2.28 local only, not signed or promoted. Stable guidance in developer, active page and per-object untrusted turn context separate from user text. Follow-up and history replay verified.",
+    "checkedReads": [
+      "185 nonempty cells returned as 100 + 85 through view, last A161",
+      "worksheet",
+      "C6:E6 displayed totals",
+      "C6 input =SUM(C2:C5)",
+      "C6 display $7,790.00",
+      "selected messages + document only",
+      "member relationship",
+      "image parts separate from text",
+      "catalog definition",
+      "revision conflict"
+    ],
+    "contextStress": {
+      "workbooks": 16,
+      "cellsEach": 99,
+      "matchedCells": 1584,
+      "previousFailure": "One combined untrusted output was truncated mid-JSON. Independent sources round-tripped."
+    },
+    "regression": {
+      "traceRun": "20261227T003055Z-33f3f32f",
+      "case": "office/message-references",
+      "assertions": 16,
+      "rustWorkspace": {
+        "passed": 118,
+        "ignored": 9
+      },
+      "objectTestsIncludingDatabase": 12,
+      "promptSuite": 23,
+      "officeSuite": 40,
+      "focusedBrowserLogicSuite": 29,
+      "catalogAssets": 156,
+      "frontendTypecheck": "passed",
+      "semanticsAuditPages": 42,
+      "clippy": "passed",
+      "format": "passed"
+    }
+  }
+}

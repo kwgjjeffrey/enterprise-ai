@@ -35,23 +35,29 @@ import {
 import {chatObject,messageObject} from '../src/features/messages/objects';
 import type {Message,Room} from '../src/features/messages/model';
 
-test('Codex turn matches the reviewed protocol, including the prefix and UTF-8 byte ranges',async()=>{
+test('Codex turn keeps reference records outside the user text, with exact UTF-8 byte ranges on both transports',async()=>{
  const sample=JSON.parse(readFileSync(new URL('../../docs/semantics-object-turn.json',import.meta.url),'utf8'));
  const [wire,mention]=sample['turn/start'].params.input;
- const record=JSON.parse(wire.text.split('\n')[1]);
+ const context=sample['turn/start'].params.additionalContext;
+ assert.equal(context['enterprise.reference.00'].kind,'untrusted');
+ const record=JSON.parse(context['enterprise.reference.00'].value);
  const object={...record,name:mention.name};
  const raw='把 '+literal(object)+' 翻译成中文。';
  const fields=[{offset:2,object}];
  const data=await resolveReferences(fields,async refs=>{
   assert.deepEqual(refs,[{path:record.path,revision:'8'}]);return [record];
  });
- const result=objectTurn(raw,fields,data,true);
- assert.deepEqual(result,{text:wire.text,textElements:wire.text_elements,mentions:[{name:mention.name,path:mention.path}]});
+ const result=objectTurn(raw,fields,data,true,true);
+ assert.deepEqual(result,{text:wire.text,textElements:wire.text_elements,mentions:[{name:mention.name,path:mention.path}],references:[record]});
+ assert.equal(result.text,raw);
  assert.deepEqual(readObjectTurn(result.text,result.textElements),{
-   text:raw,spans:[{start:2,end:2+literal(object).length,name:'Kai Lin · How’s it going'}]
+   text:raw,spans:[{start:2,end:2+literal(object).length,name:mention.name}]
  });
  assert.equal(readableTitle(result.text),'把 @Kai Lin 的消息 翻译成中文。');
- assert.equal(readableTitle(result.text.slice(0,110)),'Referenced conversation');
+ const legacy=objectTurn(raw,fields,data,false);
+ assert.deepEqual(legacy.textElements[0].byteRange,{start:245,end:311});
+ assert.equal(readObjectTurn(legacy.text,legacy.textElements)?.spans[0].name,'Kai Lin · How’s it going');
+ assert.equal(readableTitle(legacy.text.slice(0,110)),'Referenced conversation');
 });
 
 test('repeated mentions stay in place, deduplicate the snapshot and ignore a pasted lookalike', async()=>{
