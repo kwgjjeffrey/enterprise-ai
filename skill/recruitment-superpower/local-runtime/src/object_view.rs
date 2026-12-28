@@ -3,6 +3,7 @@
 use crate::broker::{Broker, Context};
 use anyhow::{Result, bail, ensure};
 use base64::{Engine, engine::general_purpose::STANDARD};
+use reference_text::Include;
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tokio::task::JoinSet;
@@ -13,9 +14,10 @@ pub type Pending = JoinSet<(Value, Value)>;
 
 pub fn spec() -> Value {
     json!({"type":"function","name":"view","deferLoading":false,
-        "description":"Read a referenced Enterprise AI object. Use its sem:// address. For a chat append /members or /messages. For More use the indicated address, revision and cursor. Read-only.",
+        "description":"Read a compact Enterprise AI reference. Append /members or /messages to a chat. For More use the given path, revision and cursor. Repeat include as needed. Read-only.",
         "inputSchema":{"type":"object","required":["path"],"additionalProperties":false,
             "properties":{"path":{"type":"string","description":"The complete semantic URI, including any #text selection."},
+                "include":{"type":"string","description":"Optional comma-separated extras. time for send/update times, links for related addresses and @ targets, inputs for sheet formulas and original values, meta for IDs and revisions, definition for full sem://assets/ contracts. Example: time,links."},
                 "revision":{"type":"string","description":"Expected version of this object, when known."},
                 "cursor":{"type":"string","description":"Opaque next value for this exact object."}}}})
 }
@@ -26,6 +28,8 @@ struct Query {
     path: String,
     revision: Option<String>,
     cursor: Option<String>,
+    #[serde(default)]
+    include: Include,
 }
 
 impl Query {
@@ -40,8 +44,17 @@ impl Query {
                 "A catalog definition has no continuation. Read the definition by path."
             );
             let asset = percent_encoding::percent_decode_str(raw).decode_utf8()?;
-            return Ok(json!({"operation":"semantics.view","asset_path":asset,"show":"full"}));
+            let show = if self.include.definition() {
+                "full"
+            } else {
+                "summary"
+            };
+            return Ok(json!({"operation":"semantics.view","asset_path":asset,"show":show}));
         }
+        ensure!(
+            !self.include.definition(),
+            "Only sem://assets/ supports definition."
+        );
         let mut params = json!({"path":self.path});
         for (name, value) in [("revision", &self.revision), ("cursor", &self.cursor)] {
             if let Some(value) = value {
@@ -74,7 +87,7 @@ fn failure(reason: &str) -> Value {
     json!({"success":false,"contentItems":[{"type":"inputText","text":reason}]})
 }
 
-fn project(data: Value, image: Option<Vec<u8>>) -> Result<Value> {
+fn project(data: Value, image: Option<Vec<u8>>, include: Include) -> Result<Value> {
     ensure!(
         data.to_string().len() <= 256 * 1024,
         "This object is too large. Request a smaller selection."
@@ -86,7 +99,7 @@ fn project(data: Value, image: Option<Vec<u8>>) -> Result<Value> {
             && data["type"].is_string(),
         "Invalid reference."
     );
-    let text = reference_text::render(&data);
+    let text = reference_text::render_with(&data, include);
     ensure!(
         text.len() <= 256 * 1024,
         "This object is too large. Request a smaller selection."
@@ -107,7 +120,7 @@ async fn read(broker: Arc<Broker>, context: Context, args: Value) -> Result<Valu
         bail!("Sign in to read objects.")
     };
     let query: Query = serde_json::from_value(args)
-        .map_err(|_| anyhow::anyhow!("Expected path, optional revision and optional cursor."))?;
+        .map_err(|_| anyhow::anyhow!("Expected path, optional revision, cursor and comma-separated include (time, links, inputs, meta, definition)."))?;
     let action = query.action()?;
     let is_catalog = action["operation"] == "semantics.view";
     let result = broker.execute(action, context.clone()).await;
@@ -130,6 +143,7 @@ async fn read(broker: Arc<Broker>, context: Context, args: Value) -> Result<Valu
         return project(
             json!({"type":"asset","path":query.path,"definition":result,"links":{},"next":null}),
             None,
+            query.include,
         );
     }
     let mut data = result["data"].clone();
@@ -174,7 +188,7 @@ async fn read(broker: Arc<Broker>, context: Context, args: Value) -> Result<Valu
             image = Some(broker.object_image(user, room, item, size).await?);
         }
     }
-    project(data, image)
+    project(data, image, query.include)
 }
 
 // Keep slow network I/O off the socket loop. The owner drops or aborts all
@@ -233,16 +247,43 @@ mod tests {
         );
         assert_eq!(
             action(json!({"path":"sem://assets/recruitment/tables/talent"})).unwrap(),
-            json!({"operation":"semantics.view","asset_path":"recruitment/tables/talent","show":"full"})
+            json!({"operation":"semantics.view","asset_path":"recruitment/tables/talent","show":"summary"})
+        );
+        assert_eq!(
+            action(json!({"path":"sem://assets/recruitment/tables/talent","include":"definition"}))
+                .unwrap()["show"],
+            "full"
         );
         assert_eq!(spec()["name"], "view");
         assert_eq!(spec()["inputSchema"]["additionalProperties"], false);
+    }
+    #[test]
+    fn include_changes_only_the_reading_not_the_selected_address_or_authority() {
+        let path = "sem://messages/chats/a/messages/b#text=1,4";
+        let plain = json!({"path":path,"revision":"7"});
+        let detailed = json!({"path":path,"revision":"7","include":"time,meta"});
+        assert_eq!(
+            action(plain.clone()).unwrap(),
+            action(detailed.clone()).unwrap()
+        );
+        let data = json!({"type":"message","path":path,"text":"abc","sentAt":0,"author":"Sam","revision":"7"});
+        let reading = |args| {
+            let query: Query = serde_json::from_value(args).unwrap();
+            project(data.clone(), None, query.include).unwrap()["contentItems"][0]["text"].clone()
+        };
+        assert_eq!(reading(plain), format!("{path}\nSam — abc"));
+        assert_eq!(
+            reading(detailed),
+            format!("{path}\n1970-01-01 00:00 UTC  Sam — abc\nrevision  7")
+        );
     }
     #[test]
     fn rejects_injected_impersonation_executable_paths_and_invalid_continuations() {
         for args in [
             json!({"path":"sem://messages/chats/a","user":"another"}),
             json!({"path":"sem://messages/chats/a","action":"send"}),
+            json!({"path":"sem://messages/chats/a","include":"definition"}),
+            json!({"path":"sem://messages/chats/a","include":"time,credentials"}),
             json!({"path":"sem://assets/recruitment/tables/a","cursor":"fake"}),
             json!({"path":"sem://assets/recruitment/%2e%2e/private"}),
             json!({"path":"sem://assets/recruitment/tables%2fprivate"}),
@@ -258,7 +299,12 @@ mod tests {
     #[test]
     fn binary_contents_are_native_parts_only() {
         let data = json!({"type":"attachment","name":"plot.png","path":"sem://messages/chats/c/messages/m/attachment"});
-        let reply = project(data.clone(), Some(b"\x89PNG\r\n\x1a\n".to_vec())).unwrap();
+        let reply = project(
+            data.clone(),
+            Some(b"\x89PNG\r\n\x1a\n".to_vec()),
+            Include::default(),
+        )
+        .unwrap();
         let parts = reply["contentItems"].as_array().unwrap();
         assert_eq!(
             parts[0],
@@ -268,14 +314,21 @@ mod tests {
             parts[1],
             json!({"type":"inputImage","imageUrl":"data:image/png;base64,iVBORw0KGgo="})
         );
-        assert!(project(data.clone(), Some(b"<svg/>".to_vec())).is_err());
+        assert!(project(data.clone(), Some(b"<svg/>".to_vec()), Include::default()).is_err());
         assert_eq!(
-            project(data, None).unwrap()["contentItems"]
+            project(data, None, Include::default()).unwrap()["contentItems"]
                 .as_array()
                 .unwrap()
                 .len(),
             1
         );
-        assert!(project(json!({"text":"a".repeat(256*1024)}), None).is_err());
+        assert!(
+            project(
+                json!({"text":"a".repeat(256*1024)}),
+                None,
+                Include::default()
+            )
+            .is_err()
+        );
     }
 }

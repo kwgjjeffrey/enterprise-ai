@@ -18,6 +18,7 @@ export const kinds = {
   chat: ["Chat", "messages"],
   message: ["Message", "messages"],
   event: ["Event", "calendar"],
+  calendar: ["Calendar", "calendar"],
   person: ["Person", "people"],
   candidate: ["Candidate", "ats"],
   application: ["Application", "ats"],
@@ -110,7 +111,8 @@ export function objectChoices(
     const detail = kind === "message" ? [hit.name, hit.detail].filter(Boolean).join(" · ") : hit.detail;
     // A search snippet may start mid-message. It is display metadata only,
     // never the authoritative body or a text selection.
-    const name = kind === "message" ? labelFor(hit.name + " · Message") : hit.name;
+    const name = kind === "message" ? labelFor(hit.name + " · Message")
+      : kind === "calendar" ? calendarLabel(hit.name) : hit.name;
     const object: SemanticObject = {
       type: kind,
       path: hit.path,
@@ -136,4 +138,8 @@ export function objectChoices(
     }
   }
   return [...choices.values()];
+}
+
+export function calendarLabel(owner: string) {
+  return labelFor(Array.from(owner).slice(0,85).join("") + " · Calendar");
 }

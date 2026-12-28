@@ -200,7 +200,17 @@ def display(action, output='json'):
         result=request(action)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         result={'ok':False,'error':{'message':str(error)}}
-    if output == 'yaml':
+    if output == 'reading' and result.get('ok') is True:
+        data = result.get('data')
+        expected = action.get('params', {}).get('path')
+        if (not isinstance(data, dict) or data.get('type') != 'reading'
+                or not isinstance(expected, str) or data.get('path') != expected
+                or not isinstance(data.get('reading'), str)
+                or not data['reading'].startswith(data['path'] + '\n')):
+            print("No matching object reading was returned.", file=sys.stderr)
+            return 1
+        print(data['reading'])
+    elif output == 'yaml':
         from utils.yaml_output import render
         print(render(result), end='')
     else:

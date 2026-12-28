@@ -15,4 +15,9 @@ if __name__=='__main__':
     parser.add_argument('asset_path')
     parser.add_argument('--params',type=json.loads,default={})
     args=parser.parse_args()
-    raise SystemExit(display({'operation':'action.function','asset_path':args.asset_path,'params':args.params}))
+    # Keep the general-purpose command and Python call() structured. An explicit
+    # reading is the text itself, with real line breaks and no duplicate payload.
+    reading = (args.asset_path == "recruitment/api/objects/view" and isinstance(args.params, dict)
+               and (args.params.get("format") == "text" or "include" in args.params))
+    raise SystemExit(display({'operation':'action.function','asset_path':args.asset_path,'params':args.params},
+                             output="reading" if reading else "json"))

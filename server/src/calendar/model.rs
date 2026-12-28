@@ -3,6 +3,37 @@ use serde::{Deserialize, Serialize};
 use sqlx::types::Json;
 use uuid::Uuid;
 
+// A single calendar is an object. A comparison is a Calendar operation
+// with its own contract, permission and result, never a view modifier.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FreeSlotsQuery {
+    pub calendars: Vec<String>,
+    pub minutes: u16,
+    pub from: Option<String>,
+    pub to: Option<String>,
+    pub time_zone: Option<String>,
+    pub start_time: Option<String>,
+    pub end_time: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FreeSlots {
+    pub from: String,
+    pub to: String,
+    pub time_zone: String,
+    pub minutes: u16,
+    pub windows: Vec<FreeWindow>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FreeWindow {
+    pub start: String,
+    pub end: String,
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Range {

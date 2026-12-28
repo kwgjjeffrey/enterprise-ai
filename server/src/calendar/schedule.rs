@@ -31,7 +31,7 @@ pub fn date(value: &str) -> Result<NaiveDate, ApiError> {
         .ok_or_else(|| invalid("Use a valid date between 1970 and 2200, formatted YYYY-MM-DD."))
 }
 
-fn clock(value: &str) -> Result<NaiveTime, ApiError> {
+pub(super) fn clock(value: &str) -> Result<NaiveTime, ApiError> {
     NaiveTime::parse_from_str(value, "%H:%M")
         .ok()
         .filter(|t| t.format("%H:%M").to_string() == value)
@@ -40,7 +40,7 @@ fn clock(value: &str) -> Result<NaiveTime, ApiError> {
 
 // Some zones transition at midnight. The first real minute on the date is
 // its calendar boundary. A completely skipped local date has no such minute.
-fn boundary(zone: Tz, day: NaiveDate) -> Option<i64> {
+pub(super) fn boundary(zone: Tz, day: NaiveDate) -> Option<i64> {
     let midnight = day.and_time(NaiveTime::MIN);
     (0..1440).find_map(|m| {
         zone.from_local_datetime(&(midnight + Duration::minutes(m)))

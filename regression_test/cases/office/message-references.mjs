@@ -17,7 +17,7 @@ export const META = {
   origin: "bug",
   status: "active",
   statusReason:
-    "Reviewed run 20261227T002548Z-22ebbcc8. All 16 assertions passed, including search retry, one ordered batch, a calculated workbook, preserved chat draft, no navigation and an unmodified next turn.",
+    "Reviewed run 20261228T120802Z-872d75c5. All 17 assertions passed, including search retry, one ordered batch, a calculated workbook, preserved chat draft, no navigation and an unmodified next turn.",
   effects: "isolated-write",
   locks: ["write:office-unread"],
   cost: "normal",
@@ -139,7 +139,9 @@ export async function run(ctx) {
     const book=objects[3].join("\n");
     ctx.assert("Complete sheet with no transport fields", [objects[3][0],book.includes("A1:B7"),book.includes("cursor="),text.includes('"revision"')],
       ["sem://sheets/workbooks/"+sheet.id,true,false,false]);
-    ctx.assert("Calculated display and literal text", [book.includes("68.94% (=IFERROR(B2/B1,0))"),/7\t\t=$/.test(book)], [true,true]);
+    ctx.assert("Default includes display and literal text, omits formula and send times",
+      [book.includes("68.94%"),book.includes("=IFERROR(B2/B1,0)"),/7\t\t=$/.test(book),objects[0][1].includes(" UTC  ")],
+      [true,false,true,false]);
     const tabId=sql("SELECT id FROM sheet_tabs WHERE workbook_id='"+sheet.id+"' AND ordinal=1");
     const probe = await bridge.invoke("recruitment/sheets/workbook", "/sheets/:id", {
       id: sheet.id, tabId, range: "A1:Z100",

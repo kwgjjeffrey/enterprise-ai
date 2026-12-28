@@ -37,6 +37,10 @@ fn asset(path: &str) -> bool {
 
 pub fn validate(path: &str, label: &str) -> Result<(), ApiError> {
     if path.len() > 512
+        // A stored mention must keep the original owner for every reader.
+        // The "me" shorthand is only meaningful in a caller's own request.
+        || path == "sem://calendar/me"
+        || path.starts_with("sem://calendar/me/")
         || !path
             .bytes()
             .all(|c| c.is_ascii_alphanumeric() || b":/.-_%".contains(&c))
@@ -140,9 +144,12 @@ mod tests {
             "sem://assets/users/%2e%2e",
             "sem://nonexistent/nope",
             "sem://messages/chats/not-an-id",
+            "sem://calendar/me",
+            "sem://calendar/me/days/2030-05-06/2030-05-08",
         ] {
             assert!(validate(target, "Report").is_err(), "{target}");
         }
+        assert!(validate("sem://calendar/users/me", "My calendar").is_ok());
         assert!(validate("sem://assets/recruitment/tables/talent", "Talent").is_ok());
         assert!(validate("sem://assets/users/demo/%E6%96%87%E6%A1%A3", "文档").is_ok());
     }

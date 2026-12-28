@@ -115,7 +115,7 @@ pub(crate) async fn object(
     let (text, spans) = dao::excerpt(&mut tx, id, range.clone()).await?;
     tx.commit().await?;
     Ok(crate::objects::inline::project(
-        json!({"type":"document","id":id,"title":header.title,"revision":revision,
+        json!({"type":"document","id":id,"title":header.title,"revision":revision,"updatedAt":header.updated_at,
         "text":text,"start":range.start,"end":range.end,"next":next,
         "links":{"document":format!("sem://docs/documents/{id}")}}),
         &spans,

@@ -1,5 +1,5 @@
 use super::page::{invalid, selection, uuid};
-use crate::{auth::UserId, http::ApiError, messages};
+use crate::{auth::UserId, calendar::CalendarWindow, http::ApiError, messages};
 use std::ops::Range;
 use uuid::Uuid;
 
@@ -9,6 +9,14 @@ pub struct View {
     pub path: String,
     pub revision: Option<String>,
     pub cursor: Option<String>,
+    pub format: Option<Format>,
+    pub include: Option<reference_text::Include>,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Format {
+    Text,
 }
 
 #[derive(serde::Deserialize)]
@@ -17,11 +25,12 @@ pub struct Resolve {
     pub references: Vec<Reference>,
 }
 
-#[derive(serde::Deserialize, PartialEq, Eq, Hash)]
+#[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Reference {
     pub path: String,
     pub revision: Option<String>,
+    pub include: Option<reference_text::Include>,
 }
 
 pub enum Target {
@@ -33,6 +42,7 @@ pub enum Target {
     CellText(Uuid, Uuid, String, bool),
     Cells(Uuid, Uuid, String),
     Event(Uuid),
+    Calendar(CalendarWindow),
     Candidate(Uuid),
     Applications(Uuid),
     Application(Uuid),
@@ -94,6 +104,7 @@ impl Target {
                 ))
             }
             ["calendar", "events", id] => Ok(Self::Event(uuid(id)?)),
+            ["calendar", rest @ ..] => CalendarWindow::parse(rest).map(Self::Calendar),
             ["ats", "candidates", id] => Ok(Self::Candidate(uuid(id)?)),
             ["ats", "candidates", id, "applications"] => Ok(Self::Applications(uuid(id)?)),
             ["ats", "applications", id] => Ok(Self::Application(uuid(id)?)),
@@ -102,7 +113,8 @@ impl Target {
         }
     }
 
-    // Each resolver inherits the grant of the corresponding application GET.
+    // Each resolver inherits the grant of its source reader. The existing
+    // availability reader is a read-only POST.
     pub fn resource(&self) -> (&'static str, String) {
         match self {
             Self::Person(id) => (
@@ -124,6 +136,10 @@ impl Target {
             Self::Event(id) => (
                 "recruitment/api/calendar/detail",
                 format!("/api/calendar/events/{id}"),
+            ),
+            Self::Calendar(_) => (
+                "recruitment/api/calendar/availability",
+                "/api/calendar/availability".into(),
             ),
             Self::Candidate(id) => ("recruitment/api/talent/get", format!("/api/talent/{id}")),
             Self::Applications(_) => (

@@ -13,6 +13,7 @@ export const isSheet = (data: ObjectData) => ["workbook", "worksheet", "range"].
 export const messages = (data: ObjectData) => rows(data.preview?.messages?.items);
 
 export function coverage(data: ObjectData) {
+  if (data.type === "calendar") return "Availability · " + plain(data.timeZone);
   if (isSheet(data)) {
     const cells = rows(data.cells);
     const total = typeof data.cellCount === "number" ? data.cellCount : cells.length;

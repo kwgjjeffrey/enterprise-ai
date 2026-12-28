@@ -36,6 +36,7 @@ const icons = {
   workbook: Sheet,
   range: Sheet,
   event: CalendarDays,
+  calendar: CalendarDays,
   chat: MessagesSquare,
   message: MessageSquareText,
   person: UserRound,
@@ -210,7 +211,7 @@ export function SemanticMentionPicker({
                   ref={input}
                   autoFocus={inline}
                   aria-label="Search objects and assets"
-                  placeholder="Search docs, messages, events, people…"
+                  placeholder={scope === "calendar" ? "Search people or events…" : "Search docs, messages, calendars, people…"}
                   maxLength={120}
                   autoComplete="off"
                   onKeyDownCapture={(event) => {

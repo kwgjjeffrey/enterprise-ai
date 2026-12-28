@@ -1,9 +1,10 @@
 [package]
 name = "ats-daemon"
-version = "0.2.29"
+version = "0.2.30"
 edition = "2024"
 
 [dependencies]
+iana-time-zone = "0.1"
 anyhow = "1"
 reference-text = { path = "../../../reference-text" }
 libc = "0.2"

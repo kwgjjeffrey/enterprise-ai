@@ -1,5 +1,7 @@
 """Recovery must preserve write outcomes and keep stdout usable as one JSON result."""
 import importlib.util
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,6 +14,21 @@ class NativeRecoveryTests(unittest.TestCase):
         spec=importlib.util.spec_from_file_location('native_recovery_test',SOURCE)
         self.client=importlib.util.module_from_spec(spec)
         spec.loader.exec_module(self.client)
+
+    def test_readable_function_output_is_bound_to_the_requested_object(self):
+        path = 'sem://messages/chats/room'
+        reading = path + '\nGroup · Team (3)\nLee — Hello'
+        response = {'ok': True, 'data': {'type': 'reading', 'path': path, 'reading': reading}}
+        with patch.object(self.client, 'request', return_value=response):
+            for params in ({}, {'path': 'sem://messages/chats/unrelated'}, {'path': path}):
+                output, error = StringIO(), StringIO()
+                with redirect_stdout(output), redirect_stderr(error):
+                    code = self.client.display({'params': params}, output='reading')
+                if params.get('path') == path:
+                    self.assertEqual((code, output.getvalue()), (0, reading + '\n'))
+                else:
+                    self.assertEqual((code, output.getvalue()), (1, ''))
+                    self.assertIn('No matching object', error.getvalue())
 
     def test_unknown_write_outcome_is_not_replayed_after_recovery(self):
         with tempfile.TemporaryDirectory() as temporary:

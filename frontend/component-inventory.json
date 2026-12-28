@@ -1755,6 +1755,7 @@
     "controls": [
       "Button",
       "Calculator",
+      "CalendarBusy",
       "Cell",
       "Message",
       "Paperclip",
@@ -1786,6 +1787,7 @@
     "controls": [
       "Button",
       "Check",
+      "CheckboxGroup",
       "ChevronDown",
       "Collapsible.Panel",
       "Collapsible.Root",
@@ -1804,12 +1806,15 @@
       "ReferenceText",
       "code",
       "div",
+      "h3",
       "h4",
       "p",
       "pre",
+      "section",
       "span"
     ],
     "imports": [
+      "@/components/omni/field-controls",
       "@/components/ui/button",
       "@/components/ui/dialog",
       "@base-ui/react/collapsible"
@@ -2702,6 +2707,7 @@
       "ArrowUpRight",
       "Building2",
       "Button",
+      "CalendarDays",
       "ChevronLeft",
       "ChevronRight",
       "ContactRound",
@@ -2739,6 +2745,7 @@
     ],
     "imports": [
       "./schema",
+      "@/components/office-references/preview",
       "@/components/omni/department-source",
       "@/components/omni/people-source",
       "@/components/schema-fields",

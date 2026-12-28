@@ -94,6 +94,17 @@ fn query(source: Source) -> &'static str {
             ORDER BY (lower(e.title)=lower($5)) DESC, (e.title ILIKE $2) DESC,
                 abs(e.start_date-current_date), e.start_date DESC,e.id"#
         }
+        Source::Calendar => {
+            r#"
+            SELECT jsonb_build_object('type','calendar','path','sem://calendar/users/'||u.id,
+                'name',coalesce(nullif(left(trim(u.display_name),120),''),u.id),
+                'detail',concat_ws(' · ',u.id,nullif(left(p.title,80),'')),
+                'personId',u.id,'avatarUrl',u.avatar_url) AS item
+            FROM workspace_users u LEFT JOIN org_people p ON p.user_id=u.id
+            WHERE $5='' OR u.display_name ILIKE $2 OR u.id ILIKE $2
+            ORDER BY (u.id=lower($5)) DESC,(lower(u.display_name)=lower($5)) DESC,(u.id=$1) DESC,
+              lower(u.display_name),u.id"#
+        }
         Source::Person => {
             r#"
             SELECT jsonb_build_object('type','person','path','sem://people/users/'||u.id,

@@ -1,4 +1,4 @@
-use super::{Value, Write, line, list, more, text};
+use super::{Include, Value, Write, line, list, more, text};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn coordinate(s: &str) -> (usize, &str) {
@@ -15,20 +15,27 @@ fn field(s: &str) -> String {
         .replace('\r', "\\r")
 }
 
-fn cell(v: &Value) -> String {
+fn cell(v: &Value, include: Include) -> String {
     let input = text(&v["input"]);
     let display = v["display"].as_str().unwrap_or(input);
-    let mut s = field(display);
+    let mut s = if display.is_empty() && !input.is_empty() {
+        "\"\"".to_owned()
+    } else {
+        field(display)
+    };
     if v["displayTruncated"] == true {
         s.push('…');
     }
-    if !input.is_empty() && display != input {
+    if include.inputs && !input.is_empty() && display != input {
         let _ = write!(s, " ({}", field(input));
         if v["truncated"] == true {
             s.push('…');
         }
         s.push(')');
-    } else if v["truncated"] == true && v["displayTruncated"] != true {
+    } else if v["truncated"] == true
+        && v["displayTruncated"] != true
+        && (include.inputs || v["display"].is_null())
+    {
         s.push('…');
     }
     if v["error"] == true {
@@ -42,7 +49,7 @@ fn cell(v: &Value) -> String {
 
 // Dense sheets use one header for all rows. The sparse form keeps a single
 // distant value from causing a giant empty grid. Never invent a blank zero.
-fn grid(out: &mut String, cells: &[&Value]) {
+fn grid(out: &mut String, cells: &[&Value], include: Include) {
     let mut columns = BTreeSet::new();
     let mut rows = BTreeMap::new();
     for v in cells {
@@ -62,18 +69,18 @@ fn grid(out: &mut String, cells: &[&Value]) {
             for (_, col) in &columns {
                 out.push('\t');
                 if let Some(v) = row.get(col) {
-                    out.push_str(&cell(v));
+                    out.push_str(&cell(v, include));
                 }
             }
         }
     } else {
         for v in cells {
-            let _ = write!(out, "\n{}  {}", text(&v["address"]), cell(v));
+            let _ = write!(out, "\n{}  {}", text(&v["address"]), cell(v, include));
         }
     }
 }
 
-pub(super) fn write(out: &mut String, v: &Value, path: &str) {
+pub(super) fn write(out: &mut String, v: &Value, path: &str, include: Include) {
     let cells = list(&v["cells"]);
     let tabs = list(&v["tabs"]);
     let count = v["cellCount"].as_u64().unwrap_or(cells.len() as u64);
@@ -101,7 +108,7 @@ pub(super) fn write(out: &mut String, v: &Value, path: &str) {
         out.push_str("\nNo saved cells");
     }
     if tabs.is_empty() {
-        grid(out, &cells.iter().collect::<Vec<_>>());
+        grid(out, &cells.iter().collect::<Vec<_>>(), include);
     } else {
         for tab in tabs {
             let name = text(&tab["name"]);
@@ -113,18 +120,23 @@ pub(super) fn write(out: &mut String, v: &Value, path: &str) {
             } else {
                 out.push_str(" · empty");
             }
-            if tabs.len() > 1 || v["complete"] != true {
-                let _ = write!(out, "  {}", text(&tab["path"]));
+            if include.links
+                && let Some(target) = tab["path"].as_str()
+            {
+                let _ = write!(out, "  {target}");
             }
             let here = cells
                 .iter()
                 .filter(|c| tabs.len() == 1 || c["tab"] == name)
                 .collect::<Vec<_>>();
-            grid(out, &here);
+            grid(out, &here, include);
         }
     }
     for c in cells {
         for field in ["input", "display"] {
+            if field == "input" && !include.inputs && c["display"].is_string() {
+                continue;
+            }
             if let Some(uri) = c["links"][field].as_str() {
                 let _ = write!(
                     out,

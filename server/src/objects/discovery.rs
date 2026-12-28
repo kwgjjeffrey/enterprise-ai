@@ -19,6 +19,7 @@ pub(super) enum Source {
     Workbook,
     Chat,
     Message,
+    Calendar,
     Event,
     Person,
     Candidate,
@@ -32,7 +33,7 @@ impl Source {
         match self {
             Document | Workbook => Scope::Docs,
             Chat | Message => Scope::Messages,
-            Event => Scope::Calendar,
+            Calendar | Event => Scope::Calendar,
             Person => Scope::People,
             Candidate | Job | Application => Scope::Ats,
         }
@@ -61,7 +62,7 @@ impl Source {
                 ("calendar/list", "/api/calendar/events"),
                 ("calendar/detail", "/api/calendar/events/id"),
             ],
-            Person => &[
+            Person | Calendar => &[
                 ("people/list", "/api/people"),
                 ("people/profile", "/api/people/id"),
             ],
@@ -102,8 +103,9 @@ pub async fn search(
         Workbook,
         Chat,
         Message,
-        Event,
         Person,
+        Calendar,
+        Event,
         Candidate,
         Job,
         Application,
@@ -134,6 +136,11 @@ pub async fn search(
             .iter()
             .all(|(_, path)| granted.get(path) == Some(&true))
     });
+    if sources.iter().any(|s| matches!(s, Calendar))
+        && !super::service::can_view_calendar(assets, actor, access, headers).await?
+    {
+        sources.retain(|s| !matches!(s, Calendar));
+    }
     let limit = if input.scope == Scope::All { 3 } else { 16 };
     let (items, more) = dao::search(&assets.pool, actor, &sources, q, input.offset, limit).await?;
     let next = more.then_some(input.offset + limit);

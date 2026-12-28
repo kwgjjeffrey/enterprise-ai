@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DateTime } from "luxon";
 import { Calculator, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -35,7 +36,7 @@ function Sheet({name, cells, inputs}: {name: string; cells: RecordData[]; inputs
   </div>;
 }
 
-function Workbook({data}: {data: ObjectData}) {
+function Workbook({data, compact}: {data: ObjectData; compact: boolean}) {
   const [inputs, setInputs] = useState(false);
   const cells = rows(data.cells);
   const tabs = rows(data.tabs);
@@ -46,7 +47,7 @@ function Workbook({data}: {data: ObjectData}) {
     if (!groups.has(name)) groups.set(name, []);
     groups.get(name)!.push(cell);
   }
-  const switchable = cells.some(c => c.display != null);
+  const switchable = !compact && cells.some(c => c.display != null);
   if (!cells.length) return <p className="text-muted-foreground">No cells included.</p>;
   return <div className="grid min-w-0 gap-4">
     {[...groups].map(([name, entries], i) => {
@@ -64,6 +65,31 @@ function Workbook({data}: {data: ObjectData}) {
   </div>;
 }
 
+function CalendarBusy({data}: {data: ObjectData}) {
+  const zone = plain(data.timeZone);
+  const start = DateTime.fromISO(plain(data.from), {zone});
+  const end = DateTime.fromISO(plain(data.to), {zone});
+  const busy = rows(data.busy).map(row => ({
+    a: DateTime.fromISO(plain(row.start),{zone}), b: DateTime.fromISO(plain(row.end),{zone}),
+  }));
+  if (!start.isValid || !end.isValid || !Array.isArray(data.busy) || end <= start ||
+      busy.some(({a,b}) => !a.isValid || !b.isValid || b <= a)) return <p>Availability unavailable.</p>;
+  const days = [];
+  for (let day=start; day<end && days.length<31; day=day.plus({days:1})) {
+    const next = day.plus({days:1});
+    const periods = busy.filter(({a,b}) => a<next && b>day).map(({a,b}) => {
+      if (a<=day && b>=next) return "All day";
+      const format = day.offset === next.offset ? "HH:mm" : "HH:mm ZZ";
+      return (a<=day ? "00:00" : a.toFormat(format)) + "–" + (b>=next ? "24:00" : b.toFormat(format));
+    });
+    days.push(<div key={day.toISODate()} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-border/60 py-2 last:border-0">
+      <dt>{day.toFormat("ccc, LLL d")}</dt>
+      <dd className={periods.length ? "text-muted-foreground" : "text-primary"}>{periods.length ? "Busy · " + periods.join(", ") : "Free"}</dd>
+    </div>);
+  }
+  return <dl>{days}</dl>;
+}
+
 function Message({row}: {row: RecordData}) {
   const attachment = plain(record(row.attachment).name);
   return <div className="grid gap-1">
@@ -74,9 +100,10 @@ function Message({row}: {row: RecordData}) {
 }
 
 const internal = /^(?:id|.*Id|type|links|next|revision|path|preview|end|start)$/;
-function RecordFields({data}: {data: ObjectData}) {
+function RecordFields({data, compact}: {data: ObjectData; compact: boolean}) {
   return <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-4 gap-y-2">
-    {Object.entries(data).filter(([key,v]) => !internal.test(key) && plain(v)).map(([key,v]) =>
+    {Object.entries(data).filter(([key,v]) => !internal.test(key) && plain(v) &&
+      !(compact && ["createdAt", "updatedAt", "sentAt"].includes(key))).map(([key,v]) =>
       <div key={key} className="contents">
         <dt className="text-muted-foreground">{label(key)}</dt>
         <dd className="whitespace-pre-wrap">{plain(v)}</dd>
@@ -84,24 +111,25 @@ function RecordFields({data}: {data: ObjectData}) {
   </dl>;
 }
 
-export function ReferenceContent({data, preview = false}: {data: ObjectData; preview?: boolean}) {
+export function ReferenceContent({data, preview = false, compact = false}: {data: ObjectData; preview?: boolean; compact?: boolean}) {
   const links = followUps(data);
   const chat = messages(data);
   return <>
     <section className="grid min-w-0 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <p>{coverage(data)}</p>
-        {!preview && (data.type === "chat" && data.preview?.messages ? <p>
+        {!preview && !compact && (data.type === "chat" && data.preview?.messages ? <p>
           Members v{plain(data.revision)} · Messages v{plain(data.preview.messages.revision)}
         </p> : plain(data.revision) && <p>Version {plain(data.revision)}</p>)}
       </div>
-      {isSheet(data) ? <Workbook data={data} /> :
+      {isSheet(data) ? <Workbook data={data} compact={compact} /> :
+        data.type === "calendar" ? <CalendarBusy data={data} /> :
         data.type === "chat" ? (chat.length
           ? <div className="grid gap-3">{chat.map((m,i) => <Message key={i} row={m} />)}</div>
           : <p className="text-muted-foreground">No messages included.</p>)
         : data.type === "message" ? <Message row={data} />
         : typeof data.text === "string" ? <p className="whitespace-pre-wrap">{data.text || "No text included."}</p>
-        : <RecordFields data={data} />}
+        : <RecordFields data={data} compact={compact} />}
     </section>
     {!preview && links.length > 0 && <section className="grid gap-1 border-t pt-4">
       <h3 className="text-sm font-medium">What the agent can request separately</h3>

@@ -1,5 +1,5 @@
 use super::{
-    model::{Reference, Resolve, Target, View},
+    model::{Resolve, Target, View},
     page::{Read, invalid},
     recruiting,
 };
@@ -18,6 +18,25 @@ use tokio::{sync::Semaphore, task::JoinSet};
 const MAX_REFERENCES: usize = 16;
 const MAX_BATCH_BYTES: usize = 256 * 1024;
 const DENIED: ApiError = ApiError::Forbidden("This object is not available to your account.");
+
+pub(super) async fn can_view_calendar(
+    assets: &Assets,
+    actor: UserId,
+    access: &AssetAccess,
+    headers: &HeaderMap,
+) -> Result<bool, ApiError> {
+    if !access.permits(&["recruitment/api/calendar/availability".into()]) {
+        return Ok(false);
+    }
+    assets
+        .check_access(
+            headers,
+            "POST",
+            "/api/calendar/availability",
+            Some((actor, access)),
+        )
+        .await
+}
 
 // Browser only. The function catalog deliberately exposes only GET /view.
 // A batch never accepts a principal, a capability or a command from its caller.
@@ -43,16 +62,28 @@ pub async fn resolve(
     {
         return Err(DENIED);
     }
-    let mut unique = HashMap::<Reference, Vec<usize>>::new();
+    // Detail switches never change the authorized selection. Render several
+    // projections of one object from a single consistent read.
+    let mut unique = HashMap::new();
+    let mut includes = Vec::with_capacity(count);
+    let mut readable = headers.get("x-reference-text").is_some_and(|v| v == "1");
     for (i, reference) in input.references.into_iter().enumerate() {
-        unique.entry(reference).or_default().push(i);
+        if reference
+            .include
+            .is_some_and(reference_text::Include::definition)
+        {
+            return Err(invalid());
+        }
+        readable |= reference.include.is_some();
+        includes.push(reference.include.unwrap_or_default());
+        unique
+            .entry((reference.path, reference.revision))
+            .or_insert_with(Vec::new)
+            .push(i);
     }
-    // An opt-in representation of the same authorized page. Do not load
-    // extra fields or cross object boundaries to produce the text.
-    let readable = headers.get("x-reference-text").is_some_and(|v| v == "1");
     let shared = Arc::new((assets, access, headers));
     let mut jobs = JoinSet::new();
-    for (reference, indices) in unique {
+    for ((path, revision), indices) in unique {
         let shared = shared.clone();
         jobs.spawn(async move {
             let (assets, access, headers) = shared.as_ref();
@@ -66,9 +97,11 @@ pub async fn resolve(
                 access,
                 headers,
                 View {
-                    path: reference.path,
-                    revision: reference.revision,
+                    path,
+                    revision,
                     cursor: None,
+                    include: None,
+                    format: None,
                 },
             )
             .await?;
@@ -91,7 +124,11 @@ pub async fn resolve(
         }
     }
     if readable {
-        let readings: Vec<_> = objects.iter().map(reference_text::render).collect();
+        let readings: Vec<_> = objects
+            .iter()
+            .zip(includes)
+            .map(|(object, include)| reference_text::render_with(object, include))
+            .collect();
         if readings.iter().any(|s| s.len() > 32 * 1024)
             || readings.iter().map(String::len).sum::<usize>() > MAX_BATCH_BYTES
         {
@@ -117,7 +154,10 @@ pub async fn view(
         expected: input.revision.as_deref(),
         cursor: input.cursor.as_deref(),
     };
-    if read.path.len() > 256
+    if input
+        .include
+        .is_some_and(reference_text::Include::definition)
+        || read.path.len() > 256
         || read.cursor.is_some_and(|c| c.is_empty() || c.len() > 128)
         || read.expected.is_some_and(|r| {
             r.is_empty()
@@ -132,11 +172,16 @@ pub async fn view(
     let target = Target::parse(&input.path)?;
     let (asset, uri) = target.resource();
     // Middleware applies the view grant on a GET. The batch route checks it
-    // above. Every target also needs the source GET grant and row access.
+    // above. Every target also needs its source reader grant and row access.
+    let method = if matches!(target, Target::Calendar(_)) {
+        "POST"
+    } else {
+        "GET"
+    };
     if headers.contains_key("x-message-test-contact")
         || !access.permits(&["recruitment/api/objects/view".into(), asset.into()])
         || !assets
-            .check_access(headers, "GET", &uri, Some((actor, access)))
+            .check_access(headers, method, &uri, Some((actor, access)))
             .await?
     {
         return Err(DENIED);
@@ -149,9 +194,26 @@ pub async fn view(
             let person = people::reference(pool, id)
                 .await?
                 .ok_or(ApiError::NotFound("Person not found."))?;
+            let links = if can_view_calendar(assets, actor, access, headers).await? {
+                json!({"calendar":format!("sem://calendar/users/{id}")})
+            } else {
+                json!({})
+            };
             json!({"type":"person","id":id,"revision":person["revision"],"displayName":person["displayName"],
                 "title":person["title"],"department":person["department"],"departmentId":person["departmentId"],
-                "links":{},"next":null})
+                "links":links,"next":null})
+        }
+        Target::Calendar(calendar) => {
+            read.single()?;
+            let (asset, profile) = Target::Person(calendar.user(actor)).resource();
+            if !access.permits(&[asset.into()])
+                || !assets
+                    .check_access(headers, "GET", &profile, Some((actor, access)))
+                    .await?
+            {
+                return Err(DENIED);
+            }
+            calendar::calendar_view(pool, actor, headers, calendar).await?
         }
         Target::Document(id, selected) => documents::object(pool, read, id, selected).await?,
         Target::Workbook(id) => sheets::object(pool, read, id, sheets::Selection::Book).await?,
@@ -195,5 +257,18 @@ pub async fn view(
             .ok_or(ApiError::Unavailable("Missing object revision."))?,
     )?;
     result["path"] = Value::String(input.path);
+    // GET without a projection remains the structured API for app clients.
+    // The CLI can request the same bounded reading as a mention without
+    // shipping a second copy of the message bodies in the result.
+    if input.format.is_some() || input.include.is_some() {
+        let reading = reference_text::render_with(&result, input.include.unwrap_or_default());
+        if reading.len() > MAX_BATCH_BYTES {
+            return Err(ApiError::Invalid("Choose a smaller selection.".into()));
+        }
+        return Ok(
+            json!({"type":"reading","path":result["path"],"revision":result["revision"],
+            "reading":reading,"links":{},"next":result["next"]}),
+        );
+    }
     Ok(result)
 }

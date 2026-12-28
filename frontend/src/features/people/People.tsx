@@ -1,5 +1,7 @@
 import { useSemanticObject } from "@/features/chat/object-context";
 import { recordObject } from "@/features/chat/semantic-objects";
+import { calendarLabel } from "@/features/chat/object-search";
+import { useOpenReference } from "@/components/office-references/preview";
 import { useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import Tree from "@rc-component/tree";
@@ -8,6 +10,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   Building2,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
   ContactRound,
@@ -292,6 +295,7 @@ function assignment({ title, departmentId, managerId, employeeNumber, location }
 }
 function Profile({ directory, index, person, userId, refresh }: Props & { person: Person; refresh: () => void }) {
   useSemanticObject(() => recordObject("person", person.id, person.displayName, person.revision));
+  const preview = useOpenReference();
   const { hash, state } = useLocation();
   const navigate = useNavigate();
   const message = useAction();
@@ -369,6 +373,10 @@ function Profile({ directory, index, person, userId, refresh }: Props & { person
           <p>{person.title || person.email}</p>
         </div>
         <div className="person-actions">
+          <Button variant="outline" aria-haspopup="dialog" onClick={e => {
+            const label = calendarLabel(personName(person));
+            preview({label, path:recordObject("calendar", person.id, label).path, trigger:e.currentTarget});
+          }}><CalendarDays />Calendar</Button>
           {canEdit && !editing && !dirty && (
             <Button
               variant="outline"

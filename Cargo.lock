@@ -159,11 +159,12 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 
 [[package]]
 name = "ats-daemon"
-version = "0.2.29"
+version = "0.2.30"
 dependencies = [
  "anyhow",
  "axum",
  "base64 0.22.1",
+ "iana-time-zone",
  "libc",
  "objc2",
  "objc2-app-kit",
@@ -2342,6 +2343,8 @@ name = "reference-text"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "chrono-tz",
+ "serde",
  "serde_json",
 ]
 

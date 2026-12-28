@@ -16,7 +16,19 @@ pub fn routes(pool: PgPool) -> Router {
         .route("/events/{id}/respond", post(reply))
         .route("/events/{id}/skip", post(skip))
         .route("/availability", post(availability))
+        .route("/free-slots", post(free_slots))
         .with_state(pool)
+}
+
+async fn free_slots(
+    State(pool): State<PgPool>,
+    Extension(actor): Extension<UserId>,
+    headers: axum::http::HeaderMap,
+    Json(input): Json<FreeSlotsQuery>,
+) -> Result<Json<FreeSlots>, ApiError> {
+    super::availability::free_slots(&pool, actor, &headers, input)
+        .await
+        .map(Json)
 }
 
 async fn list(

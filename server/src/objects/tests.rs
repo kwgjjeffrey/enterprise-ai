@@ -17,6 +17,7 @@ use uuid::Uuid;
 
 mod applications;
 mod batch;
+mod calendar;
 mod discovery;
 mod inline;
 mod sheet_values;
@@ -28,6 +29,10 @@ fn router(pool: PgPool) -> Router {
     let state = Assets::new(pool, None).unwrap();
     Router::new()
         .nest("/api/objects", api::routes(state.clone()))
+        .nest(
+            "/api/calendar",
+            crate::calendar::api::routes(state.pool.clone()),
+        )
         .nest("/api/messages", crate::messages::api::routes(state.clone()))
         .route_layer(middleware::from_fn(realtime::require_actor))
         .route_layer(middleware::from_fn_with_state(state, assets::enforce))

@@ -49,6 +49,20 @@ async fn rejects_commands_actors_cursors_and_non_browser_credentials() {
         let req = post(json!({"references":[item]}));
         assert_eq!(app.clone().oneshot(req).await.unwrap().status(), 422);
     }
+    for include in ["time,secret", "time,time", "time,links,"] {
+        let req = post(json!({"references":[{"path":path,"include":include}]}));
+        assert_eq!(app.clone().oneshot(req).await.unwrap().status(), 422);
+    }
+    for extra in [
+        "include=definition",
+        "include=time,secret",
+        "format=html",
+        "include=meta,meta",
+    ] {
+        let mut req = request(path, None);
+        *req.uri_mut() = format!("{}&{extra}", req.uri()).parse().unwrap();
+        assert_eq!(app.clone().oneshot(req).await.unwrap().status(), 400);
+    }
     let mut bearer = post(json!({"references":[reference]}));
     bearer
         .headers_mut()
@@ -112,6 +126,40 @@ async fn exercise(pool: PgPool) {
     assert_eq!(body["readings"][0], body["readings"][2]);
     assert!(!body["readings"].to_string().contains("内容"));
     assert!(body["readings"][1].as_str().unwrap().contains("User 2"));
+    // Several readings of the same authorized selection share a page, not flags.
+    let path = selected["path"].as_str().unwrap();
+    let response = app
+        .clone()
+        .oneshot(post(json!({"references":[selected,
+        {"path":path,"revision":"1","include":"time,meta"},
+        {"path":path,"revision":"1","include":"links"}]})))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 200);
+    let projected: Value =
+        serde_json::from_slice(&to_bytes(response.into_body(), 256_000).await.unwrap()).unwrap();
+    assert_eq!(projected["readings"][0], body["readings"][0]);
+    assert_eq!(projected["objects"][1], projected["objects"][0]);
+    let timed = projected["readings"][1].as_str().unwrap();
+    assert!(timed.contains(" UTC") && timed.contains("revision  1"));
+    assert!(!projected["readings"][2].as_str().unwrap().contains(" UTC"));
+    assert!(!projected["readings"].to_string().contains("内容"));
+    for (options, i) in [
+        ("format=text", 0),
+        ("include=time%2Cmeta", 1),
+        ("format=text&include=links", 2),
+    ] {
+        let mut req = request(path, None);
+        *req.uri_mut() = format!("{}&{options}", req.uri()).parse().unwrap();
+        let response = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(response.status(), 200);
+        let result: Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), 256_000).await.unwrap())
+                .unwrap();
+        assert_eq!(result["type"], "reading");
+        assert_eq!(result["reading"], projected["readings"][i]);
+        assert!(result.get("text").is_none());
+    }
     let mut mixed = post(json!({"references":[person,selected]}));
     mixed
         .headers_mut()

@@ -35,7 +35,7 @@ export const META = {
     "server/src/objects",
     "reference-text"
   ],
-  "statusReason": "Reviewed Run 20261227T145038Z-cba8df59 Round 5. 11 checks verified immediate typing, drafts, retry, persisted links, denied content, anchored collaborative editing, phone comments and fixture cleanup."
+  "statusReason": "Reviewed Run 20261228T120802Z-872d75c5. 12 checks verified calendar addresses in messages and documents, immediate typing, drafts, retry, persisted links, denied content, anchored collaborative editing, phone comments and fixture cleanup."
 };
 
 export const REQUIREMENTS = {
@@ -61,6 +61,14 @@ export async function run(ctx) {
     await picked();
   };
   const reads = [];
+  const calendar = "sem://calendar/users/" + key("collaborator");
+  const chooseCalendar = async () => {
+    await p.keyboard.press("@");
+    await action(picker, "Calendar").click();
+    await search.fill(key("collaborator"));
+    await picker.getByRole("option").filter({hasText:key("collaborator")}).first().click();
+    await picked();
+  };
   p.on("request", req => {
     if (/^\/api\/objects\/(view|resolve)$/.test(new URL(req.url()).pathname)) reads.push(req.url());
   });
@@ -127,9 +135,15 @@ export async function run(ctx) {
     await p.keyboard.press("ControlOrMeta+End");
     await p.keyboard.insertText(" 更新 ");
     await choose(doc);
+    await p.keyboard.insertText(" ");
+    await chooseCalendar();
     await action(edit, "Save changes").click();
-    await row.locator(".office-ref").nth(2).waitFor();
-    await ctx.assert("Edit saves the third mention", (await get(room)).items[0].references.length, 3);
+    await row.locator(".office-ref").nth(3).waitFor();
+    await ctx.assert("Message edits preserve duplicates and add a specific calendar",
+      (await get(room)).items[0].references.map(r=>r.path), [address,budget,address,calendar]);
+    await row.locator(".office-ref").nth(3).click();
+    await action(p, "Reference calendar").waitFor();
+    await p.keyboard.press("Escape");
 
     const shared = await api("POST", "/api/docs", { title: marker + " notes", text: "Meeting", operationId: sharedOp });
     const apiPath = "/api/docs/" + shared.id;
@@ -155,6 +169,13 @@ export async function run(ctx) {
     await ctx.assert("Concurrent insertions track the original trigger, including after emoji",
       [resolved.text.trimEnd(), resolved.references[0].start, resolved.references[0].path],
       ["Budget meeting 📊 @" + sheet, Array.from("Budget meeting 📊 ").length, budget]);
+    await editor.press("End");
+    await p.keyboard.insertText(" ");
+    await chooseCalendar();
+    await editor.locator(".office-ref").nth(1).waitFor();
+    await p.getByText("Saved", { exact: true }).waitFor();
+    await ctx.assert("Document collaborators read the same calendar address",
+      (await get(view("sem://docs/documents/" + shared.id), "collaborator")).references.map(r=>r.path), [budget,calendar]);
     await action(p, "Comments").click();
     await box(p, "Comment").click();
     await choose(doc);
@@ -162,7 +183,9 @@ export async function run(ctx) {
     await p.locator(".docs-comment .office-ref").waitFor();
     await p.setViewportSize({ width: 390, height: 820 });
     await p.reload();
-    await editor.locator(".office-ref").waitFor();
+    await editor.locator(".office-ref").nth(1).click();
+    await action(p, "Reference calendar").waitFor();
+    await p.keyboard.press("Escape");
     await action(p, "Comments").click();
     await p.locator(".docs-comment .office-ref").click();
     await p.getByText(text, { exact: true }).waitFor();

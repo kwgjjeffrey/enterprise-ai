@@ -32,6 +32,11 @@ async fn enforces_the_original_get_for_each_application() {
             format!("calendar/events/{id}"),
         ),
         (
+            "calendar/users/u02".into(),
+            "calendar/availability",
+            "calendar/availability".into(),
+        ),
+        (
             format!("ats/candidates/{id}"),
             "talent/get",
             format!("talent/{id}"),

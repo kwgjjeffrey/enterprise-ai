@@ -1,8 +1,11 @@
 //! Render authorized object data once for humans and models. This module
 //! owns neither access nor navigation. It only formats the supplied page.
+mod calendar;
+mod include;
 mod sheet;
 #[cfg(test)]
 mod tests;
+pub use include::Include;
 use serde_json::Value;
 use std::fmt::Write;
 
@@ -63,13 +66,17 @@ fn references(out: &mut String, value: &Value) {
     }
 }
 
-fn message(out: &mut String, m: &Value, detailed: bool, disambiguate: bool, single: bool) {
+fn message(out: &mut String, m: &Value, include: Include, disambiguate: bool, single: bool) {
     out.push('\n');
-    if detailed && let Some(ms) = m["sentAt"].as_i64() {
+    if include.time
+        && let Some(ms) = m["sentAt"].as_i64()
+    {
         let _ = write!(out, "{}  ", timestamp(ms));
     }
     out.push_str(&line(text(&m["author"])));
-    if disambiguate && let Some(id) = m["senderId"].as_str() {
+    if (disambiguate || include.meta)
+        && let Some(id) = m["senderId"].as_str()
+    {
         let _ = write!(out, " (@{})", line(id));
     }
     if m["identity"] == "agent" || m["agent"].is_string() {
@@ -87,7 +94,12 @@ fn message(out: &mut String, m: &Value, detailed: bool, disambiguate: bool, sing
             out.push_str(&line(body));
         }
     }
-    references(out, m);
+    if include.links {
+        references(out, m);
+        if !single && let Some(path) = m["path"].as_str() {
+            let _ = write!(out, "\n    message  {path}");
+        }
+    }
     let file = &m["attachment"];
     if let Some(path) = file["path"]
         .as_str()
@@ -95,10 +107,13 @@ fn message(out: &mut String, m: &Value, detailed: bool, disambiguate: bool, sing
     {
         let _ = write!(out, "\n    File {}  {path}", line(text(&file["name"])));
     }
+    if !single {
+        metadata(out, m, include);
+    }
     more(out, m, text(&m["path"]));
 }
 
-fn chat(out: &mut String, value: &Value, path: &str) {
+fn chat(out: &mut String, value: &Value, path: &str, include: Include) {
     let root = value["type"] == "chat";
     let page = if root {
         let kind = if value["kind"] == "group" {
@@ -124,7 +139,7 @@ fn chat(out: &mut String, value: &Value, path: &str) {
         let duplicate = items
             .iter()
             .any(|other| m["author"] == other["author"] && m["senderId"] != other["senderId"]);
-        message(out, m, !root || items.len() > 1, duplicate, false);
+        message(out, m, include, duplicate, false);
     }
     if root {
         more(out, page, &format!("{path}/messages"))
@@ -156,9 +171,40 @@ fn scalar(value: &Value) -> String {
     }
 }
 
-// Only drop keys from the transport envelope. A nested contract may itself
-// define fields named id, path, revision, start or end.
-fn record(out: &mut String, value: &Value, path: &str) {
+// Only the transport envelope is filtered. Never strip dates in a passage,
+// calendar event, spreadsheet value or nested business definition.
+fn metadata(out: &mut String, value: &Value, include: Include) {
+    if include.time {
+        for key in ["createdAt", "updatedAt"] {
+            if let Some(ms) = value[key].as_i64() {
+                let _ = write!(out, "\n{key}  {}", timestamp(ms));
+            }
+        }
+    }
+    if include.meta {
+        for key in ["id", "revision", "seq", "departmentId", "tabId"] {
+            if !value[key].is_null() {
+                let _ = write!(out, "\n{key}  {}", scalar(&value[key]));
+            }
+        }
+    }
+}
+
+fn relations(out: &mut String, value: &Value) {
+    if let Some(links) = value["links"].as_object() {
+        for (name, link) in links {
+            // The file address accompanies its name, even in a compact view.
+            if let Some(target) = link.as_str()
+                && target != text(&value["path"])
+                && name != "attachment"
+            {
+                let _ = write!(out, "\n{name}  {target}");
+            }
+        }
+    }
+}
+
+fn record(out: &mut String, value: &Value, path: &str, include: Include) {
     let Some(fields) = value.as_object() else {
         return;
     };
@@ -179,28 +225,16 @@ fn record(out: &mut String, value: &Value, path: &str) {
                 | "downloadPath"
                 | "chatId"
                 | "departmentId"
+                | "tabId"
+                | "createdAt"
+                | "updatedAt"
+                | "sentAt"
         ) {
             continue;
         }
-        let content = if key == "updatedAt"
-            && let Some(ms) = v.as_i64()
-        {
-            timestamp(ms)
-        } else {
-            scalar(v)
-        };
+        let content = scalar(v);
         if !content.is_empty() {
             let _ = write!(out, "\n{key}  {content}");
-        }
-    }
-    if let Some(relations) = value["links"].as_object() {
-        for (name, link) in relations {
-            if let Some(target) = link.as_str()
-                && target != path
-                && !path.starts_with(&format!("{target}/"))
-            {
-                let _ = write!(out, "\n{name}  {target}");
-            }
         }
     }
     if let Some(rows) = value["items"].as_array() {
@@ -209,34 +243,45 @@ fn record(out: &mut String, value: &Value, path: &str) {
         }
         for item in rows {
             let sub = text(&item["path"]);
-            if !sub.is_empty() {
+            if include.links && !sub.is_empty() {
                 let _ = write!(out, "\n{sub}");
             }
-            record(out, item, sub);
+            record(out, item, sub, include);
+            metadata(out, item, include);
+            if include.links {
+                relations(out, item);
+            }
         }
     }
     more(out, value, path);
 }
 
 pub fn render(value: &Value) -> String {
+    render_with(value, Include::default())
+}
+
+pub fn render_with(value: &Value, include: Include) -> String {
     let path = text(&value["path"]);
 
     // The first line is both a usable view address and the binding verified
     // by history replay. Full copies of every parent and child URI are avoided.
     let mut out = path.to_owned();
     match text(&value["type"]) {
-        "chat" | "messages" => chat(&mut out, value, path),
-        "message" => message(&mut out, value, true, false, true),
+        "chat" | "messages" => chat(&mut out, value, path, include),
+        "calendar" => calendar::write(&mut out, value),
+        "message" => message(&mut out, value, include, false, true),
         "document" | "cellText" => {
             if let Some(title) = value["title"].as_str() {
                 let _ = write!(out, "\n{}", line(title));
             }
             out.push('\n');
             out.push_str(text(&value["text"]));
-            references(&mut out, value);
+            if include.links {
+                references(&mut out, value);
+            }
             more(&mut out, value, path);
         }
-        "workbook" | "worksheet" | "range" => sheet::write(&mut out, value, path),
+        "workbook" | "worksheet" | "range" => sheet::write(&mut out, value, path, include),
         "members" => {
             let entries = list(&value["items"]);
             let _ = write!(out, "\nMembers ({})", entries.len());
@@ -250,13 +295,57 @@ pub fn render(value: &Value) -> String {
                 if m["role"] == "owner" {
                     out.push_str(" (owner)");
                 }
-                if let Some(person) = m["links"]["person"].as_str() {
+                if include.links
+                    && let Some(person) = m["links"]["person"].as_str()
+                {
                     let _ = write!(out, "  {person}");
                 }
             }
             more(&mut out, value, path);
         }
-        _ => record(&mut out, value, path),
+        "asset" if !include.definition() && value["definition"]["entities"].is_array() => {
+            // Catalog directories already contain only entries visible to this
+            // reader. Preserve the addresses needed to open those entries.
+            let entries = list(&value["definition"]["entities"]);
+            let _ = write!(out, "\nCatalog ({})", entries.len());
+            for entry in entries {
+                if let Some(asset) = entry["asset_path"].as_str() {
+                    let _ = write!(
+                        out,
+                        "\n{}  sem://assets/{}",
+                        line(text(&entry["type"])),
+                        line(asset)
+                    );
+                }
+            }
+        }
+        "asset" if !include.definition() => {
+            let definition = &value["definition"];
+            let _ = write!(
+                out,
+                "\n{}",
+                line(definition["type"].as_str().unwrap_or("asset"))
+            );
+            for name in ["description", "effect"] {
+                if let Some(s) = definition[name]
+                    .as_str()
+                    .or_else(|| definition["view"][name].as_str())
+                {
+                    let _ = write!(out, " · {}", line(s));
+                }
+            }
+        }
+        _ => record(&mut out, value, path, include),
+    }
+    metadata(&mut out, value, include);
+    if include.links {
+        relations(&mut out, value);
+    } else if value["type"] == "person"
+        && let Some(address) = value["links"]["calendar"].as_str()
+    {
+        // The profile is an entry point. A single address makes the calendar
+        // directly usable without expanding anyone's availability here.
+        let _ = write!(out, "\ncalendar  {address}");
     }
     out
 }

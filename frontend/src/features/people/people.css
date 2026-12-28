@@ -313,6 +313,7 @@
 }
 .person-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   margin-left: auto;
   gap: 9px;

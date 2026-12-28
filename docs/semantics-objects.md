@@ -61,10 +61,13 @@
 | 一条消息、Docs 选区 | 作者或文档名及选中的原文，最多 1,000 个码点 | 长选区按原地址续读，始终限制在选区内 |
 | 一个会话 | 会话名、群人数和最近 5 条可见发言。同名作者附用户名 | 在会话路径后加 `/messages` 或 `/members` |
 | 图片消息 | 图片名称和独立地址 | `view` 读图片地址，返回原生 `inputImage`。正文和工具文本均不含 Base64 |
-| 工作簿、工作表、表格范围 | 工作表、覆盖范围和按行列排列的值，差异输入放在括号内。部分结果注明位置与总数 | `More` 续页，`Full input` 或 `Full display` 补读长值 |
-| 资产定义 | 名称、类型、目录路径 | `view` 读已授权的定义、字段和关系 |
+| 工作簿、工作表、表格范围 | 工作表、范围和按行列排列的显示值。部分结果注明位置与总数 | `More` 续页，`Full input` 或 `Full display` 补读长值 |
+| 资产定义 | 类型、说明和读写性质。目录列出可用子项地址 | 加 `include:"definition"` 读取完整定义 |
+| 人员 | 姓名、职位、部门和有权查看的个人日历地址 | 读取该地址可见忙闲 |
+| 个人日历 | 默认从今天开始七个本地日期的合并忙碌时段和时区 | 地址追加 `/days/2030-05-06/2030-05-08` 指定范围，截止日不含在内 |
+| 单条日程 | 有权限的日程详情，含起止时间 | 描述过长按原地址续读 |
 
-**工具注册**　0.2.28 运行时在 `initialize` 声明 `capabilities.experimentalApi=true`，在 `thread/start` 的 `dynamicTools` 注册只读函数 `view({path, revision?, cursor?})`。Codex 通过 `item/tool/call` 回调运行时。运行时返回 `contentItems`，文字用 `inputText`，图片用 `inputImage`。[这条接口目前属于实验能力](https://developers.openai.com/codex/app-server/)。旧线程可能没有 `view`，运行时指令给出只读命令用法。
+**工具注册**　0.2.30 运行时在 `initialize` 声明 `capabilities.experimentalApi=true`，在 `thread/start` 的 `dynamicTools` 注册只读函数 `view({path, revision?, cursor?, include?})`。Codex 通过 `item/tool/call` 回调运行时。运行时返回 `contentItems`，文字用 `inputText`，图片用 `inputImage`。[这条接口目前属于实验能力](https://developers.openai.com/codex/app-server/)。旧线程可能没有 `view`，运行时指令给出只读命令用法。
 
 **随线程下发的 `developerInstructions` 要点**
 
@@ -80,6 +83,44 @@
 - 每页最多 100 个非空单元格，单元格数据预算 11 KiB。原文或显示值超过 256 个码点会给出截断标志和补读地址。单个矩形最多 10,000 格。
 - `complete=true` 表示首包已完整覆盖所引对象。`complete=false` 时，在 `next` 非空的情况下续页，按 `offset` 和 `cellCount` 核对覆盖范围，按需补读长值。末页的 `next=null` 只代表集合读完。若 `calculation=unavailable`，只能说明已保存的输入，不能猜测公式结果或溢出范围。版本冲突返回 409，丢弃旧游标。
 - `view({path:book.tabs[0].path, revision:book.revision})` 读取首张表。已知地址时可在表路径后加 `/ranges/C6-E6`、`/cells/C6/input` 或 `/cells/C6/display`。整簿问题不靠猜测矩形查找数据。详见[复盘与验收](./office-reference-read-review.md)。
+
+### 2.2 按需补充信息
+
+`view` 一次只读取一个对象。没有 `include` 时只给简版。例中消息里原本写的 13:45 保留，选择 `time` 才会加上发送时间。
+
+```text
+sem://messages/chats/c7
+Group · 产品讨论 (4)
+Kai Lin — 明天 13:45 开会，见 @会议纪要
+```
+
+```js
+view({path:"sem://messages/chats/c7", include:"time,links"})
+```
+
+| 参数 | 增加的内容 |
+| --- | --- |
+| `time` | 发送、创建或更新时间。正文时间、日程和忙闲时间始终保留 |
+| `links` | 内嵌引用地址和关联地址。附件、补读和人员的日历地址默认保留 |
+| `inputs` | 表格原始输入和公式。计算结果不可用时，简版也保留必要原值 |
+| `meta` | 标识符和版本 |
+| `definition` | 完整的目录资产定义，仅用于 `sem://assets/` |
+
+网页在草稿的引用预览中选择额外字段。同一地址的多个胶囊共享一份设置。发送前批量校验版本、权限，按每个引用的 `include` 渲染。选项只控制本次阅读，不进入 URI 或用户原话。历史显示发送时的原文。续页按需重传选项。未声明的选项、重复选项和空值会被拒绝。旧客户端仍可用无格式参数的 `GET /api/objects/view` 获取结构化对象。通过 Skill 调用时指定 `format:"text"` 或 `include` 直接显示阅读文本。
+
+### 2.3 查共同空档
+
+`sem://people/users/kai` 的 `calendar` 关系指向 `sem://calendar/users/kai`。个人资料和 Calendar 分类提供同一地址。查看他人忙闲只返回已合并的时段，不返回事件标题、地点、参与人或事件标识。忙闲版本只依赖可见字段。读取具体日程需要独立的事件访问权。
+
+多人找空档直接调用[日历函数](../semantic-assets/recruitment/api/calendar/find_free_slots.yaml)，无需先逐人读取。服务端按参与者、时长和窗口计算一次，返回可容纳会议的完整连续空档。函数只查询，不创建或预订。示例为本人和 Kai 找 45 分钟。
+
+```sh
+"$RECRUITMENT_PYTHON" "$RECRUITMENT_SKILL_DIR/action/call_a_function.py" recruitment/api/calendar/find_free_slots --params '{"calendars":["sem://calendar/me","sem://calendar/users/kai"],"minutes":45}'
+```
+
+- 列出 1 到 100 个不同的完整日历地址。`sem://calendar/me` 表示调用人，仅在本人参加时传入。固定用户之间分享 URI 用具体用户 ID。
+- `from` 含当天，`to` 不含当天，最多 31 天。默认从今天起七天，含周末，只返回未来时间。每日默认 `09:00` 到 `18:00`，用 `startTime`、`endTime` 调整。日期按 `timeZone`、客户端时区、UTC 的顺序确定。
+- 复用日程编辑器中的出席与忙闲规则。重复日程按实例查询，全天日程按本地自然日处理。计算经过的分钟数，返回带 UTC 偏移的起止时间。无需打开日历页面。
 
 ## 3. 对象之间如何关联
 
@@ -131,7 +172,7 @@ view({path:"sem://messages/chats/c7/messages", revision:"35", cursor:"p2"})
 
 ## 4. 跨应用选择和工程接入
 
-在任意应用的助手输入框键入 `@`，按名称、消息内容或附件名查找。选择 Docs 可同时看到文档和工作簿。选择 Messages 可看到私聊、群聊和单条消息。Calendar、People、ATS、Assets 分别列出日程、人员、招聘记录和资产定义。文档选区、表格区域仍在原页面框选。
+在任意应用的助手输入框键入 `@`，按名称、消息内容或附件名查找。选择 Docs 可同时看到文档和工作簿。选择 Messages 可看到私聊、群聊和单条消息。Calendar、People、ATS、Assets 分别列出个人日历及日程、人员、招聘记录和资产定义。文档选区、表格区域仍在原页面框选。
 
 Messages 的单条消息可悬停直接引用。多选从消息菜单或聊天输入栏的星光按钮进入 `Select messages`，逐条勾选或用 Shift 连选，点 `Reference in assistant` 后按消息序号插入，聊天草稿原样保留。只有明确选择 `Reference this chat` 才引用整个当前会话。举例说，先勾第 3 条再勾第 1 条，接着选 Docs 下的出差预算，助手输入框里的顺序是 `[@第 1 条] [@第 3 条] [@出差预算]`。第 2 条和整个会话预览都不会随这三个引用下发。
 
@@ -143,15 +184,15 @@ Messages 的单条消息可悬停直接引用。多选从消息菜单或聊天�
 | --- | --- |
 | [前端对象作用域](../frontend/src/features/chat/object-context.tsx)与[引用协议](../frontend/src/features/chat/semantic-objects.ts) | 业务组件用 `useSemanticObject` 注册当前对象，或从选区提供具体对象。共用 `path`、名称、类型和版本。切换页面后已插入的引用仍指向原对象 |
 | [输入框](../frontend/src/components/assistant-ui/structured-prompt.tsx)与[消息投影](../frontend/src/features/chat/prompt-document.ts) | `@` 和菜单插入同一种 Tiptap 原子节点。按正文顺序序列化并计算字节偏移，手输的链接保持普通文本。历史按标注恢复胶囊，隐藏资料区块 |
-| [地址解析](../server/src/objects/model.rs)、[读取服务](../server/src/objects/service.rs)与[分页](../server/src/objects/page.rs) | 浏览器发送前用 `POST /api/objects/resolve` 批量解析动态引用，最多 16 个，并发上限 4，原始对象和可读文本各自上限 256 KiB。补读实例走 `GET /api/objects/view`，参数为 `path` 和可选的 `revision`、`cursor`。每次按登录身份校验对象与可见字段 |
+| [地址解析](../server/src/objects/model.rs)、[读取服务](../server/src/objects/service.rs)与[分页](../server/src/objects/page.rs) | 浏览器发送前用 `POST /api/objects/resolve` 批量解析动态引用，最多 16 个，并发上限 4，原始对象和可读文本各自上限 256 KiB。补读实例走 `GET /api/objects/view`，参数为 `path` 和可选的 `revision`、`cursor`、`format`、`include`。每次按登录身份校验对象与可见字段 |
 | [本地输入](../skill/recruitment-superpower/local-runtime/src/chat_input.rs)、[线程指令](../skill/recruitment-superpower/local-runtime/src/agent_context.rs)与[原生读取器](../skill/recruitment-superpower/local-runtime/src/object_view.rs) | 校验文字标注和 `mention` 的对应关系，组装 `turn/start`。处理 `view` 时按地址分发到[资产目录](../semantics/src/metadata/)或实例接口。仅在显式读取图片附件时返回图像 |
 
 | 业务入口 | 身份或选区 | 给模型的值 |
 | --- | --- | --- |
 | Messages | 会话、消息、修订号、文字区间 | 作者、原文、附件地址 |
 | Docs | 文档、已保存版本、Unicode 码点区间 | 标题、选区原文 |
-| 表格 | 工作簿、工作表、矩形范围、版本 | 所有被引页签的稀疏数据、已保存输入或公式、计算结果和完整性标识 |
-| Calendar | 日程及重复实例原始开始时间 | 标题、起止时间、时区 |
+| 表格 | 工作簿、工作表、矩形范围、版本 | 显示值、完整性标识和可选输入或公式 |
+| Calendar | 人员日历地址或具体日程 | 个人日历只显示忙闲。单条日程按权限提供详情 |
 | ATS 与 Directory | 候选人、投递、职位、人员主键 | 允许读取的字段和关联地址 |
 
 **选区有效性。** Docs 在发送前核对已保存版本和选中文本，不跟随其他人的编辑自动移动选区。对象失效、原文变化或权限收回时保留草稿并中止发送。没有整条消息或整篇文档的替代读取。服务重启或游标失效后从原地址第一页重新读取。
@@ -159,6 +200,6 @@ Messages 的单条消息可悬停直接引用。多选从消息菜单或聊天�
 ## 5. 当前发布版本
 
 - 已签名的 Mac 运行时 0.2.27 与 Skill 0.2.63 可以直接用新网页。资料逐行加引用标记，放在 user 文本的 `## Referenced Enterprise AI object:` 和 `## My request:` 之间。仅在存在需要补读的关联、长值、续页或资产定义时提供只读命令。完整的小工作簿不再附重复读取自身的命令。普通追问不再附带整段页面操作说明。
-- 0.2.28 在本地验证了 `mention`、`view`、`inputImage` 和独立资料。运行时根据初始化返回的版本声明 `referenceContext`。已识别的 Codex 0.180 及以上 0.x 版本走独立资料通道，旧版或未知版本回退到内嵌资料。本地构建声明 `referenceText` 后，`additionalContext` 直接传文本。只支持 `referenceContext` 的旧构建沿用 JSON。历史回看按当轮实际记录解码，不重新读取当前数据。0.2.28 尚未签名分发。
+- 0.2.28 在本地验证了 `mention`、`view`、`inputImage` 和独立资料。运行时根据初始化返回的版本声明 `referenceContext`。已识别的 Codex 0.180 及以上 0.x 版本走独立资料通道，旧版或未知版本回退到内嵌资料。本地构建声明 `referenceText` 后，`additionalContext` 直接传文本。只支持 `referenceContext` 的旧构建沿用 JSON。历史回看按当轮实际记录解码，不重新读取当前数据。0.2.30 支持可选字段和客户端日历时区。
 
 [本次验收](../packaging/verification/office-reference-read-2026-12-27.json) · [早期协议验收](../packaging/verification/semantic-objects-2026-12-26.json) · [跨应用引用验收](../packaging/verification/office-references-2026-12-26.json)

@@ -305,7 +305,6 @@ export function Workspace({ session }: { session?: SessionControls }) {
     }
   }
   return (
-    <SemanticObjectScope>
     <ChatDraftContext.Provider
       value={{
         pending: promptDraft,
@@ -316,6 +315,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
         consumed: (id) => setPromptDraft((current) => (current?.id === id ? null : current)),
       }}
     >
+      <SemanticObjectScope>
       <PageBridgeContext.Provider value={pageBridge}>
         <DocsIntent.Provider value={session?.user.id ? docs : null}>
         <div
@@ -505,7 +505,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
         </div>
         </DocsIntent.Provider>
       </PageBridgeContext.Provider>
+      </SemanticObjectScope>
     </ChatDraftContext.Provider>
-    </SemanticObjectScope>
   );
 }

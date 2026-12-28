@@ -285,25 +285,10 @@ pub async fn reply(
     Ok(updated.rows_affected() == 1)
 }
 
-pub async fn busy_slots(
-    conn: &mut PgConnection,
-    users: &[UserId],
-    exclude: Option<Uuid>,
-    slots: &[(Interval, Slot)],
-    all_day: bool,
-) -> sqlx::Result<Vec<(i64, UserId)>> {
-    // Bound the occurrence scan once across all suggestions, then compare
-    // slots against that small busy set. Avoid probing events for every slot.
-    // Free events, declined invitations and touching intervals do not block.
-    sqlx::query_as(
-        "WITH slots AS MATERIALIZED (
-            SELECT num-1 AS ordinal, first_ms, last_ms, first_day::date AS first_day,
-                   last_day::date - ends_at_midnight::int AS last_day
-            FROM unnest($3::bigint[], $4::bigint[], $5::text[], $6::text[], $7::boolean[])
-                WITH ORDINALITY AS s(first_ms,last_ms,first_day,last_day,ends_at_midnight,num)
-         ), bounds AS (
-            SELECT min(first_ms)-172800000 AS lo, max(last_ms)+172800000 AS hi FROM slots
-         ), people AS (
+// The event editor and semantic calendar must agree about organizers,
+// accepted/pending guests, exclusions and transparent events. The latter
+// never selects an event ID, title, response or another guest's identity.
+const BUSY: &str = "people AS (
             SELECT id AS event_id, organizer_id AS account FROM calendar_events
                 WHERE organizer_id=ANY($1)
             UNION ALL
@@ -317,14 +302,76 @@ pub async fn busy_slots(
             CROSS JOIN bounds b
             WHERE e.id IS DISTINCT FROM $2 AND e.availability='busy'
               AND int8range(o.starts_at,o.ends_at,'[)') && int8range(b.lo,b.hi,'[)')
-         )
+         )";
+
+pub(super) async fn calendar_name(
+    conn: &mut PgConnection,
+    user: UserId,
+) -> sqlx::Result<Option<String>> {
+    sqlx::query_scalar(
+        "SELECT coalesce(nullif(btrim(display_name),''),id)
+         FROM workspace_users WHERE id=$1",
+    )
+    .bind(user)
+    .fetch_optional(conn)
+    .await
+}
+
+pub(super) async fn busy_intervals(
+    conn: &mut PgConnection,
+    users: &[UserId],
+    start: i64,
+    end: i64,
+) -> sqlx::Result<Vec<(Option<String>, Option<String>, i64, i64)>> {
+    // Union across the entire group before leaving Postgres. All-day labels
+    // float with the viewing zone, so merge those in date space separately.
+    sqlx::query_as(&format!(
+        "WITH bounds AS (SELECT $3::bigint-172800000 AS lo, $4::bigint+172800000 AS hi),
+          {BUSY}, timed AS (
+            SELECT unnest(range_agg(int8range(starts_at,ends_at,'[)'))) AS r
+            FROM busy WHERE NOT all_day
+          ), floating AS (
+            SELECT unnest(range_agg(daterange(start_date,end_date,'[]'))) AS r
+            FROM busy WHERE all_day
+          )
+          SELECT NULL::text, NULL::text, lower(r), upper(r) FROM timed
+          UNION ALL
+          SELECT lower(r)::text, upper(r)::text, 0::bigint, 0::bigint FROM floating"
+    ))
+    .bind(users)
+    .bind(Option::<Uuid>::None)
+    .bind(start)
+    .bind(end)
+    .fetch_all(conn)
+    .await
+}
+
+pub async fn busy_slots(
+    conn: &mut PgConnection,
+    users: &[UserId],
+    exclude: Option<Uuid>,
+    slots: &[(Interval, Slot)],
+    all_day: bool,
+) -> sqlx::Result<Vec<(i64, UserId)>> {
+    // Bound the occurrence scan once across all suggestions, then compare
+    // slots against that small busy set. Avoid probing events for every slot.
+    // Free events, declined invitations and touching intervals do not block.
+    sqlx::query_as(&format!(
+        "WITH slots AS MATERIALIZED (
+            SELECT num-1 AS ordinal, first_ms, last_ms, first_day::date AS first_day,
+                   last_day::date - ends_at_midnight::int AS last_day
+            FROM unnest($3::bigint[], $4::bigint[], $5::text[], $6::text[], $7::boolean[])
+                WITH ORDINALITY AS s(first_ms,last_ms,first_day,last_day,ends_at_midnight,num)
+         ), bounds AS (
+            SELECT min(first_ms)-172800000 AS lo, max(last_ms)+172800000 AS hi FROM slots
+         ), {BUSY}
          SELECT DISTINCT slot.ordinal, b.account
          FROM slots slot JOIN busy b
            ON CASE WHEN b.all_day
                    THEN b.end_date>=slot.first_day AND b.start_date<=slot.last_day
                    ELSE b.starts_at<slot.last_ms AND b.ends_at>slot.first_ms END
          ORDER BY 1, 2",
-    )
+    ))
     .bind(users)
     .bind(exclude)
     .bind(slots.iter().map(|(i, _)| i.start).collect::<Vec<_>>())

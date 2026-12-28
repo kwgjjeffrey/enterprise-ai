@@ -672,7 +672,11 @@ impl Broker {
             .measured(&context, "auth", self.token(context.user.as_deref(), false))
             .await?;
         let replay_read = matches!(method, reqwest::Method::GET | reqwest::Method::HEAD);
+        let local_clock = matches!(url.path(), "/api/objects/view" | "/api/calendar/free-slots");
         let mut request = self.client.request(method, url).bearer_auth(token);
+        if local_clock && let Ok(zone) = iana_time_zone::get_timezone() {
+            request = request.header("X-Client-Time-Zone", zone);
+        }
         if !prepared["body"].is_null() {
             request = request.json(&prepared["body"])
         }

@@ -8,13 +8,17 @@ export type ReadSnapshot = (signal: AbortSignal) => Promise<Snapshot | null>;
 // request. The inspector shows the rich objects, the model receives readings.
 // A pre-text server or a JSON-only additionalContext client keeps the old format.
 export async function resolveDraft(fields: PositionedObject[], signal: AbortSignal, readable: boolean): Promise<Snapshot> {
+  const detailed = fields.some(field => field.object.include);
+  if (!readable && detailed) throw new Error("Reconnect to send the selected reference details.");
   const texts = new Map<string, string>();
   const references = await resolveReferences(fields, async references => {
     const result = await request<{ objects: ObjectData[]; readings?: string[] }>("/api/objects/resolve", {
       method: "POST", signal, invalidate: false,
-      headers: { "Content-Type": "application/json", ...(readable && {"X-Reference-Text":"1"}) },
+      headers: { "Content-Type": "application/json", ...(readable && {"X-Reference-Text":"1"}),
+        "X-Client-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" },
       body: JSON.stringify({ references }),
     });
+    if (detailed && !result.readings) throw new Error("This connection cannot send the selected reference details.");
     if (readable && result.readings !== undefined) {
       if (result.readings.length !== references.length) throw new Error("Incomplete reference text.");
       references.forEach(({path}, i) => {

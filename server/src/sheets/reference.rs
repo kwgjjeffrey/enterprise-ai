@@ -379,7 +379,7 @@ pub async fn object(
     let tabs = dao::tabs(&mut tx, id).await?;
     if let Some(window) = sparse::load(&mut tx, &summary, &slot, &tabs, &selection, read).await? {
         tx.commit().await?;
-        let response = project(
+        let mut response = project(
             read,
             id,
             &summary.title,
@@ -387,6 +387,7 @@ pub async fn object(
             &window.snapshot,
             selection,
         )?;
+        response["updatedAt"] = json!(summary.updated_at);
         // A failed cache write cannot change the answer, permissions or revision.
         if dao::reference::save(pool, &summary, &window.calculated)
             .await
@@ -408,5 +409,7 @@ pub async fn object(
         })
         .await?
         .clone();
-    project(read, id, &summary.title, &version, &data, selection)
+    let mut response = project(read, id, &summary.title, &version, &data, selection)?;
+    response["updatedAt"] = json!(summary.updated_at);
+    Ok(response)
 }

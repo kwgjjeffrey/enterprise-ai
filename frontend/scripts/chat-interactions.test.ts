@@ -108,6 +108,27 @@ test('a quote carries only the exact code point interval and fails closed if acc
  assert.equal(clip('中'.repeat(999)+'🌐b',1000).text,'中'.repeat(999)+'🌐');
 });
 
+test('reference details are per object, shared across repeated capsules, and never part of the query',async()=>{
+ const chat=chatObject({id:"C",name:"Design",membersRevision:3,revision:50} as Room);
+ const document=recordObject('document','D1','预算 📈',7);
+ const draft=projectPrompt({type:'doc',content:[{type:'paragraph',content:[
+  objectNode(chat),{type:'text',text:' compare '},objectNode(document),objectNode({...chat,include:'time,links'})
+ ]}]});
+ const records=await resolveReferences(draft.fields,async refs=>{
+  assert.deepEqual(refs,[{path:chat.path,revision:'3',include:'time,links'},{path:document.path,revision:'7'}]);
+  return [{...chat,links:{messages:chat.path+'/messages'},preview:{messages:{revision:'50',next:'token',items:[]}}},document];
+ });
+ const readings=records.map(({path},i)=>({type:'agentText',path,text:path+'\n'+(i?'Budget':'12:00 UTC  Kai — Hi')}));
+ const native=objectTurn(draft.text,draft.fields,records,true,true,readings);
+ assert.equal(native.text,literal(chat)+' compare '+literal(document)+literal(chat));
+ assert.doesNotMatch(JSON.stringify(native.mentions),/include|UTC|time,links/);
+ assert.deepEqual(native.references,readings);
+ const inline=objectTurn(draft.text,draft.fields,records,false,false,readings);
+ assert.ok(inline.text.includes(viewCommand(chat.path+'/messages','50','token','time,links')));
+ assert.ok(inline.text.includes('"format":"text"'));
+ assert.equal(readObjectTurn(inline.text,inline.textElements)?.text,native.text);
+});
+
 test('fallback includes callable commands with independent continuation versions, no chat-writing instructions',async()=>{
  const obj=chatObject({id:"C",name:"Design",membersRevision:3,revision:50} as Room);
  const draft=projectPrompt(objectDocument(obj));

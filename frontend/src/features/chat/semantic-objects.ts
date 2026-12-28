@@ -12,7 +12,9 @@ export type ObjectData = {
   next?: string | null;
   [key: string]: unknown;
 };
-export type SemanticObject = Mention & ObjectData;
+// Presentation preferences belong to the composer, never to a sem:// URI or
+// to document/message text. Repeated mentions share one resolved reference.
+export type SemanticObject = Mention & ObjectData & {include?: string};
 export type TextElement = { byteRange: { start: number; end: number }; placeholder: string };
 export type PositionedObject = { offset: number; object: SemanticObject };
 export type ReferenceSpan = Mention & {
@@ -21,7 +23,7 @@ export type ReferenceSpan = Mention & {
   slot: number;
   inline?: ObjectData;
 };
-export type ObjectRequest = { path: string; revision?: string };
+export type ObjectRequest = { path: string; revision?: string; include?: string };
 
 // Project only a typed identity from a business record. Sensitive fields and
 // relation contents are selected by the authenticated resolver, never a spread.
@@ -31,6 +33,7 @@ const paths = {
   application: "ats/applications",
   job: "ats/jobs",
   event: "calendar/events",
+  calendar: "calendar/users",
   document: "docs/documents",
   workbook: "sheets/workbooks",
   chat: "messages/chats",
@@ -156,20 +159,20 @@ export function validatePath(path: string) {
   }
 }
 
-export function viewCommand(path: string, revision?: string, cursor?: string) {
+export function viewCommand(path: string, revision?: string, cursor?: string, include?: string) {
   validatePath(path);
   if (path.startsWith("sem://assets/")) {
     return (
       skill("semantics/view_semantics_asset.py") +
       " " +
       quoted(decodeURIComponent(path.slice("sem://assets/".length))) +
-      " --show full"
+      " --show summary"
     );
   }
   return (
     skill("action/call_a_function.py") +
     " recruitment/api/objects/view --params " +
-    quoted(JSON.stringify({ path, revision, cursor }))
+    quoted(JSON.stringify({ path, revision, cursor, format:"text", include }))
   );
 }
 
@@ -185,6 +188,7 @@ export function distinctObjects(fields: PositionedObject[]) {
     if (previous && String(previous.revision) !== String(object.revision))
       throw new Error("Two versions of one object were selected. Keep just one version.");
     if (!previous) objects.set(object.path, object);
+    else if (!previous.include && object.include) objects.set(object.path, {...previous, include: object.include});
   }
   if (objects.size > MAX_OBJECTS) throw new Error("Reference up to " + MAX_OBJECTS + " different objects in one message.");
   return [...objects.values()];
@@ -201,6 +205,7 @@ export async function resolveReferences(
   const refs = dynamic.map((row) => ({
     path: row.path,
     ...(row.revision != null && { revision: String(row.revision) }),
+    ...(row.include && {include: row.include}),
   }));
   const rows = refs.length ? await read(refs) : [];
   if (rows.length !== refs.length) throw new Error("Some references could not be verified.");
@@ -274,24 +279,26 @@ export function objectTurn(
     ? "> " + String(object.text).replaceAll("\n", "\n> ")
     : JSON.stringify(object))).join("\n\n");
   if (!native && !separateContext) {
-    for (const o of objects) {
+    for (const [index, o] of objects.entries()) {
       const revision = o.revision == null ? undefined : String(o.revision);
+      const include = sources[index].include;
       // A complete reference has already been read. Offer only missing data.
       if (o.type === "asset") commands.add(viewCommand(o.path));
-      if (typeof o.next === "string") commands.add(viewCommand(o.path, revision, o.next));
+      if (typeof o.next === "string") commands.add(viewCommand(o.path, revision, o.next, include));
       // Signed clients without dynamic tools must also be able to continue
       // an embedded collection. A chat's revision belongs to its members,
       // never to the independent message history.
       for (const [relation, path] of Object.entries(o.links ?? {})) {
         if (path === o.path) continue;
         const preview = o.preview?.[relation];
-        if (preview?.next) commands.add(viewCommand(path, preview.revision, preview.next));
+        if (preview?.next) commands.add(viewCommand(path, preview.revision, preview.next, include));
         else if (!preview && ["members", "messages", "attachment", "applications", "schema", "job"].includes(relation))
           commands.add(viewCommand(path));
       }
       if (Array.isArray(o.cells)) {
         for (const cell of o.cells) {
           for (const field of ["input", "display"]) {
+            if (readings && field === "input" && cell.display != null && !include?.split(",").includes("inputs")) continue;
             const path = cell.links?.[field];
             if (typeof path === "string") commands.add(viewCommand(path, revision));
           }

@@ -26,6 +26,16 @@ function PromptField({ node, updateAttributes, deleteNode, editor, getPos }: Nod
   const returnFocus = useRef(false);
   useEffect(() => { if (!busy && returnFocus.current) { returnFocus.current = false; trigger.current?.focus(); } }, [busy]);
   const { kind, placeholder, value, label } = node.attrs;
+  function updateReference(include?: string) {
+    if (disabled || editor.isDestroyed || !editor.isEditable) return;
+    // One URI corresponds to one context slot even if it occurs twice.
+    const tr = editor.state.tr;
+    editor.state.doc.descendants((item, pos) => {
+      if (item.type.name === "promptField" && item.attrs.kind === "object" && item.attrs.object.path === node.attrs.object.path)
+        tr.setNodeMarkup(pos, undefined, {...item.attrs, object: {...item.attrs.object, include}});
+    });
+    if (tr.docChanged) editor.view.dispatch(tr);
+  }
   async function choose() {
     setBusy(true); setError("");
     try { const path = await picker.pick(kind); if (path !== null) updateAttributes({ value: path }); }
@@ -33,7 +43,10 @@ function PromptField({ node, updateAttributes, deleteNode, editor, getPos }: Nod
     finally { returnFocus.current = true; setBusy(false); }
   }
   return <NodeViewWrapper as="span" className="prompt-field" contentEditable={false} data-kind={kind} data-filled={Boolean(value)}>
-    {kind === "object" ? <ReferenceButton target={{draft: node.attrs.object, label}} />
+    {kind === "object" ? <ReferenceButton target={{draft: node.attrs.object, label,
+      updateReference: disabled ? undefined : updateReference,
+      currentInclude: () => projectPrompt(editor.getJSON()).fields.find(f =>
+        f.object.path === node.attrs.object.path && f.object.include)?.object.include}} />
      : kind === "reference" || kind === "semantic" ? <span className="prompt-reference" title={value} aria-label={kind==='semantic'?`Semantic asset: ${value}`:label||undefined}>{kind==='semantic'?`@${label||value}`:value}</span> : kind === "input" ? <Input aria-label={label || placeholder} placeholder={placeholder} value={value} disabled={disabled}
       style={{ width: `${Math.min(36, Math.max(14, String(value || placeholder).length + 1))}ch` }}
       onChange={event => updateAttributes({ value: event.target.value })}

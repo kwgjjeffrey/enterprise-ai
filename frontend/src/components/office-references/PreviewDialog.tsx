@@ -5,7 +5,9 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ReferenceContent } from "@/features/chat/ReferenceContent";
 import { plain } from "@/features/chat/reference-content";
-import type { ObjectData } from "@/features/chat/semantic-objects";
+import { objectDocument, type ObjectData } from "@/features/chat/semantic-objects";
+import { calendarLabel } from "@/features/chat/object-search";
+import { useChatDraft } from "@/features/chat/draft-context";
 import type { AssetEntry } from "@/features/semantics/tree";
 import { request, ApiError } from "@/lib/api";
 import type { Preview } from "./preview";
@@ -27,7 +29,9 @@ async function read(path: string, signal: AbortSignal): Promise<ObjectData> {
       address: name,
     };
   }
-  return request<ObjectData>("/api/objects/view?" + new URLSearchParams({ path }), options);
+  return request<ObjectData>("/api/objects/view?" + new URLSearchParams({ path }), {
+    ...options, headers: {"X-Client-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"},
+  });
 }
 
 // Never treat a shared label or address as a navigation URL. Use only an
@@ -65,6 +69,7 @@ function destination(data: ObjectData) {
 }
 
 export default function PreviewDialog({ target, close }: { target: Preview; close: () => void }) {
+  const { insert } = useChatDraft();
   const [data, setData] = useState<ObjectData>();
   const [error, setError] = useState<"unavailable" | "retry">();
   const [attempt, setAttempt] = useState(0);
@@ -99,7 +104,7 @@ export default function PreviewDialog({ target, close }: { target: Preview; clos
         aria-describedby={undefined}
       >
         <DialogTitle className="break-words pr-9">
-          {(data && (plain(data.title) || plain(data.name))) || target.label}
+          {data?.type === "calendar" ? calendarLabel(plain(data.name)) : (data && (plain(data.title) || plain(data.name))) || target.label}
         </DialogTitle>
         <div className="min-w-0 overflow-auto whitespace-normal [overflow-wrap:anywhere]">
           {data ? (
@@ -134,6 +139,12 @@ export default function PreviewDialog({ target, close }: { target: Preview; clos
             <p role="status">Loading preview…</p>
           )}
         </div>
+        {data?.type === "calendar" && (
+          <Button size="sm" className="justify-self-end" onClick={() => {
+            close();
+            insert(objectDocument({type:"calendar", path:data.path, name:calendarLabel(plain(data.name))}));
+          }}>Reference calendar</Button>
+        )}
         {to && (
           <Button size="sm" className="justify-self-end" render={<Link to={to} onClick={close} />}>
             Open <ArrowUpRight />
