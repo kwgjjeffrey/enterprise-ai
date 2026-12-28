@@ -7,6 +7,7 @@ import base64
 import contextlib
 import fcntl
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -90,8 +91,7 @@ def download(url, limit=MAX_DOWNLOAD, timeout=60):
         raise ValueError("Release downloads must use the configured HTTPS host.")
     if not address.path.startswith(urllib.parse.urlsplit(RELEASE_BASE).path + "/"):
         raise ValueError("Release downloads must stay within the configured release directory.")
-    # Stock macOS curl may have an older TLS backend. Prefer a modern installed curl
-    # when present, but never require Homebrew; the signed GitHub mirror works with stock curl.
+    # Stock macOS curl and Python may use different TLS backends.
     curl = next((str(path) for path in (Path('/opt/homebrew/opt/curl/bin/curl'), Path('/usr/local/opt/curl/bin/curl'))
                  if path.is_file()), 'curl')
     mirror = release_mirror(url)
@@ -104,16 +104,33 @@ def download(url, limit=MAX_DOWNLOAD, timeout=60):
             "--user-agent", "RecruitmentSuperpower/1.0", source,
         ], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout + 2)
         if not fetched.returncode:
+            content = fetched.stdout
             break
         if fetched.returncode not in (7, 18, 22, 28, 35, 52, 56, 60, 92) or attempt == 2:
             raise ValueError("Could not download the release over HTTPS: " +
                              fetched.stderr.decode(errors="replace").strip())
         if timeout <= 3:
             raise ValueError("The update check timed out.")
+        if attempt == 0 and fetched.returncode != 22:
+            # Try the same canonical URL with Python's verified TLS before
+            # depending on GitHub. Never follow redirects on the primary host.
+            request = urllib.request.Request(url, headers={"User-Agent": "RecruitmentSuperpower/1.0"})
+            try:
+                with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as response:
+                    if response.status != 200 or response.geturl() != url:
+                        raise ValueError("Unexpected response from the release server.")
+                    expected = int(response.headers.get("Content-Length", "0"))
+                    if expected > limit:
+                        raise ValueError("The release download exceeds the size limit.")
+                    content = response.read(limit + 1)
+                    if expected > len(content):
+                        raise http.client.IncompleteRead(content, expected - len(content))
+                break
+            except (OSError, http.client.HTTPException):
+                pass  # Both direct transports failed. Try the signed mirror below.
         print("Release download interrupted. Retrying with the publisher's verified release mirror…" if mirror
               else "Download interrupted. Retrying…", file=sys.stderr, flush=True)
         time.sleep(1)
-    content = fetched.stdout
     if len(content) > limit:
         raise ValueError("The release download exceeds the size limit.")
     return content
