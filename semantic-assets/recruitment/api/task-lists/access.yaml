@@ -1,0 +1,64 @@
+type: function
+description: As owner, update one collaborator’s access to a task file.
+effect: write
+inputSchema:
+  type: object
+  description: Task list parameters.
+  properties:
+    id:
+      type: string
+      description: Task list file ID.
+      format: uuid
+    mutationId:
+      type: string
+      description: Unique identifier for this edit. Retry the identical request with the same UUID.
+      format: uuid
+    expectedRevision:
+      type: integer
+      description: Revision from get. If the same field changed, read again before deciding how to proceed.
+    userId:
+      type: string
+      description: Registered account ID.
+    role:
+      type: string
+      description: Your file access level.
+      enum:
+        - viewer
+        - editor
+        - remove
+  required:
+    - id
+    - mutationId
+    - expectedRevision
+    - userId
+    - role
+  additionalProperties: false
+outputSchema:
+  type: object
+  description: Committed task list change.
+  properties:
+    id:
+      type: string
+      description: Task list file ID.
+      format: uuid
+    revision:
+      type: integer
+      description: Saved revision of the file.
+    taskId:
+      type:
+        - string
+        - "null"
+      description: ID of the affected task, or null for file operations.
+  required:
+    - id
+    - revision
+    - taskId
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/task-lists/{id}/access
+  path_params:
+    - id
+  query: []

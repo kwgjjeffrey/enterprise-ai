@@ -16,6 +16,8 @@ use std::collections::BTreeMap;
 #[derive(Clone, Copy)]
 pub(super) enum Source {
     Document,
+    TaskList,
+    Task,
     Workbook,
     Chat,
     Message,
@@ -31,7 +33,7 @@ use Source::*;
 impl Source {
     fn scope(self) -> Scope {
         match self {
-            Document | Workbook => Scope::Docs,
+            Document | Workbook | TaskList | Task => Scope::Docs,
             Chat | Message => Scope::Messages,
             Calendar | Event => Scope::Calendar,
             Person => Scope::People,
@@ -44,6 +46,10 @@ impl Source {
     // evaluated with the actual subject inside the discovery SQL as well.
     fn reads(self) -> &'static [(&'static str, &'static str)] {
         match self {
+            TaskList | Task => &[
+                ("task-lists/list", "/api/task-lists"),
+                ("task-lists/get", "/api/task-lists/id"),
+            ],
             Document => &[("docs/list", "/api/docs"), ("docs/get", "/api/docs/id")],
             Workbook => &[
                 ("sheets/list", "/api/sheets"),
@@ -100,6 +106,8 @@ pub async fn search(
     }
     let mut sources = [
         Document,
+        TaskList,
+        Task,
         Workbook,
         Chat,
         Message,

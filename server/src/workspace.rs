@@ -68,6 +68,17 @@ async fn applications(
                     asset: "recruitment/sheets/list".into(),
                     ..app.clone()
                 });
+            } else if app.id == "docs"
+                && access.permits(&["recruitment/task-lists/list".into()])
+                && assets
+                    .check_access(&headers, "PAGE", "/tasks", Some((actor, &access)))
+                    .await?
+            {
+                allowed.push(Application {
+                    home: "/tasks".into(),
+                    asset: "recruitment/task-lists/list".into(),
+                    ..app.clone()
+                });
             }
         }
         if !allowed.is_empty() {

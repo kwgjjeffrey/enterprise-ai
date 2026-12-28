@@ -20,6 +20,24 @@ fn query(source: Source) -> &'static str {
                 AND ($5='' OR d.title ILIKE $2 OR d.plain_text ILIKE $2)
             ORDER BY (lower(d.title)=lower($5)) DESC,(d.title ILIKE $2) DESC,d.updated_at DESC,d.id"#
         }
+        Source::TaskList => {
+            r#"
+            SELECT jsonb_build_object('type','taskList','path','sem://docs/task-lists/'||l.id,
+                'name',l.title,'revision',l.revision::text,'detail','Task list',
+                'time',(extract(epoch FROM l.updated_at)*1000)::bigint) AS item
+            FROM task_lists l WHERE NOT archived AND (owner_id=$1 OR EXISTS(SELECT 1 FROM task_list_members m WHERE m.user_id=$1 AND m.list_id=l.id))
+            AND ($5='' OR title ILIKE $2) ORDER BY (lower(title)=lower($5)) DESC,updated_at DESC,id"#
+        }
+        Source::Task => {
+            r#"
+            SELECT jsonb_build_object('type','task','path','sem://docs/task-lists/'||l.id||'/items/'||i.id,
+                'name',left(i.cells->>(l.roles->>'title'),180),'revision',l.revision::text,'detail',l.title,
+                'time',(extract(epoch FROM l.updated_at)*1000)::bigint) AS item
+            FROM task_lists l JOIN task_items i ON l.id=i.list_id
+            WHERE NOT archived AND (owner_id=$1 OR EXISTS(SELECT 1 FROM task_list_members m WHERE m.user_id=$1 AND m.list_id=l.id))
+            AND i.cells IS NOT NULL AND $5<>'' AND (i.cells->>(l.roles->>'title')) ILIKE $2
+            ORDER BY (lower(i.cells->>(l.roles->>'title'))=lower($5)) DESC,l.updated_at DESC,i.ordinal"#
+        }
         Source::Workbook => {
             r#"
             SELECT jsonb_build_object('type','workbook','path','sem://sheets/workbooks/'||b.id,

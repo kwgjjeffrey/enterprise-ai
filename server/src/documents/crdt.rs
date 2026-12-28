@@ -231,11 +231,12 @@ impl Projection {
         let kind = get("kind")?;
         let id = get("sourceId")?;
         let label = match kind.as_ref() {
-            "spreadsheet" | "document" | "conversation"
+            "spreadsheet" | "taskList" | "document" | "conversation"
                 if id.len() == 36 && uuid::Uuid::try_parse(&id).is_ok() =>
             {
                 match kind.as_ref() {
                     "spreadsheet" => "[Spreadsheet]",
+                    "taskList" => "[Task list]",
                     "document" => "[Document]",
                     _ => "[Conversation]",
                 }
@@ -532,6 +533,7 @@ mod tests {
         let id = uuid::Uuid::new_v4().to_string();
         for (kind, title) in [
             ("spreadsheet", "[Spreadsheet]"),
+            ("taskList", "[Task list]"),
             ("conversation", "[Conversation]"),
             ("document", "[Document]"),
             ("codex", "[Agent session]"),

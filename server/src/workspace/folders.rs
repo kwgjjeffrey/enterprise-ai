@@ -16,6 +16,7 @@ pub(super) struct Folder {
 pub(crate) enum FileKind {
     Document,
     Spreadsheet,
+    TaskList,
 }
 
 #[derive(Deserialize)]
@@ -85,7 +86,11 @@ pub(super) async fn organize(
             kind: FileKind::Spreadsheet,
             ..
         } => &["sheets"][..],
-        _ => &["docs", "sheets"][..],
+        Operation::File {
+            kind: FileKind::TaskList,
+            ..
+        } => &["task-lists"][..],
+        _ => &["docs", "sheets", "task-lists"][..],
     };
     let mut permitted = false;
     for area in areas {
@@ -240,6 +245,9 @@ mod dao {
             FileKind::Document => {
                 "SELECT id FROM office_documents WHERE id=$2 AND NOT archived AND (owner_id=$1 OR EXISTS(SELECT 1 FROM office_document_members WHERE user_id=$1 AND document_id=$2)) FOR SHARE"
             }
+            FileKind::TaskList => {
+                "SELECT id FROM task_lists WHERE id=$2 AND NOT archived AND (owner_id=$1 OR EXISTS(SELECT 1 FROM task_list_members WHERE user_id=$1 AND list_id=$2)) FOR SHARE"
+            }
             FileKind::Spreadsheet => {
                 "SELECT id FROM sheet_workbooks WHERE id=$2 AND NOT archived AND (owner_id=$1 OR EXISTS(SELECT 1 FROM sheet_members WHERE user_id=$1 AND workbook_id=$2)) FOR SHARE"
             }
@@ -262,6 +270,7 @@ mod dao {
         let column = match kind {
             FileKind::Document => "document_id",
             FileKind::Spreadsheet => "workbook_id",
+            FileKind::TaskList => "task_list_id",
         };
         if let Some(folder) = folder {
             let result = sqlx::query(&format!(

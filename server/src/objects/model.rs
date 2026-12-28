@@ -37,6 +37,7 @@ pub enum Target {
     Messages(messages::objects::Target),
     Person(UserId),
     Document(Uuid, Option<Range<usize>>),
+    TaskList(Uuid, Option<String>),
     Workbook(Uuid),
     Worksheet(Uuid, Uuid),
     CellText(Uuid, Uuid, String, bool),
@@ -65,6 +66,10 @@ impl Target {
                     None => (*target, None),
                 };
                 Ok(Self::Document(uuid(id)?, selected))
+            }
+            ["docs", "task-lists", list] => Ok(Self::TaskList(uuid(list)?, None)),
+            ["docs", "task-lists", list, "items", key] if crate::task_lists::valid_id(key) => {
+                Ok(Self::TaskList(uuid(list)?, Some(key.to_string())))
             }
             ["sheets", "workbooks", book] => Ok(Self::Workbook(uuid(book)?)),
             ["sheets", "workbooks", book, "tabs", tab] => {
@@ -124,6 +129,10 @@ impl Target {
             Self::Messages(target) => (
                 "recruitment/api/messages/history",
                 format!("/api/messages/{}", target.room),
+            ),
+            Self::TaskList(id, _) => (
+                "recruitment/api/task-lists/get",
+                format!("/api/task-lists/{id}"),
             ),
             Self::Document(id, _) => ("recruitment/api/docs/get", format!("/api/docs/{id}")),
             Self::Workbook(id) | Self::Worksheet(id, _) | Self::CellText(id, _, _, _) => {

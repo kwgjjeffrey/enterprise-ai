@@ -29,6 +29,7 @@ mod resume_evaluation;
 mod sheets;
 mod sql;
 mod talent;
+mod task_lists;
 mod telemetry;
 mod user_tables;
 mod video;
@@ -125,6 +126,7 @@ async fn serve() -> anyhow::Result<()> {
         .nest("/objects", objects::api::routes(assets.clone()))
         .nest("/docs", documents::api::routes(pool.clone()))
         .nest("/sheets", sheets::api::routes(pool.clone()))
+        .nest("/task-lists", task_lists::api::routes(pool.clone()))
         .nest("/calendar", calendar::api::routes(pool.clone()))
         .route_layer(axum::middleware::from_fn(realtime::require_actor));
     let resources = Router::new()

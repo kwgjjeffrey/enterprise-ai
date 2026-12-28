@@ -281,6 +281,46 @@ pub fn render_with(value: &Value, include: Include) -> String {
             }
             more(&mut out, value, path);
         }
+        "taskList" | "task" => {
+            let _ = write!(
+                out,
+                "\n{} · {} tasks",
+                line(text(&value["title"])),
+                value["total"]
+            );
+            for task in list(&value["items"]) {
+                let _ = write!(out, "\n{}", text(&task["id"]));
+                for field in list(&value["fields"]) {
+                    let cell = &task["values"][text(&field["id"])];
+                    if cell.is_null() {
+                        continue;
+                    }
+                    let format = |v: &Value| {
+                        if let Some(option) = list(&field["options"]).iter().find(|o| o["id"] == *v)
+                        {
+                            return line(text(&option["name"]));
+                        }
+                        if v.is_object() {
+                            return line(v["name"].as_str().unwrap_or_else(|| text(&v["id"])));
+                        }
+                        if let Some(s) = v.as_str() {
+                            return line(s);
+                        }
+                        v.to_string()
+                    };
+                    let shown = if let Some(values) = cell.as_array() {
+                        values.iter().map(format).collect::<Vec<_>>().join(", ")
+                    } else {
+                        format(cell)
+                    };
+                    let _ = write!(out, "  {}={}", line(text(&field["name"])), shown);
+                }
+                if include.links {
+                    let _ = write!(out, "  {}", text(&task["path"]));
+                }
+            }
+            more(&mut out, value, path);
+        }
         "workbook" | "worksheet" | "range" => sheet::write(&mut out, value, path, include),
         "members" => {
             let entries = list(&value["items"]);

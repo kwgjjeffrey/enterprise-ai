@@ -101,6 +101,7 @@ fn opening(initial: &mut Value, editor: bool) -> Option<String> {
             let (app, label) = match item["kind"].as_str() {
                 Some("document") => ("docs", "Document"),
                 Some("spreadsheet") => ("sheets", "Spreadsheet"),
+                Some("taskList") => ("tasks", "Task list"),
                 _ => continue,
             };
             write!(

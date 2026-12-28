@@ -1,0 +1,105 @@
+type: function
+description: Edit tasks or fields as owner or editor. Only the owner may archive and restore. A
+  rejection leaves all values intact.
+effect: write
+inputSchema:
+  type: object
+  description: Task list parameters.
+  properties:
+    id:
+      type: string
+      description: Task list file ID.
+      format: uuid
+    mutationId:
+      type: string
+      description: Unique identifier for this edit. Retry the identical request with the same UUID.
+      format: uuid
+    expectedRevision:
+      type: integer
+      description: Revision from get. If the same field changed, read again before deciding how to proceed.
+    command:
+      type: object
+      description: One atomic operation. For update_task pass taskId, changes and expected old values for
+        all changed fields (null when absent). For remove_task pass taskId and all previous values
+        as expected. For update_field pass fieldId, partial changes and the entire old field as
+        expected. For rename_list pass title and previous title as expected.
+      properties:
+        operation:
+          type: string
+          description: Operation.
+          enum:
+            - add_task
+            - update_task
+            - remove_task
+            - add_field
+            - update_field
+            - rename_list
+            - archive
+            - restore
+        taskId:
+          type: string
+          description: Task ID, allocated when omitted on add_task.
+        values:
+          type: object
+          description: Typed values keyed by field ID. Choices use option IDs, dates use YYYY-MM-DD and people
+            use complete field-search values.
+          additionalProperties: true
+        field:
+          type: object
+          description: Field with stable id, name, type and optional required, options (id, name, color),
+            accepts and dataSource. Types are text, number, boolean, date, single_select,
+            multi_select and identity.
+          additionalProperties: true
+        fieldId:
+          type: string
+          description: Stable field ID.
+        changes:
+          type: object
+          description: Changed fields only.
+          additionalProperties: true
+        expected:
+          type:
+            - object
+            - string
+          description: Prior field values, whole field definition or old list title.
+        title:
+          type: string
+          description: Task list title.
+      required:
+        - operation
+      additionalProperties: false
+  required:
+    - id
+    - mutationId
+    - expectedRevision
+    - command
+  additionalProperties: false
+outputSchema:
+  type: object
+  description: Committed task list change.
+  properties:
+    id:
+      type: string
+      description: Task list file ID.
+      format: uuid
+    revision:
+      type: integer
+      description: Saved revision of the file.
+    taskId:
+      type:
+        - string
+        - "null"
+      description: ID of the affected task, or null for file operations.
+  required:
+    - id
+    - revision
+    - taskId
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/task-lists/{id}/changes
+  path_params:
+    - id
+  query: []

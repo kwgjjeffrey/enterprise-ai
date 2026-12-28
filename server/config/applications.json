@@ -4,7 +4,7 @@
     "name": "Collaboration",
     "applications": [
       {"id": "messages", "name": "Messages", "home": "/messages", "asset": "recruitment/messages/inbox"},
-      {"id": "docs", "name": "Docs", "home": "/docs", "asset": "recruitment/docs/list", "aliases": ["/sheets"]},
+      {"id": "docs", "name": "Docs", "home": "/docs", "asset": "recruitment/docs/list", "aliases": ["/sheets", "/tasks"]},
       {"id": "calendar", "name": "Calendar", "home": "/calendar", "asset": "recruitment/calendar/schedule"}
     ]
   },

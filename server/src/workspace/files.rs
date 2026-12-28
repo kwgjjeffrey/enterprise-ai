@@ -48,19 +48,24 @@ pub(super) async fn list(
         )
         || !matches!(
             filters.kind.as_str(),
-            "" | "all" | "document" | "spreadsheet"
+            "" | "all" | "document" | "spreadsheet" | "taskList"
         )
     {
         return Err(ApiError::Invalid("Invalid document search.".into()));
     }
 
-    let (docs, sheets) = tokio::try_join!(
+    let (docs, sheets, tasks) = tokio::try_join!(
         grants(&assets, actor, &access, &headers, "docs"),
         grants(&assets, actor, &access, &headers, "sheets"),
+        grants(&assets, actor, &access, &headers, "task-lists"),
     )?;
     let mut types = Vec::new();
     let mut creatable = Vec::new();
-    for (kind, (read, create)) in [("document", docs), ("spreadsheet", sheets)] {
+    for (kind, (read, create)) in [
+        ("document", docs),
+        ("spreadsheet", sheets),
+        ("taskList", tasks),
+    ] {
         if read {
             types.push(kind);
         }
@@ -90,6 +95,7 @@ pub(super) async fn list(
         &filters,
         docs.0 && include("document"),
         sheets.0 && include("spreadsheet"),
+        tasks.0 && include("taskList"),
     )
     .await?;
     tx.commit().await?;
@@ -108,7 +114,11 @@ pub(super) async fn grants(
     headers: &HeaderMap,
     area: &str,
 ) -> Result<(bool, bool), ApiError> {
-    let page = format!("/{area}");
+    let page = if area == "task-lists" {
+        "/tasks".into()
+    } else {
+        format!("/{area}")
+    };
     let api = format!("/api/{area}");
     let asset = format!("recruitment/api/{area}");
     let check = async |method, path: &str| {
@@ -135,6 +145,7 @@ mod dao {
         filters: &Filters,
         docs: bool,
         sheets: bool,
+        tasks: bool,
     ) -> sqlx::Result<Vec<File>> {
         sqlx::query_as(
             "WITH doc_access AS (
@@ -149,7 +160,21 @@ mod dao {
                 UNION ALL
                 SELECT workbook_id, role FROM sheet_members
                   WHERE $5 AND user_id=$1 AND $2 IN ('','all','shared')
+             ), task_access AS (
+                SELECT id,'owner'::text AS role FROM task_lists WHERE $8 AND owner_id=$1 AND $2<>'shared' AND archived=($2='archived')
+                UNION ALL
+                SELECT list_id,role FROM task_list_members WHERE $8 AND user_id=$1 AND $2 IN ('','all','shared')
              ), files AS (
+                (SELECT 'taskList'::text AS kind,t.id,t.title,t.owner_id,a.role,t.updated_by,t.updated_at,t.revision,t.archived,
+                       (SELECT count(*)::text FROM task_items WHERE list_id=t.id AND cells IS NOT NULL) AS excerpt,
+                       0 AS cell_count,p.folder_id
+                 FROM task_access a JOIN task_lists t ON t.id=a.id
+                 LEFT JOIN docs_filing p ON p.user_id=$1 AND p.task_list_id=t.id
+                 WHERE ($7::uuid IS NULL OR p.folder_id=$7) AND t.archived=($2='archived')
+                   AND ($3='' OR strpos(lower(t.title),lower($3))>0 OR EXISTS(
+                     SELECT 1 FROM task_items i WHERE i.list_id=t.id AND strpos(lower(i.cells->>(t.roles->>'title')),lower($3))>0))
+                 ORDER BY t.updated_at DESC,t.id LIMIT $6+51)
+                UNION ALL
                 (SELECT 'document'::text AS kind, d.id, d.title, d.owner_id, a.role, d.updated_by, d.updated_at,
                         d.revision, d.archived, left(d.plain_text,180) AS excerpt, 0 AS cell_count, p.folder_id
                  FROM doc_access a JOIN office_documents d ON a.id=d.id
@@ -171,6 +196,6 @@ mod dao {
                     f.revision, f.archived, f.excerpt, f.cell_count, f.folder_id
                FROM files f JOIN auth_users u ON u.id=f.owner_id
               ORDER BY f.updated_at DESC, f.id, f.kind LIMIT 51 OFFSET $6"
-        ).bind(actor).bind(&filters.scope).bind(filters.q.trim()).bind(docs).bind(sheets).bind(filters.offset).bind(filters.folder_id).fetch_all(pool).await
+        ).bind(actor).bind(&filters.scope).bind(filters.q.trim()).bind(docs).bind(sheets).bind(filters.offset).bind(filters.folder_id).bind(tasks).fetch_all(pool).await
     }
 }

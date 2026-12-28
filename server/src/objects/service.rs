@@ -215,6 +215,7 @@ pub async fn view(
             }
             calendar::calendar_view(pool, actor, headers, calendar).await?
         }
+        Target::TaskList(id, key) => crate::task_lists::reference(pool, read, id, key).await?,
         Target::Document(id, selected) => documents::object(pool, read, id, selected).await?,
         Target::Workbook(id) => sheets::object(pool, read, id, sheets::Selection::Book).await?,
         Target::Worksheet(id, tab) => {
