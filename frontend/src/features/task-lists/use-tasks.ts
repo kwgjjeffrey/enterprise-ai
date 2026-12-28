@@ -1,0 +1,142 @@
+import { useRef, useState } from "react";
+import type { RegisteredPerson } from "@/components/omni/people-source";
+import { request, send, useApi } from "@/lib/api";
+import { useOfficeEvents } from "@/lib/office-events";
+import { useOfficeResource } from "@/lib/office-resource";
+import { usePageForm, type PageActions } from "@/lib/pages/use-form";
+import { useOfficeDraft } from "@/lib/office-draft";
+import { useSemanticObject } from "../chat/object-context";
+import { recordObject } from "../chat/semantic-objects";
+import { taskListPage } from "./schema";
+import { ordered, type Snapshot, type Edit, type Result, type Identity } from "./model";
+
+export type Choice = { value: Identity; label: string };
+export const lookup = (id: string, fieldId: string, query: string, signal?: AbortSignal) =>
+  request<{ items: Choice[] }>(
+    "/api/task-lists/" + id + "/field-search?" + new URLSearchParams({ fieldId, query }),
+    { signal },
+  );
+export function useTasks(id: string, userId: string) {
+  const path = "/api/task-lists/" + id;
+  const resource = useOfficeResource<Snapshot>(path, userId);
+  const [saved, setSaved] = useState<Snapshot>();
+  const snapshot = resource.data && saved && saved.revision > resource.data.revision ? saved : resource.data;
+  const people = useApi<RegisteredPerson[]>(
+    snapshot?.role === "owner" && !snapshot.archived ? "/api/evaluators" : null,
+  );
+  const [notice, setNotice] = useState("");
+  const retry = useRef<{ payload: string; key: string }>(undefined);
+  useOfficeEvents("tasks", (key) => {
+    if (!key || key === id) resource.refresh();
+  });
+  const writable = Boolean(snapshot && !snapshot.archived && snapshot.role !== "viewer");
+  const actions: PageActions = { field_search: async (v) => lookup(id, String(v.fieldId), String(v.query)) };
+  for (const operation of [
+    "add_task",
+    "update_task",
+    "remove_task",
+    "add_field",
+    "update_field",
+    "rename_list",
+    "archive",
+    "restore",
+    "share",
+  ]) {
+    actions[operation] = async (v) => {
+      if (v.id !== id || !snapshot) throw Error("Open this task list again.");
+      const entry = (v.edit as Edit[])[0];
+      const access = operation === "share";
+      const structural = operation === "archive" || operation === "restore";
+      if (!access && !structural && !entry) throw Error("Provide one edit.");
+      if (!v.expectedRevision) throw Error("Read the current revision before saving.");
+      const command =
+        operation === "rename_list"
+          ? { operation, title: entry.title, expected: entry.previousTitle }
+          : structural
+            ? { operation }
+            : { ...entry, operation };
+      const body = {
+        expectedRevision: v.expectedRevision,
+        ...(access ? { userId: v.personId, role: v.role } : { command }),
+      };
+      const payload = JSON.stringify(body);
+      if (retry.current?.payload !== payload) retry.current = { payload, key: crypto.randomUUID() };
+      setNotice("");
+      try {
+        const result = await send<Result>(path + (access ? "/access" : "/changes"), access ? "PUT" : "POST", {
+          ...body,
+          mutationId: retry.current.key,
+        });
+        retry.current = undefined;
+        try {
+          const next = await request<Snapshot>(path);
+          setSaved(next);
+        } catch {
+          setNotice("Saved. Refresh to see the latest changes.");
+          resource.refresh();
+        }
+        form.change({ edit: [], expectedRevision: 0, ...(access ? { personId: null } : {}) });
+        return result;
+      } catch (e) {
+        resource.refresh();
+        throw e;
+      }
+    };
+  }
+  const form = usePageForm({
+    page: taskListPage,
+    view: "main",
+    ready: !!snapshot,
+    error: !snapshot ? resource.error : undefined,
+    actions,
+    options: () => ({
+      people: (people.data ?? []).map((person) => ({
+        value: person.id,
+        label: person.displayName + " · " + person.email,
+      })),
+    }),
+    loaded: () => snapshot && { ...snapshot, visibleIds: groups.flatMap((g) => g.items.map((i) => i.id)) },
+  });
+  const groups = snapshot ? ordered(snapshot.list, form.values) : [];
+  const edit = (form.values.edit as Edit[])[0];
+  const stage = (draft?: Edit, revision = snapshot?.revision) =>
+    form.change({ edit: draft ? [draft] : [], expectedRevision: draft ? revision : 0 });
+  const commit = async (action: string, entry?: Edit, revision = snapshot?.revision) => {
+    try {
+      return (await form.run(
+        action,
+        entry ? { edit: [entry], expectedRevision: revision } : undefined,
+      )) as Result;
+    } catch {
+      return null;
+    }
+  };
+  useOfficeDraft(form.pending || (!!edit && !!snapshot), (pathname) => pathname === location.pathname);
+  useSemanticObject(() => {
+    if (!snapshot || snapshot.archived) return null;
+    const { list, revision } = snapshot;
+    const listRef = recordObject("taskList", id, list.title, revision);
+    const item = list.items.find((i) => i.id === form.values.taskId);
+    return item
+      ? {
+          ...listRef,
+          path: listRef.path + "/items/" + item.id,
+          type: "task",
+          name: String(item.values[list.roles.title] || list.title),
+        }
+      : listRef;
+  });
+  return {
+    snapshot,
+    writable,
+    form,
+    groups,
+    edit,
+    stage,
+    commit,
+    notice,
+    error: resource.error,
+    refresh: resource.refresh,
+  };
+}
+export type Controller = ReturnType<typeof useTasks>;

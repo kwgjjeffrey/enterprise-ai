@@ -379,9 +379,22 @@ mod tests {
             request("recruitment/jobs/list", json!({"status":"open"})),
         )
         .unwrap();
-        assert_eq!(out["target"]["route"], "/jobs");
+        assert_eq!(out["target"]["route"], "/recruitment/jobs");
         assert_eq!(out["target"]["handler"], "recruitment/jobs/list");
         assert_eq!(out["asset_path"], "recruitment/jobs/list");
+    }
+    #[tokio::test]
+    async fn task_document_and_recruiting_queue_have_distinct_routes() {
+        let state = state();
+        for (asset, route) in [
+            ("recruitment/tasks/list", "/recruitment/tasks"),
+            ("recruitment/task-lists/list", "/tasks"),
+            ("recruitment/task-lists/editor", "/tasks/:id"),
+        ] {
+            let out = resolve_request(&state, &principal(), request(asset, json!({}))).unwrap();
+            assert_eq!(out["target"]["route"], route);
+            assert_eq!(out["target"]["handler"], asset);
+        }
     }
     #[tokio::test]
     async fn sections_and_real_form_pages_resolve_through_the_declared_binding() {

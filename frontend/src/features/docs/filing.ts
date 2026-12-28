@@ -2,7 +2,7 @@ import type { FormController } from "@/lib/pages/use-form";
 import type { Item, Result } from "./network";
 import { write } from "./network";
 
-export type Kind = "document" | "spreadsheet";
+export type Kind = "document" | "spreadsheet" | "taskList";
 export type Folder = { id: string; name: string; parentId: string | null };
 export type LibraryItem = Item & {
   kind: Kind;

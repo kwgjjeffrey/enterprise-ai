@@ -14,6 +14,10 @@ export const messages = (data: ObjectData) => rows(data.preview?.messages?.items
 
 export function coverage(data: ObjectData) {
   if (data.type === "calendar") return "Availability · " + plain(data.timeZone);
+  if (data.type === "taskList" || data.type === "task") {
+    const n = rows(data.items).length;
+    return typeof data.total === "number" && n !== data.total ? n + " of " + count(data.total,"task") : count(n,"task");
+  }
   if (isSheet(data)) {
     const cells = rows(data.cells);
     const total = typeof data.cellCount === "number" ? data.cellCount : cells.length;
@@ -49,7 +53,7 @@ export function followUps(data: ObjectData) {
     ["schema", "Field definitions"], ["applications", "Applications"],
   ]);
   if (data.type === "asset") labels.add("Asset definition");
-  if (data.next) labels.add(isSheet(data) ? "More cells" : "Remaining text");
+  if (data.next) labels.add(isSheet(data) ? "More cells" : data.type==="taskList" ? "More tasks" : "Remaining text");
   if (rows(data.cells).some(cell => cell.truncated || cell.displayTruncated)) labels.add("Full cell values");
   for (const [key, path] of Object.entries(record(data.links))) {
     if (typeof path !== "string" || !path.startsWith("sem://") || path === data.path) continue;

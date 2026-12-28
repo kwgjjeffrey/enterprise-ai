@@ -6,6 +6,7 @@ import {
   CirclePlus,
   Ellipsis,
   FileSpreadsheet,
+  ListChecks,
   FileText,
   Folder,
   FolderInput,
@@ -279,7 +280,7 @@ export function LibraryTree({
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === "k" &&
         !document.querySelector('[role="dialog"]') &&
-        !document.activeElement?.closest(".docs-prose,.sheet-workbook")
+        !document.activeElement?.closest(".docs-prose,.sheet-workbook,.tasks-editor")
       ) {
         event.preventDefault();
         if (!finder.current?.offsetWidth) toggle();
@@ -352,6 +353,12 @@ export function LibraryTree({
                 <DropdownMenuItem onClick={() => start("document", target)}>
                   <FileText />
                   New document
+                </DropdownMenuItem>
+              )}
+              {data?.creatable.includes("taskList") && (
+                <DropdownMenuItem onClick={() => start("taskList", target)}>
+                  <ListChecks />
+                  New task list
                 </DropdownMenuItem>
               )}
               {data?.creatable.includes("spreadsheet") && (
@@ -502,7 +509,9 @@ export function LibraryTree({
                     : Folder
                   : node.file?.kind === "document"
                     ? FileText
-                    : FileSpreadsheet;
+                    : node.file?.kind === "taskList"
+                      ? ListChecks
+                      : FileSpreadsheet;
                 return (
                   <span className="library-entry" data-kind={node.file?.kind ?? "folder"} title={node.title}>
                     <Icon size={17} />

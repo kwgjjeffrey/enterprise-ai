@@ -1,7 +1,7 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { embeddedTracePreview } from "./trace-preview-session";
 
-type Topic = "folders" | "messages" | "docs" | "sheets" | "sheet-presence" | "calendar" | "people";
+type Topic = "folders" | "messages" | "docs" | "sheets" | "tasks" | "sheet-presence" | "calendar" | "people";
 type Status = "connecting" | "online" | "recovering" | "offline";
 type Receiver = (id: string | null) => void;
 type Observer = { topic: Topic; receive: Receiver };

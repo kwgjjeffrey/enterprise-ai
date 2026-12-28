@@ -1,10 +1,10 @@
 # Generated from its page schema.ts. Do not edit.
 schema_version: 4
 type: page
-description: Personal folder tree for collaborative documents and spreadsheets. Use folderId to list
-  direct children and create files there. Omit it to search the whole library. Filing does not
-  change file access. Search all titles and document bodies, then use kind and id to open the
-  appropriate editor. Creating a file opens it immediately. The title is optional.
+description: Personal folder tree for collaborative documents, spreadsheets and task lists. Use
+  folderId to list direct children and create files there. Omit it to search the whole library.
+  Filing does not change file access. Search all titles and document bodies, then use kind and id to
+  open the appropriate editor. Creating a file opens it immediately. The title is optional.
 params:
   q:
     type: string
@@ -52,6 +52,12 @@ params:
   folderId:
     type: string
     description: Current folder UUID for browsing and creation, empty for all files.
+  taskLists:
+    type: array
+    description: Optional single version 1 list with title, fields, roles and items to import as a new file.
+    items:
+      type: object
+      description: Task list definition.
   folderName:
     type: string
     description: Folder name.
@@ -66,6 +72,8 @@ params:
         description: Document
       - value: spreadsheet
         description: Spreadsheet
+      - value: taskList
+        description: Task list
   title:
     type: string
     description: Document title.
@@ -83,6 +91,8 @@ params:
         description: Documents
       - value: spreadsheet
         description: Spreadsheets
+      - value: taskList
+        description: Task lists
 returns:
   values.q: Search documents.
   values.scope: Collection.
@@ -91,6 +101,7 @@ returns:
   values.sheetTemplate: Spreadsheet template.
   values.fileId: File to open or restore.
   values.folderId: Current folder UUID for browsing and creation, empty for all files.
+  values.taskLists[]: Task list definition.
   values.folderName: Folder name.
   values.destination: Folder UUID from folders, or root to remove a file or folder from its parent.
   values.fileKind: File to move.
@@ -101,8 +112,8 @@ returns:
   folders[].id: Folder UUID.
   folders[].name: Folder name.
   folders[].parentId: Parent UUID or null for the root.
-  items[].kind: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook
-    for spreadsheet.
+  items[].kind: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook
+    for spreadsheet or recruitment/task-lists/editor for taskList.
   items[].folderId: Folder UUID for this account, or null at the root.
   items[].updatedBy: Account that last changed the file.
   items[].cellCount: Number of populated or styled cells. Zero for text documents.
@@ -115,10 +126,10 @@ returns:
   items[].revision: Persisted document revision.
   items[].archived: Whether this document is archived.
   items[].excerpt: Opening text.
-  types[]: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook for
-    spreadsheet.
-  creatable[]: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook
-    for spreadsheet.
+  types[]: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook for
+    spreadsheet or recruitment/task-lists/editor for taskList.
+  creatable[]: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook
+    for spreadsheet or recruitment/task-lists/editor for taskList.
   more: Another page is available.
 actions:
   createFolder:
@@ -161,6 +172,13 @@ actions:
       id: Document UUID.
       revision: Persisted document revision.
       generation: Editing generation after this change.
+  createTaskList:
+    description: Create a private task list in folderId with an optional title. To import one version 1
+      list, supply its definition in taskLists.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      taskId: Empty for list creation.
   createSpreadsheet:
     description: Open a private spreadsheet. Optionally provide title and sheetTemplate.
     returns:
@@ -173,8 +191,8 @@ actions:
       - fileId
     returns:
       id: Document UUID.
-      kind: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook for
-        spreadsheet.
+      kind: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook for
+        spreadsheet or recruitment/task-lists/editor for taskList.
   restore:
     description: Restore and open an archived file you own using fileId.
     requires:

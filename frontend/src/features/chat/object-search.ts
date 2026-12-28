@@ -14,6 +14,8 @@ export type Category = keyof typeof categories;
 export const kinds = {
   document: ["Doc", "docs"],
   workbook: ["Sheet", "docs"],
+  taskList: ["Task list", "docs"],
+  task: ["Task", "docs"],
   range: ["Cells", "docs"],
   chat: ["Chat", "messages"],
   message: ["Message", "messages"],
@@ -52,6 +54,8 @@ const aliases: Record<string, Category> = {
   文档: "docs",
   表格: "docs",
   sheets: "docs",
+  tasks: "docs",
+  任务: "docs",
   chats: "messages",
   messages: "messages",
   消息: "messages",

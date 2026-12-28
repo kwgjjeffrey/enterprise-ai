@@ -65,6 +65,20 @@ function Workbook({data, compact}: {data: ObjectData; compact: boolean}) {
   </div>;
 }
 
+function TaskPreview({data}: {data:ObjectData}) {
+  const fields=rows(data.fields);
+  const items=rows(data.items);
+  if(!items.length) return <p className="text-muted-foreground">No tasks yet.</p>;
+  return <div className="reference-grid"><Table aria-label="Tasks">
+    <TableHeader><TableRow>{fields.map((f,i)=><TableHead key={i}>{plain(f.name)}</TableHead>)}</TableRow></TableHeader>
+    <TableBody>{items.map((item,i)=><TableRow key={i}>{fields.map((f,j)=>{
+      const v=record(item.values)[plain(f.id)];
+      const name=(x:unknown)=>plain(rows(f.options).find(o=>o.id===x)?.name)||plain(record(x).name)||plain(record(x).id)||plain(x);
+      return <TableCell key={j}>{Array.isArray(v)?v.map(name).join(", "):name(v)}</TableCell>;
+    })}</TableRow>)}</TableBody>
+  </Table></div>;
+}
+
 function CalendarBusy({data}: {data: ObjectData}) {
   const zone = plain(data.timeZone);
   const start = DateTime.fromISO(plain(data.from), {zone});
@@ -122,7 +136,7 @@ export function ReferenceContent({data, preview = false, compact = false}: {data
           Members v{plain(data.revision)} · Messages v{plain(data.preview.messages.revision)}
         </p> : plain(data.revision) && <p>Version {plain(data.revision)}</p>)}
       </div>
-      {isSheet(data) ? <Workbook data={data} compact={compact} /> :
+      {data.type==="taskList" || data.type==="task" ? <TaskPreview data={data} /> : isSheet(data) ? <Workbook data={data} compact={compact} /> :
         data.type === "calendar" ? <CalendarBusy data={data} /> :
         data.type === "chat" ? (chat.length
           ? <div className="grid gap-3">{chat.map((m,i) => <Message key={i} row={m} />)}</div>

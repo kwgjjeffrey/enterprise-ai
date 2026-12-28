@@ -9,7 +9,7 @@ import { mountTracePreview } from "./lib/trace-preview";
 import { prefetchInitialPage } from "./lib/api";
 import { entryRoutes } from "./lib/pages/entry-routes.generated";
 import { screen } from "./lib/screen";
-import { DocumentScreen, screens, Workbook } from "./screens";
+import { DocumentScreen, screens, Workbook, TaskEditor } from "./screens";
 import { canonicalRecruitmentPath } from "./lib/recruitment-route";
 import "./styles.css";
 
@@ -33,6 +33,7 @@ prefetchInitialPage(initial);
 const Workspace = screen("workspace", () => {
   if (initial) screens[initial].preload();
   if (firstPage?.path.includes(":id") && initial === "sheets") Workbook.preload();
+  if (firstPage?.path.includes(":id") && initial === "task-lists") TaskEditor.preload();
   return import("./Workspace").then((m) => m.Workspace);
 });
 const VideoEntry = screens["video-interview"];

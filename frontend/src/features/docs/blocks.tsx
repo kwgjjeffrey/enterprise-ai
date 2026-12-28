@@ -7,6 +7,7 @@ import {
   Bot,
   ChevronDown,
   FileSpreadsheet,
+  ListChecks,
   FileText,
   MessageCircle,
   RefreshCw,
@@ -25,6 +26,7 @@ import "./blocks.css";
 export type BlockKind = keyof typeof blockKinds;
 export type Locator = { kind: BlockKind; sourceId: string };
 const sources = {
+  taskList: { type: "taskList", topic: "tasks", Icon: ListChecks },
   spreadsheet: { type: "workbook", topic: "sheets", Icon: FileSpreadsheet },
   conversation: { type: "chat", topic: "messages", Icon: MessageCircle },
   document: { type: "document", topic: "docs", Icon: FileText },

@@ -394,14 +394,29 @@
 
 /* Omni portals its list into the enclosing dialog. Leave the menu unclipped
    while open and keep long folder paths inside the viewport. */
-.docs-dialog:is(.library-dialog, .block-picker)[data-slot]:has([role="listbox"]) {
+.docs-dialog:is(.library-dialog, .block-picker, .tasks-dialog)[data-slot]:has([role="listbox"]) {
   overflow: visible;
 }
-.docs-dialog:is(.library-dialog, .block-picker) [role="listbox"] {
+.docs-dialog:is(.library-dialog, .block-picker, .tasks-dialog) [role="listbox"] {
   max-width: calc(100vw - 32px);
 }
 .library-dialog :is([role="option"], [role="combobox"]) > span:first-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.docs-create .docs-short { display: none; }
+.docs-glyph[data-kind="taskList"] { color: #975b09; background: #fff3d9; }
+.docs-create [aria-label="New task list"] svg { color:#a16207; }
+@container docs (max-width: 860px) {
+  .docs-create .docs-full { display:none; }
+  .docs-create .docs-short { display:inline; }
+  .docs-create button { padding-inline:8px; }
+  .docs-library .docs-library-heading { flex-wrap:wrap; }
+}
+@container docs (max-width:545px) {
+  .docs-library .docs-create [aria-label="Import task list"] { position:absolute; right:100px; top:12px; height:28px; }
+  .docs-library .docs-create [role="status"] { top:18px;right:146px; }
+  .docs-library .library-title { padding-right:145px; }
 }

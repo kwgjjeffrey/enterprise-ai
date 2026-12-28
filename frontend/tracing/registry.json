@@ -2029,7 +2029,7 @@
     },
     {
       "id": "ats.gui.docs.list.main",
-      "description": "Open Docs / main: Personal folder tree for collaborative documents and spreadsheets. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.",
+      "description": "Open Docs / main: Personal folder tree for collaborative documents, spreadsheets and task lists. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.",
       "owner": "frontend",
       "status": "candidate",
       "entry": {
@@ -2111,7 +2111,7 @@
     },
     {
       "id": "ats.gui.sheets.list.main",
-      "description": "Open Docs / main: Personal folder tree for collaborative documents and spreadsheets. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.",
+      "description": "Open Docs / main: Personal folder tree for collaborative documents, spreadsheets and task lists. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.",
       "owner": "frontend",
       "status": "candidate",
       "entry": {
@@ -2176,6 +2176,88 @@
             {
               "selector": "#main-content a[data-trace-nav][href*=\"/sheets/\"]",
               "unless": "[data-trace-surface=\"ats.gui.sheets.workbook.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.task-lists.list.main",
+      "description": "Open Task lists / main: Personal folder tree for collaborative documents, spreadsheets and task lists. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Task lists",
+        "target": "ats.gui.task-lists.list.main",
+        "selector": "[data-trace-surface=\"ats.gui.task-lists.list.main\"]",
+        "match": {
+          "routes": [
+            "/tasks"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.task-lists.list.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/tasks\"]",
+              "unless": "[data-trace-surface=\"ats.gui.task-lists.list.main\"]"
+            }
+          ],
+          "unavailable": "Open the required record or editor first. Preview never submits or creates business data."
+        }
+      },
+      "completion": {
+        "success": "Selected surface data settled and visible React content committed",
+        "failure": "Required read failed or render deadline elapsed",
+        "cancelled": "Superseded by navigation"
+      },
+      "source": {
+        "path": "frontend/src/lib/performance.ts",
+        "function": "observePageCommit"
+      }
+    },
+    {
+      "id": "ats.gui.task-lists.editor.main",
+      "description": "Open Task list / main: Edit one task list. Read the current revision, roles, field IDs and task values before saving. Use edit with a single entry per action. Assignment records a reference and never runs an agent.",
+      "owner": "frontend",
+      "status": "candidate",
+      "entry": {
+        "kind": "gui",
+        "page": "Task list",
+        "target": "ats.gui.task-lists.editor.main",
+        "selector": "[data-trace-surface=\"ats.gui.task-lists.editor.main\"]",
+        "match": {
+          "routes": [
+            "/tasks/:id"
+          ],
+          "navigation": {},
+          "editor": false
+        },
+        "locator": {
+          "kind": "region",
+          "region": "ats.gui.task-lists.editor.main",
+          "steps": [
+            {
+              "selector": "[data-trace-nav][href=\"/tasks\"]",
+              "unless": "[data-trace-surface=\"ats.gui.task-lists.editor.main\"]"
+            },
+            {
+              "selector": "#main-content a[data-trace-nav][href*=\"/tasks/\"]",
+              "unless": "[data-trace-surface=\"ats.gui.task-lists.editor.main\"]"
             }
           ],
           "unavailable": "Open the required record or editor first. Preview never submits or creates business data."

@@ -20,9 +20,9 @@ const receipt = object("Saved document.", {
 const role = string("Your document access level, owner, editor or viewer.");
 const fileKind = {
   ...string(
-    "Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook for spreadsheet.",
+    "Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook for spreadsheet or recruitment/task-lists/editor for taskList.",
   ),
-  enum: ["document", "spreadsheet"],
+  enum: ["document", "spreadsheet", "taskList"],
 };
 const snippet = object("Accessible file in the Docs library.", {
   kind: fileKind,
@@ -49,7 +49,7 @@ const version = integer("Revision to preview or restore.");
 const accessRevision = integer("Revision of this document's sharing list.");
 const commentId = string("Document comment UUID.");
 export const libraryDescription =
-  "Personal folder tree for collaborative documents and spreadsheets. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.";
+  "Personal folder tree for collaborative documents, spreadsheets and task lists. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.";
 const sheetTitle = object("Saved spreadsheet.", {
   id,
   revision,
@@ -74,7 +74,17 @@ const fileId = identifier("File to open or restore");
 
 // Existing /sheets bookmarks and signed invocations keep their parameter
 // names. Both routes render this single library and the same typed results.
-export function libraryView(legacy: boolean) {
+export function libraryView(legacy: boolean, tasks = false) {
+  const taskAction = {
+    label: "New task list",
+    description:
+      "Create a private task list in folderId with an optional title. To import one version 1 list, supply its definition in taskLists.",
+    returns: object("Created task list.", {
+      id,
+      revision,
+      taskId: { type: ["string", "null"], description: "Empty for list creation." },
+    }),
+  };
   const docAction = {
     label: "Create document",
     description:
@@ -118,23 +128,35 @@ export function libraryView(legacy: boolean) {
   const filed = object("Organized folder or file.", { id: identifier("Folder or file UUID") });
   return formView(
     libraryDescription,
-    legacy ? "/sheets" : "/docs",
+    tasks ? "/tasks" : legacy ? "/sheets" : "/docs",
     {
       ...fields,
       folderId: identifier("Current folder UUID for browsing and creation, empty for all files"),
+      taskLists: {
+        ...list(
+          "Optional single version 1 list with title, fields, roles and items to import as a new file.",
+          { type: "object", additionalProperties: true, description: "Task list definition." },
+        ),
+        default: [],
+        maxItems: 1,
+      },
       folderName: text("Folder name", 120),
       destination: text("Destination", 36, {
         default: "root",
         description: "Folder UUID from folders, or root to remove a file or folder from its parent.",
         ui: { label: "Destination", widget: "select" },
       }),
-      fileKind: choice("File to move", { document: "Document", spreadsheet: "Spreadsheet" }, "document"),
+      fileKind: choice(
+        "File to move",
+        { document: "Document", spreadsheet: "Spreadsheet", taskList: "Task list" },
+        "document",
+      ),
       title,
       text: body,
       kind: choice(
         "File type",
-        { all: "All types", document: "Documents", spreadsheet: "Spreadsheets" },
-        "all",
+        { all: "All types", document: "Documents", spreadsheet: "Spreadsheets", taskList: "Task lists" },
+        tasks ? "taskList" : "all",
       ),
     },
     [],
@@ -171,7 +193,8 @@ export function libraryView(legacy: boolean) {
           requires: [target, "fileKind", "destination"],
           returns: filed,
         },
-        create: legacy ? sheetAction : docAction,
+        create: tasks ? taskAction : legacy ? sheetAction : docAction,
+        [tasks ? "createDocument" : "createTaskList"]: tasks ? docAction : taskAction,
         [legacy ? "createDocument" : "createSpreadsheet"]: legacy ? docAction : sheetAction,
         open: {
           label: "Open file",
@@ -208,6 +231,7 @@ export function libraryView(legacy: boolean) {
   );
 }
 export const blockKinds = {
+  taskList: "Task list",
   spreadsheet: "Spreadsheet",
   document: "Document",
   conversation: "Conversation",

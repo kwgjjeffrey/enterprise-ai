@@ -81,6 +81,10 @@ function SemanticPageAccess({ children, initial, entry }: {
     intent?.invalidate(id);
     if (id) visit?.invalidate(id);
   }, !!visit);
+  useOfficeEvents("tasks", (id) => {
+    intent?.invalidate(id);
+    if (id) visit?.invalidate(id);
+  }, !!visit);
   useOfficeEvents("sheets", (id) => {
     intent?.invalidate(id);
     if (id) visit?.invalidate(id);
@@ -285,6 +289,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
     switch (id) {
       case "docs":
       case "sheets":
+      case "task-lists":
       case "calendar":
       case "messages":
       case "agent-apps":

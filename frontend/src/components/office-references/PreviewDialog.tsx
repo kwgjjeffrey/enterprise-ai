@@ -43,6 +43,9 @@ function destination(data: ObjectData) {
   switch (data.type) {
     case "document":
       return "/docs/" + key;
+    case "taskList":
+    case "task":
+      return "/tasks/" + key + (data.taskId ? "?taskId=" + encodeURIComponent(plain(data.taskId)) : "");
     case "workbook":
       return "/sheets/" + key;
     case "person":

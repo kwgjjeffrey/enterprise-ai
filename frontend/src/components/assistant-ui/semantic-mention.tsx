@@ -17,6 +17,8 @@ import {
   Database,
   FileText,
   FileUser,
+  ListChecks,
+  SquareCheck,
   MessagesSquare,
   MessageSquareText,
   Search,
@@ -34,6 +36,8 @@ import { avatarFor } from "@/features/messages/avatars";
 const icons = {
   document: FileText,
   workbook: Sheet,
+  taskList: ListChecks,
+  task: SquareCheck,
   range: Sheet,
   event: CalendarDays,
   calendar: CalendarDays,

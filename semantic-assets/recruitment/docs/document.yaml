@@ -20,6 +20,8 @@ params:
     type: string
     description: Block source.
     values:
+      - value: taskList
+        description: Task list
       - value: spreadsheet
         description: Spreadsheet
       - value: document

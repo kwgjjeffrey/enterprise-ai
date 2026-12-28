@@ -36,6 +36,7 @@ const paths = {
   calendar: "calendar/users",
   document: "docs/documents",
   workbook: "sheets/workbooks",
+  taskList: "docs/task-lists",
   chat: "messages/chats",
 } as const;
 type RecordType = keyof typeof paths;

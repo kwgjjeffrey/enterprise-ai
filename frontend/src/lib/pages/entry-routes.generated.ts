@@ -32,6 +32,8 @@ export const entryRoutes: readonly { path: string; screen: ScreenId }[] = [
   { path: "/docs/:id", screen: "docs" },
   { path: "/sheets", screen: "sheets" },
   { path: "/sheets/:id", screen: "sheets" },
+  { path: "/tasks", screen: "task-lists" },
+  { path: "/tasks/:id", screen: "task-lists" },
   { path: "/calendar", screen: "calendar" },
   { path: "/calendar/event", screen: "calendar" },
 ];

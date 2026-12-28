@@ -12,6 +12,7 @@ export const screens = {
     DocumentScreen.preload();
     return import("./features/docs/Docs").then((m) => m.Docs);
   }),
+  "task-lists": screen("Tasks", () => import("./features/task-lists/TaskLists").then((m) => m.TaskLists)),
   sheets: screen("Sheets", () => import("./features/sheets/Sheets").then((m) => m.Sheets)),
   calendar: screen("Calendar", () => import("./features/calendar/Calendar").then((m) => m.Calendar)),
   semantics: screen("Semantics", () => import("./features/semantics/Semantics").then((m) => m.Semantics)),
@@ -44,4 +45,5 @@ export const screens = {
 // The list and editor share the same application route. A direct link can
 // fetch the editor in parallel with the list and shell, before mounting it.
 export const DocumentScreen = screen("document", () => import("./features/docs/Document").then((m) => m.default));
+export const TaskEditor = screen("taskList", () => import("./features/task-lists/Editor").then((m) => m.default));
 export const Workbook = screen("spreadsheet", () => import("./features/sheets/Workbook").then((m) => m.default));

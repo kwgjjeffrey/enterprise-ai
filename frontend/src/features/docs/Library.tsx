@@ -1,4 +1,4 @@
-import { DocumentScreen, Workbook } from "@/screens";
+import { DocumentScreen, Workbook, TaskEditor } from "@/screens";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -19,7 +19,9 @@ import {
 } from "lucide-react";
 import { SemanticControl } from "@/components/semantic-control";
 import { Button } from "@/components/ui/button";
-import { request } from "@/lib/api";
+import { taskListsPage, taskListPage } from "../task-lists/schema";
+import { ImportTasks } from "../task-lists/Import";
+import { send, request } from "@/lib/api";
 import { libraryPath, useDocsIntent, useDocsVisit } from "@/lib/docs-navigation";
 import { usePageTransition } from "@/lib/page-transition";
 import { useOfficeEvents, useOfficeConnection } from "@/lib/office-events";
@@ -56,8 +58,13 @@ const templates = [
   { key: "tracker", kind: "spreadsheet", name: templateTitles.tracker, Icon: TableProperties },
   { key: "pipeline", kind: "spreadsheet", name: templateTitles.pipeline, Icon: Users },
 ] as const;
+function editor(kind: Kind) {
+  return kind === "taskList" ? TaskEditor : kind === "document" ? DocumentScreen : Workbook;
+}
 function fileUrl(kind: Kind, id: string) {
-  return pageUrl(kind === "document" ? docPage : workbookPage, "main", { id });
+  return pageUrl(kind === "taskList" ? taskListPage : kind === "document" ? docPage : workbookPage, "main", {
+    id,
+  });
 }
 const modified = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" });
 const today = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
@@ -78,9 +85,10 @@ function DocumentRow({
   const intent = useDocsIntent();
   const date = new Date(item.updatedAt);
   const sheet = item.kind === "spreadsheet";
-  const Icon = sheet ? FileSpreadsheet : FileText;
+  const tasks = item.kind === "taskList";
+  const Icon = tasks ? ListChecks : sheet ? FileSpreadsheet : FileText;
   const destination = fileUrl(item.kind, item.id);
-  const warm = !sheet ? intent?.(destination) : undefined;
+  const warm = item.kind === "document" ? intent?.(destination) : undefined;
   const content = (
     <>
       <span className="docs-glyph" data-kind={item.kind}>
@@ -94,7 +102,9 @@ function DocumentRow({
               (item.cellCount
                 ? " · " + item.cellCount.toLocaleString() + (item.cellCount === 1 ? " cell" : " cells")
                 : "")
-            : "Document" + (item.excerpt ? " · " + item.excerpt : "")}
+            : tasks
+              ? "Task list · " + item.excerpt + (item.excerpt === "1" ? " task" : " tasks")
+              : "Document" + (item.excerpt ? " · " + item.excerpt : "")}
         </span>
       </span>
       <span className="docs-owner">{item.ownerName}</span>
@@ -133,11 +143,11 @@ function DocumentRow({
       className="docs-row"
       {...warm}
       onPointerEnter={() => {
-        (sheet ? Workbook : DocumentScreen).preload();
+        editor(item.kind).preload();
         warm?.onPointerEnter();
       }}
       onFocus={() => {
-        (sheet ? Workbook : DocumentScreen).preload();
+        editor(item.kind).preload();
         warm?.onFocus();
       }}
       onClick={(event) => {
@@ -154,11 +164,13 @@ function DocumentRow({
 
 export function DocumentLibrary({
   legacy = false,
+  tasks = false,
   userId,
   active,
   children,
 }: {
   legacy?: boolean;
+  tasks?: boolean;
   userId: string;
   active?: FileKey;
   children?: ReactNode;
@@ -171,7 +183,7 @@ export function DocumentLibrary({
   const [drafts, setDrafts] = useState(() => interruptedInputs(userId));
   const resume = useRef<string>(undefined);
   const opening = useRef<AbortController>(undefined);
-  const contract = legacy ? sheetsPage : docsPage;
+  const contract = tasks ? taskListsPage : legacy ? sheetsPage : docsPage;
   const keys = legacy
     ? {
         search: "search",
@@ -199,7 +211,7 @@ export function DocumentLibrary({
     if (!mounted.current) return;
     setMobile(false);
     if (active?.id === id && active.kind === kind) return;
-    (kind === "document" ? DocumentScreen : Workbook).preload();
+    editor(kind).preload();
     const fileTicket = kind === "spreadsheet" ? spreadsheetRead.start(id, userId) : undefined;
     navigate(fileUrl(kind, id) + window.location.hash, { state: { created, fileTicket } });
   }
@@ -211,6 +223,20 @@ export function DocumentLibrary({
   function create(kind: Kind) {
     return async (values: Record<string, unknown>, invocation?: unknown) => {
       const folderId = String(values.folderId) || undefined;
+      if (kind === "taskList") {
+        const list = (values.taskLists as unknown[])[0];
+        const body = { folderId, title: String(values.title).trim() || undefined, list };
+        const payload = JSON.stringify(body);
+        if (operation.current?.payload !== payload) operation.current = { payload, key: crypto.randomUUID() };
+        TaskEditor.preload();
+        const result = await send<{ id: string }>("/api/task-lists", "POST", {
+          ...body,
+          mutationId: operation.current.key,
+        });
+        operation.current = null;
+        enter(kind, result.id, true);
+        return result;
+      }
       const template = String(values[keys[kind]]);
       const defaultTitle =
         templates.find((t) => t.key === template)?.name ??
@@ -274,7 +300,7 @@ export function DocumentLibrary({
       const payload = JSON.stringify([kind, title, template, values.text, folderId]);
       if (operation.current?.payload !== payload) operation.current = { payload, key: crypto.randomUUID() };
       const key = operation.current.key;
-      (kind === "document" ? DocumentScreen : Workbook).preload();
+      editor(kind).preload();
       const saved =
         kind === "document"
           ? await write<Receipt>("/api/docs", "POST", {
@@ -326,7 +352,8 @@ export function DocumentLibrary({
           if (!active) choose("");
         },
       ),
-      create: create(legacy ? "spreadsheet" : "document"),
+      [tasks ? "createDocument" : "createTaskList"]: create(tasks ? "document" : "taskList"),
+      create: create(tasks ? "taskList" : legacy ? "spreadsheet" : "document"),
       [legacy ? "createDocument" : "createSpreadsheet"]: create(legacy ? "document" : "spreadsheet"),
       open: async (values) => {
         const { id, kind, archived } = target(values);
@@ -337,6 +364,15 @@ export function DocumentLibrary({
       restore: async (values) => {
         const { id, kind, archived, revision } = target(values);
         if (!archived) throw new Error("Select a file in your archive.");
+        if (kind === "taskList") {
+          const restored = await send<{ revision: number }>("/api/task-lists/" + id + "/changes", "POST", {
+            mutationId: crypto.randomUUID(),
+            expectedRevision: revision,
+            command: { operation: "restore" },
+          });
+          enter(kind, id);
+          return { id, revision: restored.revision };
+        }
         const result =
           kind === "spreadsheet"
             ? await restoreBook(id, revision)
@@ -359,7 +395,7 @@ export function DocumentLibrary({
   if (folderId) query.set("folderId", folderId);
   if (q) query.set(keys.search, q);
   if (scope !== "all") query.set("scope", original);
-  if (kind !== "all") query.set("kind", kind);
+  if (kind !== (tasks ? "taskList" : "all")) query.set("kind", kind);
   if (cursor !== first) query.set(keys.cursor, String(cursor));
   const search = query.toString();
   const path = libraryPath(q, scope, kind, offset) + (folderId ? "&folderId=" + folderId : "");
@@ -373,6 +409,7 @@ export function DocumentLibrary({
   useOfficeEvents("folders", reloadSoon);
   useOfficeEvents("docs", reloadSoon);
   useOfficeEvents("sheets", reloadSoon);
+  useOfficeEvents("tasks", reloadSoon);
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -433,11 +470,23 @@ export function DocumentLibrary({
   const supported = results?.data?.creatable ?? [];
   const canDocument = supported.includes("document");
   const canSheet = supported.includes("spreadsheet");
-  const available = templates.filter((t) => supported.includes(t.kind));
+  const available = templates.filter((t) => kind !== "taskList" && supported.includes(t.kind));
   function start(kind: Kind, template = "blank", text = "", target = folderId) {
     setMobile(false);
+    if (kind === "taskList") {
+      void form
+        .run(tasks ? "create" : "createTaskList", { title: "", taskLists: [], folderId: target })
+        .catch(() => {});
+      return;
+    }
     const action =
-      kind === "document" ? (legacy ? "createDocument" : "create") : legacy ? "create" : "createSpreadsheet";
+      kind === "document"
+        ? legacy || tasks
+          ? "createDocument"
+          : "create"
+        : legacy
+          ? "create"
+          : "createSpreadsheet";
     void form.run(action, { [keys[kind]]: template, title: "", text, folderId: target }).catch(() => {});
   }
   if (creation)
@@ -519,7 +568,8 @@ export function DocumentLibrary({
                     </nav>
                   )}
                   <h1 aria-label={current?.name ?? "Docs"}>
-                    {current?.name ?? (q ? "Search results" : "All files")}
+                    {current?.name ??
+                      (q ? "Search results" : kind === "taskList" ? "Task lists" : "All files")}
                   </h1>
                 </div>
                 <div className="docs-create">
@@ -535,14 +585,27 @@ export function DocumentLibrary({
                       onCreated={(id) => enter("spreadsheet", id, true)}
                     />
                   )}
+                  {supported.includes("taskList") && (
+                    <ImportTasks
+                      form={form}
+                      folderId={folderId}
+                      action={tasks ? "create" : "createTaskList"}
+                    />
+                  )}
                   {canDocument && (
-                    <Button disabled={form.pending} onClick={() => start("document")}>
+                    <Button
+                      aria-label="New document"
+                      disabled={form.pending}
+                      onClick={() => start("document")}
+                    >
                       <FileText />
-                      New document
+                      <span className="docs-full">New document</span>
+                      <span className="docs-short">Doc</span>
                     </Button>
                   )}
                   {canSheet && (
                     <Button
+                      aria-label="New spreadsheet"
                       disabled={form.pending}
                       variant="outline"
                       onPointerEnter={Workbook.preload}
@@ -550,7 +613,22 @@ export function DocumentLibrary({
                       onClick={() => start("spreadsheet")}
                     >
                       <FileSpreadsheet />
-                      New spreadsheet
+                      <span className="docs-full">New spreadsheet</span>
+                      <span className="docs-short">Sheet</span>
+                    </Button>
+                  )}
+                  {supported.includes("taskList") && (
+                    <Button
+                      aria-label="New task list"
+                      disabled={form.pending}
+                      variant="outline"
+                      onPointerEnter={TaskEditor.preload}
+                      onFocus={TaskEditor.preload}
+                      onClick={() => start("taskList")}
+                    >
+                      <ListChecks />
+                      <span className="docs-full">New task list</span>
+                      <span className="docs-short">Tasks</span>
                     </Button>
                   )}
                 </div>

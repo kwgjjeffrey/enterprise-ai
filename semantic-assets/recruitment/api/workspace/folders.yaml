@@ -15,7 +15,7 @@ inputSchema:
     kind:
       type: string
       description: Editor kind for file only.
-      enum: [document, spreadsheet]
+      enum: [document, spreadsheet, taskList]
     parentId:
       type: string
       format: uuid

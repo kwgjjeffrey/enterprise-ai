@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, CirclePlus, FileSpreadsheet, FileText, MessageCircle, Plus } from "lucide-react";
+import { Bot, CirclePlus, FileSpreadsheet, FileText, ListChecks, MessageCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { SemanticControl } from "@/components/semantic-control";
@@ -16,6 +16,7 @@ import { errorMessage } from "./network";
 
 const tabs = [
   { value: "spreadsheet", label: "Sheet", content: null },
+  { value: "taskList", label: "Tasks", content: null },
   { value: "document", label: "Doc", content: null },
   { value: "conversation", label: "Conversation", content: null },
   { value: "agent", label: "Agent session", content: null },
@@ -91,7 +92,9 @@ function Sources({ form, close }: { form: FormController; close: () => void }) {
       ? MessageCircle
       : kind === "spreadsheet"
         ? FileSpreadsheet
-        : FileText;
+        : kind === "taskList"
+          ? ListChecks
+          : FileText;
   const matches = data?.items.filter(
     (item) => filter || item.title.toLowerCase().includes(q.trim().toLowerCase()),
   );

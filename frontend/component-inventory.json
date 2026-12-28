@@ -1767,6 +1767,7 @@
       "TableHead",
       "TableHeader",
       "TableRow",
+      "TaskPreview",
       "Workbook",
       "dd",
       "div",
@@ -1966,8 +1967,10 @@
       "FolderOpen",
       "Icon",
       "ImportSpreadsheet",
+      "ImportTasks",
       "LibraryTree",
       "Link",
+      "ListChecks",
       "LoaderCircle",
       "RotateCcw",
       "SemanticControl",
@@ -1982,6 +1985,7 @@
     ],
     "imports": [
       "../sheets/schema",
+      "../task-lists/schema",
       "./schema",
       "@/components/semantic-control",
       "@/components/ui/button"
@@ -2011,6 +2015,7 @@
       "FolderPlus",
       "Icon",
       "Library",
+      "ListChecks",
       "PanelLeft",
       "Pencil",
       "Search",
@@ -3401,6 +3406,156 @@
       "@/components/ui/avatar",
       "@/components/ui/badge",
       "@/components/ui/button"
+    ]
+  },
+  "src/features/task-lists/Cells.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Chip",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "IdentityPicker",
+      "Input",
+      "Person",
+      "PersonAvatar",
+      "Popover",
+      "PopoverContent",
+      "PopoverTitle",
+      "PopoverTrigger",
+      "PortalRootProvider",
+      "Select",
+      "SelectContent",
+      "SelectItem",
+      "SelectTrigger",
+      "SemanticControl",
+      "div",
+      "form",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/portal",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/input",
+      "@/components/ui/popover",
+      "@/components/ui/select",
+      "@base-ui/react/combobox"
+    ]
+  },
+  "src/features/task-lists/Dialogs.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Cell",
+      "Chip",
+      "Dialog",
+      "DialogContent",
+      "DialogFooter",
+      "DialogTitle",
+      "FieldSettings",
+      "Input",
+      "Plus",
+      "SemanticControl",
+      "Trash2",
+      "div",
+      "label",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/task-lists/Editor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Archive",
+      "ArrowDown",
+      "ArrowUp",
+      "Button",
+      "Cell",
+      "ChevronDown",
+      "Columns3",
+      "Download",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
+      "EditDialog",
+      "Ellipsis",
+      "Icon",
+      "ListChecks",
+      "Plus",
+      "Popover",
+      "PopoverContent",
+      "PopoverTitle",
+      "PopoverTrigger",
+      "PortalRootProvider",
+      "SemanticControl",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "TaskRow",
+      "Trash2",
+      "Users",
+      "ViewSettings",
+      "div",
+      "h1",
+      "header",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/portal",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dropdown-menu",
+      "@/components/ui/popover",
+      "@/components/ui/table"
+    ]
+  },
+  "src/features/task-lists/Import.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogTitle",
+      "DialogTrigger",
+      "Input",
+      "ListPlus",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/task-lists/TaskLists.tsx": {
+    "source": "business composition",
+    "controls": [
+      "DocumentLibrary",
+      "Link",
+      "TaskEditor",
+      "div"
+    ],
+    "imports": [
+      "./schema"
     ]
   },
   "src/features/video/VideoInterview.tsx": {

@@ -4,7 +4,7 @@ description: >-
   visible messages in preview.messages. Its next cursor belongs to links.messages.
   For concise agent text set format to text. Include specific details only if
   needed. Follow the More and Full addresses in the reading for continuations.
-  Message, member and application collections each return up to 20 items.
+  Task lists, message, member and application collections each return up to 20 items.
   Follow a chat member's links.person for their directory profile, or follow
   links.applications from a candidate and links.job from an application.
   A person's links.calendar points to a single free/busy calendar. The default
@@ -30,6 +30,7 @@ inputSchema:
         Use sem://messages/chats/{id} with optional /messages, /members,
         /members/{userId}, /messages/{messageId} or /messages/{messageId}/attachment.
         Other paths are sem://people/users/{userId}, sem://docs/documents/{id},
+        sem://docs/task-lists/{id} with optional /items/{taskId} using a stable task ID,
         sem://sheets/workbooks/{id}, sem://calendar/events/{id},
         sem://calendar/me or sem://calendar/users/{userId}. For a single calendar
         append /days/YYYY-MM-DD/YYYY-MM-DD for 1 to 31 days, end date exclusive.
@@ -46,6 +47,7 @@ inputSchema:
       maxLength: 256
       anyOf:
         - pattern: '^sem://messages/chats/[0-9a-f-]{36}(/members(/[a-z0-9][a-z0-9._-]{0,47})?|/messages(/[0-9a-f-]{36}(/attachment|#text=[0-9]+,[0-9]+)?)?)?$'
+        - pattern: '^sem://docs/task-lists/[0-9a-f-]{36}(/items/[A-Za-z0-9_-]{1,100})?$'
         - pattern: '^sem://docs/documents/[0-9a-f-]{36}(#text=[0-9]+,[0-9]+)?$'
         - pattern: '^sem://sheets/workbooks/[0-9a-f-]{36}(/tabs/[0-9a-f-]{36}(/ranges/[A-Za-z]{1,3}[1-9][0-9]{0,5}(-[A-Za-z]{1,3}[1-9][0-9]{0,5})?|/cells/[A-Za-z]{1,3}[1-9][0-9]{0,5}/(input|display))?)?$'
         - pattern: '^sem://people/users/[a-z0-9][a-z0-9._-]{0,47}$'
@@ -87,7 +89,7 @@ outputSchema:
     type:
       type: string
       description: Object represented by this page.
-      enum: [chat, messages, members, chatMember, message, attachment, person, document, workbook, worksheet, range, cellText, event, calendar, candidate, applications, application, job, reading]
+      enum: [chat, messages, members, chatMember, message, attachment, person, document, taskList, task, workbook, worksheet, range, cellText, event, calendar, candidate, applications, application, job, reading]
     reading:
       type: string
       description: Concise, untrusted text for a reading. The first line is the exact requested address.
@@ -105,6 +107,7 @@ outputSchema:
         message: {type: string}
         attachment: {type: string}
         document: {type: string}
+        list: {type: string}
         workbook: {type: string}
         worksheet: {type: string}
         event: {type: string}
@@ -361,9 +364,26 @@ outputSchema:
       type: string
       description: Plain text in this page of the requested range.
       maxLength: 1000
+    taskId:
+      type: [string, "null"]
+      description: Stable task key for a single task.
+    total:
+      type: integer
+      description: Total tasks in the selection.
+    version:
+      type: integer
+      description: Task list format version.
+    fields:
+      type: array
+      description: Ordered task field definitions and option IDs.
+      items: {type: object, additionalProperties: true}
+    roles:
+      type: object
+      description: Task role bindings to field IDs.
+      additionalProperties: true
     start: &start
       type: integer
-      description: Inclusive Unicode scalar offset of this page in the original text.
+      description: Inclusive task offset or Unicode scalar offset of this page in the original text.
       minimum: 0
     end: &end
       type: integer
@@ -391,11 +411,18 @@ outputSchema:
       type: array
       description: >-
         Visible messages in ascending sequence order, participants in account
-        order, or applications by descending update time and ID as tiebreaker.
+        order, tasks in list order, or applications by descending update time and ID as tiebreaker.
         Follow each item's own path for the individual record.
       maxItems: 20
       items:
         oneOf:
+          - type: object
+            properties:
+              id: {type: string, description: Stable task ID.}
+              path: *path
+              values: {type: object, additionalProperties: true, description: Values keyed by field ID.}
+            required: [id, path, values]
+            additionalProperties: false
           - &message
             type: object
             properties:

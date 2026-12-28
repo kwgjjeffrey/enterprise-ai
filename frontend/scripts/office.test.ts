@@ -87,6 +87,9 @@ test("launcher homes and record addresses select the same public assets as the U
     "messages/conversation": "/messages/" + id,
     "docs/document": "/docs/" + id,
     "sheets/workbook": "/sheets/" + id,
+    "task-lists/list": "/tasks",
+    "task-lists/editor": "/tasks/" + id + "?taskId=verify_1",
+    "tasks/list": "/recruitment/tasks",
     "calendar/event": "/calendar/event?id=" + id,
   })) {
     const address = new URL(route, origin);
@@ -292,4 +295,32 @@ test("an invalid state projection resolves with an error and releases the page",
   assert.equal((await bridge.invoke(request)).error?.code, "INVALID_OUTPUT");
   bridge.register(key, () => pageError("REACHED", "Next call reached the page."));
   assert.equal((await bridge.invoke(request)).error?.code, "REACHED");
+});
+
+import { newTask, ordered, parseList, portable, type TaskList } from "../src/features/task-lists/model";
+
+test("Task views bind roles by stable ID and sort numbers without modifying storage order", () => {
+  const list: TaskList = {
+    version: 1, id: "launch", title: "Release", roles: {title: "subject", status: "stage"},
+    fields: [
+      {id:"subject", name:"Work", type:"text"},
+      {id:"stage", name:"Progress", type:"single_select", options:[{id:"go",name:"Ready"}]},
+      {id:"size", name:"Estimate", type:"number"},
+      {id:"who", name:"Reviewer", type:"identity", dataSource: {capability:"organization.people.search"}},
+    ],
+    items: [
+      {id:"a",values:{subject:"Review", stage:"go",size:10}},
+      {id:"b",values:{subject:"Check",stage:"go",size:2}},
+      {id:"c",values:{subject:"Plan"}},
+    ],
+  };
+  assert.deepEqual(newTask(list), {subject:"New task",stage:"go"});
+  const groups=ordered(list,{filter:"go",q:"Ready",group:"stage",sort:"size"});
+  assert.deepEqual(groups.map(g=>[g.name,g.items.map(i=>i.id)]),[["Ready",["b","a"]]]);
+  assert.equal(list.items[0].id,"a");
+  const source="\x60\x60\x60colab-task-list\r\n"+JSON.stringify(list)+"\r\n\x60\x60\x60";
+  assert.deepEqual(parseList(source),list);
+  assert.throws(()=>parseList(source+"\n"+source));
+  assert.equal(portable(list).fields[3].dataSource,undefined);
+  assert.ok(list.fields[3].dataSource);
 });
