@@ -5,7 +5,7 @@ import {surface as add_candidateForm} from "@/features/job/pages/detail/actions/
 export const jobsDetailPage:PageSchema = {
   asset_path:"recruitment/jobs/detail", display_name:"Job details", description:"Job details.", default_view:"main",
   screen:"job-detail",
-  invocation:{kind:"page",target:"recruitment",route:"/jobs/:id",handler:"recruitment/jobs/detail"},
+  invocation:{kind:"page",target:"recruitment",route:"/recruitment/jobs/:id",handler:"recruitment/jobs/detail"},
   views:{main},
   editors:{add_candidate:{view:"main",form:add_candidateForm}},
 };

@@ -5,12 +5,12 @@ import { pageAssetAt, pageAgentPrompt, appPrompt } from "../src/features/pages/a
 import { promptText } from "../src/features/chat/prompt-document";
 test("page handoff addresses the actual public page and selected record", () => {
   assert.equal(pageAssetAt("/mf/users/person/pages/funnel", "?range=90d"), "users/person/pages/funnel");
-  assert.equal(pageAssetAt("/talent/123", ""), "recruitment/talent/detail");
+  assert.equal(pageAssetAt("/recruitment/talent/123", ""), "recruitment/talent/detail");
   assert.equal(
-    pageAssetAt("/applications/456/talent/123", "?tab=test&editor=test"),
+    pageAssetAt("/recruitment/applications/456/talent/123", "?tab=test&editor=test"),
     "recruitment/applications/detail/forms/record_test",
   );
-  assert.equal(pageAssetAt("/applications/456/talent/123", ""), "recruitment/applications/detail");
+  assert.equal(pageAssetAt("/recruitment/applications/456/talent/123", ""), "recruitment/applications/detail");
   assert.equal(pageAssetAt("/unknown", ""), undefined);
 });
 test("page references are neutral inline mentions", () => {

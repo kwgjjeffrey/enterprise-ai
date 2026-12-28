@@ -9,7 +9,7 @@ import { settingsPage } from "./schema";
 import type { Office } from "../activity/InterviewForm";
 export function SettingsTabs({value}:{value:string}){
   const navigate=useNavigate();
-  return <Tabs label="Settings" value={value} onChange={next=>navigate((next==="offices"?"/settings":"/settings/"+next)+window.location.hash)} items={[{value:"offices",label:"Offices & meeting rooms",content:null},{value:"departments",label:"Departments",content:null},{value:"channel-sources",label:"Channel sources",content:null}]}/>;
+  return <Tabs label="Settings" value={value} onChange={next=>navigate((next==="offices"?"/recruitment/settings":"/recruitment/settings/"+next)+window.location.hash)} items={[{value:"offices",label:"Offices & meeting rooms",content:null},{value:"departments",label:"Departments",content:null},{value:"channel-sources",label:"Channel sources",content:null}]}/>;
 }
 export function Settings(){
   const config=useApi<Office[]>("/api/config/offices");

@@ -76,13 +76,13 @@ export function TalentNotes({ talentId, applicationId, active = true }: { talent
       {leads.error ? <PageError message={leads.error} retry={leads.retry} /> : leads.data?.length ? <section className="workflow-form">
         <h3 className="font-semibold">Related leads</h3>
         <ul className="workflow-history">{leads.data.map((lead) => <li key={lead.id}>
-          <Link className="candidate-name" to={`/leads/${lead.id}${hash}`}>{lead.name}</Link>
+          <Link className="candidate-name" to={`/recruitment/leads/${lead.id}${hash}`}>{lead.name}</Link>
           <span className="workflow-muted">{lead.source || "Lead"}</span>
         </li>)}</ul>
       </section> : null}
       {notes.loading ? <p role="status">Loading notes…</p> : notes.error ? <PageError message={notes.error} retry={notes.retry} />
         : notes.data?.length ? <ul className="note-list">{notes.data.map((note) => <NoteItem key={note.id} body={note.body} author={note.author}
-          timestamp={note.sourceCreatedAt ?? note.createdAt} source={note.sourceLeadId && <Link className="candidate-name" to={`/leads/${note.sourceLeadId}${hash}`}>
+          timestamp={note.sourceCreatedAt ?? note.createdAt} source={note.sourceLeadId && <Link className="candidate-name" to={`/recruitment/leads/${note.sourceLeadId}${hash}`}>
             Copied from {leads.data?.find(({ id }) => id === note.sourceLeadId)?.name ?? "lead"}
           </Link>} />)}</ul> : <p className="workflow-muted">No notes yet.</p>}
     </CardContent>

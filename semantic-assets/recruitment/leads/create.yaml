@@ -167,7 +167,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /leads/new
+  route: /recruitment/leads/new
   handler: recruitment/leads/create
   default_section: main
   surface: main

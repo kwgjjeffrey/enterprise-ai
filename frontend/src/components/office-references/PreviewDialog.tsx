@@ -52,12 +52,12 @@ function destination(data: ObjectData) {
     case "message":
       return "/messages/" + key + "?at=" + Number(data.seq);
     case "candidate":
-      return "/talent/" + key;
+      return "/recruitment/talent/" + key;
     case "job":
-      return "/jobs/" + key;
+      return "/recruitment/jobs/" + key;
     case "application": {
       const candidate = data.links?.candidate?.split("/").at(-1);
-      return candidate ? "/applications/" + key + "/talent/" + encodeURIComponent(candidate) : undefined;
+      return candidate ? "/recruitment/applications/" + key + "/talent/" + encodeURIComponent(candidate) : undefined;
     }
     case "event": {
       const params = new URLSearchParams({ id: decodeURIComponent(key) });

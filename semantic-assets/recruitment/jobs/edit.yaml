@@ -109,7 +109,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /jobs/:id/edit
+  route: /recruitment/jobs/:id/edit
   handler: recruitment/jobs/edit
   default_section: main
   surface: main

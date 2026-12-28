@@ -194,19 +194,19 @@ sections:
 invocation:
   kind: page
   target: recruitment
-  route: /talent/:id
+  route: /recruitment/talent/:id
   handler: recruitment/talent/detail
   default_section: resume
   sections:
     resume:
       surface: resume
-      route: /talent/:id
+      route: /recruitment/talent/:id
       navigation: {}
       set_params:
         applicationId: ""
     notes:
       surface: notes
-      route: /talent/:id
+      route: /recruitment/talent/:id
       navigation:
         tab: notes
       set_params:

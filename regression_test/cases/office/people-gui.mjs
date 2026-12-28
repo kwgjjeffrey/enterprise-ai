@@ -192,7 +192,7 @@ export async function run(ctx) {
     await switcher.click();
     await p.getByRole("menuitem", { name: "ATS", exact: true }).click();
     await p.locator('[aria-label="Candidate directory"]').waitFor();
-    await check("ATS remains available on return", new URL(p.url()).pathname, "/talent");
+    await check("ATS remains available on return", new URL(p.url()).pathname, "/recruitment/talent");
     await check("No browser errors", errors, []);
   } finally {
     cleanRooms();

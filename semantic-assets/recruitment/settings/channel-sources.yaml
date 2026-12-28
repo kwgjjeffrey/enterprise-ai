@@ -68,7 +68,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /settings/channel-sources
+  route: /recruitment/settings/channel-sources
   handler: recruitment/settings/channel-sources
   default_section: main
   surface: main

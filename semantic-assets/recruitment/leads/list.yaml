@@ -32,7 +32,7 @@ returns:
 invocation:
   kind: page
   target: recruitment
-  route: /leads
+  route: /recruitment/leads
   handler: recruitment/leads/list
   default_section: main
   surface: main

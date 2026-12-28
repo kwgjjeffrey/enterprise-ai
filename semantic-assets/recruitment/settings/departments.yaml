@@ -62,7 +62,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /settings/departments
+  route: /recruitment/settings/departments
   handler: recruitment/settings/departments
   default_section: main
   surface: main

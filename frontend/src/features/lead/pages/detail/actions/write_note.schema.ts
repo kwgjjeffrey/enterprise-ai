@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {noteRecord} from "@/features/lead/record.schema";
 export const surface = {
   "description": "Create or edit a communication note on an unconverted Lead. Converted notes are immutable.",
-  "route": "/leads/:id",
+  "route": "/recruitment/leads/:id",
   "mode": "form",
   "query": ["noteId"],
   "params": object("Editable draft and record location.", {

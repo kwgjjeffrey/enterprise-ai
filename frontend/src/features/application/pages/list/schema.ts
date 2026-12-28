@@ -4,6 +4,6 @@ import {surface as main} from "@/features/application/pages/list/views/main.sche
 export const applicationsListPage:PageSchema = {
   asset_path:"recruitment/applications/list", display_name:"Applications", description:"Applications.", default_view:"main",
   screen:"application-list",
-  invocation:{kind:"page",target:"recruitment",route:"/applications",handler:"recruitment/applications/list"},
+  invocation:{kind:"page",target:"recruitment",route:"/recruitment/applications",handler:"recruitment/applications/list"},
   views:{main},
 };

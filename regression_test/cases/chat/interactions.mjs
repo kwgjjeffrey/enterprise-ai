@@ -5,7 +5,7 @@ export const REQUIREMENTS={api:{state:'ready'},fixtures:{state:'ready'},semantic
 export async function run(ctx){
  const p=ctx.page,frames=[];
  p.on('websocket',ws=>{if(ws.url().includes('/api/chat'))ws.on('framesent',event=>{try{const frame=JSON.parse(String(event.payload));if(frame.type==='send')frames.push(frame);}catch{}});});
- await p.goto(ctx.parameters.apiOrigin+'/talent');await p.getByRole('button',{name:'Assistant',exact:true}).click();
+ await p.goto(ctx.parameters.apiOrigin+'/recruitment/talent');await p.getByRole('button',{name:'Assistant',exact:true}).click();
  const editor=p.getByRole('textbox',{name:'Message input',exact:true});await editor.waitFor();
  await p.route('**/api/semantics/catalog',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Mention fixture failure'})}));
  await editor.pressSequentially('@');const picker=p.getByRole('dialog',{name:'Reference an object',exact:true});await picker.waitFor();await picker.getByRole('button',{name:'Assets',exact:true}).click();

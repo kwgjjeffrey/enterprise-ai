@@ -6,7 +6,7 @@ import {applicationOption,applicationRecord,archiveReasonsField,activityCountsRe
 export const surface = {
   screen:"talent-profile",
   description:"Candidate resume and selected Application. Active stages run from Screening through Hired. Archive with preset or custom reasons; restore to resume the retained stage.",
-  route:"/talent/:id",aliases:["/applications/:applicationId/talent/:id","/talent/:id/applications/:applicationId"],query:["applicationId"],mode:"form",
+  route:"/recruitment/talent/:id",aliases:["/recruitment/applications/:applicationId/talent/:id","/recruitment/talent/:id/applications/:applicationId"],query:["applicationId"],mode:"form",
   params:object("Application location, stage selection and archive draft.",{
     id:identifier("Talent identifier","recruitment/talent/detail"),applicationId:identifier("Application identifier","recruitment/applications/detail"),
     editApplicationId:{...identifier("Application being edited in the job menu","recruitment/applications/detail"),description:"UUID of the Application whose open menu is being edited; read state.applications for IDs. Defaults to the selected Application. Editing another menu item does not change the selected page.",ui:{label:"Application to edit",widget:"hidden"}},

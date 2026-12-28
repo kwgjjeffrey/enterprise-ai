@@ -35,7 +35,7 @@ forms:
 invocation:
   kind: page
   target: recruitment
-  route: /leads/:id
+  route: /recruitment/leads/:id
   handler: recruitment/leads/detail
   default_section: main
   surface: main

@@ -4,6 +4,6 @@ import {surface as main} from "@/features/settings/pages/offices/views/main.sche
 export const settingsOfficesPage:PageSchema = {
   asset_path:"recruitment/settings/offices", display_name:"Office settings", description:"Office settings.", default_view:"main",
   screen:"settings",
-  invocation:{kind:"page",target:"recruitment",route:"/settings",handler:"recruitment/settings/offices"},
+  invocation:{kind:"page",target:"recruitment",route:"/recruitment/settings",handler:"recruitment/settings/offices"},
   views:{main},
 };

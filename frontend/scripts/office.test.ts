@@ -15,7 +15,7 @@ import { indexDirectory, type Person } from "../src/features/people/data";
 import registry from "../../server/config/applications.json";
 
 const origin = "https://app.example";
-const location = { origin, pathname: "/talent", search: "" };
+const location = { origin, pathname: "/recruitment/talent", search: "" };
 Object.defineProperty(globalThis, "window", {
   configurable: true,
   value: { location, setTimeout, clearTimeout },

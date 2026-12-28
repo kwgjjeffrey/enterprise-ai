@@ -10,6 +10,7 @@ import { prefetchInitialPage } from "./lib/api";
 import { entryRoutes } from "./lib/pages/entry-routes.generated";
 import { screen } from "./lib/screen";
 import { DocumentScreen, screens, Workbook } from "./screens";
+import { canonicalRecruitmentPath } from "./lib/recruitment-route";
 import "./styles.css";
 
 initializePerformance();
@@ -18,6 +19,9 @@ if (localTracePreview || embeddedTracePreview) {
   if (import.meta.hot) import.meta.hot.dispose(stopTracePreview);
 }
 
+// Resolve bookmarks before prefetch, authorization and the standalone interview entry.
+const canonical = canonicalRecruitmentPath(window.location.pathname, window.location.search);
+if (canonical) history.replaceState(history.state, "", canonical + location.search + location.hash);
 const { pathname, search } = window.location;
 const firstPage = entryRoutes.find(({ path }) => matchPath({ path, end: true }, pathname));
 const firstPageAccess = firstPage && firstPage.screen !== "semantics" ? pathname + search : undefined;

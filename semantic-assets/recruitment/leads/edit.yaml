@@ -173,7 +173,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /leads/:id/edit
+  route: /recruitment/leads/:id/edit
   handler: recruitment/leads/edit
   default_section: main
   surface: main

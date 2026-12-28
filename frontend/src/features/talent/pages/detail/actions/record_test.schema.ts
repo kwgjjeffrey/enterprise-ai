@@ -3,7 +3,7 @@ import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 export const surface = {
   "description": "Create or edit a Test for this Application. Set activityId to an empty string to append a new Test without replacing existing records; use a persisted activityId only to edit that record.",
-  "route": "/applications/:applicationId/talent/:id",
+  "route": "/recruitment/applications/:applicationId/talent/:id",
   "mode": "form",
   "query": ["activityId"],
   "params": object("Editable draft and record location.", {
@@ -56,7 +56,7 @@ export const surface = {
     }
   },
   "screen": "talent-profile",
-  "aliases": ["/talent/:id", "/talent/:id/applications/:applicationId"],
+  "aliases": ["/recruitment/talent/:id", "/recruitment/talent/:id/applications/:applicationId"],
   "navigation": {"tab": "test", "editor": "test"},
   "returns": object("Current form values.", {
     "values": object("Current visible draft, not yet saved.", {

@@ -5,7 +5,7 @@ import {leadDetailRecord} from "@/features/lead/record.schema";
 export const surface = {
   "screen": "lead-profile",
   "description": "Read Lead contact data, conversion link and communication notes. Open Edit Lead for the structured resume.",
-  "route": "/leads/:id",
+  "route": "/recruitment/leads/:id",
   "query": [],
   "params": object("Lead location.", {
     "id": {

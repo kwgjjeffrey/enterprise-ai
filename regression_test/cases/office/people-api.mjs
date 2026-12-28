@@ -67,7 +67,7 @@ export async function run(ctx) {
     await check(
       "Application registration and the original ATS entry agree",
       domains[1].applications[1].home,
-      "/talent",
+      "/recruitment/talent",
     );
     await check("No anonymous enterprise directory", (await raw("GET", apiRoot, undefined, null)).status, 401);
     const people = await get(apiRoot);

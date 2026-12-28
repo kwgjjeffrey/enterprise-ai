@@ -3,7 +3,7 @@ import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 export const surface = {
   "description": "Convert the Lead to Talent using a phone value. Existing Talent is reused by phone; Lead notes are snapshotted and locked.",
-  "route": "/leads/:id",
+  "route": "/recruitment/leads/:id",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {

@@ -117,13 +117,13 @@ export function MyTasks() {
                   <p className="workflow-muted">Assigned to {task.assignee}</p>
                   <div className="workflow-actions">
                     <Link
-                      to={`/talent/${task.talentId}/applications/${task.applicationId}`}
+                      to={`/recruitment/talent/${task.talentId}/applications/${task.applicationId}`}
                     >
                       View application
                     </Link>
                     {task.kind==="interview"&&<>
-                      <Link to={`/applications/${task.applicationId}/talent/${task.talentId}?editor=minutes&activityId=${task.id}`}>Open resume & interview minutes</Link>
-                      {!task.activityId&&<Link to={`/applications/${task.applicationId}/talent/${task.talentId}?tab=interview&editor=interview&arrangementId=${task.id}`}>Record feedback</Link>}
+                      <Link to={`/recruitment/applications/${task.applicationId}/talent/${task.talentId}?editor=minutes&activityId=${task.id}`}>Open resume & interview minutes</Link>
+                      {!task.activityId&&<Link to={`/recruitment/applications/${task.applicationId}/talent/${task.talentId}?tab=interview&editor=interview&arrangementId=${task.id}`}>Record feedback</Link>}
                     </>}
                     {task.kind==="resume_evaluation"&&!task.activityId && (
                       <Button

@@ -158,7 +158,7 @@ function DirectoryView({ directory, index, userId }: Props) {
         <div className="directory-divide">
           <h2>Departments</h2>
           {canEdit && (
-            <Link to={"/settings/departments" + hash} title="Manage departments" aria-label="Manage departments">
+            <Link to={"/recruitment/settings/departments" + hash} title="Manage departments" aria-label="Manage departments">
               <Settings2 size={16} />
             </Link>
           )}
@@ -197,7 +197,7 @@ function DirectoryView({ directory, index, userId }: Props) {
           </>
         ) : (
           <p className="directory-muted">
-            {canEdit ? <Link to={"/settings/departments" + hash}>Add a department</Link> : "No departments yet"}
+            {canEdit ? <Link to={"/recruitment/settings/departments" + hash}>Add a department</Link> : "No departments yet"}
           </p>
         )}
         {self && (

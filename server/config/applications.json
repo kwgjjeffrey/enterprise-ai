@@ -20,7 +20,7 @@
     "name": "People & talent",
     "applications": [
       {"id": "people", "name": "Directory", "home": "/people", "asset": "recruitment/people/directory"},
-      {"id": "ats", "name": "ATS", "home": "/talent", "asset": "recruitment/talent/list"}
+      {"id": "ats", "name": "ATS", "home": "/recruitment/talent", "asset": "recruitment/talent/list"}
     ]
   }
 ]

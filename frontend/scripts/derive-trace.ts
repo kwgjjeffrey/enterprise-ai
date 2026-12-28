@@ -10,7 +10,7 @@ for(const page of pages){
  for(const [view,definition] of surfaceEntries(page)){
   const id='ats.gui.'+page.asset_path.replace('recruitment/','').replaceAll('/','.')+'.'+view;
   const route=viewRoute(page,view),editor=!!page.editors?.[view];
-  const section=route.startsWith('/applications/')?'/applications':'/'+route.split('/')[1];
+  const section=route.split('/').slice(0,route.startsWith('/recruitment/')?3:2).join('/');
   let steps:any[]=[{selector:`[data-trace-nav][href="${section}"]`,unless:`[data-trace-surface="${id}"]`}];
   if(route.endsWith('/new'))steps=[{selector:'[data-trace-nav][aria-controls="create-options"]',unless:`[data-trace-surface="${id}"]`},{selector:`[data-trace-nav][href="${route}"]`,unless:`[data-trace-surface="${id}"]`}];
   if(route.includes(':'))steps.push({selector:`#main-content a[data-trace-nav][href*="${section}/"]`,unless:`[data-trace-surface="${id}"]`});

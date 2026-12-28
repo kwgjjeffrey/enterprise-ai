@@ -37,7 +37,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /applications/:applicationId/talent/:id
+  route: /recruitment/applications/:applicationId/talent/:id
   handler: recruitment/talent/detail
   default_section: interview
   surface: interview

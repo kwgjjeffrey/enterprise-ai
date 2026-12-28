@@ -51,7 +51,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /jobs/:id
+  route: /recruitment/jobs/:id
   handler: recruitment/jobs/detail
   default_section: main
   surface: main

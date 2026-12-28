@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {channelSourceField} from "@/features/settings/channel-source.schema";
 export const surface = {
   "description": "Add the Talent to an open Job, excluding existing applications.",
-  "route": "/talent/:id",
+  "route": "/recruitment/talent/:id",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {
@@ -37,7 +37,7 @@ export const surface = {
   },
   "screen": "talent-profile",
   "navigation": {"panel": "add_application"},
-  "aliases": ["/applications/:applicationId/talent/:id", "/talent/:id/applications/:applicationId"],
+  "aliases": ["/recruitment/applications/:applicationId/talent/:id", "/recruitment/talent/:id/applications/:applicationId"],
   "returns": object("Current form values.", {
     "values": object("Current visible draft, not yet saved.", {
       channelSourceId:channelSourceField(),

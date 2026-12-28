@@ -3,7 +3,7 @@ import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 export const surface = {
   "description": "Create or edit Resume evaluation.",
-  "route": "/applications/:applicationId/talent/:id",
+  "route": "/recruitment/applications/:applicationId/talent/:id",
   "mode": "form",
   "query": ["activityId"],
   "params": object("Editable draft and record location.", {
@@ -55,7 +55,7 @@ export const surface = {
     }
   },
   "screen": "talent-profile",
-  "aliases": ["/talent/:id", "/talent/:id/applications/:applicationId"],
+  "aliases": ["/recruitment/talent/:id", "/recruitment/talent/:id/applications/:applicationId"],
   "navigation": {"tab": "resume_evaluation", "editor": "resume_evaluation"},
   "returns": object("Current form values.", {
     "values": object("Current visible draft, not yet saved.", {

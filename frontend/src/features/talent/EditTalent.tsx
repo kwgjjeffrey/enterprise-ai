@@ -27,7 +27,7 @@ export function EditTalent() {
       const {id:_id,...draft}=values;
       const result=await send<TalentDetail>(id?"/api/talent/"+id:"/api/talent",id?"PUT":"POST",draft);
       await request("/api/talent/"+result.id);
-      navigate("/talent/"+result.id+window.location.hash,{replace:true});
+      navigate("/recruitment/talent/"+result.id+window.location.hash,{replace:true});
       return {id:result.id};
     }},
     preparePatch:patch=>{if(upload.current)throw new Error("Wait for resume parsing to finish.");return patch;},

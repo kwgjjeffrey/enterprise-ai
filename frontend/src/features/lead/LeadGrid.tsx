@@ -38,7 +38,7 @@ export function LeadGrid({ rows, refresh }: { rows: LeadSummary[]; refresh: (lea
     }).catch(error => { setMessage(''); void action.run(async () => { throw error; }); });
   }
   const columns: Column<LeadSummary>[] = [
-    { key: 'profile', name: '', width: 64, frozen: true, renderCell: ({ row }) => <Link to={'/leads/' + row.id + hash} aria-label={'Open ' + row.name}>Open</Link> },
+    { key: 'profile', name: '', width: 64, frozen: true, renderCell: ({ row }) => <Link to={'/recruitment/leads/' + row.id + hash} aria-label={'Open ' + row.name}>Open</Link> },
     ...fields.map(([key, name]) => ({ key, name, width: key === 'email' ? 230 : 180, frozen: key === 'name', renderCell: key==='ownerId'?({row}: {row:LeadSummary})=><span>{people.data?.find(p=>p.id===row.ownerId)?.displayName??"—"}</span>:undefined, renderEditCell: ({row,onRowChange}:Parameters<NonNullable<Column<LeadSummary>["renderEditCell"]>>[0])=><SemanticControl autoFocus field={leadFields[key as keyof typeof leadFields]} value={row[key]} choices={key==="ownerId"?choices:undefined} disabled={key==="ownerId"&&people.loading} change={value=>onRowChange({...row,[key]:value},key==="ownerId")}/>, sortable: true })),
     { key: 'resume', name: 'Structured resume', width: 250, renderCell: ({ row }) => <span>{leadResumePreview(row.resume)}</span> },
     { key: 'status', name: 'Status', width: 120, renderCell: ({ row }) => row.convertedTalentId ? 'Converted' : 'Open' }

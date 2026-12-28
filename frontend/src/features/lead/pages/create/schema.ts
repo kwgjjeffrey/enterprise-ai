@@ -4,6 +4,6 @@ import {surface as main} from "@/features/lead/pages/create/views/main.schema";
 export const leadsCreatePage:PageSchema = {
   asset_path:"recruitment/leads/create", display_name:"Create lead", description:"Create lead.", default_view:"main",
   screen:"lead-editor",
-  invocation:{kind:"page",target:"recruitment",route:"/leads/new",handler:"recruitment/leads/create"},
+  invocation:{kind:"page",target:"recruitment",route:"/recruitment/leads/new",handler:"recruitment/leads/create"},
   views:{main},
 };

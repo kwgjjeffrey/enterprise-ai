@@ -391,7 +391,7 @@ fn safe_return(target: Option<String>) -> String {
                 && !s.contains('\\')
                 && s.bytes().all(|b| b.is_ascii() && !b.is_ascii_control())
         })
-        .unwrap_or_else(|| "/talent".to_owned())
+        .unwrap_or_else(|| "/recruitment/talent".to_owned())
 }
 
 pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {

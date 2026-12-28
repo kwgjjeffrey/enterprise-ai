@@ -5,8 +5,8 @@ import {object} from "@/lib/pages/fields";
 export const surface = {
   "screen": "talent-profile",
   "description": "Read actual test records for the selected Application.",
-  "route": "/applications/:applicationId/talent/:id",
-  "aliases": ["/talent/:id", "/talent/:id/applications/:applicationId"],
+  "route": "/recruitment/applications/:applicationId/talent/:id",
+  "aliases": ["/recruitment/talent/:id", "/recruitment/talent/:id/applications/:applicationId"],
   "navigation": {"tab": "test"},
   "query": [],
   "params": object("Application location.", {

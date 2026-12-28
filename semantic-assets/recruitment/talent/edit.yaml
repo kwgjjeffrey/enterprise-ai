@@ -171,7 +171,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /talent/:id/edit
+  route: /recruitment/talent/:id/edit
   handler: recruitment/talent/edit
   default_section: main
   surface: main

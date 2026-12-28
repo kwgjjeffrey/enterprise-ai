@@ -86,7 +86,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /tasks
+  route: /recruitment/tasks
   handler: recruitment/tasks/list
   default_section: main
   surface: main

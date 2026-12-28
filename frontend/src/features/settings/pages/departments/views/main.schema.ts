@@ -2,7 +2,7 @@ import {formView,object,text} from "@/lib/pages/fields";
 import {departmentField,departmentConfiguration} from "@/features/settings/department.schema";
 export const surface=formView(
   "Manage a shared department hierarchy. Select an existing department to edit or clear that selection to add one. Save explicitly. Moves update descendant and job paths atomically. Deletion rejects child departments and job references. Reload on concurrent edits.",
-  "/settings/departments",{
+  "/recruitment/settings/departments",{
     id:departmentField("Department to edit"),name:text("Department name",120),parentId:departmentField("Parent department"),
   },["name"],{
     actions:{

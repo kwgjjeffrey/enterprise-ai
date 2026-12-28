@@ -52,7 +52,7 @@ const icons: Record<string, LucideIcon> = {
 export function applicationAt(pathname: string) {
   return (
     all.find((app) =>
-      [app.home, ...("aliases" in app ? (app.aliases ?? []) : [])].some(
+      [app.home, ...(app.id === "ats" ? ["/recruitment"] : []), ...("aliases" in app ? (app.aliases ?? []) : [])].some(
         (path) => pathname === path || pathname.startsWith(path + "/"),
       ),
     ) ?? ats

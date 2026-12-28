@@ -49,7 +49,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /settings
+  route: /recruitment/settings
   handler: recruitment/settings/offices
   default_section: main
   surface: main

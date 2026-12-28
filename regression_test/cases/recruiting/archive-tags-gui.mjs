@@ -81,7 +81,7 @@ export async function run(ctx) {
   }
   try {
     await p.setViewportSize({ width: 1360, height: 900 });
-    await p.goto(origin + "/applications/" + f.applicationId + "/talent/" + f.talentId);
+    await p.goto(origin + "/recruitment/applications/" + f.applicationId + "/talent/" + f.talentId);
     await archive();
     const dialog = p.getByRole("dialog", { name: "Archive application", exact: true }),
       input = dialog.getByRole("textbox", { name: "Custom archive reasons", exact: true }),
@@ -199,7 +199,7 @@ export async function run(ctx) {
       "Candidate withdrew",
       "Narrow custom reason with a long label",
     ]);
-    await p.goto(origin + "/applications/" + f.applicationId + "/talent/" + f.talentId + "?tab=resume_evaluation");
+    await p.goto(origin + "/recruitment/applications/" + f.applicationId + "/talent/" + f.talentId + "?tab=resume_evaluation");
     await p.getByRole("button", { name: "Add evaluation", exact: true }).click();
     await p.getByRole("textbox", { name: "Custom reasons", exact: true }).waitFor();
     ctx.assert(

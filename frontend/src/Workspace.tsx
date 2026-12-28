@@ -135,7 +135,7 @@ function SemanticPageAccess({ children, initial, entry }: {
 }
 
 const sections = [
-  { path: "/tasks", label: "My Tasks", detail: "Task", icon: ClipboardList },
+  { path: "/recruitment/tasks", label: "My Tasks", detail: "Task", icon: ClipboardList },
   {
     path: talentListPage.invocation.route,
     label: talentListPage.display_name,
@@ -148,11 +148,11 @@ const sections = [
     detail: "Job",
     icon: BriefcaseBusiness,
   },
-  { path: "/applications", label: "Applications", detail: "Application", icon: ClipboardList },
-  { path: "/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
+  { path: "/recruitment/applications", label: "Applications", detail: "Application", icon: ClipboardList },
+  { path: "/recruitment/leads", label: "Leads", detail: "Lead", icon: UserRoundPlus },
   { path: "/semantics", label: "Semantics", detail: "Asset", icon: Database },
   { path: "/permissions", label: "Permission Center", detail: "Permissions", icon: ShieldCheck },
-  { path: "/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
+  { path: "/recruitment/settings", label: "Settings", detail: "Settings", icon: SettingsIcon },
 ];
 
 export function Workspace({ session }: { session?: SessionControls }) {
@@ -214,7 +214,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
   const section = sections.find(({path}) => location.pathname === path || location.pathname.startsWith(path + "/")) ?? sections[1];
   const isDetail = location.pathname.startsWith(section.path + "/");
   let detailLabel = section.detail;
-  if (!portablePage && location.pathname.includes("/applications/")) detailLabel = "Application";
+  if (!portablePage && location.pathname.includes("/recruitment/applications/")) detailLabel = "Application";
   else if (!portablePage && location.pathname.endsWith("/new"))
     detailLabel = "New " + section.detail.toLowerCase();
   else if (!portablePage && location.pathname.endsWith("/edit"))
@@ -243,7 +243,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
       main.removeEventListener("scroll", remember);
     };
   }, [location.pathname, location.search]);
-  const talentLink = { pathname: "/talent", hash: location.hash };
+  const talentLink = { pathname: "/recruitment/talent", hash: location.hash };
 
   useEffect(() => pageBridge.routeChanged(location.pathname), [pageBridge, location.pathname]);
 
@@ -479,7 +479,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
                           }
                         />
                       ))}
-                      <Route path="/applications/new" element={<Navigate to="/talent/new" replace />} />
+                      <Route path="/recruitment/applications/new" element={<Navigate to="/recruitment/talent/new" replace />} />
                       <Route
                         path="/semantics/import"
                         element={<Navigate to={{ pathname: "/semantics", hash: location.hash }} replace />}
