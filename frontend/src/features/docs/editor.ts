@@ -1,3 +1,5 @@
+import { PreviewBlock, blockText } from "./blocks";
+import type { Node as ProseNode } from "@tiptap/pm/model";
 import { OfficeReference, leafText } from "@/components/office-references/node";
 import type { Editor } from "@tiptap/react";
 import { TextSelection } from "@tiptap/pm/state";
@@ -32,6 +34,7 @@ export function extensions(sync: DocumentSync, userId: string) {
       },
     }),
     OfficeReference,
+    PreviewBlock,
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: true } }),
@@ -51,6 +54,10 @@ export function editorText(editor: Editor, until = Infinity) {
   const lines: string[] = [];
   editor.state.doc.descendants((node, position) => {
     if (position >= until) return false;
+    if (node.type.name === "previewBlock") {
+      lines.push(blockText(node.attrs.kind));
+      return false;
+    }
     if (node.isTextblock || node.type.name === "horizontalRule") {
       const size = Math.min(node.content.size, until - position - 1);
       lines.push(
@@ -116,9 +123,13 @@ export function reconcileCaret(editor: Editor, event: KeyboardEvent) {
   if (pos >= 0 && pos <= editor.state.doc.content.size) editor.commands.setTextSelection(pos);
 }
 
+function selectedLeaf(node:ProseNode) {
+  return node.type.name==="previewBlock" ? blockText(node.attrs.kind) : leafText(node);
+}
+
 export function selection(editor: Editor) {
   const { from, to } = editor.state.selection;
-  return { from, to, text: editor.state.doc.textBetween(from, to, "\n", leafText) };
+  return { from, to, text: editor.state.doc.textBetween(from, to, "\n", selectedLeaf) };
 }
 
 // A double click followed immediately by a shortcut can precede ProseMirror's

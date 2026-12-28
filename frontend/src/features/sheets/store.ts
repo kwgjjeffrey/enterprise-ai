@@ -51,8 +51,8 @@ async function write(path: string, data: object, method = "POST"): Promise<Recei
   }
 }
 
-export function createBook(title: string, tabs?: InitialTab[], mutationId = crypto.randomUUID()) {
-  return write("/api/sheets", { title, tabs, mutationId });
+export function createBook(title: string, tabs?: InitialTab[], mutationId = crypto.randomUUID(), folderId?:string) {
+  return write("/api/sheets", { title, tabs, mutationId,folderId });
 }
 export const spreadsheetRead = initialOfficeRead((id, _actor, signal) =>
   request<Snapshot>("/api/sheets/" + encodeURIComponent(id), { signal, timeoutMs: 30_000 }));

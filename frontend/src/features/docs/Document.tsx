@@ -49,6 +49,8 @@ import {
   reconcileCaret,
   selection,
 } from "./editor";
+import { InsertBlock } from "./BlockPicker";
+import { previewBlocks,insertBlock,removeBlock, type BlockKind } from "./blocks";
 import { Toolbar } from "./toolbar";
 import {
   Avatar,
@@ -413,6 +415,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
               text: editorText(editor),
               synced: !dirty && !blocked,
               headings: headings(editor),
+              blocks:previewBlocks(editor),
             },
             selection: selection(editor),
             comments:
@@ -428,6 +431,18 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
           }
         : undefined,
     actions: {
+      insertBlock: async values=>{
+        if(!editor||!sync.editable) throw new Error("This document is view only.");
+        await insertBlock(editor,{kind:values.blockKind as BlockKind,sourceId:String(values.sourceId)},info.id);
+        await sync.flush();
+        return sync.receipt;
+      },
+      removeBlock: async values=>{
+        if(!editor||!sync.editable) throw new Error("This document is view only.");
+        removeBlock(editor,{kind:values.blockKind as BlockKind,sourceId:String(values.sourceId)},Number(values.blockPosition));
+        await sync.flush();
+        return sync.receipt;
+      },
       rename: (values) => apply("rename", { title: values.title }),
       append: (values) => apply("append", { text: values.text }),
       replaceText: (values) => apply("replaceText", { text: values.text, find: values.find }),
@@ -580,6 +595,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
             </>
           )}
         </span>
+        <span className="docs-current-title truncate text-sm font-semibold">{info.title}</span>
         <div className="docs-spacer" />
         {peers.length > 0 && (
           <div className="docs-peers" aria-label="Also here">
@@ -703,7 +719,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
           </PopoverContent>
         </Popover>
       </div>
-      {sync.editable && <Toolbar editor={editor} show={show} />}
+      {sync.editable && <Toolbar editor={editor} show={show} insert={<InsertBlock form={form} focus={()=>editor.commands.focus()}/>} />}
       {state.storageUnavailable && dirty && (
         <p className="docs-alert">Offline recovery is unavailable. Keep this tab open until saved.</p>
       )}

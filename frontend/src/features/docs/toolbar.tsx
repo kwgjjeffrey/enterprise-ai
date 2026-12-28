@@ -131,10 +131,12 @@ const marks = [
 ];
 
 export function Toolbar({
+  insert,
   editor,
   show,
 }: {
   editor: Editor;
+  insert:ReactNode;
   show: (name: "link" | "edit", button: HTMLButtonElement) => void;
 }) {
   const state = useEditorState({
@@ -150,6 +152,8 @@ export function Toolbar({
   return (
     <div className="docs-toolbar" role="group" aria-label="Text formatting">
       <div className="docs-toolbar-inner">
+        {insert}
+        <i />
         <Tool title="Undo" disabled={!state.undo} run={() => editor.chain().focus().undo().run()}>
           <Undo2 />
         </Tool>

@@ -16,6 +16,31 @@ params:
     type: string
     description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
       alone never modifies a document.
+  blockKind:
+    type: string
+    description: Block source.
+    values:
+      - value: spreadsheet
+        description: Spreadsheet
+      - value: document
+        description: Document
+      - value: conversation
+        description: Conversation
+      - value: codex
+        description: Codex
+      - value: myflicker
+        description: MyFlicker
+      - value: workbuddy
+        description: WorkBuddy
+  sourceId:
+    type: string
+    description: File or conversation UUID, or the native thread ID of a local agent session.
+  blockSearch:
+    type: string
+    description: Search sources.
+  blockPosition:
+    type: integer
+    description: Position of a preview in document.blocks. Read again after an edit.
   find:
     type: string
     description: An exact phrase occurring once in one line. Include enough text to disambiguate it.
@@ -50,6 +75,10 @@ returns:
   values.title: Document title.
   values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
     alone never modifies a document.
+  values.blockKind: Block source.
+  values.sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+  values.blockSearch: Search sources.
+  values.blockPosition: Position of a preview in document.blocks. Read again after an edit.
   values.find: An exact phrase occurring once in one line. Include enough text to disambiguate it.
   values.personId: Account to share with or remove.
   values.role: Access.
@@ -70,6 +99,9 @@ returns:
   document.text: Live editor text with block boundaries, including local changes.
   document.synced: All local edits have been acknowledged by the server.
   document.commentCount: Number of open comments.
+  document.blocks[].kind: Source type.
+  document.blocks[].sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+  document.blocks[].position: Editor position for removeBlock.
   document.headings[].level: Heading level.
   document.headings[].text: Heading text.
   document.headings[].position: Position in the editor.
@@ -88,6 +120,27 @@ returns:
   versions[].name: Editor.
   versions[].changedAt: Edit time in Unix milliseconds.
 actions:
+  insertBlock:
+    description: Insert a linked preview at the caret using blockKind and sourceId. The source must be
+      accessible to the current user. Readers need independent access.
+    requires:
+      - blockKind
+      - sourceId
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  removeBlock:
+    description: Remove only the preview matching blockPosition, blockKind and sourceId from the current
+      document.
+    requires:
+      - blockKind
+      - sourceId
+      - blockPosition
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
   rename:
     description: Change the title only.
     requires:

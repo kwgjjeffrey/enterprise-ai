@@ -1,9 +1,10 @@
 # Generated from its page schema.ts. Do not edit.
 schema_version: 4
 type: page
-description: One Docs library for collaborative text documents and spreadsheets. Search all titles
-  and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it
-  immediately. The title is optional.
+description: Personal folder tree for collaborative documents and spreadsheets. Use folderId to list
+  direct children and create files there. Omit it to search the whole library. Filing does not
+  change file access. Search all titles and document bodies, then use kind and id to open the
+  appropriate editor. Creating a file opens it immediately. The title is optional.
 params:
   search:
     type: string
@@ -48,6 +49,23 @@ params:
   workbookId:
     type: string
     description: File to open or restore.
+  folderId:
+    type: string
+    description: Current folder UUID for browsing and creation, empty for all files.
+  folderName:
+    type: string
+    description: Folder name.
+  destination:
+    type: string
+    description: Folder UUID from folders, or root to remove a file or folder from its parent.
+  fileKind:
+    type: string
+    description: File to move.
+    values:
+      - value: document
+        description: Document
+      - value: spreadsheet
+        description: Spreadsheet
   title:
     type: string
     description: Document title.
@@ -72,12 +90,20 @@ returns:
   values.template: Spreadsheet template.
   values.documentTemplate: Document template.
   values.workbookId: File to open or restore.
+  values.folderId: Current folder UUID for browsing and creation, empty for all files.
+  values.folderName: Folder name.
+  values.destination: Folder UUID from folders, or root to remove a file or folder from its parent.
+  values.fileKind: File to move.
   values.title: Document title.
   values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
     alone never modifies a document.
   values.kind: File type.
+  folders[].id: Folder UUID.
+  folders[].name: Folder name.
+  folders[].parentId: Parent UUID or null for the root.
   items[].kind: Editor type. Use recruitment/docs/document for document or recruitment/sheets/workbook
     for spreadsheet.
+  items[].folderId: Folder UUID for this account, or null at the root.
   items[].updatedBy: Account that last changed the file.
   items[].cellCount: Number of populated or styled cells. Zero for text documents.
   items[].id: Document UUID.
@@ -95,6 +121,40 @@ returns:
     for spreadsheet.
   hasMore: Another page is available.
 actions:
+  createFolder:
+    description: Create a folder named folderName under folderId, or at the root if empty.
+    requires:
+      - folderName
+    returns:
+      id: Folder or file UUID.
+  renameFolder:
+    description: Rename folderId to folderName.
+    requires:
+      - folderId
+      - folderName
+    returns:
+      id: Folder or file UUID.
+  moveFolder:
+    description: Move folderId to destination without changing file permissions.
+    requires:
+      - folderId
+      - destination
+    returns:
+      id: Folder or file UUID.
+  removeFolder:
+    description: Remove folderId. Its files return to the root. Move subfolders out first.
+    requires:
+      - folderId
+    returns:
+      id: Folder or file UUID.
+  moveFile:
+    description: File the specified workbookId and fileKind under destination in your own library.
+    requires:
+      - workbookId
+      - fileKind
+      - destination
+    returns:
+      id: Folder or file UUID.
   create:
     description: Open a private spreadsheet. Optionally provide title and template.
     returns:

@@ -1835,6 +1835,34 @@
       "@/components/office-references/preview"
     ]
   },
+  "src/features/docs/BlockPicker.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "CirclePlus",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogTitle",
+      "Icon",
+      "Plus",
+      "SemanticControl",
+      "Sources",
+      "Tabs",
+      "div",
+      "p",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/navigation",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
   "src/features/docs/Docs.tsx": {
     "source": "business composition",
     "controls": [
@@ -1870,6 +1898,7 @@
       "Eye",
       "History",
       "HistoryPanel",
+      "InsertBlock",
       "Link",
       "ListTree",
       "LoaderCircle",
@@ -1933,19 +1962,18 @@
       "FileSpreadsheet",
       "FileText",
       "FirstPage",
+      "Folder",
       "FolderOpen",
       "Icon",
       "ImportSpreadsheet",
+      "LibraryTree",
       "Link",
       "LoaderCircle",
       "RotateCcw",
-      "Search",
       "SemanticControl",
-      "X",
-      "b",
       "div",
       "h1",
-      "i",
+      "nav",
       "p",
       "section",
       "span",
@@ -1956,6 +1984,74 @@
       "../sheets/schema",
       "./schema",
       "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/docs/LibraryTree.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ChevronRight",
+      "CirclePlus",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogTitle",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+      "Ellipsis",
+      "FileSpreadsheet",
+      "FileText",
+      "FolderDialog",
+      "FolderInput",
+      "FolderPlus",
+      "Icon",
+      "Library",
+      "PanelLeft",
+      "Pencil",
+      "Search",
+      "SemanticControl",
+      "Trash2",
+      "Tree",
+      "X",
+      "aside",
+      "div",
+      "form",
+      "kbd",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/dropdown-menu"
+    ]
+  },
+  "src/features/docs/blocks.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "ChevronDown",
+      "Icon",
+      "NodeViewWrapper",
+      "Preview",
+      "ReferenceContent",
+      "RefreshCw",
+      "X",
+      "a",
+      "div",
+      "header",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
       "@/components/ui/button"
     ]
   },

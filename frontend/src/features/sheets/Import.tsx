@@ -45,9 +45,11 @@ async function importFile(file: File) {
 
 export function ImportSpreadsheet({
   disabled,
+  folderId,
   onCreated,
 }: {
   disabled: boolean;
+  folderId?:string;
   onCreated: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -62,9 +64,9 @@ export function ImportSpreadsheet({
     setImportError("");
     try {
       const { title, tabs } = await importFile(file);
-      const name = "import:" + file.name + ":" + file.size + ":" + file.lastModified;
+      const name = "import:" + folderId + ":" + file.name + ":" + file.size + ":" + file.lastModified;
       if (operation.current?.name !== name) operation.current = { name, id: crypto.randomUUID() };
-      const saved = await createBook(title, tabs, operation.current.id);
+      const saved = await createBook(title, tabs, operation.current.id,folderId);
       operation.current = null;
       setOpen(false);
       onCreated(saved.id);

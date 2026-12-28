@@ -1,5 +1,5 @@
 import { DocumentScreen, Workbook } from "@/screens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -13,8 +13,7 @@ import {
   ChartColumn,
   Users,
   TableProperties,
-  Search,
-  X,
+  Folder,
   RotateCcw,
   LoaderCircle,
 } from "lucide-react";
@@ -25,22 +24,31 @@ import { libraryPath, useDocsIntent, useDocsVisit } from "@/lib/docs-navigation"
 import { usePageTransition } from "@/lib/page-transition";
 import { useOfficeEvents, useOfficeConnection } from "@/lib/office-events";
 import { readParams } from "@/lib/pages/contract";
-import { usePageForm } from "@/lib/pages/use-form";
+import { usePageForm, type FormController } from "@/lib/pages/use-form";
 import { pageUrl } from "@/lib/pages/navigation";
 import { sheetsPage, workbookPage } from "../sheets/schema";
 import { createBook, restoreBook, spreadsheetRead } from "../sheets/store";
 import { templateData, templateTitles } from "../sheets/templates";
 import { ImportSpreadsheet } from "../sheets/Import";
 import type { Template } from "../sheets/model";
+import { useOfficeResource } from "@/lib/office-resource";
+import { LibraryTree } from "./LibraryTree";
+import {
+  ancestors,
+  destinations,
+  filingActions,
+  type Kind,
+  type LibraryItem,
+  type Files,
+  type FileKey,
+} from "./filing";
 import { docPage, docsPage } from "./schema";
 import { FirstPage, type Creation } from "./FirstPage";
 import { forgetInput, interruptedInputs, readOpening, stageOpening } from "./opening";
-import { documentPath, errorMessage, write, type Item, type Receipt, type Result } from "./network";
+import { documentPath, errorMessage, write, type Receipt } from "./network";
 import "./docs.css";
+import "./library.css";
 
-type Kind = "document" | "spreadsheet";
-type LibraryItem = Item & { kind: Kind; cellCount: number; updatedBy: string };
-type Files = Result<LibraryItem> & { types: Kind[]; creatable: Kind[] };
 const templates = [
   { key: "meeting", kind: "document", name: "Meeting notes", Icon: NotebookPen },
   { key: "brief", kind: "document", name: "Project brief", Icon: ListChecks },
@@ -144,7 +152,18 @@ function DocumentRow({
   );
 }
 
-export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; userId: string }) {
+export function DocumentLibrary({
+  legacy = false,
+  userId,
+  active,
+  children,
+}: {
+  legacy?: boolean;
+  userId: string;
+  active?: FileKey;
+  children?: ReactNode;
+}) {
+  const [mobile, setMobile] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const transition = usePageTransition();
@@ -168,9 +187,9 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   const refresh = useRef<() => void>(undefined);
   const [results, setResults] = useState<{ path: string; data?: Files; error?: string }>();
   const [initial] = useState(() => {
-    const params = readParams(contract.views.main, new URLSearchParams(location.search));
+    const params = readParams(contract.views.main, new URLSearchParams(active ? "" : location.search));
     return Object.fromEntries(
-      [keys.search, keys.cursor, "scope", "kind"].map((name) => [name, params[name]]),
+      [keys.search, keys.cursor, "scope", "kind", "folderId"].map((name) => [name, params[name]]),
     );
   });
   const operation = useRef<{ payload: string; key: ReturnType<typeof crypto.randomUUID> } | null>(null);
@@ -178,6 +197,8 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   let loaded: Files | undefined;
   function enter(kind: Kind, id: string, created = false) {
     if (!mounted.current) return;
+    setMobile(false);
+    if (active?.id === id && active.kind === kind) return;
     (kind === "document" ? DocumentScreen : Workbook).preload();
     const fileTicket = kind === "spreadsheet" ? spreadsheetRead.start(id, userId) : undefined;
     navigate(fileUrl(kind, id) + window.location.hash, { state: { created, fileTicket } });
@@ -189,12 +210,13 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   }
   function create(kind: Kind) {
     return async (values: Record<string, unknown>, invocation?: unknown) => {
+      const folderId = String(values.folderId) || undefined;
       const template = String(values[keys[kind]]);
       const defaultTitle =
         templates.find((t) => t.key === template)?.name ??
         (kind === "spreadsheet" ? "Untitled spreadsheet" : "Untitled document");
       const title = String(values.title).trim() || defaultTitle;
-      if (!invocation && kind === "document" && template === "blank") {
+      if (!active && !invocation && kind === "document" && template === "blank") {
         const key = resume.current ?? crypto.randomUUID();
         resume.current = key;
         const cancel = new AbortController();
@@ -210,6 +232,7 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
               title,
               text: "",
               template,
+              folderId,
               operationId: key,
             },
             { signal: cancel.signal },
@@ -248,7 +271,7 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
           throw error;
         }
       }
-      const payload = JSON.stringify([kind, title, template, values.text]);
+      const payload = JSON.stringify([kind, title, template, values.text, folderId]);
       if (operation.current?.payload !== payload) operation.current = { payload, key: crypto.randomUUID() };
       const key = operation.current.key;
       (kind === "document" ? DocumentScreen : Workbook).preload();
@@ -258,17 +281,29 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
               title,
               text: values.text,
               template,
+              folderId,
               operationId: key,
             })
-          : await createBook(title, templateData(template as Template), key);
+          : await createBook(title, templateData(template as Template), key, folderId);
       operation.current = null;
       enter(kind, saved.id, true);
       return saved;
     };
   }
-  const form = usePageForm({
+  function choose(folderId: string) {
+    setMobile(false);
+    if (active) {
+      navigate({
+        pathname: legacy ? "/sheets" : "/docs",
+        search: folderId ? "?folderId=" + folderId : "",
+        hash: location.hash,
+      });
+    } else form.change({ folderId, [keys.search]: "", scope: "all", kind: "all", [keys.cursor]: first });
+  }
+  const form: FormController = usePageForm({
     page: contract,
-    enabled: !creation,
+    enabled: !active && !creation,
+    options: () => ({ folders: destinations(loaded?.folders ?? []) }),
     view: "main",
     initial,
     loaded: () => {
@@ -278,10 +313,19 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     },
     error: creation ? undefined : results?.error,
     preparePatch: (patch, current) =>
-      [keys.search, "scope", "kind"].some((field) => field in patch && patch[field] !== current[field])
+      [keys.search, "scope", "kind", "folderId"].some(
+        (field) => field in patch && patch[field] !== current[field],
+      )
         ? { [keys.cursor]: first, ...patch }
         : patch,
     actions: {
+      ...filingActions(
+        keys.id,
+        () => refresh.current?.(),
+        () => {
+          if (!active) choose("");
+        },
+      ),
       create: create(legacy ? "spreadsheet" : "document"),
       [legacy ? "createDocument" : "createSpreadsheet"]: create(legacy ? "document" : "spreadsheet"),
       open: async (values) => {
@@ -310,15 +354,23 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   const original = String(form.values.scope);
   const scope = original === "owned" ? "mine" : original === "trash" ? "archived" : original;
   const kind = String(form.values.kind);
+  const folderId = active ? "" : String(form.values.folderId);
   const query = new URLSearchParams();
+  if (folderId) query.set("folderId", folderId);
   if (q) query.set(keys.search, q);
   if (scope !== "all") query.set("scope", original);
   if (kind !== "all") query.set("kind", kind);
   if (cursor !== first) query.set(keys.cursor, String(cursor));
   const search = query.toString();
-  const path = libraryPath(q, scope, kind, offset);
+  const path = libraryPath(q, scope, kind, offset) + (folderId ? "&folderId=" + folderId : "");
+  const treePath = libraryPath(q, "all", "all", 0);
+  const root = useOfficeResource<Files>(treePath === path ? null : treePath, userId, 350);
   loaded = results?.path === path ? results.data : undefined;
-  const reloadSoon = () => refresh.current?.();
+  const reloadSoon = () => {
+    refresh.current?.();
+    root.refresh();
+  };
+  useOfficeEvents("folders", reloadSoon);
   useOfficeEvents("docs", reloadSoon);
   useOfficeEvents("sheets", reloadSoon);
   useEffect(() => {
@@ -329,7 +381,7 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     };
   }, []);
   useEffect(() => {
-    if (search !== window.location.search.slice(1))
+    if (!active && search !== window.location.search.slice(1))
       navigate({ pathname: location.pathname, search, hash: window.location.hash }, { replace: true });
   }, [search, navigate, location.pathname]);
   useEffect(() => {
@@ -337,7 +389,8 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     const { signal } = controller;
     // A reconnect or write during a slow read must not abort that read and
     // restart the wait. Publish its result and reconcile the burst once.
-    let running = false, queued = false;
+    let running = false,
+      queued = false;
     let timer: number | undefined;
     function schedule() {
       if (running) queued = true;
@@ -348,7 +401,8 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
       running = true;
       queued = false;
       try {
-        const data = await (visit?.take<Files>(path, signal) ?? request<Files>(path, { signal }));
+        const data = await ((!active ? visit?.take<Files>(path, signal) : undefined) ??
+          request<Files>(path, { signal }));
         if (!signal.aborted) setResults({ path, data });
       } catch (error) {
         if (!signal.aborted) setResults({ path, error: errorMessage(error) });
@@ -359,7 +413,7 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
     }
     // If the socket's initial sync came before the library module, an
     // embedded first read can predate that sync. Reconcile after paint.
-    const catchUp = visit?.hasEntry(path) && connection === "online";
+    const catchUp = !active && visit?.hasEntry(path) && connection === "online";
     refresh.current = schedule;
     if (q) timer = window.setTimeout(load, 180);
     else {
@@ -374,16 +428,17 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
   }, [path, visit]);
 
   useEffect(() => {
-    if (results?.data) visit?.restoreFocus();
+    if (!active && results?.data) visit?.restoreFocus();
   }, [results?.data, visit]);
   const supported = results?.data?.creatable ?? [];
   const canDocument = supported.includes("document");
   const canSheet = supported.includes("spreadsheet");
   const available = templates.filter((t) => supported.includes(t.kind));
-  function start(kind: Kind, template = "blank", text = "") {
+  function start(kind: Kind, template = "blank", text = "", target = folderId) {
+    setMobile(false);
     const action =
       kind === "document" ? (legacy ? "createDocument" : "create") : legacy ? "create" : "createSpreadsheet";
-    void form.run(action, { [keys[kind]]: template, title: "", text }).catch(() => {});
+    void form.run(action, { [keys[kind]]: template, title: "", text, folderId: target }).catch(() => {});
   }
   if (creation)
     return (
@@ -403,210 +458,274 @@ export function DocumentLibrary({ legacy = false, userId }: { legacy?: boolean; 
         }}
       />
     );
+  const folders = loaded?.folders ?? [];
+  const chain = ancestors(folders, folderId);
+  const current = chain.at(-1);
+  const subfolders =
+    scope === "all" && !q && kind === "all" && page === 1
+      ? folders.filter((f) => f.parentId === (folderId || null))
+      : [];
+  const treeData = treePath === path ? loaded : root.data;
   return (
-    <div className="docs-app docs-library">
-      <div className="docs-library-body">
-        <div className="docs-library-heading">
-          <h1>Docs</h1>
-          <div className="docs-create">
-            {form.pending && (
-              <span role="status" aria-label="Opening file">
-                <LoaderCircle size={16} className="animate-spin" />
-              </span>
-            )}
-            {canSheet && (
-              <ImportSpreadsheet disabled={form.pending} onCreated={(id) => enter("spreadsheet", id, true)} />
-            )}
-            {canDocument && (
-              <Button disabled={form.pending} onClick={() => start("document")}>
-                <FileText />
-                New document
-              </Button>
-            )}
-            {canSheet && (
-              <Button
-                disabled={form.pending}
-                variant="outline"
-                onPointerEnter={Workbook.preload}
-                onFocus={Workbook.preload}
-                onClick={() => start("spreadsheet")}
-              >
-                <FileSpreadsheet />
-                New spreadsheet
-              </Button>
-            )}
-          </div>
-        </div>
-        {canDocument &&
-          drafts.map((recovery) => (
-            <div className="docs-alert" key={recovery.key}>
-              <span>Unsaved draft · {recovery.text.slice(0, 60)}</span>
-              <Button
-                size="sm"
-                disabled={form.pending}
-                onClick={() => {
-                  resume.current = recovery.key;
-                  start("document", "blank", recovery.text);
-                }}
-              >
-                Resume draft
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  forgetInput(userId, recovery.key);
-                  setDrafts(interruptedInputs(userId));
-                }}
-              >
-                Discard draft
-              </Button>
-            </div>
-          ))}
-        {form.error && !results?.error && (
-          <p className="docs-error" role="alert">
-            {form.error}
-          </p>
-        )}
-        {available.length > 0 && (
-          <div className="docs-templates" aria-label="Document templates">
-            {available.map(({ key, kind, name, Icon }) => (
-              <Button
-                key={key}
-                variant="outline"
-                className="docs-template"
-                data-kind={kind}
-                data-template={key}
-                onPointerEnter={kind === "document" ? DocumentScreen.preload : Workbook.preload}
-                disabled={form.pending}
-                onClick={() => start(kind, key)}
-              >
-                <span className="docs-preview" aria-hidden="true">
-                  <span className="docs-preview-paper">
-                    {kind === "document" ? (
-                      <>
-                        <b />
-                        <i />
-                        <i />
-                        <i />
-                        <b />
-                        <i />
-                      </>
-                    ) : (
-                      <span className="docs-preview-table" />
-                    )}
-                  </span>
-                </span>
-                <span className="docs-template-label">
-                  <Icon />
-                  {name}
-                </span>
-              </Button>
-            ))}
-          </div>
-        )}
-        <div className="docs-filters">
-          <SemanticControl field={fields.scope} value={original} change={(scope) => form.change({ scope })} />
-          <div className="docs-find">
-            <SemanticControl field={fields.kind} value={kind} change={(kind) => form.change({ kind })} />
-            <div className="docs-search">
-              <Search aria-hidden="true" size={16} />
-              <SemanticControl
-                field={fields[keys.search]}
-                value={q}
-                change={(q) => form.change({ [keys.search]: q })}
-              />
-              {!q && <span aria-hidden="true">Search documents</span>}
-              {q && (
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label="Clear search"
-                  onClick={() => form.change({ [keys.search]: "" })}
-                >
-                  <X />
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-        <section className="docs-rows" aria-label="Document list">
-          {results?.error ? (
-            <div className="docs-empty" role="alert">
-              <p>{results.error}</p>
-              <Button variant="outline" onClick={reloadSoon}>
-                Retry
-              </Button>
-            </div>
-          ) : !loaded ? (
-            <div className="docs-empty" role="status">
-              Loading documents…
-            </div>
-          ) : loaded.items.length ? (
-            <>
-              <div className="docs-row docs-labels" aria-hidden="true">
-                <span />
-                <span>Name</span>
-                <span className="docs-owner">Owner</span>
-                <span className="docs-role">Access</span>
-                <span>Last edited</span>
+    <div
+      className="docs-app library-workspace"
+      data-navigation={mobile}
+      onKeyDown={(event) => {
+        if (
+          mobile &&
+          event.key === "Escape" &&
+          !event.defaultPrevented &&
+          !document.querySelector('[role="dialog"],[role="menu"]')
+        )
+          setMobile(false);
+      }}
+    >
+      <LibraryTree
+        data={treeData}
+        error={treePath === path ? results?.error : root.error}
+        active={active}
+        choose={choose}
+        form={form}
+        folderId={folderId}
+        searchField={keys.search}
+        fileField={keys.id}
+        start={(kind, target) => start(kind, "blank", "", target)}
+        retry={reloadSoon}
+        open={enter}
+        mobile={mobile}
+        toggle={() => setMobile((v) => !v)}
+      />
+      <div className="library-main">
+        {active ? (
+          children
+        ) : (
+          <div className="docs-app docs-library">
+            <div className="docs-library-body">
+              <div className="docs-library-heading">
+                <div className="library-title">
+                  {current && (
+                    <nav aria-label="Folder path">
+                      <Button variant="link" size="xs" onClick={() => choose("")}>
+                        All files
+                      </Button>
+                      {chain.slice(0, -1).map((folder) => (
+                        <span key={folder.id}>
+                          <ChevronRight size={13} />
+                          <Button size="xs" variant="link" onClick={() => choose(folder.id)}>
+                            {folder.name}
+                          </Button>
+                        </span>
+                      ))}
+                    </nav>
+                  )}
+                  <h1 aria-label={current?.name ?? "Docs"}>
+                    {current?.name ?? (q ? "Search results" : "All files")}
+                  </h1>
+                </div>
+                <div className="docs-create">
+                  {form.pending && (
+                    <span role="status" aria-label="Opening file">
+                      <LoaderCircle size={16} className="animate-spin" />
+                    </span>
+                  )}
+                  {canSheet && (
+                    <ImportSpreadsheet
+                      folderId={folderId || undefined}
+                      disabled={form.pending}
+                      onCreated={(id) => enter("spreadsheet", id, true)}
+                    />
+                  )}
+                  {canDocument && (
+                    <Button disabled={form.pending} onClick={() => start("document")}>
+                      <FileText />
+                      New document
+                    </Button>
+                  )}
+                  {canSheet && (
+                    <Button
+                      disabled={form.pending}
+                      variant="outline"
+                      onPointerEnter={Workbook.preload}
+                      onFocus={Workbook.preload}
+                      onClick={() => start("spreadsheet")}
+                    >
+                      <FileSpreadsheet />
+                      New spreadsheet
+                    </Button>
+                  )}
+                </div>
               </div>
-              {loaded.items.map((item) => (
-                <DocumentRow
-                  key={item.kind + item.id}
-                  item={item}
-                  open={() => enter(item.kind, item.id)}
-                  hash={location.hash}
-                  busy={form.pending}
-                  restore={() => void form.run("restore", { [keys.id]: item.id }).catch(() => {})}
+              {canDocument &&
+                drafts.map((recovery) => (
+                  <div className="docs-alert" key={recovery.key}>
+                    <span>Unsaved draft · {recovery.text.slice(0, 60)}</span>
+                    <Button
+                      size="sm"
+                      disabled={form.pending}
+                      onClick={() => {
+                        resume.current = recovery.key;
+                        start("document", "blank", recovery.text);
+                      }}
+                    >
+                      Resume draft
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        forgetInput(userId, recovery.key);
+                        setDrafts(interruptedInputs(userId));
+                      }}
+                    >
+                      Discard draft
+                    </Button>
+                  </div>
+                ))}
+              {form.error && !results?.error && (
+                <p className="docs-error" role="alert">
+                  {form.error}
+                </p>
+              )}
+              {available.length > 0 && (
+                <div className="docs-templates" aria-label="Document templates">
+                  {available.map(({ key, kind, name, Icon }) => (
+                    <Button
+                      key={key}
+                      variant="outline"
+                      className="docs-template"
+                      data-kind={kind}
+                      data-template={key}
+                      onPointerEnter={kind === "document" ? DocumentScreen.preload : Workbook.preload}
+                      disabled={form.pending}
+                      onClick={() => start(kind, key)}
+                    >
+                      <span className="docs-template-label">
+                        <Icon />
+                        {name}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {subfolders.length > 0 && (
+                <div className="library-directories">
+                  {subfolders.map((folder) => (
+                    <Button
+                      key={folder.id}
+                      variant="outline"
+                      title={folder.name}
+                      onClick={() => choose(folder.id)}
+                    >
+                      <Folder />
+                      <span>{folder.name}</span>
+                      <ChevronRight />
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <div className="docs-filters">
+                <SemanticControl
+                  field={fields.scope}
+                  value={original}
+                  change={(scope) => form.change({ scope })}
                 />
-              ))}
-            </>
-          ) : (
-            <div className="docs-empty">
-              <FolderOpen size={28} strokeWidth={1.4} />
-              <strong>
-                {q
-                  ? "No matching documents"
-                  : scope === "shared"
-                    ? "Nothing shared with you yet"
-                    : scope === "archived"
-                      ? "Your archive is empty"
-                      : "No documents yet"}
-              </strong>
-              {q ? (
-                <Button variant="link" onClick={() => form.change({ [keys.search]: "" })}>
-                  Clear search
-                </Button>
-              ) : (
-                scope !== "shared" &&
-                scope !== "archived" &&
-                available.length > 0 && <p>Create a file or choose a template above.</p>
+                <div className="docs-find">
+                  <SemanticControl
+                    field={fields.kind}
+                    value={kind}
+                    change={(kind) => form.change({ kind })}
+                  />
+                </div>
+              </div>
+              <section className="docs-rows" aria-label="Document list">
+                {results?.error ? (
+                  <div className="docs-empty" role="alert">
+                    <p>{results.error}</p>
+                    {folderId && (
+                      <Button variant="link" onClick={() => choose("")}>
+                        All files
+                      </Button>
+                    )}
+                    <Button variant="outline" onClick={reloadSoon}>
+                      Retry
+                    </Button>
+                  </div>
+                ) : !loaded ? (
+                  <div className="docs-empty" role="status">
+                    Loading documents…
+                  </div>
+                ) : loaded.items.length ? (
+                  <>
+                    <div className="docs-row docs-labels" aria-hidden="true">
+                      <span />
+                      <span>Name</span>
+                      <span className="docs-owner">Owner</span>
+                      <span className="docs-role">Access</span>
+                      <span>Last edited</span>
+                    </div>
+                    {loaded.items.map((item) => (
+                      <DocumentRow
+                        key={item.kind + item.id}
+                        item={item}
+                        open={() => enter(item.kind, item.id)}
+                        hash={location.hash}
+                        busy={form.pending}
+                        restore={() => void form.run("restore", { [keys.id]: item.id }).catch(() => {})}
+                      />
+                    ))}
+                  </>
+                ) : (
+                  <div className="docs-empty">
+                    <FolderOpen size={28} strokeWidth={1.4} />
+                    <strong>
+                      {q
+                        ? "No matching documents"
+                        : scope === "shared"
+                          ? "Nothing shared with you yet"
+                          : scope === "archived"
+                            ? "Your archive is empty"
+                            : current
+                              ? "No files in this folder"
+                              : "No documents yet"}
+                    </strong>
+                    {q ? (
+                      <Button variant="link" onClick={() => form.change({ [keys.search]: "" })}>
+                        Clear search
+                      </Button>
+                    ) : (
+                      scope !== "shared" &&
+                      scope !== "archived" &&
+                      available.length > 0 && <p>Create a file or choose a template above.</p>
+                    )}
+                  </div>
+                )}
+              </section>
+              {(page > 1 || loaded?.more) && (
+                <div className="docs-pages">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 1}
+                    onClick={() =>
+                      form.change({ [keys.cursor]: Math.max(first, cursor - (legacy ? 50 : 1)) })
+                    }
+                  >
+                    <ArrowLeft />
+                    Previous
+                  </Button>
+                  <span>Page {page}</span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!loaded?.more}
+                    onClick={() => form.change({ [keys.cursor]: cursor + (legacy ? 50 : 1) })}
+                  >
+                    Next
+                    <ArrowRight />
+                  </Button>
+                </div>
               )}
             </div>
-          )}
-        </section>
-        {(page > 1 || loaded?.more) && (
-          <div className="docs-pages">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page === 1}
-              onClick={() => form.change({ [keys.cursor]: Math.max(first, cursor - (legacy ? 50 : 1)) })}
-            >
-              <ArrowLeft />
-              Previous
-            </Button>
-            <span>Page {page}</span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={!loaded?.more}
-              onClick={() => form.change({ [keys.cursor]: cursor + (legacy ? 50 : 1) })}
-            >
-              Next
-              <ArrowRight />
-            </Button>
           </div>
         )}
       </div>

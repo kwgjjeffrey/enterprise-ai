@@ -26,6 +26,7 @@ const fileKind = {
 };
 const snippet = object("Accessible file in the Docs library.", {
   kind: fileKind,
+  folderId: { type: ["string", "null"], description: "Folder UUID for this account, or null at the root." },
   updatedBy: string("Account that last changed the file."),
   cellCount: integer("Number of populated or styled cells. Zero for text documents."),
   id,
@@ -48,7 +49,7 @@ const version = integer("Revision to preview or restore.");
 const accessRevision = integer("Revision of this document's sharing list.");
 const commentId = string("Document comment UUID.");
 export const libraryDescription =
-  "One Docs library for collaborative text documents and spreadsheets. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.";
+  "Personal folder tree for collaborative documents and spreadsheets. Use folderId to list direct children and create files there. Omit it to search the whole library. Filing does not change file access. Search all titles and document bodies, then use kind and id to open the appropriate editor. Creating a file opens it immediately. The title is optional.";
 const sheetTitle = object("Saved spreadsheet.", {
   id,
   revision,
@@ -114,11 +115,20 @@ export function libraryView(legacy: boolean) {
         fileId,
       };
   const target = legacy ? "workbookId" : "fileId";
+  const filed = object("Organized folder or file.", { id: identifier("Folder or file UUID") });
   return formView(
     libraryDescription,
     legacy ? "/sheets" : "/docs",
     {
       ...fields,
+      folderId: identifier("Current folder UUID for browsing and creation, empty for all files"),
+      folderName: text("Folder name", 120),
+      destination: text("Destination", 36, {
+        default: "root",
+        description: "Folder UUID from folders, or root to remove a file or folder from its parent.",
+        ui: { label: "Destination", widget: "select" },
+      }),
+      fileKind: choice("File to move", { document: "Document", spreadsheet: "Spreadsheet" }, "document"),
       title,
       text: body,
       kind: choice(
@@ -130,6 +140,37 @@ export function libraryView(legacy: boolean) {
     [],
     {
       actions: {
+        createFolder: {
+          label: "New folder",
+          description: "Create a folder named folderName under folderId, or at the root if empty.",
+          requires: ["folderName"],
+          returns: filed,
+        },
+        renameFolder: {
+          label: "Rename folder",
+          description: "Rename folderId to folderName.",
+          requires: ["folderId", "folderName"],
+          returns: filed,
+        },
+        moveFolder: {
+          label: "Move folder",
+          description: "Move folderId to destination without changing file permissions.",
+          requires: ["folderId", "destination"],
+          returns: filed,
+        },
+        removeFolder: {
+          label: "Remove folder",
+          description: "Remove folderId. Its files return to the root. Move subfolders out first.",
+          requires: ["folderId"],
+          returns: filed,
+        },
+        moveFile: {
+          label: "Move file",
+          description:
+            "File the specified " + target + " and fileKind under destination in your own library.",
+          requires: [target, "fileKind", "destination"],
+          returns: filed,
+        },
         create: legacy ? sheetAction : docAction,
         [legacy ? "createDocument" : "createSpreadsheet"]: legacy ? docAction : sheetAction,
         open: {
@@ -150,6 +191,14 @@ export function libraryView(legacy: boolean) {
         },
       },
       returns: object("Current Docs library.", {
+        folders: list(
+          "Personal folder tree, including empty folders.",
+          object("Folder.", {
+            id: identifier("Folder UUID"),
+            name: string("Folder name."),
+            parentId: { type: ["string", "null"], description: "Parent UUID or null for the root." },
+          }),
+        ),
         items: list("Up to 50 files ordered by last edit.", snippet),
         types: list("Visible file types.", fileKind),
         creatable: list("Creatable file types.", fileKind),
@@ -158,6 +207,17 @@ export function libraryView(legacy: boolean) {
     },
   );
 }
+export const blockKinds = {
+  spreadsheet: "Spreadsheet",
+  document: "Document",
+  conversation: "Conversation",
+  codex: "Codex",
+  myflicker: "MyFlicker",
+  workbuddy: "WorkBuddy",
+};
+const blockId = text("Source ID", 200, {
+  description: "File or conversation UUID, or the native thread ID of a local agent session.",
+});
 const editing =
   "Read or edit the open collaborative Docs document. Read document.text and selection before editing. Changes apply to the same document and named access list used by the editor. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
 
@@ -191,6 +251,16 @@ export const docPage: PageSchema = {
         id,
         title,
         text: body,
+        blockKind: choice("Block source", blockKinds, "spreadsheet"),
+        sourceId: blockId,
+        blockSearch: text("Search sources", 180, {
+          ui: { label: "Search sources", widget: "text", placeholder: "Search sources" },
+        }),
+        blockPosition: {
+          ...integer("Position of a preview in document.blocks. Read again after an edit."),
+          default: 0,
+          minimum: 0,
+        },
         find: text("Exact phrase", 4096, {
           description: "An exact phrase occurring once in one line. Include enough text to disambiguate it.",
         }),
@@ -205,6 +275,20 @@ export const docPage: PageSchema = {
       ["id"],
       {
         actions: {
+          insertBlock: {
+            label: "Insert block",
+            description:
+              "Insert a linked preview at the caret using blockKind and sourceId. The source must be accessible to the current user. Readers need independent access.",
+            requires: ["blockKind", "sourceId"],
+            returns: receipt,
+          },
+          removeBlock: {
+            label: "Remove block",
+            description:
+              "Remove only the preview matching blockPosition, blockKind and sourceId from the current document.",
+            requires: ["blockKind", "sourceId", "blockPosition"],
+            returns: receipt,
+          },
           rename: {
             label: "Rename",
             requires: ["title"],
@@ -292,6 +376,14 @@ export const docPage: PageSchema = {
             text: string("Live editor text with block boundaries, including local changes."),
             synced: flag("All local edits have been acknowledged by the server."),
             commentCount: integer("Number of open comments."),
+            blocks: list(
+              "Live preview locators in document order. Resolve content with your own permissions.",
+              object("Inline preview.", {
+                kind: { ...string("Source type."), enum: Object.keys(blockKinds) },
+                sourceId: blockId,
+                position: integer("Editor position for removeBlock."),
+              }),
+            ),
             headings: list(
               "Current document outline.",
               object("A heading.", {
