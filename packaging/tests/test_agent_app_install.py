@@ -63,6 +63,20 @@ class SharedInstall(unittest.TestCase):
         self.assertFalse((self.root / ".agents/skills/agent-app-builder").exists())
         self.assertEqual(len(list(self.root.glob(".local/share/agent-apps/apps/*/active.json"))), 1)
 
+    def test_standalone_page_uses_its_build_label(self):
+        fixture = self.root / "fixture"
+        release = json.loads(fixture.read_text())
+        app = release["manifest"]
+        app["version"] = "page-" + app["components"]["page"]["buildId"].replace("-", "")
+        app["components"]["page"]["version"] = "v1"
+        release["digest"] = hashlib.sha256(json.dumps(app, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        fixture.write_text(json.dumps(release))
+        pin = base64.urlsafe_b64encode(bytes.fromhex("01"*32 + release["digest"])).decode().rstrip("=")
+        self.assertNotEqual(self.command("owner/notes@v2#" + pin).returncode, 0)
+        result = self.command("owner/notes@v1#" + pin)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn(b"Installed owner/notes@v1 (page)", result.stdout)
+
     def test_invalid_target_never_installs(self):
         self.assertNotEqual(self.command(self.ref[:-1]).returncode, 0)
         self.assertFalse((self.root / "calls").exists())
