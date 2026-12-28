@@ -27,14 +27,17 @@ def install(reference):
     from utils.app_files import require
 
     name, _, pin = reference.partition("#")
-    require(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,47}/[a-z0-9][a-z0-9_-]{0,63}@[0-9]+\.[0-9]+\.[0-9]+", name)
+    require(re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,47}/[a-z0-9_-]{1,64}@[a-z0-9._-]{1,64}", name)
             and re.fullmatch(r"[a-zA-Z0-9_-]{86}", pin), "Invalid invitation. Copy the complete command.")
     raw = base64.urlsafe_b64decode(pin + "==")
     require(base64.urlsafe_b64encode(raw).decode().rstrip("=") == pin, "Invalid installation ticket.")
     args = SimpleNamespace(origin=ORIGIN, code=raw[:32].hex(), digest=raw[32:].hex())
     ticket, release = inspect(args)
     app = release["manifest"]
-    require(name == f'{release["publisher"]}/{app["name"]}@{app["version"]}',
+    version = app["version"]
+    if not app.get("sourceCommit") and "page" in app["components"]:
+        version = app["components"]["page"]["version"]
+    require(name == f'{release["publisher"]}/{app["name"]}@{version}',
             "The publisher, application or version does not match this invitation.")
     result = activate(release, ticket=ticket)
     print(f'Installed {name} ({", ".join(result["components"])})')

@@ -142,14 +142,27 @@ pub async fn share(
 fn install_instruction(origin: &str, release: &Release, code: &str) -> Result<String, ApiError> {
     let app = &release.manifest;
     let publisher = release.owner_id;
+    // Standalone Pages have an internal page-UUID as the manifest version.
+    // Show the publisher's build label. The digest still pins the exact build.
+    let (label, valid) = match (&app.components.page, &app.source_commit) {
+        (Some(page), None) => {
+            let slug = |s: &str| {
+                (1..=64).contains(&s.len())
+                    && s.bytes().all(|c| {
+                        c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, b'_' | b'-')
+                    })
+            };
+            (&page.version, slug(&app.name) && slug(&page.version))
+        }
+        _ => (&app.version, name(&app.name) && version(&app.version)),
+    };
     let url = url::Url::parse(origin).map_err(|_| invalid("Invalid workspace origin."))?;
     if origin.contains(['\'', '\\'])
         || url.origin().ascii_serialization() != origin
         || !(url.scheme() == "https"
             || (url.scheme() == "http"
                 && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"))))
-        || !name(&app.name)
-        || !version(&app.version)
+        || !valid
         || code.len() != 64
         || release.digest.len() != 64
     {
@@ -160,7 +173,7 @@ fn install_instruction(origin: &str, release: &Release, code: &str) -> Result<St
     let ticket = URL_SAFE_NO_PAD.encode(pin);
     Ok(format!(
         "Install this Agent App\nuv run '{origin}/api/agent-apps/install.py' '{publisher}/{}@{}#{ticket}'",
-        app.name, app.version
+        app.name, label
     ))
 }
 
@@ -254,6 +267,20 @@ mod tests {
         ] {
             assert!(install_instruction(bad, &r, &code).is_err());
         }
+        r.manifest.version = format!("page-{}", r.id.simple());
+        r.manifest.components.page = Some(Page {
+            build_id: r.id,
+            version: "v1".into(),
+        });
+        assert!(
+            install_instruction(origin, &r, &code)
+                .unwrap()
+                .contains("publisher/team-budget@v1#")
+        );
+        r.manifest.components.page.as_mut().unwrap().version = "v1' | command".into();
+        assert!(install_instruction(origin, &r, &code).is_err());
+        r.manifest.components.page = None;
+        r.manifest.version = "1.2.3".into();
         r.manifest.name = "bad' | command".into();
         assert!(install_instruction(origin, &r, &code).is_err());
     }

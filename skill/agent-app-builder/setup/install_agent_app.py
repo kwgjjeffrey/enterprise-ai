@@ -28,7 +28,10 @@ def validate(r):
     raw = json.dumps(m, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     require(sha(raw.encode()) == r["digest"], "Release digest mismatch.")
     parts = m["components"]
-    require(m["schemaVersion"] == 1 and re.fullmatch("[a-z0-9][a-z0-9_-]{0,63}", m["name"])
+    # The older Page publisher accepts leading hyphens and underscores.
+    standalone = set(parts) == {"page"} and not m.get("sourceCommit")
+    slug = r"[a-z0-9_-]{1,64}" if standalone else r"[a-z0-9][a-z0-9_-]{0,63}"
+    require(m["schemaVersion"] == 1 and re.fullmatch(slug, m["name"])
             and parts and set(parts) <= set(COMPONENTS) | {"daemon"} and not ("daemon" in parts and "local" in parts), "Unsupported release.")
     for key in FILES.keys() & parts.keys():
         part = parts[key]
