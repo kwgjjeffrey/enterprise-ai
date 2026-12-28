@@ -13,9 +13,10 @@ from uuid import UUID
 from setup import manage_app_service as service
 from utils.app_files import (COMPONENTS, HOME, NAME, SHA, TARGETS, VERSION, app_key, invoke_maker,
                              platform_name, read, require, sha, verify_file, write)
-from utils.platform_client import call, origin
+from utils.platform_client import call, origin, request
+from utils import extension
 
-FILES = {"skill": "skill.tgz", "daemon": "daemon"}
+FILES = {"skill": "skill.tgz", "local": "local.json", "daemon": "daemon"}
 RESERVED = {"awesome-skill-maker", "agent-app-builder", "recruitment-builder", "recruitment-superpower"}
 
 
@@ -28,7 +29,7 @@ def validate(r):
     require(sha(raw.encode()) == r["digest"], "Release digest mismatch.")
     parts = m["components"]
     require(m["schemaVersion"] == 1 and re.fullmatch("[a-z0-9][a-z0-9_-]{0,63}", m["name"])
-            and parts and set(parts) <= set(COMPONENTS), "Unsupported release.")
+            and parts and set(parts) <= set(COMPONENTS) | {"daemon"} and not ("daemon" in parts and "local" in parts), "Unsupported release.")
     for key in FILES.keys() & parts.keys():
         part = parts[key]
         require(0 < part["size"] <= 32 * 1024 * 1024 and SHA.fullmatch(part["sha256"])
@@ -36,6 +37,8 @@ def validate(r):
     if "skill" in parts:
         name = parts["skill"]["name"]
         require(NAME.fullmatch(name) and name not in RESERVED, "Invalid or reserved Skill name.")
+    if "local" in parts:
+        require(parts["local"]["protocol"] == 1 and parts["local"]["size"] <= extension.MAX_BYTES, "Unsupported local extension protocol or size.")
     if "daemon" in parts:
         require(parts["daemon"]["protocol"] == 1, "Unsupported daemon protocol.")
     return app_key(r["origin"], r["userId"], r["publisher"], m["name"])
@@ -48,6 +51,7 @@ def inspect(args):
     r = call("inspect", ticket)
     require(r["digest"] == args.digest, "Share is for a different release.")
     validate(r)
+    require("daemon" not in r["manifest"]["components"], "Request a version that uses the shared Superpower daemon.")
     return ticket, r
 
 
@@ -151,6 +155,8 @@ def check_target(base, part):
 
 def stage(base, r, ticket, source):
     parts = r["manifest"]["components"]
+    if "local" in parts:
+        extension.engine()
     if "daemon" in parts:
         require(parts["daemon"]["platform"] == platform_name(),
                 "This service requires " + parts["daemon"]["platform"] + ". No components were activated.")
@@ -160,6 +166,8 @@ def stage(base, r, ticket, source):
     dest = versions / r["id"]
     if dest.exists():
         verify(dest, r)
+        if "local" in parts:
+            extension.verify(dest / "local.json", parts["local"])
         require(read(dest / "release.json")["digest"] == r["digest"], "Different local release.")
         return dest
     with tempfile.TemporaryDirectory(dir=versions) as directory:
@@ -173,6 +181,8 @@ def stage(base, r, ticket, source):
                 else:
                     download(new / name, parts[key], key, r["chunkSize"], ticket)
         verify(new, r)
+        if "local" in parts:
+            extension.verify(new / "local.json", parts["local"])
         if "skill" in parts:
             skill_check(new, r["manifest"], tmp)
         if "daemon" in parts:
@@ -203,16 +213,27 @@ def preflight(base, r, prior):
         require(service.status(base)["state"] == "stopped", "Stop the active service before switching releases.")
 
 
-def activate(base, r, prior):
+def activate(base, r, prior, rollback=False):
     version = base / "versions" / r["id"]
     verify(version, r)
     previous = (prior.get("previousId") if prior["id"] == r["id"] else prior["id"]) if prior else None
     old = prior["manifest"]["components"].get("skill") if prior else None
     new = r["manifest"]["components"].get("skill")
+    if "local" in r["manifest"]["components"]:
+        extension.prepare(base.name, r["id"], rollback)
     switch_skill(base, version, old, new)
+    schedule = base / "schedule.json"
+    paused = None
     try:
+        # A rollback must not restore a grant from an older installation.
+        # A retry of the already active release keeps its current setting.
+        if (not prior or r["id"] != prior["id"]) and schedule.exists():
+            paused = read(schedule)
+            write(schedule, {"releaseId": r["id"], "enabled": False})
         write(base / "active.json", r | {"previousId": previous})
     except BaseException:
+        if paused is not None:
+            write(schedule, paused)
         switch_skill(base, base / "versions" / prior["id"] if prior else None, new, old)
         raise
 
@@ -224,6 +245,8 @@ def install(r, ticket=None, source=None):
         preflight(base, r, prior)
         dest = stage(base, r, ticket, source)
         if ticket:
+            if "local" in r["manifest"]["components"] and (base / "data/local.sqlite3").exists():
+                extension.prepare(base.name, r["id"], False, dry_run=True)
             result = call("install", ticket)
             require(result["id"] == r["id"] and result["digest"] == r["digest"] and result["userId"] == r["userId"],
                     "Account or release changed during setup.")
@@ -244,6 +267,8 @@ def describe(base, r):
         check_target(base, parts["skill"])
         target = skill_target(base, parts["skill"])
         state.update(skill={"target": str(target), "installed": target.is_symlink() and target.is_dir()})
+    if "local" in parts:
+        state.update(local={"host": "shared", "assetPrefix": "local/" + r["publisher"] + "/" + r["manifest"]["name"]})
     if "daemon" in parts:
         state.update(daemon=service.status(base))
     return state
@@ -260,6 +285,22 @@ def local(args):
     entry = matches[-1]
     key = app_key(entry["origin"], entry["userId"], entry["publisher"], entry["name"])
     base = HOME / "apps" / key
+    # The daemon takes a shared lease around each operation. The release ID
+    # guards against an update between this lookup and the actual invocation.
+    if (base / "active.json").is_file() and args.action != "rollback":
+        r = read(base / "active.json")
+        require(validate(r) == key, "Invalid active app.")
+        if "local" in r["manifest"]["components"]:
+            require(args.action == "status" or args.app in (r["id"], r["manifest"]["name"]), "This version is not active.")
+            prefix = "local/" + r["publisher"] + "/" + r["manifest"]["name"]
+            action = {"asset_path": prefix, "release_id": r["id"]}
+            if args.action == "call":
+                require(args.operation.isidentifier() and isinstance(args.params, dict), "Supply an operation name and JSON object.")
+                return request(action | {"operation": "action.function", "asset_path": prefix + "/" + args.operation,
+                                         "params": args.params})["data"]
+            require(args.action in ("start","stop","status","run-job"), "Use call or run-job with this app.")
+            info = request(action | {"operation":"extension.manage","command":args.action,"job":getattr(args,"job",None)})["data"]
+            return describe(base, r) | {"local":info,"installed":True}
     with locked(base):
         if not (base / "active.json").is_file():
             require(args.action == "status", "Install this app first.")
@@ -275,7 +316,7 @@ def local(args):
             prev = read(base / "versions" / previous / "release.json")
             require(validate(prev) == key and prev["id"] == previous, "Invalid prior release.")
             preflight(base, prev, r)
-            activate(base, prev, r)
+            activate(base, prev, r, rollback=True)
             return describe(base, prev)
         if args.action == "start":
             return service.start(base, r)

@@ -66,7 +66,8 @@ pub struct Broker {
     pub port: u16,
     pub store: Store,
     pub local_token: String,
-    client: reqwest::Client,
+    pub(crate) client: reqwest::Client,
+    pub(crate) changes: crate::extensions::Changes,
     auth_lock: Mutex<()>,
     tabs: Mutex<HashMap<String, (String, mpsc::UnboundedSender<PageCommand>)>>,
     portable: Mutex<HashMap<String, (String, Option<String>)>>,
@@ -99,6 +100,7 @@ impl Broker {
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
             portable: Mutex::new(HashMap::new()),
+            changes: tokio::sync::broadcast::channel(64).0,
             shutdown: tokio::sync::broadcast::channel(1).0,
         }))
     }
@@ -163,7 +165,7 @@ impl Broker {
         }
         Ok(result)
     }
-    async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
+    pub(crate) async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
         let _lock = self.auth_lock.lock().await;
         if let Some(c) = self.store.credential(&self.origin, user)? {
             if !force_refresh && c.expires_at > now() + 30 {
@@ -506,6 +508,9 @@ impl Broker {
         if op == "runtime.ping" {
             return Ok(json!({"ok":true,"protocolVersion":2}));
         }
+        if crate::extensions::route(&action) {
+            return crate::extensions::execute(self, context.user.as_deref(), action).await;
+        }
         if op == "builder.dependencies" {
             return crate::builder::dependencies(
                 action["directory"]
@@ -747,6 +752,7 @@ mod tests {
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
             portable: Mutex::new(HashMap::new()),
+            changes: tokio::sync::broadcast::channel(64).0,
             shutdown: tokio::sync::broadcast::channel(1).0,
         }
     }

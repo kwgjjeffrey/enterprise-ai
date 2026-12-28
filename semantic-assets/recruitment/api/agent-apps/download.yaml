@@ -1,6 +1,6 @@
 {
   "type": "function",
-  "description": "Read one verified part of a shared Skill or native binary using Agent App Builder. The contents are binary, not Agent context.",
+  "description": "Read one verified part of a shared Skill or local extension using Agent App Builder. Keep the transfer out of Agent context.",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -14,7 +14,7 @@
         "type": "string",
         "enum": [
           "skill",
-          "daemon"
+          "local"
         ]
       },
       "part": {

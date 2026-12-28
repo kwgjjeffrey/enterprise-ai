@@ -7,7 +7,7 @@ import { publicTargets } from "@/lib/pages/publication";
 const builder = "$HOME/.agents/skills/agent-app-builder";
 const create = 'python3 "' + builder + '/project/scripts/manage_agent_app.py" new ./my-app --name my-app';
 const maker = "https://github.com/kwgjjeffrey/awesome-skill-maker/releases/latest";
-export type ComponentName = "page" | "skill" | "daemon";
+export type ComponentName = "page" | "skill" | "local";
 const reference = (id: string, label: string, value: string): JSONContent => ({
   type: "promptField",
   attrs: { id, kind: "reference", label, value, placeholder: label },
@@ -57,7 +57,11 @@ function builderHelp(origin: string, parts: ComponentName[]) {
         origin +
         "/api/agent-apps/builder/install.txt.",
     ),
-    ...(parts.includes("skill") || parts.includes("daemon")
+    line("Use the installed Superpower connector for asset discovery and calls. Bind permitted functions or tables with --asset alias=path. For tables select --columns alias=id,field with a stable key first."),
+    ...(parts.includes("local")
+      ? [line("Run the Builder's doctor command first. Use local/ for the database schema, named queries and jobs on the shared daemon. Leave schedules off until requested.")]
+      : []),
+    ...(parts.includes("skill")
       ? [line("Use the installed awesome-skill-maker. Install from " + maker + " if needed. Do not vendor it.")]
       : []),
   ];

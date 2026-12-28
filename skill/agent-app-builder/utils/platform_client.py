@@ -32,20 +32,40 @@ def page(*args):
                    env={k:v for k,v in os.environ.items() if k != "PYTHONPATH"})
 
 
-def call(operation, body=None):
+def running_host():
+    """Use the connector's loopback identity check without starting or replacing a service."""
+    if not (PLATFORM / "utils/runtime_client.py").is_file():
+        return None
+    script = ("import json,sys;sys.path.insert(0,sys.argv[1]);"
+              "from utils.runtime_client import _probe,_settings;"
+              "print(json.dumps(_probe(_settings())))")
+    result = subprocess.run([PYTHON, "-I", "-B", "-c", script, str(PLATFORM)],
+                            text=True, capture_output=True, timeout=8)
+    if result.returncode:
+        return None
+    host = json.loads(result.stdout)
+    if host and host.get("origin") == origin():
+        return {k:host.get(k) for k in ("runtimeVersion", "skillVersion", "localExtensions")}
+    return None
+
+
+def request(action):
     require((PLATFORM / "utils/runtime_client.py").is_file(), "Connect your workspace using the Agent connection panel first.")
     # Keep connector dependencies in their own interpreter. No key, local
     # database, access token or ticket is passed in argv or logged on failure.
-    action = {"operation": "action.function", "asset_path": "recruitment/api/agent-apps/" + operation,
-              "params": body or {}}
     script = ("import json,sys;sys.path.insert(0,sys.argv[1]);"
               "from utils.runtime_client import request;"
               "print(json.dumps(request(json.load(sys.stdin))))")
     response = subprocess.run([PYTHON, "-I", "-B", "-c", script, str(PLATFORM)], text=True,
                               input=json.dumps(action), stdout=subprocess.PIPE, check=True)
     result = json.loads(response.stdout)
-    if not result.get("ok") or not 200 <= result.get("status", 500) < 300:
+    if result.get("ok") is False or not 200 <= result.get("status", 200) < 300:
         error = result.get("data") or result.get("error") or {}
         reason = error.get("message") if isinstance(error, dict) else None
-        raise RuntimeError(operation + " failed. " + (reason or "Check the authenticated workspace connection."))
-    return result["data"]
+        raise RuntimeError(action["operation"] + " failed. " + (reason or "Check the authenticated workspace connection."))
+    return result
+
+
+def call(operation, body=None):
+    return request({"operation": "action.function", "asset_path": "recruitment/api/agent-apps/" + operation,
+                    "params": body or {}})["data"]

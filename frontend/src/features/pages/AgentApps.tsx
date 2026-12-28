@@ -33,7 +33,11 @@ import "./agent-apps.css";
 const options = [
   { key: "page", label: "Page", icon: PanelsTopLeft, help: "An interactive view for you and your agent." },
   { key: "skill", label: "Skill", icon: BookOpen, help: "Instructions and tools for your agent." },
-  { key: "daemon", label: "Daemon", icon: Activity, help: "A background service on your device." },
+  { key: "local", label: "Local data & jobs", icon: Activity, help: "Store records and run tasks on this device." },
+] as const;
+const allOptions = [
+  ...options,
+  { key: "daemon", label: "Legacy daemon", icon: Activity },
 ] as const;
 
 function NewApp() {
@@ -202,7 +206,7 @@ function AppDetailView({ id, userId }: { id: string; userId: string }) {
             </div>
             <AppActions app={data} userId={userId} refresh={refresh} />
           </header>
-          {options.map(({ key, label, icon: Icon }) => {
+          {allOptions.map(({ key, label, icon: Icon }) => {
             if (key === "page") return null;
             const part = data.manifest.components[key];
             return part ? (
@@ -214,7 +218,7 @@ function AppDetailView({ id, userId }: { id: string; userId: string }) {
                   <h2>
                     {label}{" "}
                     <small>
-                      {part.name || part.platform} · v{part.version}
+                      {part.name || part.platform || "Shared daemon"} · v{part.version}
                     </small>
                   </h2>
                   <pre>{part.preview}</pre>
@@ -250,7 +254,7 @@ function Directory({ userId }: { userId: string }) {
         publisher: app.publisher,
         version: app.version,
         assetPath: app.assetPath ?? null,
-        components: options.filter((o) => (o.key === "page" ? app.assetPath : app[o.key])).map((o) => o.key),
+        components: allOptions.filter((o) => (o.key === "page" ? app.assetPath : app[o.key])).map((o) => o.key),
       })),
       total: filtered?.length,
     },
@@ -288,7 +292,7 @@ function Directory({ userId }: { userId: string }) {
         (apps.length ? (
           <ul aria-label="Your apps">
             {apps.map((app) => {
-              const parts = options.filter((o) => (o.key === "page" ? app.assetPath : app[o.key]));
+              const parts = allOptions.filter((o) => (o.key === "page" ? app.assetPath : app[o.key]));
               const Icon = parts.length === 1 ? parts[0].icon : Blocks;
               const destination = app.assetPath
                 ? { pathname: "/mf/" + app.assetPath, hash }

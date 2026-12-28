@@ -58,6 +58,17 @@ pub struct Components {
     pub skill: Option<Skill>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub daemon: Option<Daemon>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub local: Option<Local>,
+}
+#[derive(Deserialize, Serialize, Debug)]
+#[serde(deny_unknown_fields)]
+pub struct Local {
+    pub version: String,
+    pub protocol: u8,
+    pub size: usize,
+    pub sha256: String,
+    pub preview: String,
 }
 #[derive(Deserialize, Serialize, Debug)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -94,7 +105,7 @@ impl Manifest {
             || self.title.chars().any(char::is_control)
             || !version(&self.version)
             || self.source_commit.as_ref().is_none_or(|s| !hex(s, 40))
-            || (c.page.is_none() && c.skill.is_none() && c.daemon.is_none())
+            || (c.page.is_none() && c.skill.is_none() && c.daemon.is_none() && c.local.is_none())
         {
             return Err(invalid(
                 "An app needs a name, title, version, source commit and at least one component.",
@@ -129,7 +140,18 @@ impl Manifest {
                 "Unsupported daemon platform, protocol or description.",
             ));
         }
-        for key in ["skill", "daemon"] {
+        if let Some(l) = &c.local
+            && (c.daemon.is_some()
+                || !version(&l.version)
+                || !text(&l.preview, 8192)
+                || l.protocol != 1
+                || l.size > 512 * 1024)
+        {
+            return Err(invalid(
+                "Invalid local extension. Use the shared daemon protocol without native executables.",
+            ));
+        }
+        for key in ["skill", "daemon", "local"] {
             if let Some((size, hash)) = self.part(key)
                 && (!(1..=32 * 1024 * 1024).contains(&size) || !hex(hash, 64))
             {
@@ -148,6 +170,11 @@ impl Manifest {
                 .skill
                 .as_ref()
                 .map(|s| (s.size, s.sha256.as_str())),
+            "local" => self
+                .components
+                .local
+                .as_ref()
+                .map(|l| (l.size, l.sha256.as_str())),
             "daemon" => self
                 .components
                 .daemon
@@ -163,6 +190,9 @@ impl Manifest {
         }
         if let Some(s) = &self.components.skill {
             v["skill"] = json!(s.version);
+        }
+        if let Some(l) = &self.components.local {
+            v["local"] = json!(l.version);
         }
         if let Some(d) = &self.components.daemon {
             v["daemon"] = json!(d.version);
@@ -217,6 +247,16 @@ mod tests {
         assert!(!valid(&v));
         v["components"]["daemon"] = json!({"version":"1.0.0","platform":"darwin-arm64","protocol":1,"size":1,"sha256":"b".repeat(64),"preview":"Notes"});
         assert!(valid(&v));
+        v["components"]["local"] = json!({"version":"1.0.0","protocol":1,"size":1,"sha256":"b".repeat(64),"preview":"Local notes"});
+        assert!(!valid(&v));
+        let mut current = v.clone();
+        current["components"]
+            .as_object_mut()
+            .unwrap()
+            .remove("daemon");
+        assert!(valid(&current));
+        current["components"]["local"]["size"] = json!(524289);
+        assert!(!valid(&current));
         v["components"]["daemon"]["command"] = json!("test");
         assert!(!valid(&v));
         v["components"] = json!({"page":{"version":"123","buildId":Uuid::new_v4()}});

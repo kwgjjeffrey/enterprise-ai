@@ -2,6 +2,10 @@
 
 Execute a known page, function or table capability with the user's application identity. When the asset is unknown, first use Semantics search and view. These CLIs reuse the same daemon lifecycle and authorized execution path.
 
+## Local Agent App operations
+
+For an installed app use its registered Skill. Otherwise inspect the named operation under `local` with [Semantics](../semantics/SKILL.md). Call it on the shared host with `python3 action/call_a_function.py local/PUBLISHER/APP/OP --params '{}'` from this Skill's root. Use the exact declared parameters. Local reads work with no open Page. Keep writes explicit and verify the result before retrying. The installed Agent App Builder manages interval jobs separately.
+
 ## Page
 
 Apply the parent page's business-state rules before following a write-form link. When the user has supplied the relevant state and the known contract rules out the change, explain that limit without opening a draft or trying a save. A rejected call is not the way to verify a rule already known. Read the actual record only when a missing fact can change that decision; do not substitute another mutation for the requested one.

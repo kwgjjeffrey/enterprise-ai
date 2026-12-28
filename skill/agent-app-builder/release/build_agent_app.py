@@ -1,15 +1,15 @@
-"""Build immutable native/Skill artifacts and bind them to an MF build."""
+"""Bind a Page, an external maker Skill and declarative local operations into one release."""
 import base64
 import json
-import os
 from pathlib import Path
 import shutil
-import subprocess
 import tarfile
 import tempfile
 
-from utils.app_files import (COMPONENTS, NAME, VERSION, command, file_hash, git_head, invoke_maker,
-                             platform_name, read, require, sha, verify_file, write)
+from utils.app_files import (COMPONENTS, NAME, VERSION, command, git_head, invoke_maker,
+                             read, require, sha, verify_file, write)
+from utils import extension
+from project import bindings
 from utils.platform_client import call, origin, page
 
 
@@ -23,19 +23,11 @@ def project(root):
     selected = m["components"]
     require(isinstance(selected, list) and selected and set(selected) <= set(COMPONENTS)
             and len(selected) == len(set(selected)), "Select one or more components without duplicates.")
+    bindings.verify(root, m)
     for part in selected:
-        path = root / ("local-runtime" if part == "daemon" else part)
+        path = root / part
         require(path.is_dir() and not path.is_symlink(), "Missing local component: " + part)
     return m
-
-
-def worker(root):
-    path = root / "local-runtime"
-    metadata = json.loads(command(["cargo", "metadata", "--no-deps", "--locked", "--format-version", "1"], path))
-    bins = [(p["version"], t["name"]) for p in metadata["packages"]
-            for t in p["targets"] if "bin" in t["kind"]]
-    require(len(bins) == 1 and VERSION.fullmatch(bins[0][0]), "Expose one versioned Rust binary in local-runtime.")
-    return bins[0]
 
 
 def check(root):
@@ -46,10 +38,12 @@ def check(root):
         page("check" if (root / "page/node_modules").is_dir() else "build", root / "page")
     if "skill" in m["components"]:
         invoke_maker("project/scripts/validate_skill_project.py", "--repo", root / "skill")
-    if "daemon" in m["components"]:
-        worker(root)
-        subprocess.run(["cargo", "check", "--locked"], cwd=root / "local-runtime", check=True)
-    return {"checked": m["components"]}
+    result = {"checked": m["components"]}
+    if "local" in m["components"]:
+        bundle = extension.source_bundle(root)
+        extension.preview(bundle)
+        result["scenarios"] = extension.check_scenarios(root, bundle)
+    return result
 
 
 def preview(file, budget):
@@ -74,19 +68,6 @@ def package_skill(root, stage):
         "preview": preview(folder / "SKILL.md", 16384)}
 
 
-def package_daemon(root, stage):
-    folder = root / "local-runtime"
-    version, name = worker(root)
-    target = root / ".agent-app/target"
-    subprocess.run(["cargo", "build", "--release", "--locked", "--target-dir", target, "--bin", name],
-                   cwd=folder, check=True)
-    file = stage / "daemon"
-    shutil.copyfile(target / "release" / name, file)
-    return {"version": version, "platform": platform_name(), "protocol": 1,
-            "size": file.stat().st_size, "sha256": file_hash(file),
-            "preview": preview(folder / "README.md", 8192)}
-
-
 def build(root):
     m = project(root)
     commit = git_head(root)
@@ -105,8 +86,8 @@ def build(root):
             shutil.copytree(root / "page/dist", stage / "page")
         if "skill" in m["components"]:
             parts["skill"] = package_skill(root, stage)
-        if "daemon" in m["components"]:
-            parts["daemon"] = package_daemon(root, stage)
+        if "local" in m["components"]:
+            parts["local"] = extension.package(root, stage)
         for part in parts.values():
             require(part.get("size", 1) <= 32 * 1024 * 1024, "Each local component must be at most 32 MiB.")
         require(git_head(root) == commit, "Source changed while building.")
@@ -122,9 +103,11 @@ def build(root):
 
 
 def verify_artifacts(path, m):
-    for key, filename in (("skill", "skill.tgz"), ("daemon", "daemon")):
+    for key, filename in (("skill", "skill.tgz"), ("local", "local.json")):
         if key in m["components"]:
             verify_file(path / filename, m["components"][key])
+    if "local" in m["components"]:
+        extension.verify(path / "local.json", m["components"]["local"])
     if "page" in m["components"]:
         files = read(path.parents[2] / "page/.recruitment/build.json")["files"]
         require(sha(json.dumps(files, sort_keys=True).encode())[:24] == m["components"]["page"]["version"],
@@ -138,6 +121,7 @@ def publish(root):
     path = root / ".agent-app/releases" / config["version"]
     m = read(path / "manifest.json")
     require(git_head(root) == m["sourceCommit"], "Build this commit before publishing.")
+    require(set(m["components"]) == set(config["components"]), "Build the selected components again.")
     verify_artifacts(path, m)
     # Keep a local receipt even if activation has to be resumed later.
     parts = m["components"]
@@ -150,7 +134,7 @@ def publish(root):
     saved = call("begin", m)
     if not saved["ready"]:
         step = saved["chunkSize"]
-        for key, filename in (("skill", "skill.tgz"), ("daemon", "daemon")):
+        for key, filename in (("skill", "skill.tgz"), ("local", "local.json")):
             if key not in parts:
                 continue
             with (path / filename).open("rb") as stream:

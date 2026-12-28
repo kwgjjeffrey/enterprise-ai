@@ -8,7 +8,7 @@ const entry = object("A published app visible to the signed-in user.", {
   title: { type: "string", description: "Title shown in the launcher." },
   publisher: { type: "string", description: "Publishing account." },
   version: { type: "string", description: "Pinned app or Page version." },
-  components: strings("Included components from page, skill and daemon."),
+  components: strings("Included components from page, skill and local. Older releases may list daemon."),
   assetPath: nullable("The user's Page asset, if included. Invoke it through its own contract."),
 });
 

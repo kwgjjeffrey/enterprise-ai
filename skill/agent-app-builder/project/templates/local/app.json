@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0",
+  "description": "Private notes with daily counts on this device.",
+  "operations": {
+    "save": {
+      "description": "Save a note and update today's count.",
+      "mode": "write", "callers": ["skill"], "params": {"note": "text"}
+    },
+    "recent": {
+      "description": "Read up to 50 matching notes, newest first.",
+      "mode": "read", "callers": ["page", "skill"], "params": {"q": "text"}
+    },
+    "summary": {
+      "description": "Read the last 30 days of recorded counts.",
+      "mode": "read", "callers": ["page", "skill"], "params": {}
+    },
+    "recount": {
+      "description": "Record today's count in UTC.",
+      "mode": "write", "callers": ["job"], "params": {}
+    }
+  }
+}

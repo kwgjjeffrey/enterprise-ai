@@ -17,7 +17,7 @@ returns:
   items[].title: Title shown in the launcher.
   items[].publisher: Publishing account.
   items[].version: Pinned app or Page version.
-  items[].components[]: Included components from page, skill and daemon.
+  items[].components[]: Included components from page, skill and local. Older releases may list daemon.
   items[].assetPath: The user's Page asset, if included. Invoke it through its own contract.
   total: Total matching apps.
 invocation:

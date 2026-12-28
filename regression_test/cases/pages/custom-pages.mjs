@@ -38,8 +38,8 @@ export async function run(ctx){
  const build=picker.getByRole('button',{name:'Build with agent'});
  await picker.getByRole('checkbox',{name:'Page',exact:true}).uncheck();
  ctx.assert('Empty component choice is disabled',await build.isDisabled(),true);
- await picker.getByRole('checkbox',{name:'Daemon',exact:true}).check();
- ctx.assert('Daemon works without a Page',await build.isEnabled(),true);
+ await picker.getByRole('checkbox',{name:'Local data & jobs',exact:true}).check();
+ ctx.assert('Local data and jobs work without a Page',await build.isEnabled(),true);
  await p.keyboard.press('Escape');
  await list.getByRole('link').filter({hasText:expected.title}).first().waitFor();
  const link=list.locator('a[href^="/mf/'+expected.assetPath+'#"]');
@@ -50,7 +50,7 @@ export async function run(ctx){
  await p.getByRole('button',{name:'Share',exact:true}).waitFor();
  ctx.assert('Keyboard opens the actual published MF page',new URL(p.url()).pathname,'/mf/'+expected.assetPath);
  ctx.assert('Navigation keeps the assistant hash',new URL(p.url()).hash,'#catalog-state=keep');
- for (const part of ['Skill','Daemon'])ctx.assert('Header reflects the published '+part,await p.getByRole('button',{name:part,exact:true}).count(),Number(expected[part.toLowerCase()]));
+ for (const [part,key] of [['Skill','skill'],['Local data & jobs','local'],['Legacy daemon','daemon']])ctx.assert('Header reflects the published '+part,await p.getByRole('button',{name:part,exact:true}).count(),Number(!!expected[key]));
  const back=p.getByRole('navigation',{name:'Breadcrumb'}).getByRole('link',{name:'Agent Apps',exact:true});
  await back.waitFor();await p.reload();
  await p.getByRole('button',{name:'Share',exact:true}).waitFor();

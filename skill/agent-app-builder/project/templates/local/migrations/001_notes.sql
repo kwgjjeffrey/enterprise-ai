@@ -1,0 +1,7 @@
+CREATE TABLE notes (
+  id INTEGER PRIMARY KEY,
+  note TEXT NOT NULL CHECK (length(trim(note)) BETWEEN 1 AND 1024),
+  created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX notes_created ON notes(created);
+CREATE TABLE stats (day TEXT PRIMARY KEY, total INTEGER NOT NULL);

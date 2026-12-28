@@ -15,7 +15,7 @@ TARGETS = Path(os.environ.get("AGENT_SKILLS_DIR", Path.home() / ".agents/skills"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 VERSION = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
 SHA = re.compile(r"[a-f0-9]{64}\Z")
-COMPONENTS = ("page", "skill", "daemon")
+COMPONENTS = ("page", "skill", "local")
 
 
 def require(condition, message):
@@ -65,7 +65,16 @@ def command(argv, cwd=None):
 def invoke_maker(script, *args):
     # Resolve at execution time so upgrades of the upstream project are shared.
     from setup.scripts.manage_skill_installation import maker
-    out = command([sys.executable, "-I", "-B", maker() / script, *args])
+    try:
+        out = command([sys.executable, "-I", "-B", maker() / script, *args])
+    except subprocess.CalledProcessError as exc:
+        try:
+            errors = json.loads(exc.stdout or "{}").get("errors")
+        except ValueError:
+            errors = None
+        if errors:
+            raise ValueError("Skill validation: " + "; ".join(map(str, errors))[:1200]) from None
+        raise
     return json.loads(out)
 
 

@@ -167,7 +167,7 @@ def _request(action):
             interrupted = True
     with sql_trace.step('ats.skill.sql.runtime'):
         info,settings=ensure_runtime()
-    if interrupted and action.get('operation') == 'action.function':
+    if interrupted and action.get('operation') in ('action.function', 'action.page', 'extension.manage'):
         # The API may have committed before its reply was lost. Never replay an unknown write.
         raise RuntimeError('The runtime restarted during an API operation. Its outcome is unknown; read the actual application state before repeating it.')
     with sqlite3.connect(f'file:{HOME / "runtime.sqlite3"}?mode=ro', uri=True) as database:

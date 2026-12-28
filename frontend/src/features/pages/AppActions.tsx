@@ -16,8 +16,8 @@ import {
 } from "./agent-apps";
 import "./agent-apps.css";
 
-const labels = { skill: "Skill", daemon: "Daemon" };
-const icons = { skill: BookOpen, daemon: Activity };
+const labels = { skill: "Skill", local: "Local data & jobs", daemon: "Legacy daemon" };
+const icons = { skill: BookOpen, local: Activity, daemon: Activity };
 function LocalPreview({
   userId,
   id,
@@ -48,6 +48,7 @@ function LocalPreview({
         <span role="status" data-local-state={result?.state}>
           {result ? status[result.state] : "Checking this device…"}
           {result?.version && " · v" + result.version}
+          {result?.scheduled !== undefined && (result.scheduled ? " · Schedule on" : " · Schedule off")}
           {result?.pid && " · PID " + result.pid}
         </span>
         <Button
@@ -101,7 +102,7 @@ function PreviewDialog({
         <TabsContent value="package">
           <div className="app-preview-line">
             <span>
-              {part.name || part.platform} · v{part.version}
+              {part.name || part.platform || "Shared daemon"} · v{part.version}
             </span>
             <span>{Math.ceil(part.size / 1024).toLocaleString()} KiB</span>
           </div>
@@ -200,8 +201,11 @@ function ShareDialog({ app, onChanged }: { app: AppDetail; onChanged: () => void
         </>
       ) : (
         <p>
-          Includes the released components only. Private data, credentials and your project directory stay with
-          you.
+          {app.manifest.components.daemon
+            ? "This version has a legacy daemon. Publish a version with local data and jobs to share it."
+            : app.manifest.components.local
+              ? "Shares the database schema, queries and job definitions. Your records stay on this device. Recipients use their own shared daemon with schedules off."
+              : "Private data, credentials and your project directory stay with you."}
         </p>
       )}
       {error && <p role="alert">{error}</p>}
@@ -217,7 +221,7 @@ function ShareDialog({ app, onChanged }: { app: AppDetail; onChanged: () => void
             {copied ? "Copied" : "Copy instruction"}
           </Button>
         ) : (
-          <Button disabled={busy} size="sm" onClick={issue}>
+          <Button disabled={busy || !!app.manifest.components.daemon} size="sm" onClick={issue}>
             <Share2 />
             {busy ? "Working…" : "Create install instruction"}
           </Button>
@@ -241,7 +245,7 @@ export function AppActions({
   const [panel, setPanel] = useState<LocalComponent | "share">();
   return (
     <div className="app-actions">
-      {(["skill", "daemon"] as const).map((component) => {
+      {(["skill", "local", "daemon"] as const).map((component) => {
         if (!app.manifest.components[component]) return null;
         const Icon = icons[component];
         return (

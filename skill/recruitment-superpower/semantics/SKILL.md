@@ -2,6 +2,10 @@
 
 Use the root Skill's Talent/Application page map for ordinary recruiting work. Inspect the authorized live contract through the local runtime; search is fallback discovery.
 
+## Discover local Agent App operations
+
+From this Skill's root run `python3 semantics/view_semantics_asset.py local` to list the connected account's active Skill-callable functions. Search within them with `python3 semantics/search_semantics_assets.py local/stock --type function`. Use the returned `local/PUBLISHER/APP/OP` with `view_semantics_asset.py --show full` for the effect and exact inputs. These contracts live on this device. Page-only and scheduler-only operations remain private to their callers.
+
 ## View pages and their sections
 
 ```sh

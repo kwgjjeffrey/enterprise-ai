@@ -114,6 +114,7 @@
   background: #e7f3ec;
   color: #276248;
 }
+.app-glyph[data-part="local"],
 .app-glyph[data-part="daemon"] {
   background: #fbefd8;
   color: #8a5416;

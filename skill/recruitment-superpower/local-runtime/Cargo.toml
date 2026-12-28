@@ -1,6 +1,6 @@
 [package]
 name = "ats-daemon"
-version = "0.2.28"
+version = "0.2.29"
 edition = "2024"
 
 [dependencies]
@@ -19,7 +19,7 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "proces
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["std", "tls12", "aws_lc_rs", "prefer-post-quantum"] }
 webpki-roots = "1"
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.32", features = ["bundled", "hooks", "limits", "backup"] }
 url = "2"
 sha2 = "0.10"
 

@@ -34,6 +34,7 @@ pub(super) struct Target {
 #[serde(rename_all = "lowercase")]
 enum Component {
     Skill,
+    Local,
     Daemon,
 }
 #[derive(Deserialize)]
@@ -102,12 +103,12 @@ pub(super) async fn preview(
         .into_response()
 }
 
-fn digest(parts: &[&str]) -> String {
+pub(crate) fn digest(parts: &[&str]) -> String {
     let hash = format!("{:x}", Sha256::digest(parts.join("\0").as_bytes()));
     hash[..24].to_owned()
 }
 
-fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
+pub(crate) fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
     let file = fs::OpenOptions::new()
         .read(true)
         .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
@@ -117,7 +118,7 @@ fn read(path: &Path, limit: usize) -> Result<Vec<u8>> {
     file.take(limit as u64).read_to_end(&mut bytes)?;
     Ok(bytes)
 }
-fn record(path: &Path) -> Result<Value> {
+pub(crate) fn record(path: &Path) -> Result<Value> {
     Ok(serde_json::from_slice(&read(path, 256 * 1024)?)?)
 }
 fn text(root: &Path, relative: &str) -> Result<String> {
@@ -129,7 +130,7 @@ fn text(root: &Path, relative: &str) -> Result<String> {
     Ok(String::from_utf8_lossy(&read(&file, 16384)?).into_owned())
 }
 
-fn home() -> PathBuf {
+pub(crate) fn home() -> PathBuf {
     std::env::var_os("AGENT_APPS_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| {
@@ -180,6 +181,7 @@ fn lookup(origin: &str, target: &Target) -> Result<Preview> {
         );
         let relative = match target.component {
             Component::Skill => "skill/SKILL.md",
+            Component::Local => "local/app.json",
             Component::Daemon => "local-runtime/src/main.rs",
         };
         return Ok((
@@ -187,7 +189,7 @@ fn lookup(origin: &str, target: &Target) -> Result<Preview> {
             None,
         ));
     }
-    let base = dir.join("apps").join(key);
+    let base = dir.join("apps").join(&key);
     let active = base.join("active.json");
     if !active.exists() {
         return Ok((json!({"state":"missing"}), None));
@@ -202,6 +204,7 @@ fn lookup(origin: &str, target: &Target) -> Result<Preview> {
     );
     let component = match target.component {
         Component::Skill => "skill",
+        Component::Local => "local",
         Component::Daemon => "daemon",
     };
     let part = &r["manifest"]["components"][component];
@@ -236,6 +239,20 @@ fn lookup(origin: &str, target: &Target) -> Result<Preview> {
             );
             data["path"] = json!(target);
             data["preview"] = json!(text(&folder, "SKILL.md")?);
+            Ok((data, None))
+        }
+        Component::Local => {
+            let app = crate::extensions::Installed::open(&key, origin, &target.user_id, Some(id))?;
+            data["path"] = json!(base.join("versions").join(id).join("local.json"));
+            data["preview"] = part["preview"].clone();
+            if app
+                .extension
+                .jobs
+                .values()
+                .any(|job| job.every_seconds.is_some())
+            {
+                data["scheduled"] = json!(app.enabled());
+            }
             Ok((data, None))
         }
         Component::Daemon => {

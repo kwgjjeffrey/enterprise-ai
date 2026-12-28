@@ -1,6 +1,6 @@
 {
   "type": "function",
-  "description": "Prepare one immutable app version from a clean source commit. Supply at least one of page, skill and daemon. Use Agent App Builder for packaging and upload.",
+  "description": "Prepare an immutable app version from a clean commit. Use any combination of Page, Skill and local extension. Never package a standalone daemon.",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -71,21 +71,22 @@
             ],
             "additionalProperties": false
           },
-          "daemon": {
+          "local": {
             "type": "object",
             "properties": {
               "protocol": {
-                "type": "integer"
-              },
-              "platform": {
-                "type": "string"
+                "type": "integer",
+                "enum": [
+                  1
+                ]
               },
               "version": {
                 "type": "string"
               },
               "size": {
                 "type": "integer",
-                "minimum": 0
+                "minimum": 1,
+                "maximum": 524288
               },
               "sha256": {
                 "type": "string"
@@ -96,7 +97,6 @@
             },
             "required": [
               "protocol",
-              "platform",
               "version",
               "size",
               "sha256",

@@ -28,8 +28,10 @@ test("derivation retrieves source and preserves the original identity", () => {
   assert.match(body, /builder\/page\/SKILL.md/);
 });
 test("the Builder supports local-only apps without inventing a Page", () => {
-  const body = promptText(appPrompt("https://example.org", ["skill", "daemon"], "Import data"));
-  assert.match(body, /--components skill,daemon/);
+  const body = promptText(appPrompt("https://example.org", ["skill", "local"], "Import data"));
+  assert.match(body, /--components skill,local/);
+  assert.match(body, /shared daemon/);
+  assert.match(body, /--asset alias=path/);
   assert.match(body, /https:\/\/example.org\/api\/agent-apps\/builder\/install.txt/);
   assert.match(body, /awesome-skill-maker\/releases\/latest/);
   assert.doesNotMatch(body, /--components page|Recruitment Builder/i);

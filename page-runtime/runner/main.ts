@@ -2,6 +2,7 @@ import {createInstance} from '@module-federation/enhanced/runtime';
 import {accept, provide, readParams, queryFor} from '../contracts/contract';
 import {PAGE_PROTOCOL, type HttpInvocationRef, type PageContext, type PageModule} from '../contracts/runtime';
 import type {PageSchema} from '../contracts/schema';
+import {localChannel} from './local';
 
 type PageRequest = {
   asset_path: string; view: string; method: string; params: Record<string, unknown>;
@@ -35,6 +36,11 @@ async function start() {
   let params = readParams(view, new URLSearchParams(location.search));
   let state: object | undefined, failure = '', pending = true, revision = 0, busy = false;
   const subscribers = new Set<(params: Record<string, unknown>) => void>();
+  const local = localChannel(config.daemonUrl, () => json('/api/agent-apps/local-ticket', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({assetPath: asset, buildId: config.buildId}),
+  }), () => subscribers.forEach(listener => listener(params)));
+  window.addEventListener('pagehide', local.dispose, {once: true});
 
   function update(patch: Record<string, unknown>) {
     params = accept(view, params, patch);
@@ -78,6 +84,8 @@ async function start() {
     provide(value) {state = provide(view, value); pending = false; failure = '';},
     fail(message) {failure = message; pending = false;},
     async api<T>(reference: string | HttpInvocationRef, values?: object): Promise<T> {
+      if (typeof reference === 'string' && reference.startsWith('local/'))
+        return local.call<T>(reference.slice(6), values);
       if (typeof reference !== 'string') {
         const target = new URL(reference.path, location.origin);
         if (target.origin !== location.origin || !target.pathname.startsWith('/api/') || target.hash) {

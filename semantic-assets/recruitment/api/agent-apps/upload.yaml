@@ -1,6 +1,6 @@
 {
   "type": "function",
-  "description": "Write one 192 KiB part of a packaged Skill or native daemon to your own draft release. The last part may be smaller. Repeated identical bytes are safe.",
+  "description": "Upload a verified Skill archive or local extension declaration in 192 KiB parts. The last part may be shorter. Repeating identical bytes is safe.",
   "inputSchema": {
     "type": "object",
     "properties": {
@@ -11,7 +11,7 @@
         "type": "string",
         "enum": [
           "skill",
-          "daemon"
+          "local"
         ]
       },
       "part": {

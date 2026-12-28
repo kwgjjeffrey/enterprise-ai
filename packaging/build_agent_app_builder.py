@@ -63,7 +63,9 @@ If the system Python cannot establish TLS, repeat the download with a current Op
 Read the registered Builder's SKILL.md. Use the workspace's existing authenticated connector.
 If the connector is missing, use the signed installer and your own workspace login.
 curl -fsSL --proto '=https' --proto-redir '=https' https://github.com/kwgjjeffrey/recruitment-superpower/releases/latest/download/install.sh | sh -s -- start --origin '{origin}' --port 4184 --no-open
-Never replace unknown local files or start any shared app's worker as part of installing Builder.
+Run python3 -I "$target/project/scripts/manage_agent_app.py" doctor to check the shared connector.
+Local data and jobs require Superpower runtime 0.2.29 or later with local extension protocol 1.
+Keep scheduled jobs off. Never replace unknown local files or install a per-app service.
 """
 
 

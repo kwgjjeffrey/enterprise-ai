@@ -52,6 +52,11 @@ pub async fn put(
     input: &Upload,
     bytes: &[u8],
 ) -> Result<(), ApiError> {
+    if input.component == "daemon" {
+        return Err(invalid(
+            "Use a shared local extension instead of a standalone daemon.",
+        ));
+    }
     let mut tx = pool.begin().await?;
     let m:Json<Manifest>=sqlx::query_scalar("SELECT manifest FROM agent_app_releases WHERE id=$1 AND owner_id=$2 AND published_at IS NULL FOR UPDATE")
  .bind(input.release_id).bind(actor).fetch_optional(&mut *tx).await?.ok_or(MISSING)?;
@@ -78,7 +83,12 @@ pub async fn publish(pool: &PgPool, actor: UserId, id: Uuid) -> Result<Release, 
  .bind(id).bind(actor).fetch_optional(&mut *tx).await?.ok_or(MISSING)?;
     if !release.ready {
         let m = &release.manifest;
-        for component in ["skill", "daemon"] {
+        if m.components.daemon.is_some() {
+            return Err(invalid(
+                "Use a shared local extension instead of a standalone daemon.",
+            ));
+        }
+        for component in ["skill", "local"] {
             if let Some((size, hash)) = m.part(component) {
                 let mut hasher = Sha256::new();
                 for part in 0..size.div_ceil(CHUNK) {
@@ -131,15 +141,15 @@ pub async fn directory(pool: &PgPool, actor: UserId) -> Result<Vec<Value>, ApiEr
  WHERE r.published_at IS NOT NULL AND (r.owner_id=$1 OR i.user_id IS NOT NULL)
  ), entries AS (
  SELECT v.id,v.name,v.owner_id,v.version,v.manifest->>'title' AS title,v.published_at AS modified,p.asset_path,
- (v.manifest->'components') ? 'skill' AS skill,(v.manifest->'components') ? 'daemon' AS daemon
+ (v.manifest->'components') ? 'skill' AS skill,(v.manifest->'components') ? 'daemon' AS daemon,(v.manifest->'components') ? 'local' AS local_ext
  FROM visible v LEFT JOIN user_pages p ON p.build_id=v.page_id AND p.owner_id=$1
  WHERE v.recency=1 AND (v.page_id IS NULL OR p.asset_path IS NOT NULL)
  UNION ALL
- SELECT NULL,b.name,b.owner_id,b.version,COALESCE(NULLIF(b.page_schema->>'display_name',''),b.name),p.updated_at,p.asset_path,false,false
+ SELECT NULL,b.name,b.owner_id,b.version,COALESCE(NULLIF(b.page_schema->>'display_name',''),b.name),p.updated_at,p.asset_path,false,false,false
  FROM user_pages p JOIN user_page_builds b ON b.id=p.build_id WHERE p.owner_id=$1 AND b.ready
  AND NOT EXISTS(SELECT FROM visible v WHERE v.page_id=p.build_id)
  )
- SELECT jsonb_build_object('id',id,'name',name,'title',title,'publisher',owner_id,'version',version,'assetPath',asset_path,'skill',skill,'daemon',daemon,'owned',owner_id=$1)
+ SELECT jsonb_build_object('id',id,'name',name,'title',title,'publisher',owner_id,'version',version,'assetPath',asset_path,'skill',skill,'daemon',daemon,'local',local_ext,'owned',owner_id=$1)
  FROM entries ORDER BY modified DESC,name").bind(actor).fetch_all(pool).await?)
 }
 pub async fn invite(pool: &PgPool, release: &Release) -> Result<String, ApiError> {
@@ -155,7 +165,7 @@ pub async fn shared(pool: &PgPool, t: &Ticket) -> Result<Release, ApiError> {
     if t.code.len() != 64 || t.digest.len() != 64 {
         return Err(EXPIRED);
     }
-    sqlx::query_as("SELECT r.id,r.owner_id,r.manifest,r.digest,true AS ready FROM agent_app_invites s JOIN agent_app_releases r ON r.id=s.release_id WHERE s.digest=$1 AND r.digest=$2 AND r.published_at IS NOT NULL")
+    sqlx::query_as("SELECT r.id,r.owner_id,r.manifest,r.digest,true AS ready FROM agent_app_invites s JOIN agent_app_releases r ON r.id=s.release_id WHERE s.digest=$1 AND r.digest=$2 AND r.published_at IS NOT NULL AND NOT (r.manifest->'components' ? 'daemon')")
  .bind(digest(t.code.as_bytes())).bind(&t.digest).fetch_optional(pool).await?.ok_or(EXPIRED)
 }
 pub async fn revoke(pool: &PgPool, actor: UserId, id: Uuid) -> Result<u64, ApiError> {

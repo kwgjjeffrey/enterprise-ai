@@ -1,6 +1,6 @@
 import type { ComponentName } from "./agent-prompts";
 
-export type LocalComponent = Exclude<ComponentName, "page">;
+export type LocalComponent = Exclude<ComponentName, "page"> | "daemon";
 export type LocalView = "installed" | "source";
 type LocalPart = {
   name?: string;
@@ -22,7 +22,7 @@ export type AppDetail = {
     name: string;
     title: string;
     version: string;
-    components: { page?: PagePart; skill?: LocalPart; daemon?: LocalPart };
+    components: { page?: PagePart; skill?: LocalPart; local?: LocalPart; daemon?: LocalPart };
   };
 };
 export type Entry = {
@@ -33,6 +33,7 @@ export type Entry = {
   publisher: string;
   version: string;
   skill: boolean;
+  local: boolean;
   daemon: boolean;
   assetPath?: string;
 };
@@ -41,6 +42,7 @@ export type Preview = {
   sameRelease?: boolean;
   path?: string;
   preview?: string;
+  scheduled?: boolean;
   pid?: number;
   tasks?: number;
   uptime?: number;

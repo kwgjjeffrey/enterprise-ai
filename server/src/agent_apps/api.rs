@@ -18,6 +18,7 @@ pub fn routes(s: Assets) -> Router {
     Router::new()
         .route("/", get(list))
         .route("/detail", get(detail))
+        .merge(super::local::routes())
         .route("/begin", post(begin))
         .route("/upload", post(upload))
         .route("/publish", post(publish))
@@ -119,6 +120,11 @@ async fn inspect(
     Ok(Json(info))
 }
 async fn download(State(s): State<Assets>, Json(input): Json<Download>) -> Out {
+    if !matches!(input.component.as_str(), "skill" | "local") {
+        return Err(invalid(
+            "Only Skills and local extensions can be downloaded.",
+        ));
+    }
     let release = dao::shared(
         &s.pool,
         &Ticket {
