@@ -56,7 +56,7 @@ The server derives `users/<immutable-user-id>/pages/<name>`. Different users may
 "${RECRUITMENT_PYTHON:-python3}" "${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/builder/page/build_page.py" verify /user/chosen/project
 ```
 
-This verifies the authenticated user's active build identity, compares the server/local file manifests, downloads the published static files and checks every size/SHA-256. `status: static_verified` explicitly does not claim a browser workflow passed. No raw business data is persisted in verification receipts.
+This compares the authenticated user's active build and file manifest with the local build. The shared connector reads each published file and checks its size and SHA-256. A `static_verified` receipt covers only the compiled files. Test the browser workflow separately. Verification receipts omit business data.
 
 Open the returned independent URL and select its connected instance:
 

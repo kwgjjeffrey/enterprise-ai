@@ -198,6 +198,8 @@ def fork(asset_path, directory, name=None):
     print(json.dumps({'directory':str(directory),'name':name,'sourceAsset':asset_path,'sourceKind':info['kind'],'sourceFiles':len(files),'next':'For platform references, adapt .reference source into src/. Apply the user instruction, then check/build/publish/verify the new page.'}))
 
 def verify(directory, instance=None, browser=False, params=None):
+    # Do not leave an older success receipt after a failed recheck.
+    (directory / STATE / 'verification.json').unlink(missing_ok=True)
     _, files, _ = inspect_build(directory)
     published = read(directory / STATE / 'publication.json')
     active = next((b for b in call('list', {})['builds'] if b['id'] == published['buildId']), None)
@@ -220,26 +222,14 @@ def verify(directory, instance=None, browser=False, params=None):
     origin = urllib.parse.urlsplit(published['url'])
     if origin.scheme not in ('http', 'https') or (origin.scheme == 'http' and origin.hostname not in ('127.0.0.1', 'localhost')):
         raise ValueError('Static verification requires HTTPS or a loopback test origin.')
-    base = f'{origin.scheme}://{origin.netloc}/page-files/{published["buildId"]}/'
-
-    # Match the installer transport on macOS, whose system Python TLS may be older.
-    curl = next((str(p) for p in (Path('/opt/homebrew/opt/curl/bin/curl'), Path('/usr/local/opt/curl/bin/curl')) if p.is_file()), 'curl')
 
     def verify_file(item):
-        if os.environ.get('ATS_PAGE_BRIDGE'):
-            verified = request({'operation': 'builder.verify-file', 'build_id': published['buildId'], **item})
-            if not verified.get('ok') or not verified.get('verified'):
-                raise RuntimeError('Static readback failed for ' + item['path'] + ': ' + str(verified.get('error', verified)))
-            return
-        fetched = subprocess.run([curl, '-q', '--http1.1', '--fail', '--silent', '--show-error',
-            '--proto', '=https,http' if origin.scheme == 'http' else '=https',
-            '--connect-timeout', '5', '--max-time', '30', '--max-filesize', str(item['size'] + 1),
-            base + item['path']], stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=32)
-        if fetched.returncode:
-            raise RuntimeError('Static readback failed for ' + item['path'] + ': ' + fetched.stderr.decode(errors='replace').strip())
-        content = fetched.stdout
-        if len(content) != item['size'] or digest(content) != item['sha256']:
-            raise ValueError('Published static file differs: ' + item['path'])
+        # Use the connector's configured origin and TLS client in both CLI and chat.
+        # The daemon accepts only compiled files in this build and checks size and SHA-256.
+        verified = request({'operation': 'builder.verify-file', 'build_id': published['buildId'],
+                            'path': item['path'], 'size': item['size'], 'sha256': item['sha256']})
+        if verified.get('ok') is not True or verified.get('verified') is not True:
+            raise RuntimeError('Static readback failed for ' + item['path'] + ': ' + str(verified.get('error', verified)))
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         list(pool.map(verify_file, files))
