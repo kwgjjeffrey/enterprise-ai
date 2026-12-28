@@ -4,6 +4,10 @@ effect: read
 inputSchema:
   type: object
   properties:
+    folderId:
+      type: string
+      description: Only list direct contents of this private folder. Omit to list all accessible files.
+      format: uuid
     q:
       type: string
       description: Case insensitive search text.
@@ -26,6 +30,23 @@ inputSchema:
 outputSchema:
   type: object
   properties:
+    folders:
+      type: array
+      description: Personal Docs folders in name order.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Folder UUID.
+          name:
+            type: string
+            description: Folder display name.
+          parentId:
+            type: [string, 'null']
+            description: Parent folder UUID or null for a root folder.
+        required: [id, name, parentId]
+        additionalProperties: false
     types:
       type: array
       description: File types visible to this account.
@@ -81,15 +102,18 @@ outputSchema:
           excerpt:
             type: string
             description: Opening text for documents, empty for spreadsheets.
+          folderId:
+            type: [string, 'null']
+            description: Personal folder UUID or null if unfiled.
           cellCount:
             type: integer
             description: Cells with data or formatting for spreadsheets, zero for documents.
-        required: [kind, id, title, ownerId, ownerName, role, updatedBy, updatedAt, revision, archived, excerpt, cellCount]
+        required: [kind, id, title, ownerId, ownerName, role, updatedBy, updatedAt, revision, archived, excerpt, cellCount, folderId]
         additionalProperties: false
     more:
       type: boolean
       description: Another page is available at offset plus 50.
-  required: [items, more, types, creatable]
+  required: [items, more, types, creatable, folders]
   additionalProperties: false
 invocation:
   kind: http
@@ -97,4 +121,4 @@ invocation:
   method: GET
   path: /api/workspace/files
   path_params: []
-  query: [q, kind, scope, offset]
+  query: [q, kind, scope, offset, folderId]

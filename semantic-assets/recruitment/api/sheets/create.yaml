@@ -5,6 +5,10 @@ effect: write
 inputSchema:
   type: object
   properties:
+    folderId:
+      type: string
+      description: Create in this private Docs folder. Omit to create at the root.
+      format: uuid
     mutationId:
       type: string
       description: A fresh UUID for this operation. Retries after an uncertain response must use the

@@ -79,6 +79,10 @@ pub async fn create(pool: &PgPool, actor: UserId, mut input: Create) -> Result<V
     let body = crdt::change(vec![], operation).await?;
     let mut tx = pool.begin().await?;
     let (id, created) = dao::create(&mut tx, actor, &input, &body).await?;
+    if created && let Some(folder) = input.folder_id {
+        use crate::workspace::folders::{FileKind, file_new};
+        file_new(&mut tx, actor, FileKind::Document, id, folder).await?;
+    }
     if !created {
         // Compare the original creation, not today's potentially edited body.
         // Templates always start with a heading, plain input never does.

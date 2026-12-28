@@ -14,6 +14,7 @@ pub struct LibraryQuery {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Create {
+    pub folder_id: Option<Uuid>,
     pub operation_id: Option<Uuid>,
     pub template: Option<String>,
     pub title: String,

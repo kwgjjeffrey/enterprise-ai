@@ -298,6 +298,10 @@ pub async fn create(pool: &PgPool, actor: UserId, mut input: Create) -> Result<R
             .await?
             .ok_or(ApiError::Conflict(CONFLICT));
     };
+    if let Some(folder) = input.folder_id {
+        use crate::workspace::folders::{FileKind, file_new};
+        file_new(&mut tx, actor, FileKind::Spreadsheet, id, folder).await?;
+    }
     let mut book = dao::lock(&mut tx, actor, id).await?;
     let mut first = None;
     for tab in tabs {

@@ -214,12 +214,51 @@ fn replace_text(
 struct Projection {
     text: String,
     references: Vec<Span>,
+    embeds: usize,
     counted_bytes: usize,
     blocks: usize,
     nodes: usize,
 }
 
 impl Projection {
+    // Never store titles, transcripts, cell values or executable URLs in
+    // the node. Readers resolve each locator under their own grants.
+    fn embed<T: ReadTxn>(&mut self, txn: &T, el: &XmlElementRef) -> Result<(), ApiError> {
+        let get = |key| match el.get_attribute(txn, key) {
+            Some(Out::Any(Any::String(s))) => Ok(s),
+            _ => Err(invalid("Incomplete preview block.")),
+        };
+        let kind = get("kind")?;
+        let id = get("sourceId")?;
+        let label = match kind.as_ref() {
+            "spreadsheet" | "document" | "conversation"
+                if id.len() == 36 && uuid::Uuid::try_parse(&id).is_ok() =>
+            {
+                match kind.as_ref() {
+                    "spreadsheet" => "[Spreadsheet]",
+                    "document" => "[Document]",
+                    _ => "[Conversation]",
+                }
+            }
+            "codex" | "myflicker" | "workbuddy"
+                if !id.is_empty()
+                    && id.len() <= 200
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b"-_.:".contains(&b)) =>
+            {
+                "[Agent session]"
+            }
+            _ => return Err(invalid("Unsupported preview source.")),
+        };
+        self.embeds += 1;
+        if self.embeds > 100 {
+            return Err(invalid("Use up to 100 previews per document."));
+        }
+        self.text.push_str(label);
+        Ok(())
+    }
+
     fn reference<T: ReadTxn>(&mut self, txn: &T, el: &XmlElementRef) -> Result<(), ApiError> {
         // Validate an actual inline atom, never infer links from user text.
         let get = |key| match el.get_attribute(txn, key) {
@@ -269,12 +308,15 @@ impl Projection {
                     validate_attributes(txn, &el)?;
                     if matches!(
                         tag,
-                        "paragraph" | "heading" | "codeBlock" | "horizontalRule"
+                        "paragraph" | "heading" | "codeBlock" | "horizontalRule" | "previewBlock"
                     ) {
                         if self.blocks > 0 {
                             self.text.push('\n');
                         }
                         self.blocks += 1;
+                        if tag == "previewBlock" {
+                            self.embed(txn, &el)?;
+                        }
                     } else if tag == "officeReference" {
                         self.reference(txn, &el)?;
                     } else if tag == "hardBreak" {
@@ -301,6 +343,7 @@ impl Projection {
                         | "horizontalRule"
                         | "hardBreak"
                         | "officeReference"
+                        | "previewBlock"
                         | "tableRow"
                 )
         {
@@ -342,6 +385,7 @@ fn accepts(parent: &str, child: &str, index: u32) -> bool {
                     | "blockquote"
                     | "codeBlock"
                     | "horizontalRule"
+                    | "previewBlock"
                     | "bulletList"
                     | "orderedList"
                     | "taskList"
@@ -362,6 +406,7 @@ fn validate_attributes<T: ReadTxn>(txn: &T, el: &XmlElementRef) -> Result<(), Ap
             return Err(invalid("Unsupported nested attribute."));
         };
         let valid = match (el.tag().as_ref(), name) {
+            ("previewBlock", "kind" | "sourceId") => matches!(value, Any::String(_)),
             ("officeReference", "path" | "label") => matches!(value, Any::String(_)),
             ("heading", "level") => bounded_integer(&value, 6),
             ("taskItem", "checked") => matches!(value, Any::Bool(_)),
@@ -468,6 +513,49 @@ mod tests {
         assert_eq!(b.text, "🌿提及 @人事@人事\n下一行");
         assert_eq!(b.references.len(), 2);
         assert!(apply(&[], Change::Merge(fixture("javascript:alert(1)"))).is_err());
+    }
+
+    #[test]
+    fn preview_blocks_only_project_kind_and_preserve_locators_on_replay() {
+        fn block(kind: &str, id: &str, extra: bool) -> Vec<u8> {
+            let doc = Doc::new();
+            let root = doc.get_or_insert_xml_fragment(ROOT);
+            let mut tx = doc.transact_mut();
+            let el = root.push_back(&mut tx, XmlElementPrelim::empty("previewBlock"));
+            el.insert_attribute(&mut tx, "kind", kind.to_string());
+            el.insert_attribute(&mut tx, "sourceId", id.to_string());
+            if extra {
+                el.insert_attribute(&mut tx, "body", "private");
+            }
+            tx.encode_state_as_update_v1(&StateVector::default())
+        }
+        let id = uuid::Uuid::new_v4().to_string();
+        for (kind, title) in [
+            ("spreadsheet", "[Spreadsheet]"),
+            ("conversation", "[Conversation]"),
+            ("document", "[Document]"),
+            ("codex", "[Agent session]"),
+        ] {
+            let a = apply(&[], Change::Merge(block(kind, &id, false))).unwrap();
+            let b = apply(&a.state, Change::Append("Notes".into())).unwrap();
+            assert_eq!(b.text, format!("{title}\nNotes"));
+            assert!(b.references.is_empty());
+            assert_eq!(
+                apply(&a.state, Change::Replay(vec![b.delta.unwrap()]))
+                    .unwrap()
+                    .text,
+                b.text
+            );
+            assert!(apply(&[], Change::Merge(block(kind, &id, true))).is_err());
+            assert!(
+                apply(
+                    &[],
+                    Change::Merge(block(kind, "https://example.org", false))
+                )
+                .is_err()
+            );
+        }
+        assert!(apply(&[], Change::Merge(block("iframe", &id, false))).is_err());
     }
 
     #[test]

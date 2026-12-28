@@ -2,6 +2,7 @@
 //! never authority to open a page. Its own access check still runs each time.
 pub mod bootstrap;
 mod files;
+pub(crate) mod folders;
 use crate::{
     assets::Assets,
     auth::{AssetAccess, UserId},
@@ -35,6 +36,7 @@ pub fn routes(state: Assets) -> Router {
     Router::new()
         .route("/workspace/apps", get(applications))
         .route("/workspace/files", get(files::list))
+        .route("/workspace/folders", axum::routing::post(folders::organize))
         .with_state(state)
 }
 
