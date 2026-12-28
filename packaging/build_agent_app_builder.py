@@ -9,11 +9,12 @@ import sys
 import tarfile
 from urllib.parse import urlsplit
 
-from build_agent_app_installer import build_installer
-
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "skill/agent-app-builder"
 sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "packaging"))
+from build_agent_app_installer import build_installer
+
 sys.path.insert(0, str(REPO))
 from utils.app_files import git_head, invoke_maker, read, require, verify_file
 
