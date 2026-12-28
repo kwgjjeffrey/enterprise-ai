@@ -4,6 +4,18 @@ Open **Docs** at `/docs`. **New document** opens a blank document with the caret
 
 Select text to format it, attach a quoted comment, or use **Ask assistant** on the same page. The editor supports headings, lists, tasks, quotes, code, inline styles, links, tables, undo and redo. **Document options** includes text and HTML downloads, printing, a copyable link and the owner’s archive action. Open **Version history** to inspect an earlier title and text and restore that revision with its original formatting. Restoring appends a new revision.
 
+### Organize the library
+
+The left column stays with the library and both editors. On a phone, use **Open navigation** to see the tree. Choose **New folder** beside **Folders & files** or use the menu on a folder to add a child. Select a folder to browse its contents and use **+** to create a file there. Each row's menu offers the available filing actions. **Move file** can also return a shared file to your top level. Removing a folder returns its files to the top level. Move its subfolders first.
+
+Folders are personal to the signed-in account, including when its Agent organizes them. They don't change ownership, sharing or file links. **All files** searches across folders. The first page of files loads with the tree. Use **Show more files** for additional pages.
+
+### Preview another source in a document
+
+Place the caret in a paragraph, choose **Insert block**, select a source type and search for the source. A sheet shows computed cells, a document shows an excerpt, and a conversation shows recent messages. Use the block header to refresh, open the original, collapse the preview or remove it. Removing a block leaves its source intact. Edit a spreadsheet or a conversation at its original location.
+
+Each reader needs access to the original source. The saved block contains only the source type and ID. The editor resolves the preview for the current reader. Sharing a document never grants access to a source. For an **Agent session**, pick a session from the local assistant. After a reload, choose **Preview on this device**. The assistant must be connected and list the session on that device. Session text and titles stay out of the saved document. Collaborators can see the source type and ID.
+
 ### Open a link on a slow connection
 
 When you open a direct link to your library, you can follow file links as soon as they appear. When you open a document, you may see its title and up to 2,400 characters of plain text while the editor loads. Formatting, comments and editing become available in the full view. The server checks access before returning the initial content. These signed-in responses use `Cache-Control: private, no-store`.
@@ -35,6 +47,10 @@ The browser and Agent use the signed-in identity. The server takes every actor f
 | `recruitment/docs/list` | Read mixed results, set `q`, `kind`, `scope` and `page`. Run `create` for text or `createSpreadsheet` for a workbook. Both accept an optional title. Use `fileId` to open or restore a visible result. |
 | `recruitment/docs/document` | Inspect `document.text`, `document.synced`, headings, revision, members, selection, open comments and the loaded history panel. The located flag identifies active text ranges. Apply `replaceSelection`, `bold`, `heading`, `link`, `append`, `replaceText`, `rename`, `comment`, `share`, `restore`, `replace`, `archive` or `reopen`. |
 | `recruitment/api/docs/*` | Eleven callable functions cover list, create, get, edit, merge, share, versions, comments, comment, resolve and presence. |
+
+The library page exposes `folders` and each file's personal `folderId`. Use `createFolder` with `folderName` and an optional parent `folderId`. Use `renameFolder`, `moveFolder`, `removeFolder` or `moveFile` to reorganize. A move takes a `destination` folder ID or `root`. File moves require `fileId` and `fileKind`. The corresponding HTTP contracts are `recruitment/api/workspace/files` and `recruitment/api/workspace/folders`.
+
+The document page accepts `insertBlock` with `blockKind` and `sourceId`. Read `document.blocks` again after any change. For `removeBlock` pass the block's current `position` as `blockPosition`, its `kind` as `blockKind`, and its `sourceId`. The editor checks all three before removing it. The server validates up to 100 preview blocks per document. Text projections use type markers such as `[Spreadsheet]`.
 
 Read the current document before changing it. To update the selected passage, use the current document ID with the page action below.
 
