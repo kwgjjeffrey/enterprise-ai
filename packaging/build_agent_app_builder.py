@@ -9,6 +9,8 @@ import sys
 import tarfile
 from urllib.parse import urlsplit
 
+from build_agent_app_installer import build_installer
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT / "skill/agent-app-builder"
 sys.dont_write_bytecode = True
@@ -88,10 +90,11 @@ def build(dest, origin):
                     "Unexpected Builder file " + member.name)
     dest.mkdir(parents=True, exist_ok=True)
     names = [result["asset"], "agent-app-builder-release.json", "bootstrap_skill_installation.py"]
-    require(not any(file.name not in (*names, "install.txt") for file in dest.iterdir()), "Choose a dedicated output directory.")
+    require(not any(file.name not in (*names, "install.txt", "install.py") for file in dest.iterdir()), "Choose a dedicated output directory.")
     for name in names:
         shutil.copyfile(source / name, dest / name)
     (dest / "install.txt").write_text(instruction(origin, result), encoding="utf-8")
+    build_installer(dest, origin)
     print(json.dumps({"commit": commit, "version": result["version"], "sha256": result["sha256"]}))
 
 
