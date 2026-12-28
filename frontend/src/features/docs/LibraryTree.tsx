@@ -51,7 +51,7 @@ type TreeEntry = {
   children?: TreeEntry[];
 };
 type Command = "createFolder" | "renameFolder" | "moveFolder" | "removeFolder" | "moveFile";
-type Operation = { action: Command; name: string; trigger: HTMLElement; current?: string };
+type Operation = { action: Command; name: string; trigger: HTMLElement; current: string; previous: string };
 type Props = {
   data?: Files;
   error?: string;
@@ -151,7 +151,7 @@ function FolderDialog({
   operation: Operation;
   folders: Directory[];
   form: FormController;
-  close: (opened?: string) => void;
+  close: (saved?: string) => void;
 }) {
   const { action, name, trigger, current } = operation;
   const fields = form.view.params.properties;
@@ -166,7 +166,7 @@ function FolderDialog({
     if (disabled || form.pending) return;
     try {
       const result = (await form.run(action)) as { id: string };
-      close(action === "createFolder" ? result.id : undefined);
+      close(result.id);
     } catch {
       /* usePageForm owns the visible error */
     }
@@ -299,7 +299,13 @@ export function LibraryTree({
         ? { folderId: folder?.id ?? "" }
         : { [fileField]: node.file.id, fileKind: node.file.kind }),
     });
-    setOperation({ action, trigger, name: node?.title ?? parent?.name ?? "All files", current });
+    setOperation({
+      action,
+      trigger,
+      name: node?.title ?? parent?.name ?? "All files",
+      current,
+      previous: folderId,
+    });
   }
   function actions(node?: TreeEntry) {
     const add = !node;
@@ -387,16 +393,27 @@ export function LibraryTree({
     <>
       <aside className="library-rail" aria-label="Docs navigation">
         <div className="library-controls">
-          <Button className="library-mobile" variant="ghost" size="icon"
-            aria-label={mobile?"Close navigation":"Open navigation"} aria-expanded={mobile} onClick={toggle}>
-            <PanelLeft/>
+          <Button
+            className="library-mobile"
+            variant="ghost"
+            size="icon"
+            aria-label={mobile ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobile}
+            onClick={toggle}
+          >
+            <PanelLeft />
           </Button>
           <div
             className="docs-search"
             ref={finder}
             onFocus={() => {
               setSearching(true);
-              if(active&&!mobile&&finder.current?.parentElement?.querySelector<HTMLElement>(".library-mobile")?.offsetWidth)toggle();
+              if (
+                active &&
+                !mobile &&
+                finder.current?.parentElement?.querySelector<HTMLElement>(".library-mobile")?.offsetWidth
+              )
+                toggle();
             }}
             onBlur={() => setSearching(false)}
           >
@@ -516,10 +533,11 @@ export function LibraryTree({
           operation={operation}
           folders={folders}
           form={form}
-          close={(created) => {
+          close={(saved) => {
             setOperation(undefined);
-            form.change({ folderName: "" });
-            if (created) choose(created);
+            if (saved && operation.action === "createFolder") choose(saved);
+            else if (!saved || operation.action !== "removeFolder" || operation.previous !== saved)
+              form.change({ folderName: "", folderId: operation.previous });
           }}
         />
       )}

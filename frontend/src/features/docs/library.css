@@ -115,6 +115,7 @@
   padding: 6px 12px;
 }
 .library-tree .rc-tree .rc-tree-treenode {
+  display: flex;
   align-items: center;
   border-radius: 8px;
   padding: 0;
@@ -128,6 +129,7 @@
   outline-offset: -2px;
 }
 .library-tree .rc-tree .rc-tree-treenode .rc-tree-node-content-wrapper {
+  display: flex;
   padding: 0 5px 0 1px;
   flex: 1;
   min-width: 0;
@@ -147,8 +149,18 @@
   color: var(--docs-muted);
   flex: none;
 }
+.library-tree .rc-tree-indent {
+  flex: none;
+  max-width: 42%;
+  overflow: hidden;
+}
 .library-tree .rc-tree-indent-unit {
   width: 15px;
+}
+.library-tree .rc-tree-title {
+  display: block;
+  min-width: 0;
+  width: 100%;
 }
 .library-entry {
   display: flex;
@@ -182,7 +194,7 @@
   color: var(--docs-muted);
 }
 @media (hover: hover) {
-  .library-entry:not(:hover, :focus-within) .library-options:not([aria-expanded="true"]) {
+  :where(.library-entry:not(:hover, :focus-within)) .library-options:not([aria-expanded="true"]) {
     opacity: 0;
   }
 }
@@ -313,14 +325,21 @@
     padding-top: var(--workspace-header-height);
   }
   .library-workspace[data-navigation="false"] .library-rail > :not(.library-controls),
-  .library-workspace[data-navigation="true"] .library-main {display:none}
+  .library-workspace[data-navigation="true"] .library-main {
+    display: none;
+  }
   .library-workspace[data-navigation="false"] .library-rail {
-    align-self:start; z-index:1; padding-bottom:0; border:0;
+    align-self: start;
+    z-index: 1;
+    padding-bottom: 0;
+    border: 0;
   }
   .library-workspace[data-navigation="false"] .library-main {
-    padding-top:calc(var(--workspace-header-height) + 49px);
+    padding-top: calc(var(--workspace-header-height) + 49px);
   }
-  .library-controls {margin:6px 0 7px}
+  .library-controls {
+    margin: 6px 0 7px;
+  }
   .library-controls .library-mobile {
     display: inline-flex;
   }
@@ -347,7 +366,6 @@
     margin-bottom: 15px;
     padding-bottom: 3px;
   }
-
 }
 @media print {
   .library-workspace {
@@ -362,9 +380,28 @@
 }
 
 @container docs (max-width:545px) {
-  .library-title {padding-right:86px}
-  .docs-current-title {display:none}
-  .docs-library .docs-create [aria-label="Import spreadsheet"] {right:14px; top:12px}
+  .library-title {
+    padding-right: 86px;
+  }
+  .docs-current-title {
+    display: none;
+  }
+  .docs-library .docs-create [aria-label="Import spreadsheet"] {
+    right: 14px;
+    top: 12px;
+  }
 }
-.library-tree .rc-tree-title {display:block; min-width:0;width:100%}
-.library-tree .rc-tree .rc-tree-treenode .rc-tree-node-content-wrapper {display:flex}
+
+/* Omni portals its list into the enclosing dialog. Leave the menu unclipped
+   while open and keep long folder paths inside the viewport. */
+.docs-dialog:is(.library-dialog, .block-picker)[data-slot]:has([role="listbox"]) {
+  overflow: visible;
+}
+.docs-dialog:is(.library-dialog, .block-picker) [role="listbox"] {
+  max-width: calc(100vw - 32px);
+}
+.library-dialog :is([role="option"], [role="combobox"]) > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
