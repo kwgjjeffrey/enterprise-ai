@@ -159,7 +159,7 @@ fn install_instruction(origin: &str, release: &Release, code: &str) -> Result<St
         .map_err(|_| invalid("Invalid invitation."))?;
     let ticket = URL_SAFE_NO_PAD.encode(pin);
     Ok(format!(
-        "Install this Agent App\ncurl -fsS '{origin}/api/agent-apps/install.py' | python3 -I - '{publisher}/{}@{}#{ticket}'",
+        "Install this Agent App\nuv run '{origin}/api/agent-apps/install.py' '{publisher}/{}@{}#{ticket}'",
         app.name, app.version
     ))
 }
@@ -236,7 +236,7 @@ mod tests {
         let origin = "https://apps.example";
         let code = "f3".repeat(32);
         let prompt = install_instruction(origin, &r, &code).unwrap();
-        let prefix = "Install this Agent App\ncurl -fsS 'https://apps.example/api/agent-apps/install.py' | python3 -I - 'publisher/team-budget@1.2.3#";
+        let prefix = "Install this Agent App\nuv run 'https://apps.example/api/agent-apps/install.py' 'publisher/team-budget@1.2.3#";
         let ticket = prompt
             .strip_prefix(prefix)
             .unwrap()

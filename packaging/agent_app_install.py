@@ -1,9 +1,18 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = []
+# ///
 """Install one pinned Agent App using the recipient's workspace connection."""
+import os
+import sys
+
+if __name__ == "__main__" and not sys.flags.isolated:
+    os.execv(sys.executable, [sys.executable, "-I", __file__, *sys.argv[1:]])
+
 import base64
 from pathlib import Path
 import re
 import subprocess
-import sys
 import tempfile
 from types import SimpleNamespace
 
