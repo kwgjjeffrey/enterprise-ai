@@ -197,6 +197,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "chrono-tz",
+ "hex",
  "ironcalc_base",
  "jsonwebtoken",
  "libc",

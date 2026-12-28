@@ -1,6 +1,6 @@
 //! An app release binds any nonempty subset of Page, Skill and Local.
-//! The browser never executes a downloaded program. The local Builder is
-//! responsible for checking the platform and activating verified components.
+//! The browser never executes a downloaded program. The platform installer checks
+//! the invited release and activates it without registering the authoring tools.
 mod api;
 mod dao;
 mod local;

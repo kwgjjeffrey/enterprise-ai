@@ -16,7 +16,7 @@ fn hex(s: &str, len: usize) -> bool {
         && s.bytes()
             .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
 }
-fn name(s: &str) -> bool {
+pub(super) fn name(s: &str) -> bool {
     !s.is_empty()
         && s.len() <= 64
         && s.as_bytes()[0].is_ascii_alphanumeric()

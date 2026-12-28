@@ -153,7 +153,12 @@ async fn install(
 // The distribution directory is populated by the release build. Its allowlist
 // deliberately excludes every user-produced file, installation and share.
 pub fn downloads() -> Router {
-    Router::new().route("/agent-apps/builder/{file}", get(builder))
+    Router::new()
+        .route(
+            "/agent-apps/install.py",
+            get(|| async { platform_file("install.py", "text/plain; charset=utf-8").await }),
+        )
+        .route("/agent-apps/builder/{file}", get(builder))
 }
 async fn builder(Path(file): Path<String>) -> Result<Response, ApiError> {
     let kind = match file.as_str() {
@@ -168,12 +173,16 @@ async fn builder(Path(file): Path<String>) -> Result<Response, ApiError> {
         }
         _ => return Err(dao::MISSING),
     };
+    platform_file(&file, kind).await
+}
+
+async fn platform_file(file: &str, kind: &'static str) -> Result<Response, ApiError> {
     let dir = std::env::var_os("AGENT_APP_BUILDER_DIR")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| "/opt/recruitment/current/agent-app-builder".into());
     let bytes = tokio::fs::read(dir.join(file))
         .await
-        .map_err(|_| ApiError::NotFound("Builder release unavailable."))?;
+        .map_err(|_| ApiError::NotFound("Platform installer unavailable."))?;
     Ok((
         [
             (header::CONTENT_TYPE, kind),
