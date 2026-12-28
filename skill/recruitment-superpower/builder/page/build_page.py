@@ -16,7 +16,9 @@ import uuid
 
 sys.dont_write_bytecode = True
 ENTRY = Path(__file__).absolute().parents[2]
-sys.path.insert(0, str(ENTRY))
+# Isolated Python omits the script directory. Load both the registered
+# connector and its Page helpers explicitly, independent of the caller's cwd.
+sys.path[:0] = [str(ENTRY), str(Path(__file__).absolute().parent)]
 from utils.runtime_client import request
 from page_project import STATE, digest, inspect_build, read, source_digest, source_files, validate_dist, write
 from package_page_components import package_components
