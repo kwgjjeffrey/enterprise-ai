@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { useApi } from "@/lib/api";
 import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
 import { useOfficeDraft } from "@/lib/office-draft";
-import { usePageForm, type FormController } from "@/lib/pages/use-form";
+import { usePageForm, type EmbeddedForm, type FormController } from "@/lib/pages/use-form";
 import { useViewNavigation } from "@/lib/pages/navigation";
 import type { RegisteredPerson } from "@/components/omni/people-source";
 import { finishFormula } from "./formulas";
@@ -52,7 +52,7 @@ const original = (store: WorkbookStore, tabId: string, addr: string): Basis => (
   revision: store.meta?.revision ?? 0,
 });
 
-export function useWorkbook(id: string, userId: string) {
+export function useWorkbook(id: string, userId: string, embedded?: EmbeddedForm) {
   const { search, state } = useLocation();
   const [store] = useState(() => new WorkbookStore(id, userId, state?.fileTicket));
   const version = useSyncExternalStore(store.subscribe, store.snapshot);
@@ -118,6 +118,7 @@ export function useWorkbook(id: string, userId: string) {
   const form: FormController = usePageForm({
     page: workbookPage,
     view: "main",
+    embedded,
     ready: !!book,
     error: book ? undefined : store.error,
     initial: { tabId: first, input: store.get(first, "A1").input },
@@ -215,7 +216,7 @@ export function useWorkbook(id: string, userId: string) {
   // Resolve only after membership and the real worksheet IDs have loaded.
   // Subsequent WebSocket refreshes must leave a newer human/Agent selection alone.
   useLayoutEffect(() => {
-    if (!book || !form.ready || openedLink.current === search) return;
+    if (embedded || !book || !form.ready || openedLink.current === search) return;
     openedLink.current = search;
     try {
       const position = linkedSelection(search, book.tabs);

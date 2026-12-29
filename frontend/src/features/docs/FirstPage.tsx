@@ -112,7 +112,7 @@ export function FirstPage({
               ref={field}
               className="docs-instant"
               aria-label="Document content"
-              placeholder="Start writing…"
+              placeholder="Start writing or type / for blocks"
               spellCheck
               value={text}
               maxLength={1048576}

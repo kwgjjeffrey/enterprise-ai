@@ -3,7 +3,7 @@ import type { RegisteredPerson } from "@/components/omni/people-source";
 import { ApiError, request, send, useApi } from "@/lib/api";
 import { useOfficeEvents } from "@/lib/office-events";
 import { useOfficeResource } from "@/lib/office-resource";
-import { usePageForm, type PageActions } from "@/lib/pages/use-form";
+import { usePageForm, type EmbeddedForm, type PageActions } from "@/lib/pages/use-form";
 import { useOfficeDraft } from "@/lib/office-draft";
 import { useSemanticObject } from "../chat/object-context";
 import { recordObject } from "../chat/semantic-objects";
@@ -17,7 +17,7 @@ export const lookup = (id: string, fieldId: string, query: string, signal?: Abor
     "/api/task-lists/" + id + "/field-search?" + new URLSearchParams({ fieldId, query }),
     { signal },
   );
-export function useTasks(id: string, userId: string) {
+export function useTasks(id: string, userId: string, embedded?: EmbeddedForm) {
   const path = "/api/task-lists/" + id;
   const resource = useOfficeResource<Snapshot>(path, userId);
   const [saved, setSaved] = useState<Snapshot>();
@@ -94,6 +94,7 @@ export function useTasks(id: string, userId: string) {
   const form = usePageForm({
     page: taskListPage,
     view: "main",
+    embedded,
     ready: !!snapshot,
     error: !snapshot ? resource.error : undefined,
     actions,

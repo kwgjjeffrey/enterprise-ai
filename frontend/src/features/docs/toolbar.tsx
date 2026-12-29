@@ -77,7 +77,10 @@ function TableTools({ editor, active }: { editor: Editor; active: boolean }) {
               <Rows3 />
               Add row below
             </Button>
-            <Button variant="ghost" onClick={() => command(() => editor.chain().focus().addColumnAfter().run())}>
+            <Button
+              variant="ghost"
+              onClick={() => command(() => editor.chain().focus().addColumnAfter().run())}
+            >
               <Columns3 />
               Add column right
             </Button>
@@ -85,7 +88,10 @@ function TableTools({ editor, active }: { editor: Editor; active: boolean }) {
               <Minus />
               Delete row
             </Button>
-            <Button variant="ghost" onClick={() => command(() => editor.chain().focus().deleteColumn().run())}>
+            <Button
+              variant="ghost"
+              onClick={() => command(() => editor.chain().focus().deleteColumn().run())}
+            >
               <Minus />
               Delete column
             </Button>
@@ -101,7 +107,9 @@ function TableTools({ editor, active }: { editor: Editor; active: boolean }) {
                 key={cols}
                 variant="ghost"
                 onClick={() =>
-                  command(() => editor.chain().focus().insertTable({ rows: 3, cols, withHeaderRow: true }).run())
+                  command(() =>
+                    editor.chain().focus().insertTable({ rows: 3, cols, withHeaderRow: true }).run(),
+                  )
                 }
               >
                 <Table2 />3 rows × {cols} columns
@@ -130,13 +138,45 @@ const marks = [
   "codeBlock",
 ];
 
+export function SelectionTools({ editor }: { editor: Editor }) {
+  const active = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      bold: editor.isActive("bold"),
+      italic: editor.isActive("italic"),
+      underline: editor.isActive("underline"),
+    }),
+  });
+  return (
+    <span className="docs-selection-tools">
+      <Tool title="Bold selection" active={active.bold} run={() => editor.chain().focus().toggleBold().run()}>
+        <Bold />
+      </Tool>
+      <Tool
+        title="Italic selection"
+        active={active.italic}
+        run={() => editor.chain().focus().toggleItalic().run()}
+      >
+        <Italic />
+      </Tool>
+      <Tool
+        title="Underline selection"
+        active={active.underline}
+        run={() => editor.chain().focus().toggleUnderline().run()}
+      >
+        <Underline />
+      </Tool>
+    </span>
+  );
+}
+
 export function Toolbar({
   insert,
   editor,
   show,
 }: {
   editor: Editor;
-  insert:ReactNode;
+  insert: ReactNode;
   show: (name: "link" | "edit", button: HTMLButtonElement) => void;
 }) {
   const state = useEditorState({
@@ -194,7 +234,11 @@ export function Toolbar({
         >
           <Underline />
         </Tool>
-        <Tool title="Strikethrough" active={active.strike} run={() => editor.chain().focus().toggleStrike().run()}>
+        <Tool
+          title="Strikethrough"
+          active={active.strike}
+          run={() => editor.chain().focus().toggleStrike().run()}
+        >
           <Strikethrough />
         </Tool>
         <Tool title="Inline code" active={active.code} run={() => editor.chain().focus().toggleCode().run()}>
@@ -204,7 +248,10 @@ export function Toolbar({
           <Link2 />
         </Tool>
         {active.link && (
-          <Tool title="Remove link" run={() => editor.chain().focus().extendMarkRange("link").unsetLink().run()}>
+          <Tool
+            title="Remove link"
+            run={() => editor.chain().focus().extendMarkRange("link").unsetLink().run()}
+          >
             <Link2Off />
           </Tool>
         )}
@@ -223,10 +270,18 @@ export function Toolbar({
         >
           <ListOrdered />
         </Tool>
-        <Tool title="Checklist" active={active.taskList} run={() => editor.chain().focus().toggleTaskList().run()}>
+        <Tool
+          title="Checklist"
+          active={active.taskList}
+          run={() => editor.chain().focus().toggleTaskList().run()}
+        >
           <ListChecks />
         </Tool>
-        <Tool title="Quote" active={active.blockquote} run={() => editor.chain().focus().toggleBlockquote().run()}>
+        <Tool
+          title="Quote"
+          active={active.blockquote}
+          run={() => editor.chain().focus().toggleBlockquote().run()}
+        >
           <Quote />
         </Tool>
         <Tool

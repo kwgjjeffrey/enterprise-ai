@@ -241,11 +241,40 @@ export const blockKinds = {
   myflicker: "MyFlicker",
   workbuddy: "WorkBuddy",
 };
+export const textStyles = {
+  paragraph: "Text",
+  h1: "Heading 1",
+  h2: "Heading 2",
+  h3: "Heading 3",
+  h4: "Heading 4",
+  bulletList: "Bulleted list",
+  orderedList: "Numbered list",
+  checklist: "To-do list",
+  blockquote: "Quote",
+  codeBlock: "Code block",
+  horizontalRule: "Divider",
+  table: "Table",
+  bold: "Bold",
+  italic: "Italic",
+  underline: "Underline",
+  strike: "Strikethrough",
+  code: "Inline code",
+  clear: "Clear formatting",
+};
+const blockTarget = ["blockKind", "sourceId", "blockPosition"];
 const blockId = text("Source ID", 200, {
   description: "File or conversation UUID, or the native thread ID of a local agent session.",
 });
+const sourceResult = object("Linked editor result.", {
+  sourceId: blockId,
+  data: {
+    type: "object",
+    additionalProperties: true,
+    description: "Native workbook or task list observation for a read, or the action receipt for a write.",
+  },
+});
 const editing =
-  "Read or edit the open collaborative Docs document. Read document.text and selection before editing. Changes apply to the same document and named access list used by the editor. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
+  "Read or edit the open collaborative Docs document. Read document.text, document.blocks and selection before editing. Use readBlock and editBlock to work on a linked spreadsheet or task list without leaving the document. Changes apply to the same document and named access list used by the editor. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
 
 export const docsPage: PageSchema = {
   asset_path: "recruitment/docs/list",
@@ -279,6 +308,26 @@ export const docPage: PageSchema = {
         text: body,
         blockKind: choice("Block source", blockKinds, "spreadsheet"),
         sourceId: blockId,
+        blockTitle: text("New file name", 180, {
+          ui: { widget: "text", label: "New file name", placeholder: "New file name" },
+        }),
+        blockParams: {
+          ...list(
+            "One parameter object for the linked editor. Use the same field names and action as recruitment/sheets/workbook or recruitment/task-lists/editor. Omit id. For a read, omit action.",
+            {
+              type: "object",
+              additionalProperties: true,
+              description: "Parameters for the native source editor.",
+            },
+          ),
+          maxItems: 1,
+          default: [],
+        },
+        textStyle: choice("Text style", textStyles, "paragraph"),
+        styleTarget: text("Text to format", 4096, {
+          description:
+            "Optional unique plain text within one line. Omit to format the current paragraph or selection.",
+        }),
         blockSearch: text("Search sources", 180, {
           ui: { label: "Search sources", widget: "text", placeholder: "Search sources" },
         }),
@@ -306,6 +355,39 @@ export const docPage: PageSchema = {
             description:
               "Insert a linked preview at the caret using blockKind and sourceId. The source must be accessible to the current user. Readers need independent access.",
             requires: ["blockKind", "sourceId"],
+            returns: receipt,
+          },
+          createBlock: {
+            label: "Create and insert",
+            description:
+              "Create a new private spreadsheet or taskList using blockTitle, insert a reference at the caret and return its sourceId.",
+            requires: ["blockKind", "blockTitle"],
+            returns: object("Inserted source.", { sourceId: blockId, revision }),
+          },
+          readBlock: {
+            label: "Open block",
+            description:
+              "Open the linked editor. Supply blockKind, sourceId and blockPosition from document.blocks. Returns native workbook, sheets and cells for optional blockParams [{range, tabId}] or the complete task list, fields, items and revision. Omit blockParams to read the current selection.",
+            requires: blockTarget,
+            returns: sourceResult,
+          },
+          editBlock: {
+            label: "Edit block",
+            description:
+              "Change the original accessible file. Resupply the three block locators and one blockParams entry. For spreadsheets use save with range and input, paste, clear, style, fill, sortAscending, sortDescending, rename, addTab, renameTab or deleteTab. Use tabId to target a sheet. For task lists use add_task, update_task, remove_task, add_field, update_field or rename_list with expectedRevision and edit as in the native editor, or field_search with fieldId and query. Read again after saving.",
+            requires: [...blockTarget, "blockParams"],
+            returns: sourceResult,
+          },
+          closeBlock: {
+            label: "Close block",
+            description: "Dismiss the open source editor and return to the document.",
+            returns: object("Closed editor.", { id: identifier("Closed source ID") }),
+          },
+          formatBlock: {
+            label: "Format text",
+            description:
+              "Use textStyle to set a heading, paragraph or list, insert a divider or table, or toggle an inline mark. Include styleTarget to select a unique phrase first.",
+            requires: ["textStyle"],
             returns: receipt,
           },
           removeBlock: {
@@ -403,11 +485,11 @@ export const docPage: PageSchema = {
             synced: flag("All local edits have been acknowledged by the server."),
             commentCount: integer("Number of open comments."),
             blocks: list(
-              "Live preview locators in document order. Resolve content with your own permissions.",
+              "Linked sources in document order. Use readBlock with kind as blockKind, sourceId and position as blockPosition. Original file permissions apply.",
               object("Inline preview.", {
                 kind: { ...string("Source type."), enum: Object.keys(blockKinds) },
                 sourceId: blockId,
-                position: integer("Editor position for removeBlock."),
+                position: integer("Current blockPosition for readBlock, editBlock or removeBlock."),
               }),
             ),
             headings: list(
@@ -423,6 +505,7 @@ export const docPage: PageSchema = {
             from: integer("Start position."),
             to: integer("End position."),
             text: string("Selected text."),
+            styles: list("Active paragraph and text formatting at this selection.", string("Style name.")),
           }),
           comments: list(
             "Loaded comments, including active review marks on the document.",

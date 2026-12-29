@@ -96,7 +96,7 @@
   padding: 5px 9px;
   font-variant-numeric: tabular-nums;
 }
-.docs-prose .preview-body tbody tr:first-child td {
+.docs-prose .document-preview[data-kind="spreadsheet"] .preview-body tbody tr:first-child td {
   background: #f1f6f4;
   color: #244e39;
   font-weight: 600;
@@ -124,7 +124,8 @@
   width: min(calc(100vw - 26px), 520px);
   max-height: calc(100dvh - 30px);
   gap: 13px;
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
   overflow: auto;
 }
 .block-picker [role="tab"] {
@@ -181,5 +182,78 @@
 @media print {
   .document-preview header :is(a, button) {
     display: none;
+  }
+}
+.docs-dialog.linked-source[data-slot] {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, calc(100vw - 32px));
+  height: min(850px, calc(100dvh - 48px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+}
+.linked-source > [data-slot="dialog-title"] {
+  font-size: 13px;
+  font-weight: 550;
+  padding: 14px 18px;
+  color: var(--docs-muted);
+  border-bottom: 1px solid var(--docs-line);
+}
+.linked-source > .docs-error {
+  padding: 8px 18px;
+}
+.linked-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .docs-dialog.linked-source[data-slot] {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+.document-preview header .preview-open span {
+  font-size: 12px;
+}
+.document-preview {
+  container: preview / inline-size;
+}
+@container preview (max-width:410px) {
+  .document-preview header {
+    padding: 9px;
+    gap: 2px;
+  }
+  .document-preview header .preview-open span {
+    display: none;
+  }
+  .document-preview .preview-body {
+    padding: 8px;
+  }
+}
+
+.block-picker .new-source {
+  justify-content: flex-start;
+  min-height: 32px;
+  color: var(--docs-green);
+}
+.block-picker .new-source > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 520px) {
+  .block-picker [role="tablist"] {
+    justify-content: space-between;
+  }
+  .block-picker [role="tab"] {
+    padding-inline: 4px;
+    font-size: 12px;
   }
 }

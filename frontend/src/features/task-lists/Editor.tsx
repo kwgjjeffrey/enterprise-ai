@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import type { EmbeddedForm } from "@/lib/pages/use-form";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   Archive,
   ArrowDown,
@@ -128,10 +129,13 @@ function ViewSettings({ ctrl }: { ctrl: Controller }) {
 type Open = (mode: Mode, draft?: Edit) => void;
 type Row = { item: Item; group?: string; size: number };
 const pageSize = 50;
-export default function Editor({ id, userId }: { id: string; userId: string }) {
-  const ctrl = useTasks(id, userId);
+export default function Editor({ id, userId, embedded }: { id: string; userId: string; embedded?: EmbeddedForm }) {
+  const ctrl = useTasks(id, userId, embedded);
   const { form, snapshot, groups, writable, stage, commit } = ctrl;
   const [dialog, setDialog] = useState<{ mode: Mode; trigger: HTMLElement | null }>();
+  useLayoutEffect(() => {
+    if (embedded) embedded.busy = !!(dialog || form.pending || ctrl.edit || Object.keys(ctrl.writes).length);
+  });
   const [page, setPage] = useState(0);
   const [added, setAdded] = useState("");
   const rows: Row[] = groups.flatMap((g) =>
@@ -171,7 +175,7 @@ export default function Editor({ id, userId }: { id: string; userId: string }) {
       </div>
     );
   const { list, revision, role, archived } = snapshot;
-  const owner = role === "owner";
+  const owner = !embedded && role === "owner";
   const open: Open = (mode, draft) => {
     if (form.pending) return;
     form.change({ edit: draft ? [draft] : [], expectedRevision: revision, personId: null, role: "editor" });

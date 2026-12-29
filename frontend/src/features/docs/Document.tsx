@@ -5,10 +5,11 @@ import { useChatDraft } from "@/features/chat/draft-context";
 import { clip, objectDocument, objectPath } from "@/features/chat/semantic-objects";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { BubbleMenu } from "@tiptap/react/menus";
+import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
 import { EditorContent, useEditor } from "@tiptap/react";
 import {
   Archive,
+  Plus,
   ArrowLeft,
   Check,
   CloudCheck,
@@ -30,7 +31,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { type RegisteredPerson } from "@/components/omni/people-source";
-import { useAction, useApi } from "@/lib/api";
+import { useAction, useApi, send } from "@/lib/api";
 import { useDocsIntent, useDocsVisit } from "@/lib/docs-navigation";
 import { useOfficeDraft } from "@/lib/office-draft";
 import { useOfficeConnection, useOfficeEvents } from "@/lib/office-events";
@@ -44,14 +45,18 @@ import {
   editorText,
   documentExcerpt,
   editSelection,
+  formatBlock,
   extensions,
   headings,
   reconcileCaret,
   selection,
 } from "./editor";
+import { slashTarget, type SlashTarget, type Style } from "./BlockMenu";
+import { useLinkedEditor } from "./LinkedEditor";
+import { createBook } from "../sheets/store";
 import { InsertBlock } from "./BlockPicker";
-import { previewBlocks,insertBlock,removeBlock, type BlockKind } from "./blocks";
-import { Toolbar } from "./toolbar";
+import { OpenLinkedBlock,previewBlocks,insertBlock,removeBlock, type BlockKind } from "./blocks";
+import { SelectionTools, Toolbar } from "./toolbar";
 import {
   Avatar,
   CommentsPanel,
@@ -64,7 +69,7 @@ import {
   type Modal,
   type Panel,
 } from "./panels";
-import { docPage } from "./schema";
+import { docPage, textStyles } from "./schema";
 import { usePresence } from "./presence";
 import {
   download,
@@ -107,6 +112,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
   const peers = usePresence(sync, !info.archived && !blocked && info.members.length > 1);
   const editorExtensions = useMemo(() => extensions(sync, userId), [sync, userId]);
   const { editorProps, begin, picker } = useInlinePicker(trackTrigger);
+  const [slash,setSlash]=useState<SlashTarget>();
   const editor = useEditor(
     {
       extensions: editorExtensions,
@@ -115,11 +121,22 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
       shouldRerenderOnTransaction: false,
       editorProps: {
         ...editorProps,
+        handleTextInput(view,from,to,text){
+          if(text==="/" && from===to && view.editable && !view.composing){
+            const pos=view.state.doc.resolve(from);
+            if(["heading","paragraph"].includes(pos.parent.type.name) && (pos.parentOffset===0 || /\s$/.test(pos.nodeBefore?.text??""))){
+              setSlash(slashTarget(view,from));
+              return true;
+            }
+          }
+          return editorProps.handleTextInput(view,from,to,text);
+        },
         attributes: { class: "docs-prose", "aria-label": "Document content", spellcheck: "true" },
       },
     },
     [sync],
   );
+  const linked=useLinkedEditor(editor,userId);
   const [unmerged, setUnmerged] = useState(false);
   const { insert } = useChatDraft();
   const currentDocument = useSemanticObject(() => {
@@ -143,6 +160,14 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     if (input.start === input.end && input.text[input.start - 1] === "@" &&
         triggerAfter(input.text.slice(0, input.start - 1)))
       begin(editor.view, editor.state.selection.from - 1);
+    // The instant-create textarea may have accepted a slash before Tiptap mounted.
+    const prefix=input.text.slice(0,input.start);
+    const slashInput=input.start===input.end && prefix.match(/(?:^|\s)\/([a-zA-Z0-9]{0,60})$/);
+    if(slashInput){
+      const to=editor.state.selection.from, from=to-slashInput[1].length-1;
+      editor.commands.deleteRange({from,to});
+      setSlash(slashTarget(editor.view,from,slashInput[1]));
+    }
     // A retry can succeed after the first flush failed while IndexedDB
     // was unavailable. Wait for either durable storage or a clean replica.
     const clear = () => {
@@ -395,6 +420,11 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
     return sync.receipt;
   }
 
+  const creating = useRef<{
+    key: string;
+    mutation: ReturnType<typeof crypto.randomUUID>;
+    id?: string;
+  } | null>(null);
   const form: FormController = usePageForm({
     page: docPage,
     view: "main",
@@ -415,9 +445,16 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
               text: editorText(editor),
               synced: !dirty && !blocked,
               headings: headings(editor),
-              blocks:previewBlocks(editor),
+              blocks: previewBlocks(editor),
             },
-            selection: selection(editor),
+            selection: {
+              ...selection(editor),
+              styles: Object.keys(textStyles).filter((name) =>
+                /^h[1-4]$/.test(name)
+                  ? editor.isActive("heading", { level: Number(name[1]) })
+                  : name !== "clear" && editor.isActive(name === "checklist" ? "taskList" : name),
+              ),
+            },
             comments:
               comments.data?.items.map(({ id, name, quote, body, resolved }) => ({
                 id,
@@ -431,15 +468,60 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
           }
         : undefined,
     actions: {
-      insertBlock: async values=>{
-        if(!editor||!sync.editable) throw new Error("This document is view only.");
-        await insertBlock(editor,{kind:values.blockKind as BlockKind,sourceId:String(values.sourceId)},info.id);
+      readBlock: (values, invocation) =>
+        linked.invoke(false, values, invocation).finally(() => form.change({ blockParams: [] })),
+      editBlock: (values, invocation) =>
+        linked.invoke(true, values, invocation).finally(() => form.change({ blockParams: [] })),
+      closeBlock: async () => linked.close(),
+      createBlock: async (values) => {
+        if (!editor || !sync.editable) throw Error("This document is view only.");
+        const kind = values.blockKind,
+          title = String(values.blockTitle).trim();
+        if (!title || (kind !== "spreadsheet" && kind !== "taskList"))
+          throw Error("Choose a spreadsheet or task list and enter a title.");
+        if (previewBlocks(editor).length >= 100) throw Error("Use up to 100 previews per document.");
+        const key = JSON.stringify([kind, title]);
+        if (creating.current?.key !== key) creating.current = { key, mutation: crypto.randomUUID() };
+        const request = creating.current;
+        request.id ??= (
+          kind === "spreadsheet"
+            ? await createBook(title, undefined, request.mutation)
+            : await send<{ id: string }>("/api/task-lists", "POST", { title, mutationId: request.mutation })
+        ).id;
+        await insertBlock(editor, { kind, sourceId: request.id }, info.id);
+        creating.current = null;
+        await sync.flush();
+        return { sourceId: request.id, revision: sync.receipt.revision };
+      },
+      formatBlock: async (values, invocation) => {
+        if (!editor || !sync.editable) throw Error("This document is view only.");
+        formatBlock(
+          editor,
+          values.textStyle as Style,
+          invocation?.assigned && !invocation.assigned.includes("styleTarget")
+            ? ""
+            : String(values.styleTarget),
+        );
         await sync.flush();
         return sync.receipt;
       },
-      removeBlock: async values=>{
-        if(!editor||!sync.editable) throw new Error("This document is view only.");
-        removeBlock(editor,{kind:values.blockKind as BlockKind,sourceId:String(values.sourceId)},Number(values.blockPosition));
+      insertBlock: async (values) => {
+        if (!editor || !sync.editable) throw new Error("This document is view only.");
+        await insertBlock(
+          editor,
+          { kind: values.blockKind as BlockKind, sourceId: String(values.sourceId) },
+          info.id,
+        );
+        await sync.flush();
+        return sync.receipt;
+      },
+      removeBlock: async (values) => {
+        if (!editor || !sync.editable) throw new Error("This document is view only.");
+        removeBlock(
+          editor,
+          { kind: values.blockKind as BlockKind, sourceId: String(values.sourceId) },
+          Number(values.blockPosition),
+        );
         await sync.flush();
         return sync.receipt;
       },
@@ -547,6 +629,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
         }
       }}
     >
+      {linked.dialog}
       <div className="docs-document-bar">
         <Link
           className="docs-back"
@@ -719,7 +802,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
           </PopoverContent>
         </Popover>
       </div>
-      {sync.editable && <Toolbar editor={editor} show={show} insert={<InsertBlock form={form} focus={()=>editor.commands.focus()}/>} />}
+      {sync.editable && <Toolbar editor={editor} show={show} insert={<InsertBlock form={form} editor={editor} slash={slash} dismiss={()=>setSlash(undefined)} />} />}
       {state.storageUnavailable && dirty && (
         <p className="docs-alert">Offline recovery is unavailable. Keep this tab open until saved.</p>
       )}
@@ -794,6 +877,10 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
               )}
             </h1>
             {picker}
+            <OpenLinkedBlock.Provider value={(source,position,button)=>{
+              linked.trigger.current=button;
+              void form.run("readBlock",{blockPosition:position,blockKind:source.kind,sourceId:source.sourceId,blockParams:[]}).catch(()=>{});
+            }}>
             <EditorContent
               editor={editor}
               onPointerDownCapture={(event) => {
@@ -834,6 +921,17 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                 reconcileCaret(editor, event.nativeEvent);
               }}
             />
+            </OpenLinkedBlock.Provider>
+            {sync.editable && scrollTarget && (
+              <FloatingMenu editor={editor} className="docs-line-add" pluginKey="insertAtLine"
+                options={{placement:"left", offset:6,flip:false,shift:false,scrollTarget}}>
+                <Button aria-label="Add block" size="icon-sm" variant="ghost" title="Add block (/)"
+                  onMouseDown={e=>e.preventDefault()}
+                  onClick={()=>setSlash(slashTarget(editor.view,editor.state.selection.from,"",false))}>
+                  <Plus/>
+                </Button>
+              </FloatingMenu>
+            )}
             {sync.editable && scrollTarget && (
               <BubbleMenu
                 editor={editor}
@@ -845,6 +943,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
               >
                 {inlineTarget === null ? (
                   <>
+                  <SelectionTools editor={editor}/>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -854,7 +953,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                     onClick={commentSelection}
                   >
                     <MessageSquare />
-                    Comment
+                    <span>Comment</span>
                   </Button>
                   <Button
                     size="sm"
@@ -868,7 +967,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
                     }}
                   >
                     <Sparkles />
-                    Reference
+                    <span>Reference</span>
                   </Button>
                   </>
                 ) : (

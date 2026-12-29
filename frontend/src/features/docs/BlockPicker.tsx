@@ -1,3 +1,5 @@
+import { type Editor } from "@tiptap/core";
+import { BlockMenu, type SlashTarget } from "./BlockMenu";
 import { useEffect, useRef, useState } from "react";
 import { Bot, CirclePlus, FileSpreadsheet, FileText, ListChecks, MessageCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -86,6 +88,7 @@ function Sources({ form, close }: { form: FormController; close: () => void }) {
       clearTimeout(timer);
     };
   }, [filter, kind, offset, attempt, form.values.id]);
+  const creatable = kind === "spreadsheet" || kind === "taskList";
   const Icon = local
     ? Bot
     : kind === "conversation"
@@ -127,6 +130,25 @@ function Sources({ form, close }: { form: FormController; close: () => void }) {
           />
         )}
       </div>
+      {creatable && (
+        <Button
+          variant="ghost"
+          className="new-source"
+          disabled={form.pending || q.trim().length > 180}
+          onClick={() =>
+            void form
+              .run("createBlock", {
+                blockKind: kind,
+                blockTitle: q.trim() || "Untitled " + blockKinds[kind].toLowerCase(),
+              })
+              .then(close)
+              .catch(() => {})
+          }
+        >
+          <Plus size={16} />{" "}
+          <span>{q.trim() ? "Create “" + q.trim() + "”" : "New " + blockKinds[kind].toLowerCase()}</span>
+        </Button>
+      )}
       <div className="block-sources" aria-busy={!data && !error}>
         {form.error && (
           <p role="alert" className="docs-error">
@@ -190,10 +212,25 @@ function Sources({ form, close }: { form: FormController; close: () => void }) {
   );
 }
 
-export function InsertBlock({ form, focus }: { form: FormController; focus: () => void }) {
+export function InsertBlock({
+  form,
+  editor,
+  slash,
+  dismiss,
+}: {
+  form: FormController;
+  editor: Editor;
+  slash?: SlashTarget;
+  dismiss: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const inserted = useRef(false);
+  function openPicker(kind: BlockKind, fromEditor = false) {
+    inserted.current = fromEditor;
+    form.change({ blockKind: kind, blockSearch: "", sourceId: "" });
+    setOpen(true);
+  }
   const local = isAgent(form.values.blockKind as BlockKind);
   return (
     <>
@@ -206,15 +243,22 @@ export function InsertBlock({ form, focus }: { form: FormController; focus: () =
         ref={trigger}
         disabled={form.pending}
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          inserted.current = false;
-          form.change({ blockKind: "spreadsheet", blockSearch: "", sourceId: "" });
-          setOpen(true);
-        }}
+        onClick={() => openPicker("spreadsheet")}
       >
         <CirclePlus />
         Insert block
       </Button>
+      {slash && (
+        <BlockMenu
+          editor={editor}
+          target={slash}
+          dismiss={dismiss}
+          choose={(command) => {
+            if ("source" in command) openPicker(command.source, true);
+            else void form.run("formatBlock", { textStyle: command.style, styleTarget: "" }).catch(() => {});
+          }}
+        />
+      )}
       <Dialog
         open={open}
         onOpenChange={(value: boolean) => {
@@ -225,7 +269,9 @@ export function InsertBlock({ form, focus }: { form: FormController; focus: () =
           className="docs-dialog block-picker"
           finalFocus={() => {
             if (inserted.current) {
-              requestAnimationFrame(focus);
+              requestAnimationFrame(() => {
+                if (!editor.isDestroyed) editor.commands.focus();
+              });
               return false;
             }
             return trigger.current;
@@ -235,7 +281,7 @@ export function InsertBlock({ form, focus }: { form: FormController; focus: () =
           <DialogDescription className="text-sm">
             {local
               ? "Session history stays on this device. Other readers need the same local session."
-              : "Choose a source to preview here. Readers need access to the original."}
+              : "Readers need access to the original source."}
           </DialogDescription>
           {open && (
             <Sources

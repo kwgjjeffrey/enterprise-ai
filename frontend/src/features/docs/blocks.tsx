@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { TextSelection } from "@tiptap/pm/state";
 import { Node as TiptapNode, type Editor } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
@@ -10,6 +10,7 @@ import {
   ListChecks,
   FileText,
   MessageCircle,
+  Maximize2,
   RefreshCw,
   X,
 } from "lucide-react";
@@ -109,19 +110,25 @@ export async function insertBlock(editor: Editor, locator: Locator, docId: strin
   // Keep selected text. A bare atom becomes the node selection in Tiptap,
   // so typing the next character would replace the preview. Move the caret
   // into the following paragraph in the same undoable transaction.
-  const ok = editor.chain()
-    .insertContentAt(editor.state.selection.to, { type: "previewBlock", attrs: locator }, {updateSelection:false})
-    .command(({tr}) => {
+  const ok = editor
+    .chain()
+    .insertContentAt(
+      editor.state.selection.to,
+      { type: "previewBlock", attrs: locator },
+      { updateSelection: false },
+    )
+    .command(({ tr }) => {
       let after = -1;
-      tr.mapping.maps.at(-1)?.forEach((_from,_to,start,end)=>{
-        tr.doc.nodesBetween(start,end,(node,pos)=>{
-          if(node.type.name==="previewBlock"&&node.attrs.sourceId===locator.sourceId) after=pos+node.nodeSize;
+      tr.mapping.maps.at(-1)?.forEach((_from, _to, start, end) => {
+        tr.doc.nodesBetween(start, end, (node, pos) => {
+          if (node.type.name === "previewBlock" && node.attrs.sourceId === locator.sourceId)
+            after = pos + node.nodeSize;
         });
       });
-      if(after<0) return false;
-      if(!tr.doc.resolve(after).nodeAfter?.isTextblock)
-        tr.insert(after,editor.schema.nodes.paragraph.create());
-      tr.setSelection(TextSelection.create(tr.doc,after+1));
+      if (after < 0) return false;
+      if (!tr.doc.resolve(after).nodeAfter?.isTextblock)
+        tr.insert(after, editor.schema.nodes.paragraph.create());
+      tr.setSelection(TextSelection.create(tr.doc, after + 1));
       tr.scrollIntoView();
       return true;
     })
@@ -131,15 +138,23 @@ export async function insertBlock(editor: Editor, locator: Locator, docId: strin
     throw new Error("Place the cursor in a paragraph to insert a block.");
   }
 }
-export function removeBlock(editor: Editor, target: Locator, position: number) {
-  const node = editor.state.doc.nodeAt(position);
+export function checkBlock(editor: Editor, target: Locator, position: number) {
+  const node =
+    !editor.isDestroyed && valid(target) && position <= editor.state.doc.content.size
+      ? editor.state.doc.nodeAt(position)
+      : null;
   if (
-    !editor.isEditable ||
     node?.type.name !== "previewBlock" ||
     node.attrs.kind !== target.kind ||
     node.attrs.sourceId !== target.sourceId
   )
     throw new Error("This block has changed. Select it again.");
+  return node;
+}
+
+export function removeBlock(editor: Editor, target: Locator, position: number) {
+  if (!editor.isEditable) throw Error("This document is view only.");
+  const node = checkBlock(editor, target, position);
   editor
     .chain()
     .focus()
@@ -147,7 +162,12 @@ export function removeBlock(editor: Editor, target: Locator, position: number) {
     .run();
 }
 
+export const OpenLinkedBlock = createContext<
+  ((source: Locator, position: number, button: HTMLButtonElement) => void) | null
+>(null);
+
 function Preview({ editor, node, getPos, selected }: NodeViewProps) {
+  const open = useContext(OpenLinkedBlock);
   const { kind, sourceId } = node.attrs as Locator;
   const [collapsed, setCollapsed] = useState(false);
   const native = isAgent(kind);
@@ -220,6 +240,21 @@ function Preview({ editor, node, getPos, selected }: NodeViewProps) {
         </div>
         {result && (
           <>
+            {open && (kind === "spreadsheet" || kind === "taskList") && (
+              <Button
+                size="xs"
+                variant="outline"
+                className="preview-open"
+                aria-label={"Open " + result.title + " in document"}
+                title="Open in document"
+                onClick={(event) => {
+                  const pos = getPos();
+                  if (pos != null) open({ kind, sourceId }, pos, event.currentTarget);
+                }}
+              >
+                <Maximize2 /> <span>Open</span>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon-xs"

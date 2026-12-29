@@ -1,3 +1,4 @@
+import type { EmbeddedForm } from "@/lib/pages/use-form";
 import { useSemanticObject } from "@/features/chat/object-context";
 import { clip, objectPath } from "@/features/chat/semantic-objects";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
@@ -104,9 +105,13 @@ function Stats({ c }: { c: WorkbookController }) {
   );
 }
 
-export default function Workbook({ id, userId }: { id: string; userId: string }) {
-  const c = useWorkbook(id, userId);
+export default function Workbook({ id, userId, embedded }: { id: string; userId: string; embedded?: EmbeddedForm }) {
+  const c = useWorkbook(id, userId, embedded);
   const { store, book, tab, tabId, form, perform, sync, selected, notice, setNotice } = c;
+  const [panel, setPanel] = useState<Panel | null>(null);
+  useLayoutEffect(() => {
+    if (embedded) embedded.busy = !!(panel || form.pending || store.pending || store.savingStructure || (store.editable && c.draft) || store.blocked);
+  });
   useSemanticObject(() => {
     if (!book || book.id!==id || !tab || store.blocked) return null;
     const range = rangeName(selected);
@@ -120,7 +125,6 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
     });
     return {type:"range", path, name:book.title+" · "+tab.name+"!"+range, revision:book.revision, cells};
   });
-  const [panel, setPanel] = useState<Panel | null>(null);
   const [frozen, setFrozen] = useState(false);
   const [finding, setFinding] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -138,7 +142,7 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
       ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [shownTabId]);
   const { hash } = useLocation();
-  const back = (
+  const back = !embedded && (
     <Link
       className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
       aria-label="Back to documents"
@@ -167,7 +171,7 @@ export default function Workbook({ id, userId }: { id: string; userId: string })
         Opening spreadsheet…
       </div>
     );
-  const owner = book.role === "owner";
+  const owner = !embedded && book.role === "owner";
   const disabled = !store.editable || !!store.pending || form.pending;
   const canDownload = !store.calculating && !store.calculationError && !exporting;
   function open(panel: Panel, target: HTMLElement | null) {

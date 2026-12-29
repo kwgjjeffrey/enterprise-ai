@@ -1836,9 +1836,55 @@
       "@/components/office-references/preview"
     ]
   },
+  "src/features/docs/BlockMenu.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "Choice",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "Example",
+      "Popover.Popup",
+      "Popover.Portal",
+      "Popover.Positioner",
+      "Popover.Root",
+      "Tooltip",
+      "TooltipContent",
+      "TooltipTrigger",
+      "b",
+      "blockquote",
+      "br",
+      "code",
+      "div",
+      "em",
+      "hr",
+      "kbd",
+      "li",
+      "o.icon",
+      "ol",
+      "pre",
+      "s",
+      "section",
+      "span",
+      "strong",
+      "u",
+      "ul"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/ui/button",
+      "@/components/ui/tooltip",
+      "@base-ui/react/combobox",
+      "@base-ui/react/popover"
+    ]
+  },
   "src/features/docs/BlockPicker.tsx": {
     "source": "business composition",
     "controls": [
+      "BlockMenu",
       "Button",
       "CirclePlus",
       "Dialog",
@@ -1897,6 +1943,7 @@
       "EditorContent",
       "Ellipsis",
       "Eye",
+      "FloatingMenu",
       "History",
       "HistoryPanel",
       "InsertBlock",
@@ -1904,13 +1951,16 @@
       "ListTree",
       "LoaderCircle",
       "MessageSquare",
+      "OpenLinkedBlock.Provider",
       "PanelHeader",
       "Pencil",
+      "Plus",
       "Popover",
       "PopoverContent",
       "PopoverTrigger",
       "Printer",
       "ReadyDocument",
+      "SelectionTools",
       "Share2",
       "SharePanel",
       "Sparkles",
@@ -2039,6 +2089,22 @@
       "@/components/ui/dropdown-menu"
     ]
   },
+  "src/features/docs/LinkedEditor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Component",
+      "Dialog",
+      "DialogContent",
+      "DialogTitle",
+      "div",
+      "p"
+    ],
+    "imports": [
+      "../sheets/schema",
+      "../task-lists/schema",
+      "@/components/ui/dialog"
+    ]
+  },
   "src/features/docs/blocks.tsx": {
     "source": "business composition",
     "controls": [
@@ -2046,6 +2112,7 @@
       "Button",
       "ChevronDown",
       "Icon",
+      "Maximize2",
       "NodeViewWrapper",
       "Preview",
       "ReferenceContent",
@@ -2141,7 +2208,8 @@
       "Underline",
       "Undo2",
       "div",
-      "i"
+      "i",
+      "span"
     ],
     "imports": [
       "@/components/omni/ui/select",

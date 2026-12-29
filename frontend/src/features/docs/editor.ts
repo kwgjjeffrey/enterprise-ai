@@ -16,7 +16,9 @@ import { userColor } from "./presence";
 
 function safeUrl(href: string) {
   try {
-    return !/[\x00-\x1F\x7F]/.test(href) && ["http:", "https:", "mailto:", "tel:"].includes(new URL(href).protocol);
+    return (
+      !/[\x00-\x1F\x7F]/.test(href) && ["http:", "https:", "mailto:", "tel:"].includes(new URL(href).protocol)
+    );
   } catch {
     return false;
   }
@@ -38,7 +40,9 @@ export function extensions(sync: DocumentSync, userId: string) {
     TaskList,
     TaskItem.configure({ nested: true }),
     TableKit.configure({ table: { resizable: true } }),
-    Placeholder.configure({ placeholder: "Start writing…" }),
+    Placeholder.configure({
+      placeholder: ({ node }) => (node.type.name === "paragraph" ? "Start writing or type / for blocks" : ""),
+    }),
     commentMarks,
     Collaboration.configure({ document: sync.doc }),
     CollaborationCaret.configure({
@@ -60,9 +64,7 @@ export function editorText(editor: Editor, until = Infinity) {
     }
     if (node.isTextblock || node.type.name === "horizontalRule") {
       const size = Math.min(node.content.size, until - position - 1);
-      lines.push(
-        node.textBetween(0, size, "", leafText),
-      );
+      lines.push(node.textBetween(0, size, "", leafText));
       return false;
     }
     return true;
@@ -73,10 +75,14 @@ export function editorText(editor: Editor, until = Infinity) {
 // ProseMirror positions include structural tokens, unlike the plain text
 // exposed by view. Derive both ends from the same projection as editorText.
 export function documentExcerpt(editor: Editor) {
-  const {from,to,empty} = editor.state.selection;
-  if (empty) return {text:editorText(editor),start:0,selected:false};
-  const prefix = editorText(editor,from);
-  return {text:editorText(editor,to).slice(prefix.length),start:Array.from(prefix).length,selected:true};
+  const { from, to, empty } = editor.state.selection;
+  if (empty) return { text: editorText(editor), start: 0, selected: false };
+  const prefix = editorText(editor, from);
+  return {
+    text: editorText(editor, to).slice(prefix.length),
+    start: Array.from(prefix).length,
+    selected: true,
+  };
 }
 
 // Textarea offsets and ProseMirror offsets are both UTF-16. Each paragraph
@@ -87,12 +93,15 @@ export function acceptFirstInput(editor: Editor, input: FirstInput) {
   const tr = state.tr;
   if (!editor.isEmpty && editorText(editor) !== text) return false;
   if (text && editor.isEmpty) {
-    const paragraphs = text.split("\n").map((line) =>
-      state.schema.nodes.paragraph.create(null, line ? state.schema.text(line) : null));
+    const paragraphs = text
+      .split("\n")
+      .map((line) => state.schema.nodes.paragraph.create(null, line ? state.schema.text(line) : null));
     tr.replaceWith(0, state.doc.content.size, paragraphs);
   }
   const position = (offset: number) => offset + text.slice(0, offset).split("\n").length;
-  tr.setSelection(TextSelection.create(tr.doc, position(backward ? end : start), position(backward ? start : end)));
+  tr.setSelection(
+    TextSelection.create(tr.doc, position(backward ? end : start), position(backward ? start : end)),
+  );
   view.dispatch(tr);
   view.focus();
   const scroll = view.dom.closest(".docs-scroll");
@@ -123,8 +132,8 @@ export function reconcileCaret(editor: Editor, event: KeyboardEvent) {
   if (pos >= 0 && pos <= editor.state.doc.content.size) editor.commands.setTextSelection(pos);
 }
 
-function selectedLeaf(node:ProseNode) {
-  return node.type.name==="previewBlock" ? blockText(node.attrs.kind) : leafText(node);
+function selectedLeaf(node: ProseNode) {
+  return node.type.name === "previewBlock" ? blockText(node.attrs.kind) : leafText(node);
 }
 
 export function selection(editor: Editor) {
@@ -176,7 +185,9 @@ export function editSelection(
     const href = value.trim();
     if (!safeUrl(href)) throw new Error("Enter a complete HTTP, HTTPS, email or telephone URL.");
     if (from === to && !editor.isActive("link")) {
-      ok = chain.insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] }).run();
+      ok = chain
+        .insertContent({ type: "text", text: href, marks: [{ type: "link", attrs: { href } }] })
+        .run();
     } else ok = chain.extendMarkRange("link").setLink({ href }).run();
   } else {
     if (from === to) throw new Error("Select text in the document first.");
@@ -193,4 +204,42 @@ export function editSelection(
     }
   }
   if (!ok) throw new Error("This change is not available at the current selection.");
+}
+
+export function formatBlock(editor: Editor, style: keyof typeof import("./schema").textStyles, phrase = "") {
+  if (!editor.isEditable) throw Error("This document is view only.");
+  if (phrase) {
+    const matches: number[] = [];
+    editor.state.doc.descendants((node, pos) => {
+      if (!node.isTextblock) return true;
+      const text = node.textBetween(0, node.content.size, "", "\ufffc");
+      for (let i = text.indexOf(phrase); i >= 0 && matches.length < 2; i = text.indexOf(phrase, i + 1))
+        matches.push(pos + 1 + i);
+      return false;
+    });
+    if (matches.length !== 1) throw Error("Choose text that appears exactly once in a paragraph.");
+    editor.commands.setTextSelection({ from: matches[0], to: matches[0] + phrase.length });
+  }
+  const chain = editor.chain().focus();
+  const commands = {
+    paragraph: () => chain.clearNodes().setParagraph(),
+    h1: () => chain.setHeading({ level: 1 }),
+    h2: () => chain.setHeading({ level: 2 }),
+    h3: () => chain.setHeading({ level: 3 }),
+    h4: () => chain.setHeading({ level: 4 }),
+    bulletList: () => chain.toggleBulletList(),
+    orderedList: () => chain.toggleOrderedList(),
+    checklist: () => chain.toggleTaskList(),
+    blockquote: () => chain.toggleBlockquote(),
+    codeBlock: () => chain.toggleCodeBlock(),
+    horizontalRule: () => chain.setHorizontalRule(),
+    table: () => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }),
+    bold: () => chain.toggleBold(),
+    italic: () => chain.toggleItalic(),
+    underline: () => chain.toggleUnderline(),
+    strike: () => chain.toggleStrike(),
+    code: () => chain.toggleCode(),
+    clear: () => chain.unsetAllMarks().clearNodes(),
+  };
+  if (!commands[style]().run()) throw Error("Choose a paragraph that supports this formatting.");
 }

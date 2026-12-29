@@ -5,14 +5,15 @@ import { observe, assertValue } from "./contract";
 import type { PageSchema } from "./schema";
 import {surface,ownerView} from "./schema";
 import { bindingRoute } from "./routes";
+export type ScopedBinding = (handle: (request: PageRequest, signal: AbortSignal) => PageResult | Promise<PageResult>) => () => void;
 type Pending = { invocation: PageInvocation; from: string; expected: string; action?: string; running?: boolean; resolve: (result: PageResult) => void };
 /** Shared accept/provide lifecycle for URL state and controlled form drafts. */
-export function useViewBinding({ page, view:name, params, patch, apply, restoreDraft, loaded, error, run, enabled = true }: {
+export function useViewBinding({ page, view:name, params, patch, apply, restoreDraft, loaded, error, run, enabled = true, scoped }: {
   page: PageSchema; view: string; params: Record<string, unknown>;
   patch: (patch: Record<string, unknown>, invocation?: PageInvocation) => Record<string, unknown>;
   apply: (params: Record<string, unknown>) => void;
   restoreDraft?: (applied: Record<string, unknown>, previous: Record<string, unknown>) => void;
-  loaded?: object | (() => object | undefined); error?: string; run?: (action: string, invocation: PageInvocation) => Promise<object>; enabled?: boolean;
+  loaded?: object | (() => object | undefined); error?: string; run?: (action: string, invocation: PageInvocation) => Promise<object>; enabled?: boolean; scoped?: ScopedBinding;
 }) {
   const bridge = usePageBridge();
   const { pathname, search } = useLocation();
@@ -48,6 +49,9 @@ export function useViewBinding({ page, view:name, params, patch, apply, restoreD
         action: action as string | undefined,
         resolve(result) {
           waiting?.removeEventListener("abort", expire);
+          // A rejected nested submission must not leave its incoming patch
+          // in the editor as an unsaved human draft.
+          if (scoped && !result.ok && value.running) restoreDraft?.(next, params);
           resolve(result);
         },
       };
@@ -59,8 +63,9 @@ export function useViewBinding({ page, view:name, params, patch, apply, restoreD
   });
   useEffect(() => {
     if (!enabled) return;
+    if (scoped) return scoped((message, signal) => handle(message, signal));
     return bridge?.register(bindingKey(page.asset_path, name, route), (message, waiting) => handle(message, waiting));
-  }, [bridge, page, name, route, enabled]);
+  }, [bridge, page, name, route, enabled, scoped]);
   useEffect(() => () => {
     // A save can legitimately navigate after committing. Its own promise supplies the result.
     if (!pending.current?.running) finish(pageError("PAGE_NOT_ACTIVE", "The view was closed before it could reply."));
