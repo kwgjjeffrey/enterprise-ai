@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -132,6 +133,30 @@ class SharedInstall(unittest.TestCase):
                 build_installer(self.root, bad)
         build_installer(self.root, ORIGIN)
         self.assertEqual(self.script, (self.root / "install.py").read_bytes())
+
+    @unittest.skipUnless(shutil.which("sha256sum"), "Aliyun release toolchain")
+    def test_published_installer_is_pinned_across_upgrades(self):
+        stage = Path(__file__).resolve().parents[2] / "deploy/aliyun/stage-agent-app-installer.sh"
+        public = self.root / "downloads"
+        old = self.root / "prior"
+        new = self.root / "candidate"
+        (old / "agent-app-builder").mkdir(parents=True)
+        (old / "agent-app-builder/install.py").write_bytes(self.script)
+        new.mkdir()
+        command = ["sh", stage, new, old, public]
+        subprocess.run(command, check=True)
+        pinned = public / "agent-apps" / hashlib.sha256(self.script).hexdigest() / "install.py"
+        self.assertEqual(pinned.read_bytes(), self.script)
+        subprocess.run(command, check=True)
+        updated = self.script + b"\n# new client\n"
+        (new / "agent-app-builder/install.py").write_bytes(updated)
+        subprocess.run(command, check=True)
+        current = public / "agent-apps" / hashlib.sha256(updated).hexdigest() / "install.py"
+        self.assertEqual(current.read_bytes(), updated)
+        self.assertEqual(pinned.read_bytes(), self.script)
+        current.write_bytes(b"damaged")
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        self.assertEqual(current.read_bytes(), b"damaged")
 
 
 if __name__ == "__main__":
