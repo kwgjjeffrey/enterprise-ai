@@ -244,7 +244,7 @@ export function BlockMenu({
     if (typeof choice !== "string") choose(choice);
     // Tiptap schedules focus on the next frame. The next keystroke can
     // already be on its way when a keyboard command closes this menu.
-    if (typeof choice === "string" || "style" in choice) editor.view.focus();
+    if (typeof choice === "string") editor.view.focus();
   }
   return (
     <Popover.Root

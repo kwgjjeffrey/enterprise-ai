@@ -427,6 +427,10 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
   } | null>(null);
   const form: FormController = usePageForm({
     page: docPage,
+    // Formatting runs synchronously on the same Yjs queue as typing. A
+    // pending flush must not lock the next human command. Agent submissions
+    // still wait exclusively for the persisted receipt.
+    queued: ["formatBlock"],
     view: "main",
     initial: { title: info.title },
     preparePatch: (patch, _current, invocation) => {

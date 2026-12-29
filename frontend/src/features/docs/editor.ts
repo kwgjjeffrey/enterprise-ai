@@ -220,9 +220,11 @@ export function formatBlock(editor: Editor, style: keyof typeof import("./schema
     if (matches.length !== 1) throw Error("Choose text that appears exactly once in a paragraph.");
     editor.commands.setTextSelection({ from: matches[0], to: matches[0] + phrase.length });
   }
-  const chain = editor.chain().focus();
+  // A deferred focus() can steal focus from another command already open
+  // on the next frame. Return to the editor in this transaction instead.
+  const chain = editor.chain();
   const commands = {
-    paragraph: () => chain.clearNodes().setParagraph(),
+    paragraph: () => chain.clearNodes(),
     h1: () => chain.setHeading({ level: 1 }),
     h2: () => chain.setHeading({ level: 2 }),
     h3: () => chain.setHeading({ level: 3 }),
@@ -241,5 +243,7 @@ export function formatBlock(editor: Editor, style: keyof typeof import("./schema
     code: () => chain.toggleCode(),
     clear: () => chain.unsetAllMarks().clearNodes(),
   };
-  if (!commands[style]().run()) throw Error("Choose a paragraph that supports this formatting.");
+  const applied = commands[style]().scrollIntoView().run();
+  editor.view.focus();
+  if (!applied) throw Error("Choose a paragraph that supports this formatting.");
 }
