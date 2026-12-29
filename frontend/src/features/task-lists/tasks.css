@@ -122,8 +122,47 @@
   outline: 2px solid var(--docs-green);
   outline-offset: -2px;
 }
-.task-grid [data-title="true"] .task-cell {
+.task-grid [data-title="true"] :is(.task-cell, .task-inline textarea) {
   font-weight: 520;
+}
+.task-grid .task-inline :is(textarea, input),
+.task-grid .task-date fieldset > button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  height: 42px;
+  min-height: 42px;
+  line-height: 20px;
+  padding: 11px 12px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 400;
+}
+.task-grid .task-inline textarea {
+  field-sizing: content;
+  height: auto;
+  max-height: 9rem;
+  resize: none;
+}
+.task-grid .task-inline :is(textarea, input):focus,
+.task-grid .task-date fieldset > button:focus-visible {
+  outline: 2px solid var(--docs-green);
+  outline-offset: -2px;
+}
+.task-grid .task-date fieldset > button {
+  display: flex;
+  background: transparent;
+}
+.task-grid .task-date fieldset > button:hover {
+  background: var(--docs-pale);
+}
+.task-cell-error {
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--destructive);
+  overflow-wrap: anywhere;
 }
 .task-grid .task-heading {
   color: var(--docs-muted);

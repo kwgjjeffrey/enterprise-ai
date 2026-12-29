@@ -25,7 +25,7 @@ export const META = {
     "server/src/objects",
     "semantic-assets/recruitment/task-lists"
   ],
-  "statusReason": "Reviewed Run 20261228T142128Z-8aa04b30 Round 2. Thirteen assertions covered role-bound IDs, real browser and Agent controller edits, a peer conflict with draft recovery, disjoint writes, ACLs, archive, tombstone and fixture cleanup."
+  "statusReason": "Reviewed Run 20261229T002742Z-1cece6cb Round 1. Fifteen assertions covered direct cell edits, blur, Escape, Agent edits, stale draft recovery, independent writes, access, archive, tombstone and cleanup."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
@@ -110,25 +110,41 @@ export async function run(ctx) {
       (await get(view, "collaborator")).items[0].values.notes,
       "From Agent",
     );
-    const { revision } = await share("editor");
+    await share("editor");
     await p.waitForFunction(
       async (path) => (await (await fetch(path)).json()).members.some((m) => m.role === "editor"),
       path,
     );
     await p.reload();
+    const notes = p.locator(".task-grid td textarea");
+    const search = p.getByLabel("Search tasks", { exact: true });
     await button("Edit Remarks").click();
-    await p.locator(".task-popup textarea").fill("My draft");
+    await notes.fill("From blur");
+    await check("Edit directly in the cell without a popover", await p.locator(".task-popup").count(), 0);
+    await search.click();
+    await button("Edit Remarks").getByText("From blur").waitFor();
+    await p.locator('.task-grid [aria-busy="true"]').waitFor({ state: "hidden" });
+    await p.reload();
+    await button("Edit Remarks").getByText("From blur").waitFor();
+    const { revision } = await get(path);
+    await button("Edit Remarks").click();
+    await notes.fill("Cancelled");
+    await notes.press("Escape");
+    await button("Edit Remarks").getByText("From blur").waitFor();
+    await check("Escape discards the edit without a write", (await get(path)).revision, revision);
+    await button("Edit Remarks").click();
+    await notes.fill("My draft");
     const update = (changes, expected) => ({ operation: "update_task", taskId, changes, expected });
-    await change(update({ notes: "Other editor" }, { notes: "From Agent" }), revision, "collaborator");
-    await button("Edit Remarks").getByText("Other editor").waitFor();
-    await button("Save").click();
-    await p.locator(".task-popup [role=alert]").waitFor();
+    await change(update({ notes: "Other editor" }, { notes: "From blur" }), revision, "collaborator");
+    await search.click();
+    await p.locator(".task-inline [role=alert]").waitFor();
     await check(
       "Stale text edit retained as a draft",
-      await p.locator(".task-popup textarea").inputValue(),
+      await notes.inputValue(),
       "My draft",
     );
-    await button("Cancel").click();
+    await notes.press("Escape");
+    await button("Edit Remarks").getByText("Other editor").waitFor();
     await change(update({ subject: name + " again" }, { subject: name }), revision);
     const latest = await get(path);
     await check("Disjoint edits merged", latest.list.items[0].values, {

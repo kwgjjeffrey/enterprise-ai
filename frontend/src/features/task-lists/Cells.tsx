@@ -1,11 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Combobox } from "@base-ui/react/combobox";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverTrigger, PopoverContent, PopoverTitle } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { SemanticControl } from "@/components/semantic-control";
-import { PortalRootProvider } from "@/components/omni/portal";
 import { text, temporal } from "@/lib/pages/fields";
 import { PersonAvatar } from "../workspace/PersonAvatar";
 import {
@@ -149,67 +148,135 @@ function IdentityPicker({
   );
 }
 function scalar(f: Field) {
-  if (f.type === "date") return temporal(f.name, "date");
   if (f.type === "number") return { type: ["number", "null"], description: f.name, default: null };
   return text(f.name, 10000, { ui: { label: f.name, widget: "textarea" } });
 }
-export function Cell({
-  field,
-  item,
-  ctrl,
-  creating = false,
-}: {
+type CellProps = {
   field: Field;
   item: Item;
   ctrl: Controller;
   creating?: boolean;
-}) {
-  const { snapshot, form, stage, edit, writable, commit } = ctrl;
-  const [open, setOpen] = useState(false);
-  const [portal, setPortal] = useState<HTMLDivElement | null>(null);
+};
+
+function InlineValue({ field, item, ctrl, creating, cellKey }: CellProps & { cellKey: string }) {
+  const { form, edit, stage, snapshot, writes, dismissWrite, saveCell } = ctrl;
   const key = field.id;
+  const value = item.values[key] ?? null;
+  const write = writes[cellKey];
+  const trigger = useRef<HTMLButtonElement>(null);
+  const cancel = useRef(false);
+  const [active, setActive] = useState(false);
+  const activeEdit =
+    active && edit?.taskId === item.id && Object.hasOwn(edit.changes ?? {}, key) ? edit : undefined;
+  const draft = activeEdit ?? write?.edit;
+  const shown = draft ? (draft.changes as Cells)[key] : value;
+  const revision = Number(form.values.expectedRevision);
+
+  function start() {
+    if (active || creating || form.pending || (write && !write.error)) return;
+    cancel.current = false;
+    setActive(true);
+    stage(
+      write?.edit ?? { taskId: item.id, expected: { [key]: value }, changes: { [key]: value } },
+      write?.revision ?? snapshot!.revision,
+    );
+  }
+  function finish() {
+    if (creating || !active) return;
+    setActive(false);
+    const next = shown === "" ? null : shown;
+    const original = (activeEdit?.expected as Cells | undefined)?.[key];
+    if (cancel.current || !activeEdit || next === (original === "" ? null : original)) {
+      stage();
+      dismissWrite(cellKey);
+      return;
+    }
+    void saveCell(cellKey, { ...activeEdit, changes: { [key]: next } }, revision);
+  }
+  if (!creating && !active && !write?.error)
+    return (
+      <Button
+        ref={trigger}
+        variant="ghost"
+        className="task-cell"
+        aria-label={"Edit " + field.name}
+        title={display(field, shown)}
+        aria-busy={!!write}
+        onClick={start}
+      >
+        <span className="truncate">{display(field, shown)}</span>
+      </Button>
+    );
+  return (
+    <div
+      className="task-inline"
+      onFocus={start}
+      onBlur={finish}
+      onKeyDown={(e) => {
+        if (creating || e.nativeEvent.isComposing || e.keyCode === 229) return;
+        if (e.key !== "Escape" && (e.key !== "Enter" || e.shiftKey)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        cancel.current = e.key === "Escape";
+        (e.target as HTMLElement).blur();
+        requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+      }}
+    >
+      <SemanticControl
+        field={scalar(field)}
+        value={shown ?? ""}
+        autoFocus={active}
+        disabled={creating && form.pending}
+        change={(v) => {
+          if (creating) stage({ values: { ...item.values, [key]: v as Value } }, revision);
+          else if (activeEdit) stage({ ...activeEdit, changes: { [key]: v as Value } }, revision);
+        }}
+      />
+      {write?.error && (
+        <p role="alert" className="task-cell-error">
+          {write.error}
+        </p>
+      )}
+    </div>
+  );
+}
+export function Cell({ field, item, ctrl, creating = false }: CellProps) {
+  const { snapshot, form, stage, writable, saveCell, writes } = ctrl;
+  const [open, setOpen] = useState(false);
+  const key = field.id;
+  const cellKey = item.id + ":" + key;
+  const write = writes[cellKey];
+  const busy = form.pending || Boolean(write && !write.error);
   const value = item.values[key] ?? null;
   const label = "Edit " + field.name;
   const selection = field.options;
   const multi = field.type === "multi_select";
-  const [base, setBase] = useState<{ value: Value; revision: number }>();
-  const current = creating ? edit?.values : edit?.taskId === item.id ? (edit.changes as Cells) : undefined;
-  const draft = current && Object.hasOwn(current, key) ? current[key] : value;
-  const patch = (v: Value): Edit =>
-    creating
-      ? { values: { ...item.values, [key]: v } }
-      : {
-          taskId: item.id,
-          expected: { [key]: base?.value === undefined ? value : base.value },
-          changes: { [key]: v },
-        };
+  const base = useRef<{ value: Value; revision: number } | null>(null);
+  function capture() {
+    base.current = { value, revision: snapshot!.revision };
+  }
   function handle(next: boolean) {
     setOpen(next);
     if (next) {
-      setBase({ value, revision: snapshot!.revision });
+      capture();
       if (field.type === "identity") form.change({ fieldId: key, query: "" });
-      else if (!selection && !creating)
-        stage({ taskId: item.id, expected: { [key]: value }, changes: { [key]: value } });
-    } else if (
-      !creating &&
-      edit?.taskId === item.id &&
-      current &&
-      Object.hasOwn(current, key) &&
-      !form.pending
-    )
-      stage();
+    }
   }
   async function save(v: Value) {
-    if (!writable || form.pending) return;
+    if (!writable || busy) return;
     if (creating) {
-      stage(patch(v), Number(form.values.expectedRevision));
+      stage({ values: { ...item.values, [key]: v } }, Number(form.values.expectedRevision));
       if (!multi) setOpen(false);
       return;
     }
-    const result = await commit("update_task", patch(v), base?.revision ?? snapshot!.revision);
+    const before = base.current ?? { value, revision: snapshot!.revision };
+    const result = await saveCell(
+      cellKey,
+      { taskId: item.id, expected: { [key]: before.value }, changes: { [key]: v } },
+      before.revision,
+    );
     if (result) {
-      if (multi) setBase({ value: v, revision: result.revision });
-      else setBase(undefined);
+      base.current = multi ? { value: v, revision: result.revision } : null;
       if (!multi) setOpen(false);
     }
   }
@@ -227,7 +294,7 @@ export function Cell({
     return (
       <div className="px-3">
         <SemanticControl
-          disabled={!writable || form.pending}
+          disabled={!writable || busy}
           field={{ type: "boolean", description: field.name, ui: { widget: "checkbox", label: field.name } }}
           value={value === true}
           change={(v) => void save(v === true)}
@@ -235,6 +302,24 @@ export function Cell({
       </div>
     );
   if (!writable) return <div className="task-read">{content}</div>;
+  if (field.type === "text" || field.type === "number")
+    return <InlineValue field={field} item={item} ctrl={ctrl} creating={creating} cellKey={cellKey} />;
+  if (field.type === "date")
+    return (
+      <div
+        className="task-date"
+        onClickCapture={(e) => {
+          if ((e.target as Element).closest('[aria-haspopup="dialog"]')) capture();
+        }}
+      >
+        <SemanticControl
+          field={temporal(label, "date")}
+          value={value ?? ""}
+          disabled={busy}
+          change={(v) => void save(v === "" ? null : (v as Value))}
+        />
+      </div>
+    );
   if (selection) {
     const options = (
       <>
@@ -243,12 +328,12 @@ export function Cell({
         </SelectTrigger>
         <SelectContent align="start" alignItemWithTrigger={false} className="min-w-52">
           {selection.map((o, i) => (
-            <SelectItem key={o.id} value={o.id} disabled={form.pending} label={o.name}>
+            <SelectItem key={o.id} value={o.id} disabled={busy} label={o.name}>
               <Chip option={o} index={i} />
             </SelectItem>
           ))}
           {!field.required && (
-            <SelectItem value="" disabled={form.pending}>
+            <SelectItem value="" disabled={busy}>
               Clear
             </SelectItem>
           )}
@@ -290,52 +375,9 @@ export function Cell({
       >
         {content}
       </PopoverTrigger>
-      <PopoverContent
-        ref={setPortal}
-        align="start"
-        className="task-popup"
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && field.type === "text") {
-            e.preventDefault();
-            void save(draft);
-          }
-        }}
-      >
-        <PortalRootProvider el={portal}>
-          <PopoverTitle>{field.name}</PopoverTitle>
-          {field.type === "identity" ? (
-            <IdentityPicker id={snapshot!.list.id} field={field} ctrl={ctrl} save={(v) => void save(v)} />
-          ) : (
-            <form
-              className="grid gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void save(draft === "" ? null : draft);
-              }}
-            >
-              <SemanticControl
-                field={scalar(field)}
-                value={draft ?? ""}
-                autoFocus={field.type !== "date"}
-                change={(v) => stage(patch(v as Value), base?.revision)}
-                disabled={form.pending}
-              />
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" type="button" onClick={() => handle(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={form.pending}>
-                  Save
-                </Button>
-              </div>
-            </form>
-          )}
-          {form.error && (
-            <p role="alert" className="text-destructive">
-              {form.error}
-            </p>
-          )}
-        </PortalRootProvider>
+      <PopoverContent align="start" className="task-popup">
+        <PopoverTitle className="sr-only">{field.name}</PopoverTitle>
+        <IdentityPicker id={snapshot!.list.id} field={field} ctrl={ctrl} save={(v) => void save(v)} />
       </PopoverContent>
     </Popover>
   );

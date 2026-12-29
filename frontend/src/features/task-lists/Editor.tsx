@@ -220,7 +220,7 @@ export default function Editor({ id, userId }: { id: string; userId: string }) {
         </div>
         <div className="tasks-tools">
           <span role="status" className="text-xs text-muted-foreground">
-            {form.pending ? "Saving…" : archived ? "Archived" : !writable ? "View only" : ""}
+            {form.pending || ctrl.saving ? "Saving…" : archived ? "Archived" : !writable ? "View only" : ""}
           </span>
           {owner && !archived && (
             <Button variant="outline" size="sm" onClick={() => open("share")}>
@@ -428,6 +428,17 @@ function TaskRow({
         {list.fields.map((f) => (
           <TableCell key={f.id} data-title={f.id === list.roles.title}>
             <Cell ctrl={ctrl} item={item} field={f} />
+            {writable &&
+              f.type !== "text" &&
+              f.type !== "number" &&
+              ctrl.writes[item.id + ":" + f.id]?.error && (
+                <p role="alert" className="task-cell-error">
+                  {ctrl.writes[item.id + ":" + f.id].error}
+                  <Button variant="link" size="sm" onClick={() => ctrl.dismissWrite(item.id + ":" + f.id)}>
+                    Dismiss
+                  </Button>
+                </p>
+              )}
           </TableCell>
         ))}
         {writable && (
