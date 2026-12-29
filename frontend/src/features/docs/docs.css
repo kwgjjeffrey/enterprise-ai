@@ -724,7 +724,7 @@
   background: var(--docs-green);
   border-radius: 50%;
 }
-.docs-dialog[data-slot] {
+:where(.docs-dialog)[data-slot="dialog-content"] {
   width: min(435px, calc(100vw - 32px));
   max-width: 100%;
   max-height: calc(100dvh - 32px);
@@ -931,7 +931,7 @@
   }
 }
 @media (max-width: 485px) {
-  .docs-dialog[data-slot] {
+  :where(.docs-dialog)[data-slot="dialog-content"] {
     padding: 17px;
   }
   .docs-share-fields {

@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
+  DialogHeader,
   DialogTitle,
   DialogDescription,
   DialogTrigger,
@@ -60,10 +62,12 @@ export function ImportTasks({
         <ListPlus />
       </DialogTrigger>
       <DialogContent className="docs-dialog">
-        <DialogTitle className="docs-dialog">Import task list</DialogTitle>
-        <DialogDescription className="docs-dialog">
-          Choose a JSON file or a Markdown file with one Colab task list. This creates a private copy.
-        </DialogDescription>
+        <DialogHeader>
+          <DialogTitle>Import task list</DialogTitle>
+          <DialogDescription>
+            Choose a JSON file or a Markdown file with one Colab task list. This creates a private copy.
+          </DialogDescription>
+        </DialogHeader>
         <Input
           type="file"
           accept=".json,.md,.txt"
@@ -79,7 +83,10 @@ export function ImportTasks({
             {error}
           </p>
         )}
-        <DialogFooter className="docs-dialog">
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" disabled={form.pending} />}>
+            Cancel
+          </DialogClose>
           <Button disabled={!file || form.pending} onClick={upload}>
             Import
           </Button>

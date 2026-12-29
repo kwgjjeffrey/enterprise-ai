@@ -140,7 +140,9 @@ export function libraryView(legacy: boolean, tasks = false) {
         default: [],
         maxItems: 1,
       },
-      folderName: text("Folder name", 120),
+      folderName: text("Folder name", 120, {
+        ui: { label: "Folder name", widget: "text", placeholder: "Folder name" },
+      }),
       destination: text("Destination", 36, {
         default: "root",
         description: "Folder UUID from folders, or root to remove a file or folder from its parent.",

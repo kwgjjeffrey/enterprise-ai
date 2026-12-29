@@ -203,13 +203,16 @@
 }
 .library-dialog form {
   min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+.library-dialog [data-slot="dialog-footer"]:not(:first-child) {
+  margin-top: 0.75rem;
 }
 .library-dialog [role="combobox"] {
   width: 100%;
   max-width: 100%;
-}
-.library-dialog .docs-error {
-  margin-top: 7px;
 }
 .docs-library .docs-library-heading {
   padding: 14px clamp(16px, 4cqi, 48px);

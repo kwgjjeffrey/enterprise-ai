@@ -125,7 +125,7 @@ export function ImportSpreadsheet({
               {importError}
             </p>
           )}
-          <DialogFooter className="sheet-dialog-footer">
+          <DialogFooter>
             <Button variant="outline" onClick={close} disabled={busy}>
               Cancel
             </Button>

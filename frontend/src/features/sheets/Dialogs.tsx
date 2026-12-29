@@ -278,7 +278,7 @@ export function WorkbookDialog({
             </p>
           )}
         </form>
-        <DialogFooter className="sheet-dialog-footer">
+        <DialogFooter>
           {panel === "review" && review ? (
             <Button variant="outline" disabled={resolving} onClick={() => void resolveChanges(false)}>
               Use saved version

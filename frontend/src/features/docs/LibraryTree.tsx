@@ -20,7 +20,14 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -158,6 +165,7 @@ function FolderDialog({
   const fields = form.view.params.properties;
   const moving = action === "moveFile" || action === "moveFolder";
   const removing = action === "removeFolder";
+  const parentPath = ["All files", ...ancestors(folders, String(form.values.folderId)).map((f) => f.name)];
   const options = destinations(folders, action === "moveFolder" ? String(form.values.folderId) : undefined);
   const destination = String(form.values.destination);
   const disabled = moving
@@ -185,14 +193,24 @@ function FolderDialog({
           trigger.isConnected ? trigger : document.querySelector<HTMLElement>(".library-add")
         }
       >
-        <DialogTitle className="pr-6">{titles[action]}</DialogTitle>
-        <DialogDescription className="break-words">
-          {removing
-            ? "Files in “" + name + "” will return to the top level. No files will be deleted."
-            : action === "createFolder"
-              ? "Create in " + name
-              : name}
-        </DialogDescription>
+        <DialogHeader>
+          <DialogTitle>{titles[action]}</DialogTitle>
+          <DialogDescription>
+            {removing ? (
+              "Files in “" + name + "” will return to the top level. No files will be deleted."
+            ) : action === "createFolder" ? (
+              <span className="flex items-start gap-1.5">
+                <Folder aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  <span className="sr-only">Create in </span>
+                  {parentPath.join(" / ")}
+                </span>
+              </span>
+            ) : (
+              name
+            )}
+          </DialogDescription>
+        </DialogHeader>
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -224,7 +242,7 @@ function FolderDialog({
               {form.error}
             </p>
           )}
-          <DialogFooter className="mt-4">
+          <DialogFooter>
             <Button variant="outline" type="button" disabled={form.pending} onClick={() => close()}>
               Cancel
             </Button>

@@ -256,7 +256,7 @@ export function EditDialog({
             {form.error}
           </p>
         )}
-        <DialogFooter className="gap-2">
+        <DialogFooter>
           <Button disabled={form.pending} variant="ghost" onClick={close}>
             Cancel
           </Button>
