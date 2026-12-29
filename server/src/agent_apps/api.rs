@@ -177,12 +177,7 @@ async fn builder(Path(file): Path<String>) -> Result<Response, ApiError> {
 }
 
 async fn platform_file(file: &str, kind: &'static str) -> Result<Response, ApiError> {
-    let dir = std::env::var_os("AGENT_APP_BUILDER_DIR")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| "/opt/recruitment/current/agent-app-builder".into());
-    let bytes = tokio::fs::read(dir.join(file))
-        .await
-        .map_err(|_| ApiError::NotFound("Platform installer unavailable."))?;
+    let bytes = service::platform_bytes(file).await?;
     Ok((
         [
             (header::CONTENT_TYPE, kind),

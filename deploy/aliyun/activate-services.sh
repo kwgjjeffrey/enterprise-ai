@@ -36,10 +36,7 @@ if [ "$identity" = true ]; then
 fi
 # Keep hashed assets available to tabs that loaded the previous HTML.
 if [ -d "$old_app/web/assets" ]; then cp -an "$old_app/web/assets/." "$app/web/assets/"; fi
-# The independently versioned Builder is also needed for old share instructions.
-if [ ! -e "$app/agent-app-builder" ] && [ -d "$old_app/agent-app-builder" ]; then
-  cp -a "$old_app/agent-app-builder" "$app/agent-app-builder"
-fi
+sh "$(dirname "$0")/stage-agent-app-installer.sh" "$app" "$old_app"
 ln -sfn /opt/recruitment/downloads "$app/web/downloads"
 chown -R root:recruitment "$app"
 chown -R root:semantics "$semantics"

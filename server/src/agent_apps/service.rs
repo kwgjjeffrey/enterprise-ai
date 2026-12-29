@@ -107,11 +107,14 @@ async fn target(
                 "Publish a local extension before sharing this legacy service.",
             ));
         }
+        // Fail before creating a ticket when there is no installer to pin.
+        let installer = platform_bytes("install.py").await?;
         let code = dao::invite(&s.pool, &release).await?;
         info["instruction"] = json!(install_instruction(
             &s.application_origin(),
             &release,
-            &code
+            &code,
+            &installer
         )?);
         info["shared"] = json!(true);
     } else {
@@ -136,10 +139,28 @@ pub async fn share(
     target(s, actor, access, t, true).await
 }
 
+pub(super) async fn platform_bytes(file: &str) -> Result<Vec<u8>, ApiError> {
+    let dir = std::env::var_os("AGENT_APP_BUILDER_DIR")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| "/opt/recruitment/current/agent-app-builder".into());
+    let bytes = tokio::fs::read(dir.join(file))
+        .await
+        .map_err(|_| ApiError::NotFound("Platform installer unavailable."))?;
+    if bytes.is_empty() {
+        return Err(ApiError::NotFound("Platform installer unavailable."));
+    }
+    Ok(bytes)
+}
+
 // Only the public platform installer travels over GET. Keep the private ticket
 // and the independently pinned manifest digest in the local argument. Never
 // put a title, preview, package code or invitation in a download URL.
-fn install_instruction(origin: &str, release: &Release, code: &str) -> Result<String, ApiError> {
+fn install_instruction(
+    origin: &str,
+    release: &Release,
+    code: &str,
+    installer: &[u8],
+) -> Result<String, ApiError> {
     let app = &release.manifest;
     let publisher = release.owner_id;
     // Standalone Pages have an internal page-UUID as the manifest version.
@@ -171,8 +192,9 @@ fn install_instruction(origin: &str, release: &Release, code: &str) -> Result<St
     let pin = hex::decode(format!("{code}{}", release.digest))
         .map_err(|_| invalid("Invalid invitation."))?;
     let ticket = URL_SAFE_NO_PAD.encode(pin);
+    let sha = digest(installer);
     Ok(format!(
-        "Install this Agent App\nuv run '{origin}/api/agent-apps/install.py' '{publisher}/{}@{}#{ticket}'",
+        "Use Python 3.11+ to download {origin}/downloads/agent-apps/{sha}/install.py and verify the SHA-256 in the URL. Install this Agent App and shared connector under ~/.agents/skills and ~/.local/share.\nuv run --python \">=3.11\" install.py '{publisher}/{}@{}#{ticket}'",
         app.name, label
     ))
 }
@@ -248,10 +270,19 @@ mod tests {
         };
         let origin = "https://apps.example";
         let code = "f3".repeat(32);
-        let prompt = install_instruction(origin, &r, &code).unwrap();
-        let prefix = "Install this Agent App\nuv run 'https://apps.example/api/agent-apps/install.py' 'publisher/team-budget@1.2.3#";
+        let script = b"platform installer";
+        let prompt = install_instruction(origin, &r, &code, script).unwrap();
+        let prefix = format!(
+            "Use Python 3.11+ to download https://apps.example/downloads/agent-apps/{}/install.py and verify the SHA-256 in the URL. Install this Agent App and shared connector under ~/.agents/skills and ~/.local/share.\nuv run --python \">=3.11\" install.py 'publisher/team-budget@1.2.3#",
+            digest(script)
+        );
+        assert_eq!(prompt.lines().count(), 2);
+        assert!(!prompt.contains("untrusted"));
+        let updated = install_instruction(origin, &r, &code, b"updated installer").unwrap();
+        assert_ne!(prompt.lines().next(), updated.lines().next());
+        assert_eq!(prompt.lines().nth(1), updated.lines().nth(1));
         let ticket = prompt
-            .strip_prefix(prefix)
+            .strip_prefix(&prefix)
             .unwrap()
             .strip_suffix('\'')
             .unwrap();
@@ -265,7 +296,7 @@ mod tests {
             "https://host'bad",
             "https://guest@host",
         ] {
-            assert!(install_instruction(bad, &r, &code).is_err());
+            assert!(install_instruction(bad, &r, &code, script).is_err());
         }
         r.manifest.version = format!("page-{}", r.id.simple());
         r.manifest.components.page = Some(Page {
@@ -273,15 +304,15 @@ mod tests {
             version: "v1".into(),
         });
         assert!(
-            install_instruction(origin, &r, &code)
+            install_instruction(origin, &r, &code, script)
                 .unwrap()
                 .contains("publisher/team-budget@v1#")
         );
         r.manifest.components.page.as_mut().unwrap().version = "v1' | command".into();
-        assert!(install_instruction(origin, &r, &code).is_err());
+        assert!(install_instruction(origin, &r, &code, script).is_err());
         r.manifest.components.page = None;
         r.manifest.version = "1.2.3".into();
         r.manifest.name = "bad' | command".into();
-        assert!(install_instruction(origin, &r, &code).is_err());
+        assert!(install_instruction(origin, &r, &code, script).is_err());
     }
 }

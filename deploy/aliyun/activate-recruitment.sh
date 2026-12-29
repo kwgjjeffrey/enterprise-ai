@@ -17,10 +17,7 @@ umask 077
 runuser -u postgres -- pg_dump -Fc recruitment > "$backup"
 [ -s "$backup" ]
 if [ -d "$old/web/assets" ]; then cp -an "$old/web/assets/." "$app/web/assets/"; fi
-# The independently versioned Builder is also needed for old share instructions.
-if [ ! -e "$app/agent-app-builder" ] && [ -d "$old/agent-app-builder" ]; then
-  cp -a "$old/agent-app-builder" "$app/agent-app-builder"
-fi
+sh "$(dirname "$0")/stage-agent-app-installer.sh" "$app" "$old"
 ln -sfn /opt/recruitment/downloads "$app/web/downloads"
 chown -R root:recruitment "$app"
 chmod -R o-rwx "$app"
