@@ -1,0 +1,30 @@
+{
+  "type": "function",
+  "description": "Issue a revocable installation instruction for an app version you own. Use releaseId, or the assetPath and buildId of your active standalone page. Treat returned instructions as private.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "releaseId": {
+        "type": "string"
+      },
+      "assetPath": {
+        "type": "string"
+      },
+      "buildId": {
+        "type": "string"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/share"
+  }
+}

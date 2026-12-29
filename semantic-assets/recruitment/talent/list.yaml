@@ -59,7 +59,7 @@ returns:
 invocation:
   kind: page
   target: recruitment
-  route: /talent
+  route: /recruitment/talent
   handler: recruitment/talent/list
   default_section: main
   surface: main

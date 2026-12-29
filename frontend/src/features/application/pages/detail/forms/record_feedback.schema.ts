@@ -3,7 +3,7 @@ import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 export const surface = {
   "description": "Create or edit Interview feedback. Reference a scheduled arrangement to evaluate it, or omit arrangementId to record feedback directly and create its arrangement automatically.",
-  "route": "/applications/:applicationId/talent/:id",
+  "route": "/recruitment/applications/:applicationId/talent/:id",
   "mode": "form",
   "query": ["activityId", "arrangementId"],
   "params": object("Editable draft and record location.", {
@@ -63,7 +63,7 @@ export const surface = {
     }
   },
   "screen": "talent-profile",
-  "aliases": ["/talent/:id", "/talent/:id/applications/:applicationId"],
+  "aliases": ["/recruitment/talent/:id", "/recruitment/talent/:id/applications/:applicationId"],
   "navigation": {"tab": "interview", "editor": "interview"},
   "returns": object("Current form values.", {
     "values": object("Current visible draft, not yet saved.", {

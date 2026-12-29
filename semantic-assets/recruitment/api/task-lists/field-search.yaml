@@ -1,0 +1,47 @@
+type: function
+description: Search the organization directory for an identity field. Use the returned value
+  unchanged when assigning.
+effect: read
+inputSchema:
+  type: object
+  description: Task list parameters.
+  properties:
+    id:
+      type: string
+      description: Task list file ID.
+      format: uuid
+    fieldId:
+      type: string
+      description: Identity field ID.
+    query:
+      type: string
+      description: Name, account or email fragment.
+  required:
+    - id
+    - fieldId
+    - query
+  additionalProperties: false
+outputSchema:
+  type: object
+  description: Matching identities.
+  properties:
+    items:
+      type: array
+      description: Directory choices.
+      items:
+        type: object
+        description: Label, username and complete value for assignment.
+        additionalProperties: true
+  required:
+    - items
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/task-lists/{id}/field-search
+  path_params:
+    - id
+  query:
+    - fieldId
+    - query

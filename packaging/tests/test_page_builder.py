@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -104,19 +103,23 @@ class PageBuildTests(unittest.TestCase):
         project.write(self.root/project.STATE/'publication.json',{'buildId':'build','assetPath':asset,'url':'https://example.test/pages/'+asset})
         active={'id':'build','active':True,'assetPath':asset,'namespace':'users/u','files':self.files}
         calls=[]
-        def fetch(argv,**kwargs):
-            calls.append(argv)
-            return SimpleNamespace(returncode=0,stdout=(self.root/'dist'/argv[-1].rsplit('/',1)[1]).read_bytes(),stderr=b'')
+        def fetch(action):
+            if action['operation']=='action.page':return observed
+            self.assertEqual(action['operation'],'builder.verify-file')
+            self.assertEqual(action['build_id'],'build')
+            calls.append({key:action[key] for key in ('path','size','sha256')})
+            return {'ok':True,'verified':True}
         observed={'ok':True,'buildId':'build','state':{'private_row':'not-in-receipt'}}
-        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run',side_effect=fetch),patch.object(cli,'request',return_value=observed) as request,contextlib.redirect_stdout(io.StringIO()):
+        with patch.dict(os.environ,{'ATS_PAGE_BRIDGE':''}),patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run') as curl,patch.object(cli,'request',side_effect=fetch) as request,contextlib.redirect_stdout(io.StringIO()):
             cli.verify(self.root,instance='instance')
+        curl.assert_not_called()
         self.assertEqual(request.call_args.args[0]['instance_id'],'instance')
-        self.assertEqual(len(calls),len(self.files))
-        self.assertTrue(all('-k' not in c and c[c.index('--proto')+1]=='=https' for c in calls))
+        self.assertCountEqual(calls,self.files)
         receipt=project.read(self.root/project.STATE/'verification.json')
         self.assertEqual(receipt['status'],'verified');self.assertNotIn('not-in-receipt',json.dumps(receipt))
         observed['buildId']='old-build'
-        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli.subprocess,'run',side_effect=fetch),patch.object(cli,'request',return_value=observed),self.assertRaisesRegex(ValueError,'another build loaded'):
+        with patch.object(cli,'call',return_value={'builds':[active]}),patch.object(cli,'request',side_effect=fetch),self.assertRaisesRegex(ValueError,'another build loaded'):
             cli.verify(self.root,instance='instance')
+        self.assertFalse((self.root/project.STATE/'verification.json').exists())
 
 if __name__=='__main__':unittest.main()

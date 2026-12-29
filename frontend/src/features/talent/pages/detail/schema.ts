@@ -23,7 +23,7 @@ export const talentDetailPage:PageSchema = {
     applicationDetailSchema,
   ],
   screen:"talent-profile",
-  invocation:{kind:"page",target:"recruitment",route:"/talent/:id",handler:"recruitment/talent/detail"},
+  invocation:{kind:"page",target:"recruitment",route:"/recruitment/talent/:id",handler:"recruitment/talent/detail"},
   views:{resume, resume_evaluation, test, interview, offer, notes},
   editors:{add_to_job:{view:"resume",form:add_to_jobForm}, record_evaluation:{view:"resume_evaluation",form:record_evaluationForm}, record_test:{view:"test",form:record_testForm}, schedule_interview:{view:"interview",form:schedule_interviewForm}, record_feedback:{view:"interview",form:record_feedbackForm}, record_offer:{view:"offer",form:record_offerForm}, assign_evaluator:{view:"resume_evaluation",form:assign_evaluatorForm}, withdraw_evaluation:{view:"resume_evaluation",form:withdraw_evaluationForm}, save_minutes:{view:"interview",form:save_minutesForm}},
 };

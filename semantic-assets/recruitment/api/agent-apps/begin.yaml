@@ -1,0 +1,132 @@
+{
+  "type": "function",
+  "description": "Prepare an immutable app version from a clean commit. Use any combination of Page, Skill and local extension. Never package a standalone daemon.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "type": "integer"
+      },
+      "name": {
+        "type": "string"
+      },
+      "title": {
+        "type": "string"
+      },
+      "version": {
+        "type": "string"
+      },
+      "sourceCommit": {
+        "type": "string"
+      },
+      "components": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "object",
+            "properties": {
+              "buildId": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "buildId",
+              "version"
+            ],
+            "additionalProperties": false
+          },
+          "skill": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "repository": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "preview": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "repository",
+              "version",
+              "size",
+              "sha256",
+              "preview"
+            ],
+            "additionalProperties": false
+          },
+          "local": {
+            "type": "object",
+            "properties": {
+              "protocol": {
+                "type": "integer",
+                "enum": [
+                  1
+                ]
+              },
+              "version": {
+                "type": "string"
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 524288
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "preview": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "protocol",
+              "version",
+              "size",
+              "sha256",
+              "preview"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "name",
+      "title",
+      "version",
+      "sourceCommit",
+      "components"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/begin"
+  }
+}

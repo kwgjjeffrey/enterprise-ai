@@ -5,7 +5,7 @@ import {surface as reviewForm} from "@/features/tasks/pages/list/actions/review.
 export const tasksListPage:PageSchema = {
   asset_path:"recruitment/tasks/list", display_name:"My tasks", description:"My tasks.", default_view:"main",
   screen:"tasks",
-  invocation:{kind:"page",target:"recruitment",route:"/tasks",handler:"recruitment/tasks/list"},
+  invocation:{kind:"page",target:"recruitment",route:"/recruitment/tasks",handler:"recruitment/tasks/list"},
   views:{main},
   editors:{review:{view:"main",form:reviewForm}},
 };

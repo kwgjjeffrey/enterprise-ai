@@ -1,0 +1,212 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Personal folder tree for collaborative documents, spreadsheets and task lists. Use
+  folderId to list direct children and create files there. Omit it to search the whole library.
+  Filing does not change file access. Search all titles and document bodies, then use kind and id to
+  open the appropriate editor. Creating a file opens it immediately. The title is optional.
+params:
+  search:
+    type: string
+    description: Search documents.
+  scope:
+    type: string
+    description: Collection.
+    values:
+      - value: all
+        description: All
+      - value: owned
+        description: Owned by me
+      - value: shared
+        description: Shared with me
+      - value: trash
+        description: Archive
+  offset:
+    type: integer
+    description: Skip this many results.
+  template:
+    type: string
+    description: Spreadsheet template.
+    values:
+      - value: blank
+        description: Blank spreadsheet
+      - value: budget
+        description: Team budget
+      - value: tracker
+        description: Project tracker
+      - value: pipeline
+        description: Hiring plan
+  documentTemplate:
+    type: string
+    description: Document template.
+    values:
+      - value: blank
+        description: Blank document
+      - value: meeting
+        description: Meeting notes
+      - value: brief
+        description: Project brief
+  workbookId:
+    type: string
+    description: File to open or restore.
+  folderId:
+    type: string
+    description: Current folder UUID for browsing and creation, empty for all files.
+  taskLists:
+    type: array
+    description: Optional single version 1 list with title, fields, roles and items to import as a new file.
+    items:
+      type: object
+      description: Task list definition.
+  folderName:
+    type: string
+    description: Folder name.
+  destination:
+    type: string
+    description: Folder UUID from folders, or root to remove a file or folder from its parent.
+  fileKind:
+    type: string
+    description: File to move.
+    values:
+      - value: document
+        description: Document
+      - value: spreadsheet
+        description: Spreadsheet
+      - value: taskList
+        description: Task list
+  title:
+    type: string
+    description: Document title.
+  text:
+    type: string
+    description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+      alone never modifies a document.
+  kind:
+    type: string
+    description: File type.
+    values:
+      - value: all
+        description: All types
+      - value: document
+        description: Documents
+      - value: spreadsheet
+        description: Spreadsheets
+      - value: taskList
+        description: Task lists
+returns:
+  values.search: Search documents.
+  values.scope: Collection.
+  values.offset: Skip this many results.
+  values.template: Spreadsheet template.
+  values.documentTemplate: Document template.
+  values.workbookId: File to open or restore.
+  values.folderId: Current folder UUID for browsing and creation, empty for all files.
+  values.taskLists[]: Task list definition.
+  values.folderName: Folder name.
+  values.destination: Folder UUID from folders, or root to remove a file or folder from its parent.
+  values.fileKind: File to move.
+  values.title: Document title.
+  values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+    alone never modifies a document.
+  values.kind: File type.
+  folders[].id: Folder UUID.
+  folders[].name: Folder name.
+  folders[].parentId: Parent UUID or null for the root.
+  items[].kind: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook
+    for spreadsheet or recruitment/task-lists/editor for taskList.
+  items[].folderId: Folder UUID for this account, or null at the root.
+  items[].updatedBy: Account that last changed the file.
+  items[].cellCount: Number of populated or styled cells. Zero for text documents.
+  items[].id: Document UUID.
+  items[].title: Document title.
+  items[].ownerId: Owner account ID.
+  items[].ownerName: Owner name.
+  items[].role: Your document access level, owner, editor or viewer.
+  items[].updatedAt: Last edit time in Unix milliseconds.
+  items[].revision: Persisted document revision.
+  items[].archived: Whether this document is archived.
+  items[].excerpt: Opening text.
+  types[]: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook for
+    spreadsheet or recruitment/task-lists/editor for taskList.
+  creatable[]: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook
+    for spreadsheet or recruitment/task-lists/editor for taskList.
+  hasMore: Another page is available.
+actions:
+  createFolder:
+    description: Create a folder named folderName under folderId, or at the root if empty.
+    requires:
+      - folderName
+    returns:
+      id: Folder or file UUID.
+  renameFolder:
+    description: Rename folderId to folderName.
+    requires:
+      - folderId
+      - folderName
+    returns:
+      id: Folder or file UUID.
+  moveFolder:
+    description: Move folderId to destination without changing file permissions.
+    requires:
+      - folderId
+      - destination
+    returns:
+      id: Folder or file UUID.
+  removeFolder:
+    description: Remove folderId. Its files return to the root. Move subfolders out first.
+    requires:
+      - folderId
+    returns:
+      id: Folder or file UUID.
+  moveFile:
+    description: File the specified workbookId and fileKind under destination in your own library.
+    requires:
+      - workbookId
+      - fileKind
+      - destination
+    returns:
+      id: Folder or file UUID.
+  create:
+    description: Open a private spreadsheet. Optionally provide title and template.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      tabId: Active worksheet, or null for a workbook change.
+  createTaskList:
+    description: Create a private task list in folderId with an optional title. To import one version 1
+      list, supply its definition in taskLists.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      taskId: Empty for list creation.
+  createDocument:
+    description: Open a private text document. Optionally provide title, text and documentTemplate.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  open:
+    description: Open a visible file in its native editor using workbookId.
+    requires:
+      - workbookId
+    returns:
+      id: Document UUID.
+      kind: Editor type. Use recruitment/docs/document for document, recruitment/sheets/workbook for
+        spreadsheet or recruitment/task-lists/editor for taskList.
+  restore:
+    description: Restore and open an archived file you own using workbookId.
+    requires:
+      - workbookId
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      tabId: Active worksheet, or null for a workbook change.
+      generation: Editing generation after this change.
+invocation:
+  kind: page
+  target: recruitment
+  route: /sheets
+  handler: recruitment/sheets/list
+  default_section: main
+  surface: main
+  navigation: {}

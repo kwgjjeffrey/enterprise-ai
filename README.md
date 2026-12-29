@@ -1,13 +1,26 @@
-# ATS Workspace
+# Enterprise AI workspace
 
-An applicant tracking workspace for Talent, Jobs, Applications and Leads. Applications share the Talent profile and add stage history and recruiting activities. The optional assistant sidebar connects to the user's local Codex App Server.
+The [workspace guide](docs/enterprise-workspace.md) covers the application switcher, Directory, Messages, [Docs](docs/office-docs.md), [Sheets](docs/office-sheets.md) and [Calendar](docs/office-calendar.md). ATS continues to manage Talent, Jobs, Applications and Leads. The assistant sidebar connects the current record to a local Agent session.
 
-| Directory | Responsibility |
-| --- | --- |
-| `frontend/` | React, React Router, shadcn and assistant-ui |
-| `server/` | Axum HTTP API and PostgreSQL |
-| `skill/recruitment-superpower/` | Distributed Skill source, including setup and the Rust `local-runtime/` |
-| `packaging/` | Component archives, HTTPS publishing and release acceptance |
+## Source map
+
+Open the `enterprise-ai` checkout as one workspace. [The app registry](server/config/applications.json) maps the user-facing apps to routes and assets. The [React frontend](frontend/) and [Rust API](server/) share those contracts.
+
+| Application | React | Rust | Page assets |
+| --- | --- | --- | --- |
+| Messages | [messages](frontend/src/features/messages/) | [messages](server/src/messages/) | [messages](semantic-assets/recruitment/messages/) |
+| Docs | [docs](frontend/src/features/docs/) | [documents](server/src/documents/) | [docs](semantic-assets/recruitment/docs/) |
+| Sheets | [sheets](frontend/src/features/sheets/) | [sheets](server/src/sheets/) | [sheets](semantic-assets/recruitment/sheets/) |
+| Calendar | [calendar](frontend/src/features/calendar/) | [calendar](server/src/calendar/) | [calendar](semantic-assets/recruitment/calendar/) |
+| Directory | [people](frontend/src/features/people/) | [people](server/src/people/) | [people](semantic-assets/recruitment/people/) |
+| ATS | [talent](frontend/src/features/talent/), [job](frontend/src/features/job/), [application](frontend/src/features/application/) | [talent](server/src/talent/), [job](server/src/job/), [application](server/src/application/) | [catalog](semantic-assets/recruitment/) |
+
+[Office locations](server/src/office/) belong to recruiting. The collaboration apps each own their domain code.
+
+- **Semantics** owns [metadata](semantics/src/metadata/), [indexing](semantics/src/index/), [access](semantics/src/access/) and [invocation](semantics/src/invocation/). Each asset path is an [access resource](docs/semantics-access.md). Preserve `recruitment/...` and its inherited grants when moving source files. [Query Core](query-core/src/) validates SQL for the shared query path.
+- **References** connect the [assistant](frontend/src/features/chat/) to the [object API](server/src/objects/). The API checks the source asset and dispatches to domain readers, which enforce record access. A `sem://` reference addresses an object independently of the current route. The object API and local `view` tool share the [text renderer](reference-text/src/lib.rs).
+- **Execution** uses the [page runtime](page-runtime/) and the [installed Skill](skill/recruitment-superpower/) with its [local daemon](skill/recruitment-superpower/local-runtime/). The deployed service and binary names remain stable.
+- **Delivery** uses [regression cases](regression_test/), [packaging](packaging/) and [deployment scripts](deploy/aliyun/).
 
 ## Run locally
 

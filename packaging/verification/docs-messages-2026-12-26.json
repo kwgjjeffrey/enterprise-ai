@@ -1,0 +1,554 @@
+{
+  "dateUTC": "2026-12-26",
+  "origin": "https://recruitment.zhiyuanwangluo.online",
+  "scope": "Contact search, group creation and document startup. This report covers the first two releases on this date.",
+  "releases": {
+    "baseline": {
+      "name": "messages-quiet-5e5516cb6",
+      "source": "5e5516cb6711bbbf956a9c7f8e9c8bab0bceb7d8",
+      "server": "7d6bcb73dd2560c1428fe1395a39ecf3733264bb1d9c11cc3c2876ec773b1573",
+      "web": "07c93836b0d580be1b4e3ad79dbcc098c6b9adc46d115f2fce30f8873b658c3e",
+      "runner": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+      "semantics": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+      "semanticsWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "intermediate": {
+      "name": "docs-chat-55e0cc5f1",
+      "source": "55e0cc5f17bd07f216501fff003c3a4490493d3f",
+      "server": "1af1fde466b321a06e21d1a7ea6c940ef5f8a143dbadc24032ffce2cc6966d02",
+      "web": "d7e5661b591d061082490247422b08f159cae3fe40c57ef1e7f2a4f882bc40a5",
+      "runner": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+      "semantics": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+      "semanticsWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "deployed": {
+      "name": "docs-chat-f0e072615",
+      "source": "f0e072615ca54d65ebd3d039fc053d2982521c4e",
+      "server": "6cf284c6b6fc95c5686897eb9cc371739b4a3225ae01f008acd332f2a0f33398",
+      "web": "c79ab6f735a63033df384bc70e358c150b5a52d66d9c0fbc697a2d688affe35f",
+      "runner": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+      "semantics": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+      "semanticsWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    }
+  },
+  "verification": {
+    "directAndSystemChrome": {
+      "sameWebEntry": true,
+      "anonymous": {
+        "health": 200,
+        "talent": 401,
+        "docs": 401,
+        "messages": 401,
+        "semantics": 200
+      }
+    },
+    "isolated": {
+      "run": "20261226T060538Z-be596b6a",
+      "round": "20261226T061349Z-af3533c0",
+      "passed": 13,
+      "assertions": 220,
+      "cases": {
+        "ats.office.messages.api": 38,
+        "ats.office.messages.gui": 30,
+        "ats.office.docs.gui": 19,
+        "ats.office.docs.first-input": 9,
+        "ats.office.docs.api": 22,
+        "ats.office.docs.navigation": 11,
+        "ats.office.docs.positions": 13,
+        "ats.office.messages.comparison": 15,
+        "ats.office.messages.contacts": 16,
+        "ats.office.messages.delivery": 20,
+        "ats.office.workspace.library": 16,
+        "ats.office.workspace.loading": 5,
+        "ats.office.workspace.recovery": 6
+      }
+    },
+    "build": {
+      "componentTests": 8,
+      "promptTests": 13,
+      "officeTests": 37,
+      "pageTests": 15,
+      "serverTests": 41,
+      "typecheck": true,
+      "format": true,
+      "clippy": "Workspace except ats-daemon passed. The unchanged daemon still has 12 lint errors with warnings denied."
+    },
+    "messages": {
+      "desktop": [
+        1320,
+        806
+      ],
+      "phoneViewport": [
+        390,
+        844
+      ],
+      "mockContactsOnly": true,
+      "events": {
+        "sync": 3,
+        "messages": 8
+      },
+      "public": [
+        "Contact portrait and direct room reuse",
+        "Time appears on hover without shifting rows",
+        "Message search opens the matching sequence",
+        "Select on the left and remove on the right",
+        "Optional title from selected contacts",
+        "Edit group and verify membership after reload",
+        "Mobile back keeps inbox through a resize",
+        "New desktop session opens the most recent read room"
+      ],
+      "isolatedSearch": [
+        "username",
+        "@username",
+        "吕佳玲",
+        "lvjialing",
+        "lü jia ling",
+        "ljl"
+      ]
+    },
+    "cleanup": "Temporary production accounts, sessions, test files and conversations removed and verified. The three designated test contacts remain."
+  },
+  "method": {
+    "unit": "ms",
+    "measurement": "Fresh authenticated Google Chrome profiles with a short private fixture. Individual browser samples, no percentile or service-level claim. Direct uses a launch flag for this test process only. System uses this Mac's configured proxy.",
+    "ready": "Library means the requested file row is mounted. Editor means the expected body is in the editable ProseMirror element. First contentful paint measures an earlier read-only view where available. New document input is the focused blank editor after clicking New document.",
+    "network": "Repeated after the HTTP/2 trial with two additional small files. HTTP/2 slowed the proxied cold load. The original virtual host configuration was restored and its checksum verified. Responses in the final pair used HTTP/1.1.",
+    "assetsPaused": "With external assets held back, verified a clickable library link and matching first paragraph, then the full editor on release. The personal HTML had private, no-store.",
+    "firstInput": "Typed at focus and verified after save and reload. Content appeared once in both connection modes."
+  },
+  "timings": {
+    "baseline": {
+      "direct": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 1247,
+          "ready": 2245
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 54,
+          "ready": 252
+        },
+        "openToEditor": [
+          113,
+          77,
+          78
+        ],
+        "backToLibrary": [
+          142,
+          116,
+          157
+        ],
+        "messagesToLibrary": 158,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 105,
+          "ready": 263
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 44,
+          "ready": 189
+        }
+      },
+      "system": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 2673,
+          "ready": 28095
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 566,
+          "ready": 2490
+        },
+        "openToEditor": [
+          14836,
+          1603,
+          728
+        ],
+        "backToLibrary": [
+          1662,
+          1138,
+          1704
+        ],
+        "messagesToLibrary": 2785,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 564,
+          "ready": 2249
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 558,
+          "ready": 1703
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 3056,
+          "ready": 38374
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 603,
+          "ready": 2275
+        }
+      }
+    },
+    "intermediate": {
+      "direct": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 154,
+          "ready": 578
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 64,
+          "ready": 111
+        },
+        "openToEditor": [
+          85,
+          58,
+          57
+        ],
+        "backToLibrary": [
+          56,
+          59,
+          73
+        ],
+        "messagesToLibrary": 61,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 112,
+          "ready": 145
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 128,
+          "ready": 163
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 881,
+          "ready": 2024
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 63,
+          "ready": 126
+        }
+      },
+      "system": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 2421,
+          "ready": 18939
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 1480,
+          "ready": 1535
+        },
+        "openToEditor": [
+          9754,
+          1504,
+          1068
+        ],
+        "backToLibrary": [
+          562,
+          933,
+          837
+        ],
+        "messagesToLibrary": 972,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 827,
+          "ready": 1226
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 2324,
+          "ready": 2355
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 3483,
+          "ready": 21550
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 544,
+          "ready": 588
+        }
+      }
+    },
+    "deployed": {
+      "direct": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 174,
+          "earlyContentDOM": 178,
+          "firstContentfulPaint": 188,
+          "ready": 615
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 87,
+          "earlyContentDOM": 107,
+          "firstContentfulPaint": 116,
+          "ready": 143
+        },
+        "openToEditor": [
+          278,
+          74,
+          67
+        ],
+        "backToLibrary": [
+          59,
+          62,
+          67
+        ],
+        "messagesToLibrary": 78,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 44,
+          "earlyContentDOM": 53,
+          "firstContentfulPaint": 64,
+          "ready": 91
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 52,
+          "earlyContentDOM": 67,
+          "firstContentfulPaint": 80,
+          "ready": 98
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 149,
+          "earlyContentDOM": 153,
+          "firstContentfulPaint": 176,
+          "ready": 1338
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 82,
+          "earlyContentDOM": 96,
+          "firstContentfulPaint": 108,
+          "ready": 140
+        }
+      },
+      "system": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 2299,
+          "earlyContentDOM": 2315,
+          "firstContentfulPaint": 2340,
+          "ready": 16062
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 1070,
+          "earlyContentDOM": 1082,
+          "firstContentfulPaint": 1100,
+          "ready": 1118
+        },
+        "openToEditor": [
+          9659,
+          1883,
+          596
+        ],
+        "backToLibrary": [
+          935,
+          1048,
+          1332
+        ],
+        "messagesToLibrary": 1553,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 550,
+          "earlyContentDOM": 568,
+          "firstContentfulPaint": 584,
+          "ready": 625
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 1235,
+          "earlyContentDOM": 1251,
+          "firstContentfulPaint": 1260,
+          "ready": 1302
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 2722,
+          "earlyContentDOM": 2736,
+          "firstContentfulPaint": 2764,
+          "ready": 21532
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 548,
+          "earlyContentDOM": 572,
+          "firstContentfulPaint": 592,
+          "ready": 633
+        }
+      }
+    },
+    "newDocument": {
+      "direct": {
+        "input": 7,
+        "editor": 132
+      },
+      "system": {
+        "input": 5,
+        "editor": 2976
+      }
+    },
+    "temporaryProtocolTrial": {
+      "direct": {
+        "protocol": "h2",
+        "firstByte": 288,
+        "earlyContentDOM": 305,
+        "firstContentfulPaint": 332,
+        "ready": 929
+      },
+      "system": {
+        "protocol": "h2",
+        "firstByte": 4525,
+        "earlyContentDOM": 4530,
+        "firstContentfulPaint": 4556,
+        "ready": 59352
+      }
+    },
+    "afterProtocolRestore": {
+      "direct": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 200,
+          "earlyContentDOM": 211,
+          "firstContentfulPaint": 232,
+          "ready": 660
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 66,
+          "earlyContentDOM": 83,
+          "firstContentfulPaint": 88,
+          "ready": 128
+        },
+        "openToEditor": [
+          487,
+          86,
+          69
+        ],
+        "backToLibrary": [
+          67,
+          70,
+          61
+        ],
+        "messagesToLibrary": 54,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 49,
+          "earlyContentDOM": 65,
+          "firstContentfulPaint": 84,
+          "ready": 99
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 51,
+          "earlyContentDOM": 58,
+          "firstContentfulPaint": 72,
+          "ready": 84
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 167,
+          "earlyContentDOM": 173,
+          "firstContentfulPaint": 196,
+          "ready": 751
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 49,
+          "earlyContentDOM": 59,
+          "firstContentfulPaint": 68,
+          "ready": 109
+        }
+      },
+      "system": {
+        "coldLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 3425,
+          "earlyContentDOM": 3434,
+          "firstContentfulPaint": 3456,
+          "ready": 18283
+        },
+        "reloadLibrary": {
+          "protocol": "http/1.1",
+          "firstByte": 574,
+          "earlyContentDOM": 588,
+          "firstContentfulPaint": 604,
+          "ready": 630
+        },
+        "openToEditor": [
+          9125,
+          1254,
+          1180
+        ],
+        "backToLibrary": [
+          584,
+          1627,
+          1534
+        ],
+        "messagesToLibrary": 597,
+        "alreadyCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 586,
+          "earlyContentDOM": 600,
+          "firstContentfulPaint": 620,
+          "ready": 647
+        },
+        "reloadCachedEditor": {
+          "protocol": "http/1.1",
+          "firstByte": 999,
+          "earlyContentDOM": 1009,
+          "firstContentfulPaint": 1036,
+          "ready": 1049
+        },
+        "coldDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 4534,
+          "earlyContentDOM": 4548,
+          "firstContentfulPaint": 4580,
+          "ready": 25893
+        },
+        "reloadDocument": {
+          "protocol": "http/1.1",
+          "firstByte": 1375,
+          "earlyContentDOM": 1392,
+          "firstContentfulPaint": 1416,
+          "ready": 1453
+        }
+      }
+    }
+  },
+  "portraits": {
+    "method": "Built-in image_gen, one fictional portrait per reserved test contact, stored as optimized square JPEGs. Other accounts use their directory photo or initials.",
+    "assets": [
+      {
+        "path": "frontend/src/features/messages/portraits/mock.kai.jpg",
+        "prompt": "Create one single full-bleed 1:1 square photograph for a tiny enterprise chat profile avatar. Original fictional adult character, absolutely no text, no frames, no watermarks, no logos, no illustration, no interface, no circular crop. Candid editorial portrait taken by a friend on a 50mm lens, soft daylight, natural skin texture, tactile film color, crisp expressive eyes. Center their head and shoulders close-up. Face occupies most of the picture and stays immediately legible at 36px. A smiling Chinese man in his early thirties with short tousled black hair, wearing a dark navy cotton jacket over white tee, quarter turn looking back toward camera outdoors in the mountains, cool light blue sky and hazy forest behind."
+      },
+      {
+        "path": "frontend/src/features/messages/portraits/mock.lina.jpg",
+        "prompt": "Create one single full-bleed 1:1 square photograph for a tiny enterprise chat profile avatar. Original fictional adult character, absolutely no text, no frames, no watermarks, no logos, no illustration, no interface, no circular crop. Candid editorial portrait taken by a friend on a 50mm lens, soft daylight, natural skin texture, tactile film color, crisp expressive eyes. Center their head and shoulders close-up. Face occupies most of the picture and stays immediately legible at 36px. A Chinese woman in her early thirties with a shoulder-length black bob and a soft smile wearing an ivory blouse, warm golden afternoon light in an outdoor cafe against a softly blurred ochre wall."
+      },
+      {
+        "path": "frontend/src/features/messages/portraits/mock.mia.jpg",
+        "prompt": "Create one single full-bleed 1:1 square photograph for a tiny enterprise chat profile avatar. Original fictional adult character, absolutely no text, no frames, no watermarks, no logos, no illustration, no interface, no circular crop. Candid editorial portrait taken by a friend on a 50mm lens, soft daylight, natural skin texture, tactile film color, crisp expressive eyes. Center their head and shoulders close-up. Face occupies most of the picture and stays immediately legible at 36px. A Chinese woman in her late twenties with dark hair in a high bun, thin round rimmed eyeglasses, a soft salmon pink sweater and joyful smile, green leafy background softly out of focus."
+      }
+    ]
+  }
+}

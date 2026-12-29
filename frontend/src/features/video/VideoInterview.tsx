@@ -97,12 +97,12 @@ function VideoInterview({ invite }: { invite?: string }) {
   }
   async function copyInvite() {
     if (!session?.invite) return;
-    try { await navigator.clipboard.writeText(`${window.location.origin}/interviews/${session.id}#invite=${session.invite}`); setCopied(true); setTimeout(() => setCopied(false), 2500); }
+    try { await navigator.clipboard.writeText(`${window.location.origin}/recruitment/interviews/${session.id}#invite=${session.invite}`); setCopied(true); setTimeout(() => setCopied(false), 2500); }
     catch { setFailure("Could not copy the invitation. Select and copy the invitation link below."); }
   }
   const other = session?.role === "candidate" ? session.interviewer || "Interviewer" : "Candidate";
   return <main className="video-page">
-    <header className="video-page-header"><a href="/talent" className="workspace-brand"><span className="brand-mark"><Video size={21} aria-hidden="true" /></span><span className="brand-text"><strong>ATS Workspace</strong><small>Video interview</small></span></a><Badge variant="secondary">{session?.role === "candidate" ? "Candidate" : "Interviewer"}</Badge></header>
+    <header className="video-page-header"><a href="/recruitment/talent" className="workspace-brand"><span className="brand-mark"><Video size={21} aria-hidden="true" /></span><span className="brand-text"><strong>ATS Workspace</strong><small>Video interview</small></span></a><Badge variant="secondary">{session?.role === "candidate" ? "Candidate" : "Interviewer"}</Badge></header>
     {!session ? <Card className="video-entry"><CardHeader><CardTitle><h1>Video interview</h1></CardTitle><CardDescription>{failure ? "Unable to open this interview" : "Preparing your interview…"}</CardDescription></CardHeader><CardContent>{failure && <p className="workflow-error" role="alert">{failure}</p>}</CardContent>{failure && <CardFooter><Button onClick={() => setAttempt(value => value + 1)}>Try again</Button></CardFooter>}</Card> : <>
       <div className="video-heading"><div><h1>{session.title === "Interview arrangement" ? "Video interview" : session.title}</h1><p className="workflow-muted">{new Date(session.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })} · {session.interviewer}</p></div>{session.invite && <Button variant="outline" onClick={() => void copyInvite()}>{copied ? <Check data-icon="inline-start" /> : <Copy data-icon="inline-start" />}{copied ? "Copied" : "Copy candidate invitation"}</Button>}</div>
       <div className="video-room" data-joined={joined}>
@@ -112,7 +112,7 @@ function VideoInterview({ invite }: { invite?: string }) {
           {local && <div className="workflow-actions"><Button variant="outline" aria-pressed={!mic} onClick={() => toggle("audio")}>{mic ? <Mic data-icon="inline-start" /> : <MicOff data-icon="inline-start" />}{mic ? "Mute" : "Unmute"}</Button><Button variant="outline" disabled={!local.getVideoTracks().length} aria-pressed={!camera} onClick={() => toggle("video")}>{camera ? <Camera data-icon="inline-start" /> : <CameraOff data-icon="inline-start" />}{camera ? "Turn camera off" : "Turn camera on"}</Button></div>}
           <p className="workflow-muted">Use headphones for clearer audio. This interview is not being recorded.</p>
           {!session.relayAvailable && <p className="workflow-muted">Network compatibility is limited in this preview. If the call cannot connect, try another network.</p>}
-          {session.invite && <details className="video-invitation"><summary>Candidate invitation link</summary><p className="workflow-muted">Anyone with this link can join as the candidate. Share it only with your candidate.</p><Input aria-label="Candidate invitation link" readOnly value={`${window.location.origin}/interviews/${session.id}#invite=${session.invite}`} onFocus={event => event.target.select()} /></details>}
+          {session.invite && <details className="video-invitation"><summary>Candidate invitation link</summary><p className="workflow-muted">Anyone with this link can join as the candidate. Share it only with your candidate.</p><Input aria-label="Candidate invitation link" readOnly value={`${window.location.origin}/recruitment/interviews/${session.id}#invite=${session.invite}`} onFocus={event => event.target.select()} /></details>}
         </CardContent><CardFooter><Button disabled={!local || busy} onClick={join}><Video data-icon="inline-start" />{status === "Ended" ? "Rejoin interview" : "Join interview"}</Button></CardFooter></Card>}
       </div>
       {failure && <p className="workflow-error video-notice" role="alert">{failure}</p>}

@@ -23,7 +23,7 @@ let sequence = 0;
 const recent: { id: string; traceId: string; ms: number; outcome: string }[] = [];
 type PageOperation = { id: string; span: Span; context: Context; started: number; epoch: number; pending: number; failed: boolean; sequence: number; deadline: ReturnType<typeof setTimeout>; route: string; awaitingFilter?: boolean };
 export function routeTemplate(path: string) {
-  const segments = new Set(["api", "auth", "session", "logout", "talent", "facets", "applications", "jobs", "leads", "tasks", "notes", "stage", "activities", "pending-evaluations", "evaluation-tasks", "evaluators", "evaluation-reasons", "config", "offices", "new", "edit", "complete", "withdraw"]);
+  const segments = new Set(["api", "recruitment", "auth", "session", "logout", "talent", "facets", "applications", "jobs", "leads", "tasks", "notes", "stage", "activities", "pending-evaluations", "evaluation-tasks", "evaluators", "evaluation-reasons", "config", "offices", "new", "edit", "complete", "withdraw"]);
   return path.split("/").map(segment => !segment || segments.has(segment) ? segment : ":id").join("/");
 }
 

@@ -14,24 +14,6 @@ pub fn tool_input(tool: &serde_json::Value) -> Option<serde_json::Value> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn initial_native_events_preserve_arguments_before_permission() {
-        let bash = serde_json::json!({"sessionUpdate":"tool_call","toolCallId":"native-call","kind":"execute","title":"\"${RECRUITMENT_PYTHON:-python3}\" \"${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/get_page_state.py\" recruitment/talent/list","status":"pending"});
-        assert_eq!(tool_input(&bash).unwrap()["command"], bash["title"]);
-        assert_eq!(
-            tool_input(
-                &serde_json::json!({"kind":"read","locations":[{"path":"/registered/Skill.md"}]})
-            )
-            .unwrap()["file_path"],
-            "/registered/Skill.md"
-        );
-        assert!(tool_input(&serde_json::json!({"kind":"edit","title":"anything"})).is_none());
-    }
-}
-
 pub fn command(
     workspace: &std::path::Path,
     instructions: &str,
@@ -105,4 +87,22 @@ pub fn command(
         .env("CODEFLICKER_SELF_UPDATE", "none");
     command.envs(crate::agent_context::environment(page_dir)?);
     Ok(command)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn initial_native_events_preserve_arguments_before_permission() {
+        let bash = serde_json::json!({"sessionUpdate":"tool_call","toolCallId":"native-call","kind":"execute","title":"\"${RECRUITMENT_PYTHON:-python3}\" \"${RECRUITMENT_SKILL_DIR:-$HOME/.agents/skills/recruitment-superpower}/action/get_page_state.py\" recruitment/talent/list","status":"pending"});
+        assert_eq!(tool_input(&bash).unwrap()["command"], bash["title"]);
+        assert_eq!(
+            tool_input(
+                &serde_json::json!({"kind":"read","locations":[{"path":"/registered/Skill.md"}]})
+            )
+            .unwrap()["file_path"],
+            "/registered/Skill.md"
+        );
+        assert!(tool_input(&serde_json::json!({"kind":"edit","title":"anything"})).is_none());
+    }
 }

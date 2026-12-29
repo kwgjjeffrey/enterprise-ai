@@ -1,6 +1,6 @@
 # User page platform: formal design
 
-The platform hosts user-built API frontends. Reports are one use case; this contract also supports ordinary interactive pages. A user develops locally, compiles static MF files, publishes through their authenticated daemon, and shares a standalone URL. ATS embeds the same runner and controls the same visible page through Chat. No user page is installed as part of an ATS developer release.
+The platform hosts user-built API frontends. Reports are one use case; this contract also supports ordinary interactive pages. A user develops locally, compiles static MF files, publishes through their authenticated daemon, and shares a standalone URL. Agent Apps embeds the same runner and controls the same visible page through Chat. No user page is installed as part of an ATS developer release.
 
 ## Components and ownership
 
@@ -59,7 +59,7 @@ Files persist under `ATS_PAGE_FILES` (`/opt/recruitment/user-pages` in productio
 
 The MF expose is `./Page`, exporting `mount(element, context) → cleanup`. The Builder dependency’s `mountPage(View)` supplies that adapter, React context and portal cleanup; the Runner protocol is unchanged. `PageContext` supplies page/build identity, current parameters and schema, `accept`, `subscribe`, `pending`, `provide`, `fail`, and the typed `api` callback. `provide` must represent the corresponding actual loaded API result; stale requests must not overwrite it. Unmount cleans up UI, subscriptions and effects.
 
-`/pages/<asset>` opens the runner independently. `/mf/<asset>` embeds it in ATS; **Custom pages** lists the current user's published pages. In both modes a page request identifies the explicit asset, `main` section, method, parameters and host target. Replies wait for the real API result and return the loaded build ID, parameters and validated observation.
+`/pages/<asset>` opens the runner independently. `/mf/<asset>` embeds it in [Agent Apps](agent-apps.md). The `/agent-apps` directory includes standalone pages and installed apps. `/custom-pages` remains an alias. In both modes a page request identifies the explicit asset, `main` section, method, parameters and host target. Replies wait for the real API result and return the loaded build ID, parameters and validated observation.
 
 Inside ATS, the existing tab-bound daemon/Chat connection sends `page.invoke` through the existing page bridge to the runner; `page.result` returns through that same connection. Parent/frame communications check origin and window; parameter updates retain the Chat hash. The runner sends `page.params.query` as a bare serialized query string. The ATS adapter applies it only to the host URL search; the page asset pathname and iframe source remain stable. A parameter update must not reload either document or reopen a published asset. Embedded acceptance exercises sort/filter/reset and verifies the same runner instance and zero document requests, then explicitly reloads to restore the accepted query. Independent documents use the daemon's lightweight `/api/pages` connection without starting Codex/Chat. Outside a conversation, callers list instances and supply an explicit instance ID. Conversations cannot switch their originating tab. The business state and module execution are identical; only the transport adapter differs.
 

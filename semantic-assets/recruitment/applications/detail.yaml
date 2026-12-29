@@ -317,31 +317,31 @@ sections:
 invocation:
   kind: page
   target: recruitment
-  route: /talent/:id
+  route: /recruitment/talent/:id
   handler: recruitment/talent/detail
   default_section: resume
   sections:
     resume:
       surface: resume
-      route: /talent/:id
+      route: /recruitment/talent/:id
       navigation: {}
     resume_evaluation:
       surface: resume_evaluation
-      route: /applications/:applicationId/talent/:id
+      route: /recruitment/applications/:applicationId/talent/:id
       navigation:
         tab: resume_evaluation
     test:
       surface: test
-      route: /applications/:applicationId/talent/:id
+      route: /recruitment/applications/:applicationId/talent/:id
       navigation:
         tab: test
     interview:
       surface: interview
-      route: /applications/:applicationId/talent/:id
+      route: /recruitment/applications/:applicationId/talent/:id
       navigation:
         tab: interview
     offer:
       surface: offer
-      route: /applications/:applicationId/talent/:id
+      route: /recruitment/applications/:applicationId/talent/:id
       navigation:
         tab: offer

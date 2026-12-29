@@ -1,0 +1,131 @@
+type: function
+description: Open a document you can access. Omit since and generation for plain text, title,
+  current revision and access list. Editors may instead request an incremental Yjs sync using both
+  fields.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    since:
+      type: integer
+      description: Editor sync only. Use zero for a full snapshot, or the last applied revision.
+      minimum: 0
+    generation:
+      type: integer
+      description: Editing generation. It changes after a full replacement or restoration.
+      minimum: 1
+  required:
+    - id
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    title:
+      type: string
+      description: Document title.
+      minLength: 1
+      maxLength: 180
+    revision:
+      type: integer
+      description: Monotonic document version.
+      minimum: 1
+    generation:
+      type: integer
+      description: Editing generation. It changes after a full replacement or restoration.
+      minimum: 1
+    accessRevision:
+      type: integer
+      description: Current revision of the sharing list.
+      minimum: 1
+    ownerId:
+      type: string
+      description: Immutable account ID of the document owner.
+    role:
+      type: string
+      description: Your access level.
+      enum:
+        - owner
+        - editor
+        - viewer
+    archived:
+      type: boolean
+      description: Archived documents are private to the owner and read only.
+    updatedAt:
+      type: integer
+      description: Last edit time in Unix milliseconds.
+      minimum: 1
+    updatedBy:
+      type: string
+      description: Account ID of the last editor.
+    members:
+      type: array
+      description: Current audience, including the owner.
+      items:
+        type: object
+        properties:
+          userId:
+            type: string
+            description: Account ID.
+          name:
+            type: string
+            description: Display name.
+          role:
+            type: string
+            description: Access level.
+            enum:
+              - owner
+              - editor
+              - viewer
+        required:
+          - userId
+          - name
+          - role
+        additionalProperties: false
+    commentCount:
+      type: integer
+      description: Unresolved comments.
+      minimum: 0
+    text:
+      type: string
+      description: Plain text. Line breaks create new paragraphs. Maximum 1 MiB of UTF-8 text.
+    snapshot:
+      type: string
+      description: Base64 Yjs V1 snapshot for editor initialization or catch-up.
+    updates:
+      type: array
+      description: Missing edits in revision order.
+      items:
+        type: string
+        description: Base64 Yjs V1 delta.
+  required:
+    - id
+    - title
+    - revision
+    - generation
+    - accessRevision
+    - ownerId
+    - role
+    - archived
+    - updatedAt
+    - updatedBy
+    - members
+    - commentCount
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/docs/{id}
+  path_params:
+    - id
+  query:
+    - since
+    - generation

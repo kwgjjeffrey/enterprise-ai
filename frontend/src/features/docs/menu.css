@@ -1,0 +1,202 @@
+.docs-command {
+  width: min(304px, calc(100vw - 20px));
+  max-height: min(523px, var(--available-height), 80dvh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-border);
+  border-radius: 13px;
+  background: var(--color-popover);
+  color: var(--color-popover-foreground);
+  box-shadow:
+    0 2px 5px #12291f08,
+    0 12px 40px #12291f1c;
+  overflow: hidden;
+  font-size: 14px;
+  outline: none;
+}
+.command-search {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  padding: 10px 15px;
+  gap: 8px;
+}
+.command-search > span {
+  color: var(--color-primary);
+  font-size: 17px;
+}
+.command-search input {
+  min-width: 0;
+  flex: 1;
+  font-size: 14px;
+  outline: none;
+}
+.command-list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px 6px;
+  scroll-padding-block: 6px;
+}
+.command-section {
+  padding: 10px 9px 5px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--color-muted-foreground);
+}
+.command-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 35px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: none;
+}
+.command-item[data-highlighted] {
+  background: var(--color-muted);
+}
+.command-item[data-type="spreadsheet"] > svg:first-child {
+  color: #187854;
+}
+.command-item[data-type="taskList"] > svg:first-child {
+  color: #426caa;
+}
+.command-item > span {
+  flex: 1;
+}
+.docs-command kbd,
+.command-item > svg:last-child {
+  font: inherit;
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+}
+.command-none {
+  padding: 14px 16px 24px;
+  color: var(--color-muted-foreground);
+}
+.docs-command .command-close {
+  flex-shrink: 0;
+  justify-content: space-between;
+  border-radius: 0;
+  border-top: 1px solid var(--color-border);
+  padding: 10px 16px;
+  height: auto;
+  font-weight: 400;
+}
+.block-example[data-slot] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 202px;
+  padding: 7px 7px 10px;
+  gap: 8px;
+  border-radius: 10px;
+  text-align: center;
+  font-weight: 500;
+}
+.block-example > div:first-child {
+  background: white;
+  color: var(--color-foreground);
+  text-align: left;
+  padding: 16px;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.6;
+  font-weight: 400;
+}
+.block-example ul {
+  padding-left: 17px;
+  list-style: disc;
+}
+.block-example ol {
+  padding-left: 17px;
+  list-style: decimal;
+}
+.block-example blockquote {
+  padding-left: 10px;
+  border-left: 3px solid var(--color-primary);
+}
+.block-example .sample-h1 {
+  font-size: 24px;
+}
+.block-example .sample-h2 {
+  font-size: 21px;
+}
+.block-example .sample-h3 {
+  font-size: 18px;
+}
+.block-example .sample-h4 {
+  font-size: 15px;
+}
+.sample-tasks,
+.sample-grid,
+.sample-table {
+  font-size: 11px;
+  line-height: 2;
+}
+.sample-grid,
+.sample-table {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: repeating-linear-gradient(to bottom, transparent 0 21px, var(--color-border) 21px 22px);
+}
+.sample-table {
+  grid-template-columns: repeat(3, 1fr);
+}
+.sample-table span {
+  height: 22px;
+  border-left: 1px solid var(--color-border);
+}
+.sample-grid b {
+  background: var(--color-accent);
+  font-weight: 550;
+}
+.sample-tasks div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 2.4;
+}
+.sample-tasks span {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #d8f2e6;
+  color: #225e42;
+  line-height: 1.6;
+}
+.sample-tasks div + div span {
+  background: #fff1d1;
+  color: #72500b;
+}
+.docs-line-add {
+  color: var(--docs-muted);
+}
+.docs-selection-tools {
+  display: inline-flex;
+  margin-right: 3px;
+  padding-right: 3px;
+  border-right: 1px solid var(--docs-line);
+  vertical-align: middle;
+}
+.docs-selection-tools [aria-pressed="true"] {
+  background: var(--docs-pale);
+  color: var(--docs-green);
+}
+@container docs (max-width:550px) {
+  .docs-line-add,
+  .docs-selection > button > span {
+    display: none;
+  }
+}
+@media (max-width: 660px), (hover: none) {
+  .block-example[data-slot] {
+    display: none;
+  }
+}
+@media print {
+  .docs-line-add {
+    display: none;
+  }
+}

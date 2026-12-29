@@ -1,0 +1,26 @@
+[
+  {
+    "id": "collaboration",
+    "name": "Collaboration",
+    "applications": [
+      {"id": "messages", "name": "Messages", "home": "/messages", "asset": "recruitment/messages/inbox"},
+      {"id": "docs", "name": "Docs", "home": "/docs", "asset": "recruitment/docs/list", "aliases": ["/sheets", "/tasks"]},
+      {"id": "calendar", "name": "Calendar", "home": "/calendar", "asset": "recruitment/calendar/schedule"}
+    ]
+  },
+  {
+    "id": "tools",
+    "name": "Tools",
+    "applications": [
+      {"id": "agent-apps", "name": "Agent Apps", "home": "/agent-apps", "asset": "recruitment/agent-apps", "aliases": ["/custom-pages", "/mf/users"]}
+    ]
+  },
+  {
+    "id": "people",
+    "name": "People & talent",
+    "applications": [
+      {"id": "people", "name": "Directory", "home": "/people", "asset": "recruitment/people/directory"},
+      {"id": "ats", "name": "ATS", "home": "/recruitment/talent", "asset": "recruitment/talent/list"}
+    ]
+  }
+]

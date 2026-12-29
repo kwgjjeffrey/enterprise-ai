@@ -30,7 +30,7 @@ export async function guiScenario(ctx,name){
   await p.setViewportSize({width:1360,height:900});
   let scheduled;
   if(name==='interview-feedback')scheduled=await command(ctx,'seed','interview',fixture);
-  await p.goto(ctx.resources.api.origin+'/applications/'+fixture.applicationId+'/talent/'+fixture.talentId+'?tab='+tabs[name],{waitUntil:'domcontentloaded'});
+  await p.goto(ctx.resources.api.origin+'/recruitment/applications/'+fixture.applicationId+'/talent/'+fixture.talentId+'?tab='+tabs[name],{waitUntil:'domcontentloaded'});
   await p.getByRole('heading',{name:fixture.marker,exact:true}).waitFor();
   if(name==='resume-evaluation'){
    await p.getByRole('button',{name:'Add evaluation',exact:true}).click();

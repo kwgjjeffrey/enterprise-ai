@@ -1,0 +1,158 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Schedule an appointment or edit a complete series you organize. Use the existing event
+  ID to edit. Check availability and save explicitly. Time changes reset RSVPs.
+params:
+  id:
+    type: string
+    description: Event to edit, empty for a new meeting.
+  title:
+    type: string
+    description: Event title.
+  startDate:
+    type: string
+    description: "Start date. Value: YYYY-MM-DD, no time or time zone."
+    format: YYYY-MM-DD; calendar date.
+  startTime:
+    type: string
+    description: "Start time. Value: HH:mm, 24-hour local time."
+    format: HH:mm; local 24-hour time.
+  endDate:
+    type: string
+    description: End date in YYYY-MM-DD. Inclusive for all-day events.
+    format: YYYY-MM-DD; calendar date.
+  endTime:
+    type: string
+    description: "End time. Value: HH:mm, 24-hour local time."
+    format: HH:mm; local 24-hour time.
+  allDay:
+    type: boolean
+    description: Use whole days, including the end date.
+  timeZone:
+    type: string
+    description: IANA time zone, for example Asia/Shanghai or America/New_York.
+  recurrence:
+    type: string
+    description: Repeat.
+    values:
+      - value: none
+        description: Does not repeat
+      - value: daily
+        description: Daily
+      - value: weekdays
+        description: Every weekday
+      - value: weekly
+        description: Weekly
+      - value: biweekly
+        description: Every two weeks
+      - value: monthly
+        description: Monthly
+      - value: yearly
+        description: Yearly
+  repeatUntil:
+    type: string
+    description: Inclusive last local start date, YYYY-MM-DD. Required for repeating events.
+    format: YYYY-MM-DD; calendar date.
+  guestIds:
+    type: array
+    description: Registered guest IDs. Replace with an array to invite or remove guests. The organizer
+      is already attending.
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+    items:
+      type: string
+      description: Registered user identifier.
+  location:
+    type: string
+    description: Location or meeting link.
+  description:
+    type: string
+    description: Agenda or notes shared with invitees.
+  color:
+    type: string
+    description: Color.
+    values:
+      - value: jade
+        description: Jade
+      - value: blue
+        description: Blue
+      - value: violet
+        description: Violet
+      - value: coral
+        description: Coral
+      - value: amber
+        description: Amber
+      - value: rose
+        description: Rose
+      - value: slate
+        description: Slate
+  availability:
+    type: string
+    description: Show as.
+    values:
+      - value: busy
+        description: Busy
+      - value: free
+        description: Free
+returns:
+  values.title: Event title.
+  values.startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+  values.startTime: "Start time. Value: HH:mm, 24-hour local time."
+  values.endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+  values.endTime: "End time. Value: HH:mm, 24-hour local time."
+  values.allDay: Use whole days, including the end date.
+  values.timeZone: IANA time zone, for example Asia/Shanghai or America/New_York.
+  values.recurrence: Repeat.
+  values.repeatUntil: Inclusive last local start date, YYYY-MM-DD. Required for repeating events.
+  values.guestIds[]: Registered user identifier.
+  values.location: Location or meeting link.
+  values.description: Agenda or notes shared with invitees.
+  values.color: Color.
+  values.availability: Show as.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  selection.startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+  selection.startTime: "Start time. Value: HH:mm, 24-hour local time."
+  selection.endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+  selection.endTime: "End time. Value: HH:mm, 24-hour local time."
+  selection.allDay: An all-day selection covers both boundary dates.
+  selection.timeZone: IANA zone of the selected local times.
+  organizerId: Current organizer account.
+  revision: Revision pinned when editing began, zero for a new meeting.
+  stale: A changed event must be reloaded before saving.
+  excludedDates[]: Skipped dates on the original series.
+  conflicts.busy[]: Accounts unavailable in the proposed interval. Other appointments stay private.
+  conflicts.alternatives[].startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+  conflicts.alternatives[].startTime: "Start time. Value: HH:mm, 24-hour local time."
+  conflicts.alternatives[].endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+  conflicts.alternatives[].endTime: "End time. Value: HH:mm, 24-hour local time."
+actions:
+  check:
+    description: Check the proposed time for the organizer and all guests. For a repeating event checks
+      its first occurrence only.
+    returns:
+      busy[]: Accounts unavailable in the proposed interval. Other appointments stay private.
+      alternatives[].startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+      alternatives[].startTime: "Start time. Value: HH:mm, 24-hour local time."
+      alternatives[].endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+      alternatives[].endTime: "End time. Value: HH:mm, 24-hour local time."
+  save:
+    description: Save the draft and invitations. A changed start date or repeat pattern clears skipped
+      dates on the series.
+    requires:
+      - title
+      - startDate
+      - endDate
+      - timeZone
+    returns:
+      id: Event identifier, shared by all occurrences in a series.
+      revision: Organizer revision used to prevent stale changes.
+invocation:
+  kind: page
+  target: recruitment
+  route: /calendar/event
+  handler: recruitment/calendar/event
+  default_section: main
+  surface: main
+  navigation: {}

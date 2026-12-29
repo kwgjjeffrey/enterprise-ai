@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {resumeSchema} from "@/features/talent/resume.schema";
 export const surface = {
   "description": "Edit the candidate profile and nested resume. Role, company and years of experience are derived from resume.experience on save, never filled separately.",
-  "route": "/talent/:id/edit",
+  "route": "/recruitment/talent/:id/edit",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {

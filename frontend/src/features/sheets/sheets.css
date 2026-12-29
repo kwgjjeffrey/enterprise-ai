@@ -1,0 +1,82 @@
+.sheet-workbook,
+.sheet-dialog,
+.sheet-menu {
+  --sheet-ink: #1f302a;
+  --sheet-muted: #62726a;
+  --sheet-line: #e0e7e3;
+  --sheet-green: #14744f;
+  --sheet-soft: #e4f4ec;
+  --sheet-error: #973e2c;
+  color: var(--sheet-ink);
+}
+.sheet-dialog p {
+  margin: 0;
+}
+.sheet-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 27px 15px;
+  min-height: 190px;
+  gap: 8px;
+  font-size: 13px;
+  text-align: center;
+  color: #607269;
+}
+.sheet-empty strong {
+  color: #34453b;
+  font-size: 15px;
+}
+.sheet-pages {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 16px;
+  color: var(--sheet-muted);
+  font-size: 12px;
+}
+.sheet-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.sheet-description {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sheet-fields {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.sheet-fields > label {
+  font-weight: 560;
+  font-size: 13px;
+}
+.sheet-fields > label:not(:first-child) {
+  margin-top: 7px;
+}
+.sheet-error {
+  font-size: 13px;
+  color: var(--sheet-error);
+  overflow-wrap: anywhere;
+}
+.sheet-dialog .sheet-fields > strong {
+  overflow-wrap: anywhere;
+}
+.sheet-dialog [data-semantic-component="textarea"] textarea {
+  min-height: 120px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.sheet-file-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 37px;
+  border-radius: 9px;
+  background: var(--sheet-soft);
+  color: var(--sheet-green);
+}

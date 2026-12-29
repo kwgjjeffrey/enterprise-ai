@@ -1,0 +1,20 @@
+{
+  "type": "function",
+  "description": "List Agent Apps and earlier standalone pages in your own workspace. Includes installed editions.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "GET",
+    "path": "/api/agent-apps"
+  }
+}

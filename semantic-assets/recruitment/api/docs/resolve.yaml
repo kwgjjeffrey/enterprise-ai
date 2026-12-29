@@ -1,0 +1,45 @@
+type: function
+description: Mark one comment resolved or reopen it. Requires editor access to the document.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    comment:
+      type: string
+      description: Document comment UUID.
+      format: uuid
+    resolved:
+      type: boolean
+      description: Whether the comment is resolved.
+  required:
+    - id
+    - comment
+    - resolved
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document comment UUID.
+      format: uuid
+    resolved:
+      type: boolean
+      description: Whether the comment is resolved.
+  required:
+    - id
+    - resolved
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/docs/{id}/comments/{comment}
+  path_params:
+    - id
+    - comment
+  query: []

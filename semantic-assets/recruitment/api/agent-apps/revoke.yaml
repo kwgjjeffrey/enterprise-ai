@@ -1,0 +1,26 @@
+{
+  "type": "function",
+  "description": "Revoke all unused and reusable installation instructions for this release. Existing installations keep their files.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "releaseId": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "releaseId"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/revoke"
+  }
+}

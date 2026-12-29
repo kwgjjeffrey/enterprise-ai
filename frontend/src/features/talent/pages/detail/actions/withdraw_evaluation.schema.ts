@@ -3,7 +3,7 @@ import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 export const surface = {
   "description": "Withdraw an outstanding evaluation request assigned by the current user.",
-  "route": "/applications/:applicationId/talent/:id",
+  "route": "/recruitment/applications/:applicationId/talent/:id",
   "mode": "form",
   "query": ["taskId"],
   "params": object("Editable draft and record location.", {
@@ -40,7 +40,7 @@ export const surface = {
     }
   },
   "screen": "talent-profile",
-  "aliases": ["/talent/:id", "/talent/:id/applications/:applicationId"],
+  "aliases": ["/recruitment/talent/:id", "/recruitment/talent/:id/applications/:applicationId"],
   "navigation": {"tab": "resume_evaluation", "editor": "withdraw"},
   "returns": object("Current form values.", {
     "values": object("Current visible draft, not yet saved.", {

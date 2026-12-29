@@ -66,7 +66,8 @@ pub struct Broker {
     pub port: u16,
     pub store: Store,
     pub local_token: String,
-    client: reqwest::Client,
+    pub(crate) client: reqwest::Client,
+    pub(crate) changes: crate::extensions::Changes,
     auth_lock: Mutex<()>,
     tabs: Mutex<HashMap<String, (String, mpsc::UnboundedSender<PageCommand>)>>,
     portable: Mutex<HashMap<String, (String, Option<String>)>>,
@@ -99,6 +100,7 @@ impl Broker {
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
             portable: Mutex::new(HashMap::new()),
+            changes: tokio::sync::broadcast::channel(64).0,
             shutdown: tokio::sync::broadcast::channel(1).0,
         }))
     }
@@ -163,7 +165,7 @@ impl Broker {
         }
         Ok(result)
     }
-    async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
+    pub(crate) async fn token(&self, user: Option<&str>, force_refresh: bool) -> Result<String> {
         let _lock = self.auth_lock.lock().await;
         if let Some(c) = self.store.credential(&self.origin, user)? {
             if !force_refresh && c.expires_at > now() + 30 {
@@ -245,6 +247,57 @@ impl Broker {
             "Authorization was not completed. Connect the local agent in the application and retry."
         )
     }
+    // An attachment URL is derived here from two validated identifiers. Neither
+    // a model-supplied URL nor a redirect can receive the application token.
+    pub(crate) async fn object_image(
+        &self,
+        user: &str,
+        room: &str,
+        item: &str,
+        size: usize,
+    ) -> Result<Vec<u8>> {
+        let identifier = |value: &str| {
+            value.len() == 36
+                && value.bytes().enumerate().all(|(i, b)| {
+                    if matches!(i, 8 | 13 | 18 | 23) {
+                        b == b'-'
+                    } else {
+                        b.is_ascii_hexdigit()
+                    }
+                })
+        };
+        ensure!(
+            identifier(room) && identifier(item) && size > 0 && size <= 8 * 1024 * 1024,
+            "Invalid media reference or image size"
+        );
+        let url = format!(
+            "{}/api/messages/{room}/items/{item}/file",
+            self.origin.trim_end_matches('/')
+        );
+        let token = self.token(Some(user), false).await?;
+        let mut response = network::send(
+            self.client.get(url).bearer_auth(token),
+            "application",
+            &self.origin,
+            true,
+        )
+        .await?;
+        ensure!(
+            response.status().is_success(),
+            "The image is no longer available."
+        );
+        let mut bytes = Vec::with_capacity(size);
+        while let Some(chunk) = response.chunk().await? {
+            ensure!(
+                bytes.len() + chunk.len() <= size,
+                "The image changed while being read."
+            );
+            bytes.extend_from_slice(&chunk);
+        }
+        ensure!(bytes.len() == size, "The image download was incomplete.");
+        Ok(bytes)
+    }
+
     pub async fn callback(&self, state: &str, code: &str) -> Result<()> {
         let (verifier, redirect, expected) = self.store.consume(state)?;
         let request = self
@@ -455,6 +508,9 @@ impl Broker {
         if op == "runtime.ping" {
             return Ok(json!({"ok":true,"protocolVersion":2}));
         }
+        if crate::extensions::route(&action) {
+            return crate::extensions::execute(self, context.user.as_deref(), action).await;
+        }
         if op == "builder.dependencies" {
             return crate::builder::dependencies(
                 action["directory"]
@@ -616,7 +672,11 @@ impl Broker {
             .measured(&context, "auth", self.token(context.user.as_deref(), false))
             .await?;
         let replay_read = matches!(method, reqwest::Method::GET | reqwest::Method::HEAD);
+        let local_clock = matches!(url.path(), "/api/objects/view" | "/api/calendar/free-slots");
         let mut request = self.client.request(method, url).bearer_auth(token);
+        if local_clock && let Ok(zone) = iana_time_zone::get_timezone() {
+            request = request.header("X-Client-Time-Zone", zone);
+        }
         if !prepared["body"].is_null() {
             request = request.json(&prepared["body"])
         }
@@ -696,6 +756,7 @@ mod tests {
             auth_lock: Mutex::new(()),
             tabs: Mutex::new(HashMap::new()),
             portable: Mutex::new(HashMap::new()),
+            changes: tokio::sync::broadcast::channel(64).0,
             shutdown: tokio::sync::broadcast::channel(1).0,
         }
     }

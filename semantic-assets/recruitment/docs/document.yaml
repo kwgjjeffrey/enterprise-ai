@@ -1,0 +1,366 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read or edit the open collaborative Docs document. Read document.text, document.blocks
+  and selection before editing. Use readBlock and editBlock directly on a spreadsheet or task list
+  in document.blocks. No manual Open step or navigation is needed. Each linked file controls its own
+  access. Use append or replaceText for a targeted change. A full replacement removes all
+  formatting, while restoration preserves historical formatting.
+params:
+  id:
+    type: string
+    description: Document UUID.
+  title:
+    type: string
+    description: Document title.
+  text:
+    type: string
+    description: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+      alone never modifies a document.
+  blockKind:
+    type: string
+    description: Block source.
+    values:
+      - value: taskList
+        description: Task list
+      - value: spreadsheet
+        description: Spreadsheet
+      - value: document
+        description: Document
+      - value: conversation
+        description: Conversation
+      - value: codex
+        description: Codex
+      - value: myflicker
+        description: MyFlicker
+      - value: workbuddy
+        description: WorkBuddy
+  sourceId:
+    type: string
+    description: File or conversation UUID, or the native thread ID of a local agent session.
+  blockTitle:
+    type: string
+    description: New file name.
+  blockParams:
+    type: array
+    description: One parameter object for the linked editor. Use the same field names and action as
+      recruitment/sheets/workbook or recruitment/task-lists/editor. Omit id. For a read, omit
+      action.
+    items:
+      type: object
+      description: Parameters for the native source editor.
+  textStyle:
+    type: string
+    description: Text style.
+    values:
+      - value: paragraph
+        description: Text
+      - value: h1
+        description: Heading 1
+      - value: h2
+        description: Heading 2
+      - value: h3
+        description: Heading 3
+      - value: h4
+        description: Heading 4
+      - value: bulletList
+        description: Bulleted list
+      - value: orderedList
+        description: Numbered list
+      - value: checklist
+        description: To-do list
+      - value: blockquote
+        description: Quote
+      - value: codeBlock
+        description: Code block
+      - value: horizontalRule
+        description: Divider
+      - value: table
+        description: Table
+      - value: bold
+        description: Bold
+      - value: italic
+        description: Italic
+      - value: underline
+        description: Underline
+      - value: strike
+        description: Strikethrough
+      - value: code
+        description: Inline code
+      - value: clear
+        description: Clear formatting
+  styleTarget:
+    type: string
+    description: Optional unique plain text within one line. Omit to format the current paragraph or selection.
+  blockSearch:
+    type: string
+    description: Search sources.
+  blockPosition:
+    type: integer
+    description: Position of a preview in document.blocks. Read again after an edit.
+  find:
+    type: string
+    description: An exact phrase occurring once in one line. Include enough text to disambiguate it.
+  personId:
+    type: string
+    description: Account to share with or remove.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  role:
+    type: string
+    description: Access.
+    values:
+      - value: viewer
+        description: Can view
+      - value: editor
+        description: Can edit
+      - value: remove
+        description: Remove access
+  version:
+    type: integer
+    description: Revision to preview or restore.
+  comment:
+    type: string
+    description: Comment.
+  url:
+    type: string
+    description: HTTP, HTTPS, email or telephone URL for the selected text.
+requires:
+  - id
+returns:
+  values.title: Document title.
+  values.text: Plain text to insert or replace, with line breaks for paragraphs. Filling the draft
+    alone never modifies a document.
+  values.blockKind: Block source.
+  values.sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+  values.blockTitle: New file name.
+  values.blockParams[]: Parameters for the native source editor.
+  values.textStyle: Text style.
+  values.styleTarget: Optional unique plain text within one line. Omit to format the current paragraph or selection.
+  values.blockSearch: Search sources.
+  values.blockPosition: Position of a preview in document.blocks. Read again after an edit.
+  values.find: An exact phrase occurring once in one line. Include enough text to disambiguate it.
+  values.personId: Account to share with or remove.
+  values.role: Access.
+  values.version: Revision to preview or restore.
+  values.comment: Comment.
+  values.url: HTTP, HTTPS, email or telephone URL for the selected text.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  document.id: Document UUID.
+  document.title: Document title.
+  document.role: Your document access level, owner, editor or viewer.
+  document.revision: Persisted document revision.
+  document.accessRevision: Revision of this document's sharing list.
+  document.members[].userId: Registered account ID.
+  document.members[].name: Display name.
+  document.members[].role: Current access level.
+  document.archived: Whether this document is archived.
+  document.text: Live editor text with block boundaries, including local changes.
+  document.synced: All local edits have been acknowledged by the server.
+  document.commentCount: Number of open comments.
+  document.blocks[].kind: Source type.
+  document.blocks[].sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+  document.blocks[].position: Current blockPosition for readBlock, editBlock or removeBlock.
+  document.headings[].level: Heading level.
+  document.headings[].text: Heading text.
+  document.headings[].position: Position in the editor.
+  selection.from: Start position.
+  selection.to: End position.
+  selection.text: Selected text.
+  selection.styles[]: Style name.
+  comments[].id: Document comment UUID.
+  comments[].name: Comment author.
+  comments[].quote: Quoted selection.
+  comments[].located: Whether this open comment still points to text in the current document.
+  comments[].body: Comment text.
+  comments[].resolved: Whether this comment is resolved.
+  versions[].revision: Persisted document revision.
+  versions[].kind: Change type.
+  versions[].title: Document title.
+  versions[].name: Editor.
+  versions[].changedAt: Edit time in Unix milliseconds.
+actions:
+  insertBlock:
+    description: Insert a linked preview at the caret using blockKind and sourceId. The source must be
+      accessible to the current user. Readers need independent access.
+    requires:
+      - blockKind
+      - sourceId
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  createBlock:
+    description: Create a new private spreadsheet or taskList using blockTitle, insert a reference at
+      the caret and return its sourceId.
+    requires:
+      - blockKind
+      - blockTitle
+    returns:
+      sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+      revision: Persisted document revision.
+  readBlock:
+    description: Read the original file directly from Docs, including when the preview is collapsed.
+      Supply blockKind, sourceId and blockPosition from document.blocks. Returns native workbook,
+      sheets and cells for optional blockParams [{range, tabId}] or the complete task list, fields,
+      items and revision. Omit blockParams to read the current selection.
+    requires:
+      - blockKind
+      - sourceId
+      - blockPosition
+    returns:
+      sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+      data: Native workbook or task list observation for a read, or the action receipt for a write.
+  editBlock:
+    description: Edit the original accessible file directly from Docs. Resupply the three block locators
+      and one blockParams entry. For spreadsheets use save with range and input, paste, clear,
+      style, fill, sortAscending, sortDescending, rename, addTab, renameTab or deleteTab. Use tabId
+      to target a sheet. For task lists use add_task, update_task, remove_task, add_field,
+      update_field or rename_list with expectedRevision and one edit entry, or field_search with
+      fieldId and query. For add_task supply edit [{values}]. For update_task supply edit [{taskId,
+      expected, changes}] using field IDs and prior values in expected. Read again after saving.
+    requires:
+      - blockKind
+      - sourceId
+      - blockPosition
+      - blockParams
+    returns:
+      sourceId: File or conversation UUID, or the native thread ID of a local agent session.
+      data: Native workbook or task list observation for a read, or the action receipt for a write.
+  closeBlock:
+    description: Optionally release the current background file selection. An editor opened by the user
+      stays open.
+    returns:
+      id: Released source ID, empty if none.
+  formatBlock:
+    description: Use textStyle to set a heading, paragraph or list, insert a divider or table, or toggle
+      an inline mark. Include styleTarget to select a unique phrase first.
+    requires:
+      - textStyle
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  removeBlock:
+    description: Remove only the preview matching blockPosition, blockKind and sourceId from the current
+      document.
+    requires:
+      - blockKind
+      - sourceId
+      - blockPosition
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  rename:
+    description: Change the title only.
+    requires:
+      - title
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  append:
+    description: Append new paragraphs, preserving existing rich content.
+    requires:
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  replaceText:
+    description: Replace the unique phrase in find with text. Empty text removes the phrase. Retains
+      surrounding formatting.
+    requires:
+      - find
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  replaceSelection:
+    description: Replace only the current nonempty editor selection with plain text.
+    requires:
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  replace:
+    description: Replace the entire body with plain text. Removes existing rich formatting and starts a
+      new editing generation.
+    requires:
+      - text
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  bold:
+    description: Toggle bold on the current selection.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  heading:
+    description: Toggle the current paragraph between a level-two heading and body text.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  link:
+    description: Turn the selected text into a link, or insert the URL when there is no selection.
+    requires:
+      - url
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  share:
+    description: Owner only. Share with a named account, change its role, or revoke its access.
+    requires:
+      - personId
+      - role
+    returns:
+      id: Document UUID.
+      accessRevision: Revision of this document's sharing list.
+      members[].userId: Registered account ID.
+      members[].name: Display name.
+      members[].role: Current access level.
+  comment:
+    description: Add a comment as the current account. Follows the selection across concurrent edits and
+      quotes up to 1000 characters.
+    requires:
+      - comment
+    returns:
+      id: Document comment UUID.
+  restore:
+    description: Restore a previous revision's title and rich content as a new version. Existing history
+      is retained.
+    requires:
+      - version
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  archive:
+    description: Owner only. Archive this document and suspend collaborator access.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+  reopen:
+    description: Owner only. Reopen an archived document with the same access list.
+    returns:
+      id: Document UUID.
+      revision: Persisted document revision.
+      generation: Editing generation after this change.
+invocation:
+  kind: page
+  target: recruitment
+  route: /docs/:id
+  handler: recruitment/docs/document
+  default_section: main
+  surface: main
+  navigation: {}

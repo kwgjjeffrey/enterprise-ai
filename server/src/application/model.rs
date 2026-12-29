@@ -161,3 +161,12 @@ pub struct ActivityCounts {
     pub interview: i64,
     pub offer: i64,
 }
+#[derive(sqlx::FromRow)]
+pub(crate) struct Reference {
+    pub id: uuid::Uuid,
+    pub talent_id: uuid::Uuid,
+    pub job_id: uuid::Uuid,
+    pub stage: String,
+    pub status: String,
+    pub updated_at: i64,
+}

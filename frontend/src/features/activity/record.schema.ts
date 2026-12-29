@@ -27,7 +27,7 @@ export const activityForms:Record<string,{fields:Record<string,FieldSchema>;requ
   interview:{label:"Interview feedback",fields:{outcome:{...choice("Result",labels(recommendations)),ui:{label:"Result",widget:"radio",labels:labels(recommendations)}},notes:text("Feedback",12000,{ui:{label:"Feedback",widget:"textarea"}}),interviewer:text("Interviewer",120,{ui:{label:"Interviewer",widget:"select",optionsFrom:"interviewers"}})},required:["interviewer","outcome"]},
   offer:{label:"Offer",fields:{status:choice("Status",labels(offerStatuses),"draft","pills"),terms:text("Offer terms",12000,{ui:{label:"Offer terms",widget:"textarea"}})},required:[]},
 };
-export const applicationRoute="/applications/:applicationId/talent/:id";
+export const applicationRoute="/recruitment/applications/:applicationId/talent/:id";
 const locationFields={id:identifier("Talent identifier"),applicationId:identifier("Application identifier")};
 const activityGroups:Record<string,string>={resume_evaluation:"Resume evaluation",test:"Assessment",interview:"Interviews",offer:"Offer"};
 const activityObservationFields:Record<string,string[]>={

@@ -37,7 +37,7 @@ async fn access_principals(
         .await
         .map_err(|_| ApiError::Forbidden("Permission administration is restricted."))?;
     let users: Vec<(String, String)> = sqlx::query_as(
-        "SELECT id, COALESCE(NULLIF(btrim(display_name), ''), id) FROM auth_users ORDER BY lower(display_name), id"
+        "SELECT id, COALESCE(NULLIF(btrim(display_name), ''), id) FROM workspace_users ORDER BY lower(display_name), id"
     ).fetch_all(&state.pool).await?;
     let users: Vec<_> = users
         .into_iter()

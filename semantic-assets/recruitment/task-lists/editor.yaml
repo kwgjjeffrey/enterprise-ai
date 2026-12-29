@@ -1,0 +1,299 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Edit one task list. Read the current revision, roles, field IDs and task values before
+  saving. Use edit with a single entry per action. Assignment records a reference and never runs an
+  agent.
+params:
+  id:
+    type: string
+    description: Task list UUID.
+  taskId:
+    type: string
+    description: Highlighted task ID.
+  q:
+    type: string
+    description: Search tasks.
+  filter:
+    type: string
+    description: Status option ID.
+  group:
+    type: string
+    description: Field ID to group by.
+  sort:
+    type: string
+    description: Field ID to sort by.
+  direction:
+    type: string
+    description: Sort order.
+    values:
+      - value: asc
+        description: Ascending
+      - value: desc
+        description: Descending
+  expectedRevision:
+    type: integer
+    description: Revision of the task list when read.
+  edit:
+    type: array
+    description: One complete change. Supply the values required by the chosen action.
+    items:
+      type: object
+      description: Proposed edit.
+      fields:
+        taskId:
+          type: string
+          description: Task ID.
+        fieldId:
+          type: string
+          description: Field ID.
+        values:
+          type: object
+          description: Values keyed by field ID. Use option IDs for single_select, an array of IDs for
+            multi_select, YYYY-MM-DD for date and a field-search value for identity.
+        changes:
+          type: object
+          description: Only changed values or field properties.
+        expected:
+          type: object
+          description: Original values or complete original field from the read.
+        field:
+          type: object
+          description: Column definition.
+          fields:
+            id:
+              type: string
+              description: Stable field ID.
+            name:
+              type: string
+              description: Field name.
+            type:
+              type: string
+              description: Field type.
+              values:
+                - value: text
+                  description: Text
+                - value: number
+                  description: Number
+                - value: boolean
+                  description: Checkbox
+                - value: date
+                  description: Date
+                - value: single_select
+                  description: Single select
+                - value: multi_select
+                  description: Multi-select
+                - value: identity
+                  description: Person or agent
+            required:
+              type: boolean
+              description: Nonempty value required for every task.
+            options:
+              type: array
+              description: Ordered choices.
+              items:
+                type: object
+                description: Choice.
+                fields:
+                  id:
+                    type: string
+                    description: Option ID.
+                  name:
+                    type: string
+                    description: Option name.
+                  color:
+                    type: string
+                    description: "Background color in #RRGGBB."
+            accepts:
+              type: array
+              description: Allowed identity types.
+              items:
+                type: string
+                description: member or agent.
+            dataSource:
+              type: object
+              description: Directory lookup capability and its host method.
+        title:
+          type: string
+          description: New title.
+        previousTitle:
+          type: string
+          description: Current title.
+  personId:
+    type: string
+    description: Registered account for sharing.
+    nullable: true
+    choices: Invoke this page with its record identifiers, without saving; read state.options.people.
+      Each choice has value and label; assign value to this parameter.
+  role:
+    type: string
+    description: Access.
+    values:
+      - value: viewer
+        description: Can view
+      - value: editor
+        description: Can edit
+      - value: remove
+        description: Remove access
+  fieldId:
+    type: string
+    description: Identity field for directory search.
+  query:
+    type: string
+    description: Find people.
+requires:
+  - id
+returns:
+  values.taskId: Highlighted task ID.
+  values.q: Search tasks.
+  values.filter: Status option ID.
+  values.group: Field ID to group by.
+  values.sort: Field ID to sort by.
+  values.direction: Sort order.
+  values.expectedRevision: Revision of the task list when read.
+  values.edit[].taskId: Task ID.
+  values.edit[].fieldId: Field ID.
+  values.edit[].values: Values keyed by field ID. Use option IDs for single_select, an array of IDs
+    for multi_select, YYYY-MM-DD for date and a field-search value for identity.
+  values.edit[].changes: Only changed values or field properties.
+  values.edit[].expected: Original values or complete original field from the read.
+  values.edit[].field.id: Stable field ID.
+  values.edit[].field.name: Field name.
+  values.edit[].field.type: Field type.
+  values.edit[].field.required: Nonempty value required for every task.
+  values.edit[].field.options[].id: Option ID.
+  values.edit[].field.options[].name: Option name.
+  values.edit[].field.options[].color: "Background color in #RRGGBB."
+  values.edit[].field.accepts[]: member or agent.
+  values.edit[].field.dataSource: Directory lookup capability and its host method.
+  values.edit[].title: New title.
+  values.edit[].previousTitle: Current title.
+  values.personId: Registered account for sharing.
+  values.role: Access.
+  values.fieldId: Identity field for directory search.
+  values.query: Find people.
+  options.people[].value: Value to assign.
+  options.people[].label: Label shown by the page.
+  list.id: Task list UUID.
+  list.version: Format version.
+  list.title: Task list title.
+  list.roles: Title, status and assignee role bindings to field IDs.
+  list.fields[].id: Stable field ID.
+  list.fields[].name: Field name.
+  list.fields[].type: Field type.
+  list.fields[].required: Nonempty value required for every task.
+  list.fields[].options[].id: Option ID.
+  list.fields[].options[].name: Option name.
+  list.fields[].options[].color: "Background color in #RRGGBB."
+  list.fields[].accepts[]: member or agent.
+  list.fields[].dataSource: Directory lookup capability and its host method.
+  list.items[].id: Task ID.
+  list.items[].values: Values keyed by field ID. Use option IDs for single_select, an array of IDs for
+    multi_select, YYYY-MM-DD for date and a field-search value for identity.
+  visibleIds[]: Task ID.
+  revision: Revision of the task list when read.
+  role: Your current access.
+  ownerId: Owner account.
+  members[].userId: Account.
+  members[].name: Name.
+  members[].role: Access.
+  archived: Archived by the owner.
+actions:
+  add_task:
+    description: Supply values using field IDs and optionally taskId. Include required fields.
+    requires:
+      - edit
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  update_task:
+    description: Supply taskId, changes and expected. Each changed field must have its old value in
+      expected, or null if unset.
+    requires:
+      - edit
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  remove_task:
+    description: Supply taskId and the entire prior values object in expected. This retires that ID.
+    requires:
+      - edit
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  add_field:
+    description: Supply field with id, name, type, optional required, options or accepts. Use stable option IDs.
+    requires:
+      - edit
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  update_field:
+    description: Supply fieldId, complete original field in expected and changes. Referenced options
+      must remain available.
+    requires:
+      - edit
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  rename_list:
+    description: Supply title and previousTitle.
+    requires:
+      - edit
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  share:
+    description: Owner only. Grant or remove access for personId at the chosen role.
+    requires:
+      - expectedRevision
+      - personId
+      - role
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  archive:
+    description: Owner only. Suspend shared access.
+    requires:
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  restore:
+    description: Owner only. Reopen an archived list.
+    requires:
+      - expectedRevision
+    returns:
+      id: Task list UUID.
+      revision: Revision of the task list when read.
+      taskId: Changed task ID or null.
+  field_search:
+    description: Find people for the given identity field. Copy the returned value into task values
+      without granting access.
+    requires:
+      - fieldId
+      - query
+    returns:
+      items[]: Label, username and typed identity value.
+invocation:
+  kind: page
+  target: recruitment
+  route: /tasks/:id
+  handler: recruitment/task-lists/editor
+  default_section: main
+  surface: main
+  navigation: {}

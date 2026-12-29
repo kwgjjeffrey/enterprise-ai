@@ -76,24 +76,6 @@ async fn session(
                     },
                 )
             };
-            let custom_pages = async {
-                if !query.workspace {
-                    return None;
-                }
-                let user = user.as_ref()?;
-                match crate::telemetry::step(
-                    "ats.db.pages.active",
-                    crate::pages::active_paths(&auth.0.pool, user.id),
-                )
-                .await
-                {
-                    Ok(paths) => Some(paths),
-                    Err(error) => {
-                        eprintln!("ATS active page directory: {error}");
-                        None
-                    }
-                }
-            };
             let access_admin = if query.workspace {
                 user.as_ref().map(|user| {
                     assets.embedded.as_ref().is_some_and(|service| {
@@ -103,10 +85,10 @@ async fn session(
             } else {
                 None
             };
-            let (page_access, custom_pages) = tokio::join!(page_access, custom_pages);
+            let page_access = page_access.await;
             json(serde_json::json!({
                 "required":true, "user":user, "providers":providers,
-                "customPages":custom_pages, "pageAccess":page_access, "accessAdmin":access_admin
+                "pageAccess":page_access, "accessAdmin":access_admin
             }))
         }
         Err(error) => internal(error.into()),
@@ -409,7 +391,7 @@ fn safe_return(target: Option<String>) -> String {
                 && !s.contains('\\')
                 && s.bytes().all(|b| b.is_ascii() && !b.is_ascii_control())
         })
-        .unwrap_or_else(|| "/talent".to_owned())
+        .unwrap_or_else(|| "/recruitment/talent".to_owned())
 }
 
 pub(super) fn cookie<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {

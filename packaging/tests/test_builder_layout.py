@@ -37,7 +37,7 @@ class BuilderLayoutTest(unittest.TestCase):
             home=Path(directory);archive=home/'skill.tgz';release.archive(archive,files)
             with tarfile.open(archive) as bundle:bundle.extractall(home/'unpacked')
             skill=home/'unpacked/package';project=home/'user-project'
-            created=subprocess.run([sys.executable,str(skill/'builder/page/build_page.py'),'new',str(project),'--name','example'],cwd=home,check=True,capture_output=True,text=True)
+            created=subprocess.run([sys.executable,'-I',str(skill/'builder/page/build_page.py'),'new',str(project),'--name','example'],cwd=home,check=True,capture_output=True,text=True)
             self.assertEqual(json.loads(created.stdout)['name'],'example')
             self.assertFalse((project/'src/sdk').exists())
             self.assertFalse((project/'src/components').exists())

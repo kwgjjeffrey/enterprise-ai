@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {resumeSchema} from "@/features/talent/resume.schema";
 export const surface = {
   "description": "Create a canonical Talent profile. A phone value is required; no international phone format is imposed. Role, company and years of experience are derived from resume.experience on save, never filled separately. Filling is a draft until action save.",
-  "route": "/talent/new",
+  "route": "/recruitment/talent/new",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {

@@ -10,6 +10,7 @@ use axum::{
 };
 use std::io::ErrorKind;
 
+mod agent_apps;
 mod agent_context;
 mod artifacts;
 mod broker;
@@ -18,17 +19,23 @@ mod channel;
 mod chat;
 mod chat_input;
 mod codex;
+mod extensions;
 mod harness;
 mod items;
 mod local_paths;
 mod network;
+mod object_view;
 mod pages;
+mod reference_history;
 mod runtime;
 mod sql_trace;
 mod store;
 
 #[tokio::main(worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--local-extension") {
+        return extensions::cli();
+    }
     if std::env::args().nth(1).as_deref() == Some("--probe-agent") {
         let agent = std::env::args()
             .nth(2)
@@ -77,7 +84,7 @@ async fn main() -> anyhow::Result<()> {
         "service":"recruitment-superpower","pid":std::process::id(),
         "instance":base64::Engine::encode(&base64::engine::general_purpose::URL_SAFE_NO_PAD, random),
         "port":listener.local_addr()?.port(),"origin":origin,
-        "protocolVersion":2,
+        "protocolVersion":2,"localExtensions":1,
         "runtimeVersion":env!("CARGO_PKG_VERSION"),"skillVersion":runtime::skill_version()
     });
     let discovery = runtime::home().join("runtime.json");
@@ -91,11 +98,14 @@ async fn main() -> anyhow::Result<()> {
         .open(discovery)?;
     file.write_all(identity.to_string().as_bytes())?;
     let broker = broker::Broker::new(origin.clone(), port)?;
+    tokio::spawn(extensions::schedule(broker.clone()));
     let router = Router::new()
         .route("/api/status", get(status))
         .route("/api/runtime", get(runtime_info))
         .route("/api/chat", get(chat))
         .route("/api/pages", get(pages_socket))
+        .route("/api/agent-apps/local", get(extensions::connect))
+        .route("/api/agent-apps", get(agent_apps::preview))
         .route("/api/execute", post(execute))
         .route("/api/auth/callback", get(callback))
         .with_state(AppState {

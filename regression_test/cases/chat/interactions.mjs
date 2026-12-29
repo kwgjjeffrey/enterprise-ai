@@ -5,14 +5,14 @@ export const REQUIREMENTS={api:{state:'ready'},fixtures:{state:'ready'},semantic
 export async function run(ctx){
  const p=ctx.page,frames=[];
  p.on('websocket',ws=>{if(ws.url().includes('/api/chat'))ws.on('framesent',event=>{try{const frame=JSON.parse(String(event.payload));if(frame.type==='send')frames.push(frame);}catch{}});});
- await p.goto(ctx.parameters.apiOrigin+'/talent');await p.getByRole('button',{name:'Assistant',exact:true}).click();
+ await p.goto(ctx.parameters.apiOrigin+'/recruitment/talent');await p.getByRole('button',{name:'Assistant',exact:true}).click();
  const editor=p.getByRole('textbox',{name:'Message input',exact:true});await editor.waitFor();
  await p.route('**/api/semantics/catalog',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Mention fixture failure'})}));
- await editor.pressSequentially('@');const picker=p.getByRole('dialog',{name:'Mention a semantic asset',exact:true});await picker.waitFor();
+ await editor.pressSequentially('@');const picker=p.getByRole('dialog',{name:'Reference an object',exact:true});await picker.waitFor();await picker.getByRole('button',{name:'Assets',exact:true}).click();
  await picker.getByRole('alert').filter({hasText:'Mention fixture failure'}).waitFor();ctx.assert('Catalog failure remains visible',await picker.getByRole('button',{name:'Retry',exact:true}).count(),1);
  await p.unroute('**/api/semantics/catalog');await picker.getByRole('button',{name:'Retry',exact:true}).click();
- const search=picker.getByRole('combobox',{name:'Search semantic assets',exact:true});await search.fill('no-asset-fixture-97ac');await picker.getByText('No matching assets.',{exact:true}).waitFor();
- await search.press('Escape');await picker.waitFor({state:'hidden'});ctx.assert('Escape restores editor focus',await editor.evaluate(el=>document.activeElement===el),true);
+ const search=picker.getByRole('combobox',{name:'Search objects and assets',exact:true});await search.fill('no-asset-fixture-97ac');await picker.getByText('No matches.',{exact:true}).waitFor();
+ await search.press('Escape');await picker.waitFor({state:'hidden'});await p.waitForFunction(()=>document.activeElement?.classList.contains('structured-prompt-editor'));ctx.assert('Escape restores editor focus',await editor.evaluate(el=>document.activeElement===el),true);
  await editor.press('Meta+a');await editor.press('Backspace');
  const image=fs.readFileSync(ctx.parameters.chatImageFixture).toString('base64');
  async function paste(){await editor.evaluate((el,image)=>{const file=new File([Uint8Array.from(atob(image),c=>c.charCodeAt(0))],'chat-fixture.png',{type:'image/png'});const clipboardData=new DataTransfer();clipboardData.items.add(file);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}));},image);}
@@ -25,7 +25,7 @@ export async function run(ctx){
  const reply=await p.locator('[data-slot="aui_assistant-message-content"]').last().textContent();ctx.assert('Real Codex vision receives all three colors',/red[\s\S]*green[\s\S]*blue/i.test(reply),true);
  ctx.assert('Browser sends a native image attachment',frames[0].images[0].url.startsWith('data:image/png;base64,'),true);ctx.assert('Image turn exceeds the former 64 KiB limit',frames[0].images[0].url.length>65536,true);
  await p.reload();await editor.waitFor();await p.locator('[data-role="user"] img').first().waitFor();ctx.assert('Codex history retains the user image',await p.locator('[data-role="user"] img').first().evaluate(img=>img.naturalWidth),300);
- await editor.pressSequentially('@');await picker.waitFor();await search.fill('application_funnel_events');await picker.getByRole('option').first().waitFor();
+ await editor.pressSequentially('@');await picker.waitFor();await picker.getByRole('button',{name:'Assets',exact:true}).click();await search.fill('application_funnel_events');await picker.getByRole('option').first().waitFor();
  await p.setViewportSize({width:390,height:844});ctx.assert('Mention popup fits a narrow screen',await picker.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1}),true);
  await search.press('ArrowDown');await search.press('Enter');await picker.waitFor({state:'hidden'});await editor.locator('[data-kind="semantic"]').waitFor();
  await editor.pressSequentially(' Read this asset definition with Recruitment Superpower, then read recruitment/tables/talent in a separate tool call. Do not run SQL or write records. Reply ATS_MENTION_CHECKED after both reads.');

@@ -43,7 +43,7 @@ returns:
 invocation:
   kind: page
   target: recruitment
-  route: /jobs
+  route: /recruitment/jobs
   handler: recruitment/jobs/list
   default_section: main
   surface: main

@@ -1,0 +1,123 @@
+type: function
+description: Read one task list, including typed fields, task values, access and current revision
+  before editing.
+effect: read
+inputSchema:
+  type: object
+  description: Task list parameters.
+  properties:
+    id:
+      type: string
+      description: Task list file ID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+outputSchema:
+  type: object
+  description: Authorized task file.
+  properties:
+    list:
+      type: object
+      description: Version 1 task list.
+      properties:
+        version:
+          type: integer
+          description: Format version.
+          enum:
+            - 1
+        id:
+          type: string
+          description: Unique list ID. Import allocates a new file ID.
+        title:
+          type: string
+          description: Task list title.
+        roles:
+          type: object
+          description: Title field ID and optional status and assignee field IDs.
+          additionalProperties: true
+        fields:
+          type: array
+          description: Ordered column definitions.
+          items:
+            type: object
+            description: Field with stable id, name, type and optional required, options (id, name, color),
+              accepts and dataSource. Types are text, number, boolean, date, single_select,
+              multi_select and identity.
+            additionalProperties: true
+        items:
+          type: array
+          description: Ordered tasks.
+          items:
+            type: object
+            description: Task row.
+            properties:
+              id:
+                type: string
+                description: Stable task ID.
+              values:
+                type: object
+                description: Typed values keyed by field ID. Choices use option IDs, dates use YYYY-MM-DD and people
+                  use complete field-search values.
+                additionalProperties: true
+            required:
+              - id
+              - values
+            additionalProperties: false
+      required:
+        - version
+        - id
+        - title
+        - roles
+        - fields
+        - items
+      additionalProperties: false
+    revision:
+      type: integer
+      description: Saved revision of the file.
+    role:
+      type: string
+      description: Your file access level.
+    archived:
+      type: boolean
+      description: File is archived.
+    ownerId:
+      type: string
+      description: Owner account ID.
+    members:
+      type: array
+      description: File permissions.
+      items:
+        type: object
+        description: Collaborator.
+        properties:
+          userId:
+            type: string
+            description: Account ID.
+          name:
+            type: string
+            description: Name.
+          role:
+            type: string
+            description: Your file access level.
+        required:
+          - userId
+          - name
+          - role
+        additionalProperties: false
+  required:
+    - list
+    - revision
+    - role
+    - archived
+    - ownerId
+    - members
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/task-lists/{id}
+  path_params:
+    - id
+  query: []

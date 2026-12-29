@@ -144,8 +144,11 @@ function acquire(path: string, quietUnauthorized = false) {
   } };
 }
 
-export function useApi<T>(path: string | null) {
-  const [result, setResult] = useState<Result<T> | null>(null);
+export function useApi<T>(path: string | null, initial?: T) {
+  const [firstPath] = useState(initial === undefined ? null : path);
+  const [result, setResult] = useState<Result<T> | null>(() =>
+    firstPath ? { key: firstPath + "#0", data: initial } : null,
+  );
   const [attempt, setAttempt] = useState(0);
   const key = path + "#" + attempt;
   const hit = cached(path) as T | undefined;
@@ -157,7 +160,7 @@ export function useApi<T>(path: string | null) {
     return () => window.removeEventListener("ats:reads-invalidated", refresh);
   }, [path]);
   useEffect(() => {
-    if (!path) return;
+    if (!path || (path === firstPath && attempt === 0 && result?.key === key)) return;
     const data = cached(path) as T | undefined;
     if (data !== undefined) { setResult({ key, data }); return; }
     let live = true;
@@ -172,7 +175,7 @@ export function useApi<T>(path: string | null) {
       });
     });
     return () => { live = false; flight.release(); };
-  }, [path, key, attempt]);
+  }, [path, key, attempt, firstPath]);
 
   const current = result?.key === key ? result : hit === undefined ? undefined : { data: hit };
   return {

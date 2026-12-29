@@ -165,7 +165,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /talent/new
+  route: /recruitment/talent/new
   handler: recruitment/talent/create
   default_section: main
   surface: main

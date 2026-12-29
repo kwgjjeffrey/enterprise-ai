@@ -10,6 +10,7 @@ environment:
   default: isolated-local
   adapter: support/environment.mjs
   profiles:
+    enterprise-local: environments/enterprise-local.yaml
     isolated-local: environments/isolated-local.yaml
     sql-isolated-local: environments/sql-isolated-local.yaml
     funnel-isolated-local: environments/funnel-isolated-local.yaml

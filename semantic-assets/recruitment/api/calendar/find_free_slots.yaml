@@ -1,0 +1,85 @@
+type: function
+description: >-
+  Find maximal shared free intervals in one request. Supply calendar addresses
+  directly, including sem://calendar/me only when the signed-in user should
+  participate. No event details or individual conflicts are returned. The
+  search neither reserves a slot nor sends invitations. Recheck availability
+  before booking. By default search the next seven local dates, including
+  weekends, from 09:00 to 18:00. Only future time is offered.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    calendars:
+      type: array
+      description: Whole calendar addresses. Use the calendar link on a person, or sem://calendar/me.
+      minItems: 1
+      maxItems: 100
+      uniqueItems: true
+      items:
+        type: string
+        description: Stable calendar reference or the signed-in user's calendar.
+        pattern: '^sem://calendar/(me|users/[a-z0-9][a-z0-9._-]{0,47})$'
+    minutes:
+      type: integer
+      minimum: 1
+      maximum: 1440
+      description: Minimum uninterrupted duration in elapsed minutes.
+    from:
+      type: string
+      format: date
+      description: First date in the requested time zone. Defaults to today.
+    to:
+      type: string
+      format: date
+      description: Exclusive end date. Defaults to seven days after from. Maximum 31 days.
+    timeZone:
+      type: string
+      description: IANA time zone for the daily search window. Defaults to the client zone or UTC.
+    startTime:
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+      description: Local daily start time. Defaults to 09:00.
+    endTime:
+      type: string
+      pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$'
+      description: Local exclusive end time on each day. Defaults to 18:00. Use 24:00 for midnight.
+  required: [calendars, minutes]
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    timeZone:
+      type: string
+      description: IANA time zone used for this search.
+    from:
+      type: string
+      format: date
+      description: Inclusive first local date.
+    to:
+      type: string
+      format: date
+      description: Exclusive end date.
+    minutes:
+      type: integer
+      description: Minimum elapsed minutes for each returned window.
+    windows:
+      type: array
+      description: Shared free intervals in chronological order. Empty when no window fits.
+      maxItems: 512
+      items:
+        type: object
+        properties:
+          start: {type: string, format: date-time, description: Inclusive start with UTC offset.}
+          end: {type: string, format: date-time, description: Exclusive end with UTC offset.}
+        required: [start, end]
+        additionalProperties: false
+  required: [timeZone, from, to, minutes, windows]
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/calendar/free-slots
+  path_params: []
+  query: []

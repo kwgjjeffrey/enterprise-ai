@@ -1,0 +1,160 @@
+type: function
+description: Workspace administrators only. Save the complete assignment for an existing
+  account. Include all existing fields you want to keep. Cycles, duplicate employee numbers and
+  stale revisions are rejected.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Immutable registered account ID.
+      maxLength: 48
+      pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+    departmentId:
+      type:
+        - string
+        - "null"
+      description: Department UUID from the directory. Null means unassigned.
+      format: uuid
+    managerId:
+      type:
+        - string
+        - "null"
+      description: Direct manager account ID. Null means no manager.
+      maxLength: 48
+      pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+    title:
+      type: string
+      description: Job title.
+      maxLength: 120
+    location:
+      type: string
+      description: Work location.
+      maxLength: 120
+    employeeNumber:
+      type: string
+      description: Case-insensitive unique employee number, or empty to clear.
+      maxLength: 64
+    expectedRevision:
+      type: integer
+      description: Expected revision from the latest read. Read again on conflict.
+      minimum: 0
+  required:
+    - id
+    - departmentId
+    - managerId
+    - title
+    - location
+    - employeeNumber
+    - expectedRevision
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    person:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Immutable registered account ID.
+          maxLength: 48
+          pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+        displayName:
+          type: string
+          description: Display name.
+        email:
+          type: string
+          description: Verified work email.
+        avatarUrl:
+          type:
+            - string
+            - "null"
+          description: Account profile image.
+        departmentId:
+          type:
+            - string
+            - "null"
+          description: Department UUID from the directory. Null means unassigned.
+          format: uuid
+        managerId:
+          type:
+            - string
+            - "null"
+          description: Direct manager account ID. Null means no manager.
+          maxLength: 48
+          pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+        title:
+          type: string
+          description: Job title.
+          maxLength: 120
+        location:
+          type: string
+          description: Work location.
+          maxLength: 120
+        employeeNumber:
+          type: string
+          description: Case-insensitive unique employee number, or empty to clear.
+          maxLength: 64
+        revision:
+          type: integer
+          description: Committed record revision.
+          minimum: 0
+      required:
+        - id
+        - displayName
+        - email
+        - avatarUrl
+        - departmentId
+        - managerId
+        - title
+        - location
+        - employeeNumber
+        - revision
+      additionalProperties: false
+    departmentPath:
+      type: array
+      description: Department IDs, ordered from root to self.
+      items:
+        type: string
+        description: Department UUID.
+        format: uuid
+    managerChain:
+      type: array
+      description: Immediate manager to the top of the reporting chain.
+      items:
+        type: string
+        description: Immutable registered account ID.
+        maxLength: 48
+        pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+    directReports:
+      type: array
+      description: Direct reports.
+      items:
+        type: string
+        description: Immutable registered account ID.
+        maxLength: 48
+        pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+    allReports:
+      type: array
+      description: Direct and indirect reports, nearest first.
+      items:
+        type: string
+        description: Immutable registered account ID.
+        maxLength: 48
+        pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+  required:
+    - person
+    - departmentPath
+    - managerChain
+    - directReports
+    - allReports
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/people/{id}
+  path_params:
+    - id
+  query: []

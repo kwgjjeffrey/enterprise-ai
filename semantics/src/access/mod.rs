@@ -572,6 +572,65 @@ pub struct PageDecision {
     pub navigation_keys: BTreeSet<String>,
 }
 
+async fn route_bindings(
+    s: &AppState,
+    target: &str,
+    method: &str,
+    include_navigation: bool,
+) -> Result<Vec<(String, Value, bool)>, Error> {
+    let page = method == "PAGE";
+    let bindings = sqlx::query_as::<_, (String, Value, bool)>(
+        "SELECT b.asset_path,b.definition,g.configured FROM invocation_bindings b
+         CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM access_grants g
+           WHERE b.asset_path=g.resource OR starts_with(b.asset_path,g.resource || '/')) AS configured) g
+         WHERE b.kind=$1 AND b.definition->>'target'=$2
+           AND ($1='page' OR b.definition->>'method'=$3)
+           AND ($4 OR g.configured)",
+    )
+    .bind(if page { "page" } else { "http" })
+    .bind(target)
+    .bind(if method == "HEAD" { "GET" } else { method })
+    .bind(include_navigation)
+    .fetch_all(&s.pool).await?;
+    Ok(bindings)
+}
+
+// A picker checks a fixed set of list and detail routes together. Match all
+// overlapping routes with exactly the same subject, scope and grants as a GET.
+pub async fn allowed_reads(
+    s: &AppState,
+    p: &Principal,
+    target: &str,
+    paths: &[&str],
+) -> Result<Vec<bool>, Error> {
+    let Some(access) = &s.access else {
+        return Ok(vec![true; paths.len()]);
+    };
+    let bindings = route_bindings(s, target, "GET", false).await?;
+    let mut allowed = vec![true; paths.len()];
+    let mut resources = None;
+    for (asset, definition, _) in bindings {
+        let route = definition["path"].as_str().unwrap_or("");
+        for (index, path) in paths.iter().enumerate() {
+            if !route_matches(route, path) {
+                continue;
+            }
+            if p.iss != access.config.issuer || !p.can_invoke(&asset) {
+                allowed[index] = false;
+                continue;
+            }
+            if resources.is_none() {
+                resources = Some(access.resources(&s.pool, &p.sub).await?);
+            }
+            allowed[index] &= resources
+                .as_ref()
+                .and_then(|r| r.get("as_self"))
+                .is_some_and(|r| r.contains(&asset));
+        }
+    }
+    Ok(allowed)
+}
+
 pub async fn decision(
     s: &AppState,
     p: &Principal,
@@ -594,19 +653,7 @@ pub async fn decision(
         return Err(Error::invalid("Invalid request path."));
     }
     let page = method == "PAGE";
-    let bindings = sqlx::query_as::<_, (String, Value, bool)>(
-        "SELECT b.asset_path,b.definition,g.configured FROM invocation_bindings b
-         CROSS JOIN LATERAL (SELECT EXISTS(SELECT 1 FROM access_grants g
-           WHERE b.asset_path=g.resource OR starts_with(b.asset_path,g.resource || '/')) AS configured) g
-         WHERE b.kind=$1 AND b.definition->>'target'=$2
-           AND ($1='page' OR b.definition->>'method'=$3)
-           AND ($4 OR g.configured)",
-    )
-    .bind(if page { "page" } else { "http" })
-    .bind(target)
-    .bind(if method == "HEAD" { "GET" } else { method })
-    .bind(include_navigation)
-    .fetch_all(&s.pool).await?;
+    let bindings = route_bindings(s, target, method, include_navigation).await?;
     let navigation: BTreeMap<_, _> =
         url::form_urlencoded::parse(uri.query().unwrap_or_default().as_bytes()).collect();
     let mut matched = Vec::new();

@@ -32,11 +32,12 @@ export const useAttachmentSrc = () => {
   const { file, src } = useAuiState(
     useShallow(s => {
       if (s.attachment.type !== "image") return {};
+      // A returned draft already has the encoded image. Keep its preview
+      // independent of the old composer's revocable file URL.
+      const src = s.attachment.content?.find(c => c.type === "image")?.image;
+      if (src?.startsWith("data:image/")) return { src };
       if (s.attachment.file) return { file: s.attachment.file };
-      const src = s.attachment.content?.filter((c) => c.type === "image")[0]
-        ?.image;
-      if (!src) return {};
-      return { src };
+      return src ? { src } : {};
     }),
   );
 

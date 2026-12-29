@@ -1,0 +1,198 @@
+{
+  "verifiedAt": "2026-12-25T07:45:32Z",
+  "sourceCommit": "bf3c71af8bf6ed63a227cfb5ba6c819331cf7eb4",
+  "release": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "name": "enterprise-ready-bf3c71af8",
+    "serverCommit": "1db880ad6f69974b87278509daa928c417ff843e",
+    "stagedFilesVerified": 1022,
+    "sha256": {
+      "server": "7d6bcb73dd2560c1428fe1395a39ecf3733264bb1d9c11cc3c2876ec773b1573",
+      "webIndex": "562525a864e8cd098a79eb4fe1f6b0c8c12ac9a855b3051c386f741e6048d36f",
+      "runnerIndex": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+      "semanticsService": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+      "semanticsIndex": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "checks": [
+      "Isolated preflight and database backup",
+      "Public Docs and Messages HTML match the release",
+      "Recruitment and embedded Semantics healthy"
+    ]
+  },
+  "metadata": {
+    "commit": "039efa3268c6993266e021e5c9e2eb1056b55a56",
+    "release": "metadata-039efa3268c6993266e021e5c9e2eb1056b55a56-f1fa0295dc53",
+    "sha256": {
+      "recruitment/messages/conversation.yaml": "727eb0ac5092931ea1d673477565c610d708c8a8496b1eaf14837c7b241e6cfb",
+      "recruitment/api/messages/history.yaml": "eb39ebeec7d97b683b9ceb7e784c4feb34c0a2f7dd2939b5730b0dee8d196d72"
+    },
+    "publishedSeconds": 6.976,
+    "replaySeconds": 0.792,
+    "replayNoOp": true,
+    "restarted": [],
+    "checks": [
+      "Restored prior snapshot on initial file permission error. Repackaged with group read permissions and verified the two authenticated definitions and discovery.",
+      "Unchanged app PID and release, both service binaries and web entries, Runner and snapshot count on replay."
+    ]
+  },
+  "docs": {
+    "measurement": "Three clicks per mode and build in a fresh desktop Chrome profile. Times start at the New document click. Text is the first automation observation after text entry. Full is the collaborative editor receiving focus. Saved is the observed status, followed by a successful server readback. The first navigation to click includes library loading. System uses this Mac’s network settings. These are individual observations.",
+    "previousRelease": "enterprise-selection-edc399882",
+    "previous": {
+      "system": {
+        "focusMs": [
+          6264,
+          1730,
+          2160
+        ],
+        "textMs": [
+          6388,
+          1837,
+          2331
+        ],
+        "fullMs": [
+          6264,
+          1730,
+          2160
+        ],
+        "savedMs": [
+          8195,
+          3144,
+          3632
+        ]
+      },
+      "direct": {
+        "focusMs": [
+          299,
+          238,
+          201
+        ],
+        "textMs": [
+          340,
+          317,
+          217
+        ],
+        "fullMs": [
+          299,
+          238,
+          201
+        ],
+        "savedMs": [
+          1131,
+          1113,
+          1007
+        ]
+      }
+    },
+    "released": {
+      "system": {
+        "focusMs": [
+          4,
+          6,
+          6
+        ],
+        "textMs": [
+          45,
+          17,
+          25
+        ],
+        "fullMs": [
+          3697,
+          2547,
+          1164
+        ],
+        "savedMs": [
+          5167,
+          3129,
+          2631
+        ],
+        "firstNavigationToClickMs": 38447
+      },
+      "direct": {
+        "focusMs": [
+          6,
+          6,
+          7
+        ],
+        "textMs": [
+          55,
+          17,
+          19
+        ],
+        "fullMs": [
+          123,
+          124,
+          141
+        ],
+        "savedMs": [
+          215,
+          202,
+          204
+        ],
+        "firstNavigationToClickMs": 1375
+      }
+    },
+    "network": "HTTP/2 was tested and reverted after slower cold and repeat navigation on this machine. Original Nginx configuration restored and verified. A cold page load over the system network can still be slow.",
+    "firstInput": "The initial body accepts plain text. A one-use handoff waits for composition to complete and preserves selection into Tiptap and Yjs."
+  },
+  "messages": {
+    "production": [
+      "Private three-mock group only",
+      "Entered and sent in comparison view before initial history appeared",
+      "Confirmed a quote and two rapid identical posts with distinct sender-only receipts",
+      "Preserved the next draft, located both matches in order, pinned and returned to the draft at 390 pixels",
+      "Opened latest edit with ArrowUp and confirmed exactly three messages after reload"
+    ],
+    "local": [
+      "Delayed access, cancellation, disconnect, retry, reload, per-room ordering and draft recovery",
+      "Real Codex turn with registered Recruitment Superpower 0.2.63 and runtime 0.2.27. Checked a quote as Agent and one as self and opened the originating thread from the message.",
+      "Touch actions, swipe to quote, emoji insertion and attachment preview"
+    ]
+  },
+  "testing": {
+    "integratedOffice": {
+      "id": "20261225T072534Z-bf409e21",
+      "passed": 26,
+      "assertions": 506,
+      "captures": 57
+    },
+    "earlyEnter": {
+      "id": "20261225T073815Z-cdd8a36f",
+      "passed": 4,
+      "assertions": 49,
+      "captures": 6
+    },
+    "finalArtifact": {
+      "id": "20261225T073952Z-b07ec1fb",
+      "passed": 7,
+      "assertions": 111,
+      "captures": 18
+    },
+    "frontend": {
+      "pages": 15,
+      "office": 37,
+      "components": 8,
+      "prompts": 13
+    },
+    "rustServer": 37,
+    "clippy": "Passed for core excluding ats-daemon. Workspace lint with warnings denied still reports 12 diagnostics in the unchanged local runtime test target."
+  },
+  "cleanup": {
+    "removedFromCurrentVerification": {
+      "documents": 12,
+      "mockGroups": 3,
+      "acceptanceAccounts": 2
+    },
+    "remaining": {
+      "auth_users": 0,
+      "auth_sessions": 0,
+      "office_documents": 0,
+      "sheet_workbooks": 0,
+      "message_rooms": 0,
+      "calendar_events": 0,
+      "calendar_creation_receipts": 0,
+      "mock contacts": 3,
+      "mock sessions": 0
+    }
+  }
+}

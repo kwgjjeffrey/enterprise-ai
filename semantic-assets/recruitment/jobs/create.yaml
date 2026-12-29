@@ -103,7 +103,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /jobs/new
+  route: /recruitment/jobs/new
   handler: recruitment/jobs/create
   default_section: main
   surface: main

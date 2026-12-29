@@ -4,7 +4,7 @@ import { pageReplayRequest } from '../src/features/chat/page-replay';
 test('page cards resolve their registered identity and restore defaults without another delta', () => {
  const request = pageReplayRequest({ asset_path: 'recruitment/talent/list', params: { q: 'Alice' } }, 'https://example.test');
  assert.deepEqual(request.params, { q: 'Alice', availability: null, location: '', minExperience: null, page: 1 });
- assert.equal(request.target.route, '/talent');
+ assert.equal(request.target.route, '/recruitment/talent');
  assert.equal(request.method, 'apply_params');
  assert.throws(() => pageReplayRequest({asset_path:'https://other.test/page',params:{}},'https://example.test'), /no longer available/);
 });

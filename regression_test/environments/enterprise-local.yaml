@@ -1,0 +1,7 @@
+parameters:
+  apiOrigin: http://127.0.0.1:4620
+  fixtureOrigin: http://127.0.0.1:4621
+  databaseUrl: postgresql://127.0.0.1:54468/ats_domain_enterprise
+  fixtureDirectory: /tmp/ats-enterprise/local
+  semanticsOrigin: http://127.0.0.1:4622
+  funnelPublicationFile: /tmp/ats-enterprise/publication.json

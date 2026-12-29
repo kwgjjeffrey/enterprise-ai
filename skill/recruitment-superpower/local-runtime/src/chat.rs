@@ -16,6 +16,12 @@ use tokio::{
     rename_all_fields = "camelCase"
 )]
 pub enum Action {
+    #[serde(rename = "reference.read")]
+    ReferenceRead {
+        request_id: String,
+        thread_id: String,
+        message_id: String,
+    },
     #[serde(rename = "local.pickPath")]
     PickPath {
         request_id: String,
@@ -26,6 +32,15 @@ pub enum Action {
         text: String,
         #[serde(default)]
         images: Vec<crate::chat_input::Image>,
+        // ACP providers receive the original text and images. These annotations
+        // are only serialized by the Codex App Server input adapter.
+        #[serde(default, skip_serializing)]
+        text_elements: Vec<crate::chat_input::TextElement>,
+        #[serde(default, skip_serializing)]
+        mentions: Vec<crate::chat_input::Mention>,
+        // Only enabled for native clients advertising referenceContext.
+        #[serde(default, skip_serializing)]
+        references: Option<Vec<Value>>,
         page_context: Option<Value>,
         user_id: Option<String>,
     },
@@ -63,7 +78,7 @@ impl Events {
 }
 
 enum Driver {
-    Codex(crate::codex::Session),
+    Codex(Box<crate::codex::Session>),
     Harness {
         client: Option<crate::harness::Client>,
         ready: bool,
@@ -89,7 +104,7 @@ impl Driver {
             let output =
                 BufReader::new(child.stdout.take().context("Agent stdout unavailable")?).lines();
             return Ok((
-                Self::Codex(crate::codex::Session::new(page_dir.to_owned())),
+                Self::Codex(Box::new(crate::codex::Session::new(page_dir.to_owned()))),
                 Some(child),
                 Some(input),
                 Events::Codex(output),
@@ -113,10 +128,10 @@ impl Driver {
         ))
     }
     async fn close(&mut self) {
-        if let Self::Harness { client, .. } = self {
-            if let Some(client) = client.take() {
-                client.close().await;
-            }
+        if let Self::Harness { client, .. } = self
+            && let Some(client) = client.take()
+        {
+            client.close().await;
         }
     }
     fn ready(&self) -> bool {
@@ -167,11 +182,23 @@ impl Driver {
         } = self
         {
             match &action {
-                Action::Send { text, images, .. } => {
+                Action::Send {
+                    text,
+                    images,
+                    text_elements,
+                    mentions,
+                    references,
+                    ..
+                } => {
                     if !*ready || !*can_send || *busy {
                         return emit(socket,json!({"type":"error","message":"Wait until the Agent is connected and ready."})).await;
                     }
-                    if let Err(error) = crate::chat_input::input(text, images) {
+                    if references.is_some() {
+                        return emit(socket,json!({"type":"error","message":"This provider requires inline references."})).await;
+                    }
+                    if let Err(error) =
+                        crate::chat_input::input(text, images, text_elements, mentions)
+                    {
                         return emit(socket, json!({"type":"error","message":error.to_string()}))
                             .await;
                     }
@@ -202,6 +229,7 @@ impl Driver {
         socket: &mut WebSocket,
         input: &mut Option<ChildStdin>,
         mut event: Value,
+        store: &crate::store::Store,
     ) -> Result<()> {
         if let Self::Codex(s) = self {
             return s
@@ -209,6 +237,7 @@ impl Driver {
                     socket,
                     input.as_mut().context("Codex stdin unavailable")?,
                     event,
+                    store,
                 )
                 .await;
         }
@@ -289,6 +318,8 @@ pub async fn run(
         ..Default::default()
     };
     let mut browser_replies = HashMap::<String, tokio::sync::oneshot::Sender<Value>>::new();
+    let mut views = crate::object_view::Pending::new();
+    let mut lookups = tokio::task::JoinSet::new();
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
     let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
     emit(socket, json!({"type":"agents","agents":[
@@ -306,6 +337,15 @@ pub async fn run(
             message = socket.recv() => match message {
                 Some(Ok(Message::Text(text))) => match serde_json::from_str::<Action>(&text) {
                     Ok(Action::PageReady) => pages.ready = true,
+                    Ok(Action::ReferenceRead {request_id,thread_id,message_id}) if request_id.len()<=64 => {
+                        if let Driver::Codex(session)=&driver
+                            && session.ready && lookups.len()<2
+                            && let Some(lookup)=session.reference_history.lookup(&thread_id,&message_id) {
+                            lookups.spawn_blocking(move || (request_id,lookup.read()));
+                        } else {
+                            emit(socket,json!({"type":"reference.data","requestId":request_id,"snapshot":null})).await?;
+                        }
+                    }
                     Ok(Action::PickPath { request_id, kind }) => {
                         if !driver.ready() || request_id.len()>64 || picker.is_some() {
                             emit(socket,json!({"type":"local.path","requestId":request_id,"error":"A path picker is already open or the connection is not ready."})).await?;
@@ -313,6 +353,7 @@ pub async fn run(
                     },
                     Ok(Action::PageResult { request_id, result }) => { if let Some(reply)=browser_replies.remove(&request_id) { let _=reply.send(result); } },
                     Ok(Action::Stop) => {
+                        views.abort_all();
                         if let Some(job)=job.take(){job.abort();}
                         browser_replies.clear();
                         pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?;
@@ -336,8 +377,28 @@ pub async fn run(
             },
             event = output.next() => {
                 let Some(event) = event? else { bail!("The selected Agent connection closed.") };
-                driver.event(socket, &mut input, event).await?;
-                if !driver.busy() { if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+                if let Driver::Codex(session)=&driver
+                    && event["method"]=="item/tool/call" && !event["id"].is_null() {
+                    let mut current=context.clone();
+                    current.thread=driver.thread_id();
+                    if let Some(response)=crate::object_view::start(&mut views,broker.clone(),current,&event,session.owns_request(&event["params"])) {
+                        write(input.as_mut().context("Codex stdin unavailable")?,response).await?;
+                    }
+                    continue;
+                }
+                driver.event(socket, &mut input, event, &broker.store).await?;
+                if !driver.busy() { views.abort_all(); if let Some(job)=job.take(){job.abort();} pages.fail("TURN_ENDED", "The turn ended before the page replied.").await?; }
+            }
+            Some(Ok((id,snapshot))) = lookups.join_next(), if !lookups.is_empty() => {
+                emit(socket,json!({"type":"reference.data","requestId":id,"snapshot":snapshot})).await?;
+            }
+            Some(view) = views.join_next(), if !views.is_empty() => {
+                match view {
+                    Ok((id,result)) if driver.busy() && !driver.stopping() =>
+                        write(input.as_mut().context("Codex stdin unavailable")?, json!({"id":id,"result":result})).await?,
+                    Err(e) if e.is_panic()=>bail!("The object reader exited unexpectedly."),
+                    _ => {}
+                }
             }
             result = async { picker.as_mut().expect("picker").await }, if picker.is_some() => {
                 picker=None;
@@ -377,13 +438,12 @@ pub async fn run(
     broker.unregister(&tab_id, &lease).await;
     driver.close().await;
     drop(input);
-    if let Some(child) = child.as_mut() {
-        if tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
+    if let Some(child) = child.as_mut()
+        && tokio::time::timeout(std::time::Duration::from_secs(7), child.wait())
             .await
             .is_err()
-        {
-            let _ = child.kill().await;
-        }
+    {
+        let _ = child.kill().await;
     }
     outcome
 }

@@ -1,0 +1,95 @@
+type: function
+description: Check the proposed interval for the current organizer and selected guests. No other
+  event details are shared. For a series check each required interval separately. Conflicts are
+  advisory. Back-to-back meetings do not conflict.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    startDate:
+      type: string
+      description: First local calendar date. Use YYYY-MM-DD.
+      format: date
+    endDate:
+      type: string
+      description: Local end date. Inclusive for all-day events. Use YYYY-MM-DD.
+      format: date
+    startTime:
+      type: string
+      description: Start local time, HH:mm in 24-hour notation. Required for timed events.
+      pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    endTime:
+      type: string
+      description: End local time, HH:mm in 24-hour notation. Required for timed events.
+      pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+    timeZone:
+      type: string
+      description: IANA time zone such as Asia/Shanghai or America/New_York.
+    allDay:
+      type: boolean
+      description: True for floating all-day dates. False for timed events.
+    guestIds:
+      type: array
+      description: Invitees by account ID, excluding the signed-in organizer.
+      items:
+        type: string
+        description: Immutable registered account ID.
+      maxItems: 100
+      uniqueItems: true
+    excludeEventId:
+      type: string
+      description: Omit this event you organize while checking a replacement time.
+      format: uuid
+  required:
+    - startDate
+    - endDate
+    - timeZone
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    busy:
+      type: array
+      description: Accounts busy during the proposed interval.
+      items:
+        type: string
+        description: Immutable registered account ID.
+    alternatives:
+      type: array
+      description: Up to three later free weekday options, 09:00–18:00 in the requested time zone.
+      items:
+        type: object
+        properties:
+          startDate:
+            type: string
+            description: First local calendar date. Use YYYY-MM-DD.
+            format: date
+          endDate:
+            type: string
+            description: Local end date. Inclusive for all-day events. Use YYYY-MM-DD.
+            format: date
+          startTime:
+            type: string
+            description: Start local time, HH:mm in 24-hour notation. Required for timed events.
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          endTime:
+            type: string
+            description: End local time, HH:mm in 24-hour notation. Required for timed events.
+            pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        required:
+          - startDate
+          - endDate
+          - startTime
+          - endTime
+        additionalProperties: false
+  required:
+    - busy
+    - alternatives
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/calendar/availability
+  path_params: []
+  query: []

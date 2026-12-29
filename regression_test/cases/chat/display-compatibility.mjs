@@ -24,7 +24,7 @@ export async function run(ctx){
  const thread=history.stdout.trim();if(!thread)ctx.block('Run the native display-to-user case in the owned fixture runtime first.');
  const p=ctx.page,received=[];
  p.on('websocket',ws=>{if(ws.url().includes('/api/chat'))ws.on('framereceived',e=>{try{received.push(JSON.parse(String(e.payload)));}catch{}});});
- await p.goto(ctx.parameters.apiOrigin+'/talent#thread='+thread);await p.getByRole('button',{name:'Assistant',exact:true}).click();
+ await p.goto(ctx.parameters.apiOrigin+'/recruitment/talent#thread='+thread);await p.getByRole('button',{name:'Assistant',exact:true}).click();
  const cards=p.locator('[data-display-to-user="sql"]');await cards.first().waitFor();const previous=await cards.count();
  const editor=p.getByRole('textbox',{name:'Message input',exact:true});await editor.waitFor();
  const program='import os,subprocess\nquery="SELECT COUNT(*) AS total FROM \\\"recruitment/tables/talent\\\" WHERE false /*"+"x"*14000+"*/"\nsubprocess.run([os.environ["RECRUITMENT_PYTHON"],os.environ["RECRUITMENT_SKILL_DIR"]+"/action/run_sql.py",query],check=True)';

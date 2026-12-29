@@ -1,0 +1,131 @@
+type: function
+description: Read personal and group conversations you belong to, pinned first and then by most
+  recent activity. Open recruitment/messages/conversation with the returned id to read and
+  reply.
+effect: read
+inputSchema:
+  type: object
+  properties: {}
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    testContacts:
+      type: array
+      description: Optional non-login contacts for comparing private test conversations. Keep these separate from colleagues.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Test contact identifier.
+          displayName:
+            type: string
+            description: Display name marked Mock.
+          email:
+            type: string
+            description: Placeholder address for picking this contact.
+        required: [id, displayName, email]
+        additionalProperties: false
+    rooms:
+      type: array
+      description: Accessible rooms.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Conversation UUID.
+            format: uuid
+          kind:
+            type: string
+            description: Choose direct for two people or group for a named chat.
+            enum:
+              - direct
+              - group
+          name:
+            type: string
+            description: Group or peer display name.
+          ownerId:
+            type: string
+            description: Immutable registered account ID.
+            maxLength: 48
+            pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+          peerId:
+            type:
+              - string
+              - "null"
+            description: Immutable registered account ID.
+            maxLength: 48
+            pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+          avatarUrl:
+            type:
+              - string
+              - "null"
+            description: Account profile image.
+          memberCount:
+            type: integer
+            description: Member count.
+            minimum: 1
+          lastSeq:
+            type: integer
+            description: Most recent message position, zero if empty.
+            minimum: 0
+          revision:
+            type: integer
+            description: Committed record revision.
+            minimum: 0
+          membersRevision:
+            type: integer
+            description: Group membership and name revision.
+            minimum: 1
+          unread:
+            type: integer
+            description: Unread messages for this account.
+            minimum: 0
+          pinned:
+            type: boolean
+            description: Show this conversation at the top of your list.
+          muted:
+            type: boolean
+            description: Exclude from your aggregate unread badge.
+          activityAt:
+            type: integer
+            description: Unix time in milliseconds.
+            minimum: 0
+          preview:
+            type: string
+            description: Latest visible text or file name.
+          lastSender:
+            type: string
+            description: Last sender or assistant name.
+        required:
+          - id
+          - kind
+          - name
+          - ownerId
+          - peerId
+          - avatarUrl
+          - memberCount
+          - lastSeq
+          - revision
+          - membersRevision
+          - unread
+          - pinned
+          - muted
+          - activityAt
+          - preview
+          - lastSender
+        additionalProperties: false
+  required:
+    - rooms
+    - testContacts
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/messages
+  path_params: []
+  query: []

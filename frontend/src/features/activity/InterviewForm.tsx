@@ -74,7 +74,7 @@ export function InterviewForm({kind,path,existing,arrangement,onCancel,onSaved,e
     <h3>{kind==="interview"?"Interview feedback":"Schedule interview"}</h3>
     <div className={kind==="interview_arrangement"?"interview-schedule-fields":"interview-feedback-fields"}><SchemaFields schema={{type:"object",description:"Interview draft",properties:shown,required:activityForms[kind].required,additionalProperties:false}} values={values} change={form.change} disabled={form.pending||!form.ready} options={getOptions(values)}/></div>
     {kind==="interview_arrangement"&&String(values.endTime)<=String(values.startTime)&&<p className="workflow-muted">Ends the following day.</p>}
-    {kind==="interview_arrangement"&&(values.mode==="remote"?<p className="workflow-muted">A browser video room and candidate invitation will be available after saving.</p>:!offices.data?.length&&<p className="workflow-muted">No offices configured. Enter a venue or <Link to="/settings">configure offices & meeting rooms</Link>.</p>)}
+    {kind==="interview_arrangement"&&(values.mode==="remote"?<p className="workflow-muted">A browser video room and candidate invitation will be available after saving.</p>:!offices.data?.length&&<p className="workflow-muted">No offices configured. Enter a venue or <Link to="/recruitment/settings">configure offices & meeting rooms</Link>.</p>)}
     {form.error&&<p role="alert">{form.error}</p>}
     <div className="workflow-actions"><Button type="submit" disabled={form.pending||!form.ready}>{form.pending?"Saving…":"Save"}</Button><Button type="button" variant="ghost" disabled={form.pending} onClick={onCancel}>Cancel</Button></div>
   </form>;

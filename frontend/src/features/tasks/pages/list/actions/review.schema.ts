@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {resumeSchema} from "@/features/talent/resume.schema";
 export const surface = {
   "description": "Read the task candidate's resume and complete the assigned evaluation. The server verifies task ownership.",
-  "route": "/tasks",
+  "route": "/recruitment/tasks",
   "mode": "form",
   "query": ["task", "status"],
   "params": object("Editable draft and record location.", {

@@ -1,0 +1,43 @@
+{
+  "type": "function",
+  "description": "Read one verified part of a shared Skill or local extension using Agent App Builder. Keep the transfer out of Agent context.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "code": {
+        "type": "string"
+      },
+      "digest": {
+        "type": "string"
+      },
+      "component": {
+        "type": "string",
+        "enum": [
+          "skill",
+          "local"
+        ]
+      },
+      "part": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "code",
+      "digest",
+      "component",
+      "part"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "read",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/download"
+  }
+}

@@ -1,0 +1,40 @@
+type: function
+description: Set both pinned and muted for the signed-in member. Preserve any preference you do
+  not intend to change.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    pinned:
+      type: boolean
+      description: Show this conversation at the top of your list.
+    muted:
+      type: boolean
+      description: Exclude from your aggregate unread badge.
+  required:
+    - id
+    - pinned
+    - muted
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/messages/{id}/preferences
+  path_params:
+    - id
+  query: []

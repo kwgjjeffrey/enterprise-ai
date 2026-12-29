@@ -2,7 +2,7 @@ import {formView,object,text} from "@/lib/pages/fields";
 import {channelSourceField,channelSourceConfiguration} from "@/features/settings/channel-source.schema";
 export const surface=formView(
   "Manage a shared channel source hierarchy. Select an existing channel source to edit or clear that selection to add one. Save explicitly. Moves update descendant and Application paths atomically. Deletion rejects child channel-sources and Application references. Reload on concurrent edits.",
-  "/settings/channel-sources",{
+  "/recruitment/settings/channel-sources",{
     id:channelSourceField("Channel source to edit"),name:text("Channel source name",120),parentId:channelSourceField("Parent channel source"),
   },["name"],{
     actions:{

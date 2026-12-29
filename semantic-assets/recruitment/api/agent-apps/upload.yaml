@@ -1,0 +1,43 @@
+{
+  "type": "function",
+  "description": "Upload a verified Skill archive or local extension declaration in 192 KiB parts. The last part may be shorter. Repeating identical bytes is safe.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "releaseId": {
+        "type": "string"
+      },
+      "component": {
+        "type": "string",
+        "enum": [
+          "skill",
+          "local"
+        ]
+      },
+      "part": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "content": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "releaseId",
+      "component",
+      "part",
+      "content"
+    ],
+    "additionalProperties": false
+  },
+  "outputSchema": {
+    "type": "object"
+  },
+  "effect": "write",
+  "invocation": {
+    "kind": "http",
+    "target": "recruitment",
+    "method": "POST",
+    "path": "/api/agent-apps/upload"
+  }
+}

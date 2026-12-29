@@ -1,0 +1,131 @@
+type: function
+description: Create a private workbook with a blank Sheet1 or supply up to 32 initial tabs and 100,000
+  cells in one atomic import.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    folderId:
+      type: string
+      description: Create in this private Docs folder. Omit to create at the root.
+      format: uuid
+    mutationId:
+      type: string
+      description: A fresh UUID for this operation. Retries after an uncertain response must use the
+        identical UUID and payload.
+      format: uuid
+    title:
+      type: string
+      description: Workbook title.
+      minLength: 1
+      maxLength: 180
+    tabs:
+      type: array
+      description: Unique worksheet names with optional initial inputs.
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+            description: Valid Excel worksheet name.
+            minLength: 1
+            maxLength: 31
+          cells:
+            type: array
+            description: Initial cells.
+            items:
+              type: object
+              properties:
+                address:
+                  type: string
+                  description: A1 reference without a sheet prefix, from A1 through AMJ100000.
+                input:
+                  type: string
+                  description: Raw input including leading = for a formula, apostrophe to force text, or empty string to
+                    clear.
+                  maxLength: 32767
+                style:
+                  type: object
+                  properties:
+                    bold:
+                      type: boolean
+                      description: Bold text.
+                    italic:
+                      type: boolean
+                      description: Italic text.
+                    underline:
+                      type: boolean
+                      description: Underline text.
+                    strike:
+                      type: boolean
+                      description: Strike through text.
+                    align:
+                      type: string
+                      description: Horizontal alignment.
+                      enum:
+                        - left
+                        - center
+                        - right
+                    format:
+                      type: string
+                      description: Number display format.
+                      enum:
+                        - number
+                        - currency
+                        - percent
+                        - date
+                        - integer
+                        - decimal
+                    color:
+                      type: string
+                      description: "RGB color, e.g. #145C43."
+                      pattern: ^#[0-9a-fA-F]{6}$
+                    fill:
+                      type: string
+                      description: "RGB color, e.g. #145C43."
+                      pattern: ^#[0-9a-fA-F]{6}$
+                  required: []
+                  additionalProperties: false
+                  description: Complete style. Omit the field to preserve existing formatting. Use {} to clear
+                    formatting.
+              required:
+                - address
+              additionalProperties: false
+              description: One cell. Supply input, style, or both. No duplicate addresses.
+        required:
+          - name
+        additionalProperties: false
+      minItems: 1
+      maxItems: 32
+  required:
+    - mutationId
+    - title
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+      format: uuid
+    revision:
+      type: integer
+      description: Monotonic workbook revision, shared across tabs and membership changes.
+    tabId:
+      type:
+        - string
+        - "null"
+      format: uuid
+      description: Worksheet affected, first worksheet after creation, or null for workbook-level actions.
+  required:
+    - id
+    - revision
+    - tabId
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/sheets
+  path_params: []
+  query: []

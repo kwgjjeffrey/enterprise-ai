@@ -1,0 +1,30 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Find installed and published Agent Apps by name or publisher and inspect their components.
+params:
+  q:
+    type: string
+    description: Search apps.
+  page:
+    type: integer
+    description: Page of up to 40 apps.
+  app:
+    type: string
+    description: Release ID for the component overview. Clear to return to the directory..
+returns:
+  items[].id: Release ID, if issued.
+  items[].title: Title shown in the launcher.
+  items[].publisher: Publishing account.
+  items[].version: Pinned app or Page version.
+  items[].components[]: Included components from page, skill and local. Older releases may list daemon.
+  items[].assetPath: The user's Page asset, if included. Invoke it through its own contract.
+  total: Total matching apps.
+invocation:
+  kind: page
+  target: recruitment
+  route: /agent-apps
+  handler: recruitment/agent-apps
+  default_section: main
+  surface: main
+  navigation: {}

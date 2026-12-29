@@ -2,6 +2,23 @@ use super::model::{Job, JobInput, JobQuery, JobSummary};
 use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
+pub(crate) async fn reference(
+    pool: &PgPool,
+    actor: crate::auth::UserId,
+    id: Uuid,
+) -> sqlx::Result<Option<serde_json::Value>> {
+    sqlx::query_scalar(
+        "SELECT jsonb_build_object(
+        'title',left(title,180),'department',left(department,180),'status',status,
+        'location',left(location,120),'employmentType',left(employment_type,80))
+        FROM jobs WHERE id=$1 AND ($2 IN (owner_id,hiring_manager_id) OR $2=ANY(collaborator_ids))",
+    )
+    .bind(id)
+    .bind(actor)
+    .fetch_optional(pool)
+    .await
+}
+
 pub async fn list(pool: &PgPool, query: JobQuery) -> sqlx::Result<Vec<JobSummary>> {
     crate::telemetry::step("ats.db.job.list", async {
     let mut sql = sqlx::QueryBuilder::new(

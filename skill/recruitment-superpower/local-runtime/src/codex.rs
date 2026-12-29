@@ -19,23 +19,84 @@ const HISTORY: u64 = 7;
 const MODEL: &str = "gpt-6-sol";
 const CLIENT: &str = "ats_workspace";
 
+struct TurnInput {
+    parts: Vec<Value>,
+    context: Option<Value>,
+}
+
+// The initialize response exposes the server version, but no per-field
+// capability list. Choose the old inline wire format on unrecognized builds,
+// since a server that ignores additionalContext would silently drop the data.
+fn supports_turn_context(user_agent: &str) -> bool {
+    let Some((_, version)) = user_agent
+        .split(" (")
+        .next()
+        .and_then(|s| s.rsplit_once('/'))
+    else {
+        return false;
+    };
+    let mut parts = version.split('.');
+    let (Some("0"), Some(minor)) = (parts.next(), parts.next()) else {
+        return false;
+    };
+    minor.parse::<u32>().is_ok_and(|n| n >= 180)
+}
+
 #[derive(Default)]
 pub struct Session {
     pub page_dir: std::path::PathBuf,
     pub ready: bool,
     pub thread_id: Option<String>,
     turn_id: Option<String>,
-    pending_input: Option<Vec<Value>>,
+    pending_input: Option<TurnInput>,
+    reference_context: bool,
+    start_without_tools: Option<Value>,
     pub busy: bool,
     pub stopping: bool,
     listing: Option<Vec<Value>>,
     listed_threads: HashSet<String>,
+    pub reference_history: crate::reference_history::History,
     reading: Option<String>,
     raw_tools: HashMap<String, (String, Value)>,
 }
 
-pub async fn spawn(page_dir: &std::path::Path) -> Result<tokio::process::Child> {
+// The app server normally takes its originator from initialize.clientInfo.
+fn app_server_command() -> Command {
     let mut command = Command::new("codex");
+    command.env_remove("CODEX_INTERNAL_ORIGINATOR_OVERRIDE");
+    command
+}
+
+fn workspace_thread(
+    thread: &Value,
+    output_dir: &std::path::Path,
+    store: &crate::store::Store,
+) -> Result<bool> {
+    if thread["originator"] == CLIENT {
+        return Ok(true);
+    }
+    // Never take a Desktop conversation just because it was run in a known
+    // directory, had a similar title, or was supplied in a URL.
+    let (Some(id), Some(created), Some(cwd)) = (
+        thread["id"].as_str(),
+        thread["createdAt"].as_i64(),
+        thread["cwd"].as_str(),
+    ) else {
+        return Ok(false);
+    };
+    if thread["originator"] != "Codex Desktop"
+        || thread["source"] != "vscode"
+        || std::path::Path::new(cwd) != output_dir
+        || created <= 0
+        || id.len() != 36
+    {
+        return Ok(false);
+    }
+    store.verified_workspace_origin(id, created)
+}
+
+pub async fn spawn(page_dir: &std::path::Path) -> Result<tokio::process::Child> {
+    let mut command = app_server_command();
     command
         .args(["app-server", "--listen", "stdio://", "-c"])
         .arg(format!("model={MODEL:?}"))
@@ -123,6 +184,14 @@ impl Session {
             ..Default::default()
         }
     }
+    pub fn owns_request(&self, params: &Value) -> bool {
+        self.busy
+            && !self.stopping
+            && self.turn_id.is_some()
+            && self.thread_id.is_some()
+            && self.thread_id.as_deref() == params["threadId"].as_str()
+            && self.turn_id.as_deref() == params["turnId"].as_str()
+    }
     pub async fn action(
         &mut self,
         socket: &mut WebSocket,
@@ -134,6 +203,10 @@ impl Session {
                 thread_id,
                 text,
                 images,
+                text_elements,
+                mentions,
+                references,
+                page_context,
                 ..
             } => {
                 if self.busy {
@@ -150,20 +223,41 @@ impl Session {
                     )
                     .await;
                 }
-                let content = match crate::chat_input::input(&text, &images) {
-                    Ok(content) => content,
-                    Err(error) => {
-                        return emit(socket, json!({"type":"error","message":error.to_string()}))
+                let content =
+                    match crate::chat_input::input(&text, &images, &text_elements, &mentions)
+                        .and_then(|parts| {
+                            if references.is_some() && !self.reference_context {
+                                bail!("Reconnect before sending separated references.");
+                            }
+                            let context = self
+                                .reference_context
+                                .then(|| {
+                                    crate::chat_input::turn_context(
+                                        &text,
+                                        &mentions,
+                                        references.as_deref(),
+                                        page_context.as_ref(),
+                                    )
+                                })
+                                .transpose()?;
+                            Ok(TurnInput { parts, context })
+                        }) {
+                        Ok(content) => content,
+                        Err(error) => {
+                            return emit(
+                                socket,
+                                json!({"type":"error","message":error.to_string()}),
+                            )
                             .await;
-                    }
-                };
+                        }
+                    };
                 if thread_id
                     .as_ref()
                     .is_some_and(|id| !self.listed_threads.contains(id))
                 {
                     return emit(
                         socket,
-                        json!({"type":"error","message":"This ATS conversation could not be found."}),
+                        json!({"type":"error","code":"THREAD_UNAVAILABLE","message":"This conversation is unavailable. Your message was not sent."}),
                     )
                     .await;
                 }
@@ -172,7 +266,7 @@ impl Session {
                     return self.start_turn(input, content).await;
                 }
                 self.pending_input = Some(content);
-                let instructions = crate::agent_context::instructions().await?;
+                let instructions = crate::agent_context::CODEX_INSTRUCTIONS;
                 let mut settings = json!({"sandbox":"read-only","approvalPolicy":"never","model":MODEL,"developerInstructions":instructions});
                 match thread_id {
                     Some(thread_id) => {
@@ -184,6 +278,8 @@ impl Session {
                     None => {
                         settings["cwd"] = json!(artifacts::output_dir());
                         settings["experimentalRawEvents"] = json!(true);
+                        self.start_without_tools = Some(settings.clone());
+                        settings["dynamicTools"] = json!([crate::object_view::spec()]);
                         rpc(input, THREAD, "thread/start", settings).await
                     }
                 }
@@ -203,6 +299,7 @@ impl Session {
                 if !self.listed_threads.contains(&thread_id) {
                     return emit(socket, json!({"type":"historyError","threadId":thread_id,"message":"This ATS conversation could not be found."})).await;
                 }
+                self.reference_history.begin(&thread_id);
                 self.reading = Some(thread_id.clone());
                 read_history(input, &thread_id, &Value::Null).await
             }
@@ -215,6 +312,7 @@ impl Session {
         socket: &mut WebSocket,
         input: &mut ChildStdin,
         event: Value,
+        store: &crate::store::Store,
     ) -> Result<()> {
         if let Some(method) = event["method"].as_str() {
             if !event["id"].is_null() {
@@ -272,6 +370,14 @@ impl Session {
             let message = error["message"]
                 .as_str()
                 .unwrap_or("The Codex request failed.");
+            // Only retry explicit parameter rejections, never ambiguous failures.
+            if id == THREAD
+                && event["error"]["code"] == -32602
+                && !self.stopping
+                && let Some(settings) = self.start_without_tools.take()
+            {
+                return rpc(input, THREAD, "thread/start", settings).await;
+            }
             if matches!(id, INITIALIZE | ACCOUNT) {
                 bail!("{message}")
             }
@@ -297,6 +403,9 @@ impl Session {
         let result = &event["result"];
         match id {
             INITIALIZE => {
+                self.reference_context = result["userAgent"]
+                    .as_str()
+                    .is_some_and(supports_turn_context);
                 write(input, json!({"method":"initialized"})).await?;
                 rpc(
                     input,
@@ -310,11 +419,12 @@ impl Session {
                 self.ready = !result["account"].is_null() || result["requiresOpenaiAuth"] == false;
                 emit(
                     socket,
-                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
+                    json!({"type":"ready","agent":"codex","authenticated":self.ready,"model":MODEL,"pageBridge":true,"objectView":true,"referenceContext":self.reference_context,"referenceText":self.reference_context,"imageInput":true,"localPaths":cfg!(target_os="macos")}),
                 )
                 .await?;
             }
             THREAD => {
+                self.start_without_tools = None;
                 self.thread_id = Some(
                     result["thread"]["id"]
                         .as_str()
@@ -341,13 +451,14 @@ impl Session {
             LIST => {
                 if let Some(list) = &mut self.listing {
                     for thread in result["data"].as_array().into_iter().flatten() {
-                        if thread["originator"] != CLIENT {
+                        if !workspace_thread(thread, &artifacts::output_dir(), store)? {
                             continue;
                         }
                         let Some(id) = thread["id"].as_str() else {
                             continue;
                         };
                         self.listed_threads.insert(id.to_owned());
+                        self.reference_history.listed(thread);
                         let title = thread["name"]
                             .as_str()
                             .or_else(|| {
@@ -371,7 +482,10 @@ impl Session {
             HISTORY => {
                 if let Some(thread_id) = &self.reading {
                     for entry in result["data"].as_array().into_iter().flatten() {
-                        if let Some(message) = items::message(&entry["item"], true).await {
+                        if let Some(mut message) = items::message(&entry["item"], true).await {
+                            if self.reference_history.register(entry).is_some() {
+                                message["referenceHistory"] = json!(true);
+                            }
                             emit(socket, json!({"type":"historyItem","threadId":thread_id,"message":message})).await?;
                         }
                     }
@@ -390,21 +504,19 @@ impl Session {
         Ok(())
     }
 
-    async fn start_turn(&self, input: &mut ChildStdin, content: Vec<Value>) -> Result<()> {
-        rpc(
-            input,
-            START,
-            "turn/start",
-            json!({
-                "threadId": self.thread_id,
-                "model": MODEL,
-                "cwd":artifacts::output_dir(),
-                "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir(), self.page_dir.clone()],
-                  "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
-                "input": content
-            }),
-        )
-        .await
+    async fn start_turn(&self, input: &mut ChildStdin, content: TurnInput) -> Result<()> {
+        let mut params = json!({
+            "threadId": self.thread_id,
+            "model": MODEL,
+            "cwd":artifacts::output_dir(),
+            "sandboxPolicy":{"type":"workspaceWrite","writableRoots":[artifacts::output_dir(), self.page_dir.clone()],
+              "networkAccess":false,"excludeTmpdirEnvVar":true,"excludeSlashTmp":true},
+            "input": content.parts
+        });
+        if let Some(context) = content.context {
+            params["additionalContext"] = context;
+        }
+        rpc(input, START, "turn/start", params).await
     }
 
     async fn interrupt(&self, input: &mut ChildStdin) -> Result<()> {
@@ -421,6 +533,7 @@ impl Session {
     }
 
     fn reset_turn(&mut self) {
+        self.start_without_tools = None;
         self.turn_id = None;
         self.pending_input = None;
         self.busy = false;
@@ -494,4 +607,94 @@ async fn emit(socket: &mut WebSocket, payload: Value) -> Result<()> {
         .send(Message::Text(payload.to_string().into()))
         .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod view_tests {
+    use super::*;
+    #[test]
+    fn a_parent_originator_cannot_replace_the_workspace_client() {
+        let cmd = app_server_command();
+        assert!(
+            cmd.as_std()
+                .get_envs()
+                .any(|(key, value)| key == "CODEX_INTERNAL_ORIGINATOR_OVERRIDE" && value.is_none())
+        );
+    }
+
+    #[test]
+    fn legacy_desktop_origin_requires_the_private_root_and_a_verified_operation() {
+        let dir = std::env::temp_dir().join(crate::broker::random().unwrap());
+        let store = crate::store::Store::open(&dir).unwrap();
+        let id = "aaaabbbb-2222-4333-8444-555566667777";
+        let tab = "00000000-1111-4222-8333-444455556666";
+        let created = crate::broker::now() as i64 - 2;
+        let thread = json!({"originator":"Codex Desktop","cwd":dir,"source":"vscode","id":id,"createdAt":created});
+        assert!(workspace_thread(&json!({"originator":CLIENT}), &dir, &store).unwrap());
+        assert!(!workspace_thread(&thread, &dir, &store).unwrap());
+        let op = store
+            .begin_operation(
+                Some(id),
+                Some(tab),
+                "action.page",
+                Some("recruitment/sheets/workbook"),
+                None,
+            )
+            .unwrap();
+        assert!(!workspace_thread(&thread, &dir, &store).unwrap());
+        store.finish_operation(op, "completed", 20).unwrap();
+        assert!(workspace_thread(&thread, &dir, &store).unwrap());
+        assert!(!workspace_thread(&thread, &dir.join("other"), &store).unwrap());
+        for (key, value) in [
+            ("source", json!("cli")),
+            ("originator", json!("other")),
+            ("id", json!(tab)),
+            ("createdAt", json!(created + 3600)),
+        ] {
+            let mut unrelated = thread.clone();
+            unrelated[key] = value;
+            assert!(!workspace_thread(&unrelated, &dir, &store).unwrap());
+        }
+        drop(store);
+        rusqlite::Connection::open(dir.join("runtime.sqlite3"))
+            .unwrap()
+            .execute("DELETE FROM operation_audit", [])
+            .unwrap();
+        let resumed = crate::store::Store::open(&dir).unwrap();
+        assert!(workspace_thread(&thread, &dir, &resumed).unwrap());
+        drop(resumed);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn separate_context_requires_a_supported_server_build() {
+        for agent in [
+            "Codex Desktop/0.180.0-alpha.5.1 (Mac OS 27.2.1) dumb (ats_workspace; 0.2.28)",
+            "codex_cli_rs/0.180.1 (Linux)",
+        ] {
+            assert!(supports_turn_context(agent));
+        }
+        for agent in ["", "codex/unknown", "cli/0.179.9 (Linux) app/0.180.0"] {
+            assert!(!supports_turn_context(agent));
+        }
+    }
+    #[test]
+    fn only_the_active_thread_and_turn_can_read() {
+        let mut session = Session {
+            thread_id: Some("thread-a".into()),
+            turn_id: Some("turn-b".into()),
+            busy: true,
+            ..Default::default()
+        };
+        let request = json!({"threadId":"thread-a","turnId":"turn-b"});
+        assert!(session.owns_request(&request));
+        assert!(!session.owns_request(&json!({"threadId":"another","turnId":"turn-b"})));
+        assert!(!session.owns_request(&json!({"threadId":"thread-a","turnId":"previous"})));
+        session.stopping = true;
+        assert!(!session.owns_request(&request));
+        session.stopping = false;
+        session.busy = false;
+        assert!(!session.owns_request(&request));
+        assert!(!Session::default().owns_request(&json!({})));
+    }
 }

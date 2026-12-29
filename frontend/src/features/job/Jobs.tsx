@@ -1,3 +1,5 @@
+import { useSemanticObject } from "@/features/chat/object-context";
+import { recordObject } from "@/features/chat/semantic-objects";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,13 +30,13 @@ export function JobList() {
   }, jobs.error);
   return <div className="talent-content workflow-page">
     <Card className="directory-card workflow-directory">
-      <PageFilters controls={controls} choices={{departments:departmentChoices(departments.data)}} clearFilters actions={<WorkflowLink to="/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
+      <PageFilters controls={controls} choices={{departments:departmentChoices(departments.data)}} clearFilters actions={<WorkflowLink to="/recruitment/jobs/new"><Plus aria-hidden="true" /> New job</WorkflowLink>} />
       {jobs.loading ? <p className="workflow-message" role="status">Loading jobs…</p>
         : jobs.error ? <PageError message={jobs.error} retry={jobs.retry} />
         : jobs.data?.length ? <Table aria-label="Jobs" className="workflow-table">
           <TableHeader><TableRow><TableHead>Job</TableHead><TableHead>Location</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
           <TableBody>{jobs.data.map((job) => <TableRow key={job.id}>
-            <TableCell><Link className="candidate-name" to={"/jobs/" + job.id + hash}>{job.title}</Link>{job.department && <p>{job.department}</p>}</TableCell>
+            <TableCell><Link className="candidate-name" to={"/recruitment/jobs/" + job.id + hash}>{job.title}</Link>{job.department && <p>{job.department}</p>}</TableCell>
             <TableCell>{job.location || "—"}{job.employmentType && <p>{job.employmentType}</p>}</TableCell>
             <TableCell><Status value={job.status}>{jobStatusLabel(job.status)}</Status></TableCell>
           </TableRow>)}</TableBody>
@@ -46,6 +48,8 @@ export function JobList() {
 export function JobDetail() {
   const { id } = useParams();
   const job = useApi<Job>("/api/jobs/" + id);
+  useSemanticObject(() => job.data && job.data.id === id && !job.error
+    ? recordObject("job", job.data.id, job.data.title) : null);
   const applicants = useApi<JobPipeline[]>("/api/applications/pipeline?jobId="+id);
   const people=useApi<{id:string;displayName:string}[]>("/api/evaluators");
   const name=(ids:(string|null)[])=>ids.filter(Boolean).map(id=>people.data?.find(p=>p.id===id)?.displayName??id).join(", ")||"—";
@@ -56,7 +60,7 @@ export function JobDetail() {
 
     {job.loading ? <p role="status">Loading job…</p> : job.error ? <PageError message={job.error} retry={job.retry} /> : job.data && <>
       <WorkflowHeader title={job.data.title} description={[job.data.department, job.data.location, job.data.employmentType].filter(Boolean).join(" · ")}
-        actions={<><Status value={job.data.status}>{jobStatusLabel(job.data.status)}</Status><WorkflowLink to={"/jobs/" + id + "/edit"}>Edit job</WorkflowLink></>} />
+        actions={<><Status value={job.data.status}>{jobStatusLabel(job.data.status)}</Status><WorkflowLink to={"/recruitment/jobs/" + id + "/edit"}>Edit job</WorkflowLink></>} />
       <JobApplications job={job.data} counts={applicants.data?.[0]??emptyPipeline()} loading={applicants.loading} error={applicants.error} retry={applicants.retry}/>
       <Card><CardHeader><CardTitle><h2>Description</h2></CardTitle></CardHeader><CardContent className="workflow-prose">{job.data.description || "No description added."}</CardContent></Card>
       <Card><CardHeader><CardTitle><h2>Requirements</h2></CardTitle></CardHeader><CardContent className="workflow-prose">{job.data.requirements || "No requirements added."}</CardContent></Card>
@@ -81,7 +85,7 @@ export function EditJob() {
       const actor=session.data?.user?.id;
       const canRead=!actor||result.ownerId===actor||result.hiringManagerId===actor||result.collaboratorIds.includes(actor);
       if(canRead)await request("/api/jobs/"+result.id);
-      navigate((canRead?"/jobs/"+result.id:"/jobs")+window.location.hash,{replace:true});return {id:result.id};
+      navigate((canRead?"/recruitment/jobs/"+result.id:"/recruitment/jobs")+window.location.hash,{replace:true});return {id:result.id};
     }},
   });
   return <div className="talent-content workflow-page">

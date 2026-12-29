@@ -1,0 +1,144 @@
+# Generated from its page schema.ts. Do not edit.
+schema_version: 4
+type: page
+description: Read and filter your schedule, open events, respond to invitations, and cancel a
+  meeting or one occurrence. Use reserve to open an unsaved time selection for the focused date,
+  then recruitment/calendar/event to adjust it, check guests and save.
+params:
+  date:
+    type: string
+    description: Date in the visible period, YYYY-MM-DD. Empty means today.
+    format: YYYY-MM-DD; calendar date.
+  mode:
+    type: string
+    description: Calendar view.
+    values:
+      - value: month
+        description: Month
+      - value: week
+        description: Week
+      - value: day
+        description: Day
+      - value: agenda
+        description: Agenda
+  zone:
+    type: string
+    description: IANA time zone, for example Asia/Shanghai or America/New_York.
+  filter:
+    type: string
+    description: Show events.
+    values:
+      - value: all
+        description: My calendar
+      - value: organized
+        description: Organized by me
+      - value: invited
+        description: Invitations
+      - value: pending
+        description: Needs a reply
+      - value: declined
+        description: Declined
+  q:
+    type: string
+    description: Search the visible period by title, location or notes.
+  id:
+    type: string
+    description: Open this event or series.
+  occurrence:
+    type: string
+    description: Local startDate of the selected occurrence from items, in the event's time zone.
+returns:
+  currentUserId: Signed-in account.
+  from: First visible day.
+  to: First day outside the visible period.
+  timeZone: Display time zone.
+  items[].id: Event identifier, shared by all occurrences in a series.
+  items[].revision: Organizer revision used to prevent stale changes.
+  items[].organizerId: Account that organized the event.
+  items[].title: Event title.
+  items[].location: Venue or meeting link.
+  items[].startDate: First date in the event time zone.
+  items[].endDate: Last calendar date in the event time zone.
+  items[].allDay: All-day dates float across viewer time zones.
+  items[].timeZone: Event time zone.
+  items[].recurrence: Repeat pattern, or none.
+  items[].color: Event color.
+  items[].availability: Whether the event blocks the participant's time.
+  items[].startsAt: Inclusive start as Unix milliseconds.
+  items[].endsAt: Exclusive end as Unix milliseconds.
+  items[].response: Organizer, pending, accepted, tentative or declined for the signed-in account.
+  truncated: More matches are available. Narrow the period or filter.
+  selected.id: Event identifier, shared by all occurrences in a series.
+  selected.revision: Organizer revision used to prevent stale changes.
+  selected.organizerId: Account that organized the event.
+  selected.title: Event title.
+  selected.location: Venue or meeting link.
+  selected.startDate: First date in the event time zone.
+  selected.endDate: Last calendar date in the event time zone.
+  selected.allDay: All-day dates float across viewer time zones.
+  selected.timeZone: Event time zone.
+  selected.recurrence: Repeat pattern, or none.
+  selected.color: Event color.
+  selected.availability: Whether the event blocks the participant's time.
+  selected.organizerName: Organizer display name.
+  selected.startTime: Local start, HH:mm.
+  selected.endTime: Local end, HH:mm.
+  selected.description: Agenda or meeting notes.
+  selected.repeatUntil: Last possible start date, or empty for a one-time event.
+  selected.excludedDates[]: Local start dates skipped in the series.
+  selected.guests[].id: Account ID.
+  selected.guests[].name: Guest name.
+  selected.guests[].response: Current guest response.
+actions:
+  reserve:
+    description: Open the same unsaved selection as New event on this date, in the display time zone.
+      This does not reserve time or invite guests until save on recruitment/calendar/event.
+    returns:
+      startDate: "Start date. Value: YYYY-MM-DD, no time or time zone."
+      startTime: "Start time. Value: HH:mm, 24-hour local time."
+      endDate: End date in YYYY-MM-DD. Inclusive for all-day events.
+      endTime: "End time. Value: HH:mm, 24-hour local time."
+      allDay: An all-day selection covers both boundary dates.
+      timeZone: IANA zone of the selected local times.
+  accept:
+    description: Respond accepted to the whole invitation as the signed-in guest.
+    requires:
+      - id
+    returns:
+      id: Event identifier, shared by all occurrences in a series.
+      response: Saved response.
+  tentative:
+    description: Respond tentative to the whole invitation as the signed-in guest.
+    requires:
+      - id
+    returns:
+      id: Event identifier, shared by all occurrences in a series.
+      response: Saved response.
+  decline:
+    description: Respond declined to the whole invitation as the signed-in guest.
+    requires:
+      - id
+    returns:
+      id: Event identifier, shared by all occurrences in a series.
+      response: Saved response.
+  skip:
+    description: Organizer only. Cancel the selected occurrence in a series, keeping other dates.
+    requires:
+      - id
+      - occurrence
+    returns:
+      id: Persisted record identifier.
+  cancel:
+    description: Organizer only. Cancel this entire event or series for every participant.
+    requires:
+      - id
+    returns:
+      id: Persisted record identifier.
+invocation:
+  kind: page
+  target: recruitment
+  route: /calendar
+  handler: recruitment/calendar/schedule
+  default_section: main
+  surface: main
+  navigation: {}

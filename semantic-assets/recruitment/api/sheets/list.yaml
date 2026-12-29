@@ -1,0 +1,100 @@
+type: function
+description: Find spreadsheets the caller owns or can access. Results are ordered by last edit, in
+  pages of 50. Trash contains only workbooks owned by the caller.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    q:
+      type: string
+      description: Case-insensitive title fragment.
+      maxLength: 180
+    scope:
+      type: string
+      description: Default all shows active accessible workbooks.
+      enum:
+        - all
+        - owned
+        - shared
+        - trash
+    offset:
+      type: integer
+      description: Zero-based offset. Add 50 when hasMore is true.
+      minimum: 0
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    items:
+      type: array
+      description: Accessible workbooks.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Workbook identifier, as returned by recruitment/api/sheets/list or create.
+            format: uuid
+          title:
+            type: string
+            description: Workbook title.
+            minLength: 1
+            maxLength: 180
+          ownerId:
+            type: string
+            description: Immutable workspace account ID.
+          ownerName:
+            type: string
+            description: Owner display name.
+          role:
+            type: string
+            description: Access of the signed-in account.
+            enum:
+              - owner
+              - editor
+              - viewer
+          updatedBy:
+            type: string
+            description: Immutable workspace account ID.
+          updatedAt:
+            type: integer
+            description: Last edit, UTC Unix milliseconds.
+          revision:
+            type: integer
+            description: Monotonic workbook revision, shared across tabs and membership changes.
+          cellCount:
+            type: integer
+            description: Number of nonempty or formatted cells across all worksheets.
+          archived:
+            type: boolean
+            description: In owner’s trash. Only the owner can restore.
+        required:
+          - id
+          - title
+          - ownerId
+          - ownerName
+          - role
+          - updatedBy
+          - updatedAt
+          - revision
+          - cellCount
+          - archived
+        additionalProperties: false
+    hasMore:
+      type: boolean
+      description: Another page follows.
+  required:
+    - items
+    - hasMore
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/sheets
+  path_params: []
+  query:
+    - q
+    - scope
+    - offset

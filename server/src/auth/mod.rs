@@ -78,3 +78,15 @@ mod tests {
 }
 
 pub(crate) mod trace_preview;
+
+/// Session-bound browser sockets must satisfy the same approved-account and
+/// same-origin checks as a mutating HTTP request, including on renewal.
+pub(crate) async fn browser_socket(
+    auth: &Auth,
+    headers: &axum::http::HeaderMap,
+    actor: UserId,
+) -> bool {
+    !headers.contains_key("authorization")
+        && api::same_origin(auth, headers)
+        && matches!(api::current_user(auth, headers).await, Ok(Some(user)) if user.id == actor)
+}

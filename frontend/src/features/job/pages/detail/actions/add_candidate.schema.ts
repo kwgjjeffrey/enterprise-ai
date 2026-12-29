@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {channelSourceField} from "@/features/settings/channel-source.schema";
 export const surface = {
   "description": "Add an existing Talent to this open Job. Search to select the same candidate offered by the page.",
-  "route": "/jobs/:id",
+  "route": "/recruitment/jobs/:id",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {

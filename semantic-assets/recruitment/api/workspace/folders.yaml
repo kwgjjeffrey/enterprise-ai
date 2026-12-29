@@ -1,0 +1,44 @@
+type: function
+description: Organize the signed-in user's private Docs tree. Use create with name and optional parentId, rename with folder id and name, move with folder id, file with file id and kind, or remove with folder id. Omitting parentId files at the root. Remove requires moving child folders first and returns contained files to the root. Filing never changes sharing.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    action:
+      type: string
+      description: Operation on the current account's Docs library.
+      enum: [create, rename, move, file, remove]
+    id:
+      type: string
+      format: uuid
+      description: Target folder UUID, or the file UUID for file. Omit for create.
+    kind:
+      type: string
+      description: Editor kind for file only.
+      enum: [document, spreadsheet, taskList]
+    parentId:
+      type: string
+      format: uuid
+      description: Destination folder for create, move or file. Omit to use the root.
+    name:
+      type: string
+      description: Folder name for create or rename. Unique within its parent.
+      maxLength: 120
+  required: [action]
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: The folder or file just organized.
+      format: uuid
+  required: [id]
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: POST
+  path: /api/workspace/folders
+  path_params: []
+  query: []

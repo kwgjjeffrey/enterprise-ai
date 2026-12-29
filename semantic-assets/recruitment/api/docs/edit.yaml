@@ -1,0 +1,78 @@
+type: function
+description: Apply one explicit document change with optimistic concurrency. Read the current
+  revision first. Append adds paragraphs. replaceText requires a unique single-line phrase and
+  preserves surrounding formatting. replace replaces all rich content with plain text. Restore
+  copies a prior version into a new version. Only the owner can archive or reopen. On conflict
+  reread before retrying.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    expectedRevision:
+      type: integer
+      description: Current revision from get.
+      minimum: 1
+    kind:
+      type: string
+      description: Action to apply.
+      enum:
+        - rename
+        - append
+        - replaceText
+        - replace
+        - restore
+        - archive
+        - reopen
+    title:
+      type: string
+      description: New title for rename.
+      maxLength: 180
+    text:
+      type: string
+      description: Text for append, replace or replaceText. Empty string deletes the matched phrase or
+        clears the entire document for replace.
+    find:
+      type: string
+      description: Exact, unique phrase for replaceText, in one text block.
+      maxLength: 4096
+    version:
+      type: integer
+      description: Earlier revision to restore, including title and formatting.
+      minimum: 1
+  required:
+    - id
+    - kind
+    - expectedRevision
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    revision:
+      type: integer
+      description: Monotonic document version.
+      minimum: 1
+    generation:
+      type: integer
+      description: Editing generation. It changes after a full replacement or restoration.
+      minimum: 1
+  required:
+    - id
+    - revision
+    - generation
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/docs/{id}
+  path_params:
+    - id
+  query: []

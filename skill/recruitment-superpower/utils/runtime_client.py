@@ -167,7 +167,7 @@ def _request(action):
             interrupted = True
     with sql_trace.step('ats.skill.sql.runtime'):
         info,settings=ensure_runtime()
-    if interrupted and action.get('operation') == 'action.function':
+    if interrupted and action.get('operation') in ('action.function', 'action.page', 'extension.manage'):
         # The API may have committed before its reply was lost. Never replay an unknown write.
         raise RuntimeError('The runtime restarted during an API operation. Its outcome is unknown; read the actual application state before repeating it.')
     with sqlite3.connect(f'file:{HOME / "runtime.sqlite3"}?mode=ro', uri=True) as database:
@@ -200,7 +200,17 @@ def display(action, output='json'):
         result=request(action)
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         result={'ok':False,'error':{'message':str(error)}}
-    if output == 'yaml':
+    if output == 'reading' and result.get('ok') is True:
+        data = result.get('data')
+        expected = action.get('params', {}).get('path')
+        if (not isinstance(data, dict) or data.get('type') != 'reading'
+                or not isinstance(expected, str) or data.get('path') != expected
+                or not isinstance(data.get('reading'), str)
+                or not data['reading'].startswith(data['path'] + '\n')):
+            print("No matching object reading was returned.", file=sys.stderr)
+            return 1
+        print(data['reading'])
+    elif output == 'yaml':
         from utils.yaml_output import render
         print(render(result), end='')
     else:

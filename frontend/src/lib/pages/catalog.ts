@@ -1,5 +1,5 @@
 import {semanticsPage} from "@/features/semantics/schema";
-import {customPagesPage} from "@/features/pages/schema";
+import {agentAppsPage} from "@/features/pages/schema";
 import type {PageSchema} from "./schema";
 import {surfaceEntries} from "./schema";
 import {viewRoute} from "./routes";
@@ -22,7 +22,15 @@ import {settingsOfficesPage} from "@/features/settings/pages/offices/schema";
 import {settingsChannelSourcesPage} from "@/features/settings/pages/channel-sources/schema";
 import {settingsDepartmentsPage} from "@/features/settings/pages/departments/schema";
 import {videoPage} from "../../features/video/schema";
-export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,settingsDepartmentsPage,settingsChannelSourcesPage,videoPage,semanticsPage,customPagesPage];
+import { docsPage, docPage } from "@/features/docs/schema";
+import { taskListsPage, taskListPage } from "@/features/task-lists/schema";
+import { sheetsPage, workbookPage } from "@/features/sheets/schema";
+import { calendarPage, calendarEventPage } from "@/features/calendar/schema";
+import { peoplePage, personPage } from "@/features/people/schema";
+import { messagesPage, roomPage } from "@/features/messages/schema";
+export const pages:readonly PageSchema[]=[talentListPage,talentCreatePage,talentEditPage,jobsListPage,jobsCreatePage,jobsEditPage,leadsListPage,leadsCreatePage,leadsEditPage,applicationsListPage,jobsDetailPage,leadsDetailPage,talentDetailPage,tasksListPage,settingsOfficesPage,settingsDepartmentsPage,settingsChannelSourcesPage,videoPage,semanticsPage,agentAppsPage,
+  messagesPage,roomPage,peoplePage,personPage,docsPage,docPage,sheetsPage,workbookPage,taskListsPage,taskListPage,calendarPage,calendarEventPage,
+];
 
 export function collectPageRoutes(catalog:readonly PageSchema[]){
  const routes=new Map<string,ScreenId>();

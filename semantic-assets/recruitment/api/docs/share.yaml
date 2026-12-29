@@ -1,0 +1,79 @@
+type: function
+description: The owner can grant a registered account view or edit access, change its role or revoke
+  access. Supply the current accessRevision from get. The owner cannot be removed.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    expectedAccessRevision:
+      type: integer
+      description: Access-list revision last read.
+      minimum: 1
+    userId:
+      type: string
+      description: Target registered account ID.
+    role:
+      type: string
+      description: New access level, or remove to revoke.
+      enum:
+        - viewer
+        - editor
+        - remove
+  required:
+    - id
+    - expectedAccessRevision
+    - userId
+    - role
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Document UUID.
+      format: uuid
+    accessRevision:
+      type: integer
+      description: Current revision of the sharing list.
+      minimum: 1
+    members:
+      type: array
+      description: Current audience, including the owner.
+      items:
+        type: object
+        properties:
+          userId:
+            type: string
+            description: Account ID.
+          name:
+            type: string
+            description: Display name.
+          role:
+            type: string
+            description: Access level.
+            enum:
+              - owner
+              - editor
+              - viewer
+        required:
+          - userId
+          - name
+          - role
+        additionalProperties: false
+  required:
+    - id
+    - accessRevision
+    - members
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/docs/{id}/members
+  path_params:
+    - id
+  query: []

@@ -4,7 +4,7 @@ import {object} from "@/lib/pages/fields";
 import {noteRecord, relatedLeadRecord} from "@/features/lead/record.schema";
 export const surface = {
   "description": "Read communication history and related Leads; add a new Talent note.",
-  "route": "/talent/:id",
+  "route": "/recruitment/talent/:id",
   "mode": "form",
   "query": ["applicationId"],
   "params": object("Editable draft and record location.", {
@@ -60,5 +60,5 @@ export const surface = {
     "notes": {"type": "array", "description": "Loaded communication history including Lead snapshots.", "items": noteRecord},
     "leads": {"type": "array", "description": "Related Lead sources.", "items": relatedLeadRecord}
   }, ["values", "pending", "error", "options", "notes", "leads"]),
-  "aliases": ["/applications/:applicationId/talent/:id", "/talent/:id/applications/:applicationId"]
+  "aliases": ["/recruitment/applications/:applicationId/talent/:id", "/recruitment/talent/:id/applications/:applicationId"]
 } satisfies PageView;

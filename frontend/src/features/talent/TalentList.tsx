@@ -58,7 +58,7 @@ export function TalentList() {
                   <TableCell role="cell"><Skeleton className="h-4 w-32 max-w-full" /></TableCell>
                   <TableCell role="cell"><Skeleton className="h-4 w-28 max-w-full" /></TableCell>
                 </TableRow>) : data?.items.map((candidate) => {
-                  const href = { pathname: "/talent/" + candidate.id, search, hash };
+                  const href = { pathname: "/recruitment/talent/" + candidate.id, search, hash };
                   return <TableRow key={candidate.id} role="row">
                     <CandidateCells candidate={candidate} href={href}/>
                   </TableRow>;

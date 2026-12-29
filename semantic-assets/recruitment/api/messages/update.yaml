@@ -1,0 +1,60 @@
+type: function
+description: Group owners only. Replace the group name and full roster using membersRevision
+  from a fresh conversation read. Newly added members see prior messages, and removed members
+  lose access.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    name:
+      type: string
+      description: Group name. Required for a group, ignored for direct.
+      maxLength: 120
+      minLength: 1
+    memberIds:
+      type: array
+      description: Registered member IDs. The owner is included automatically, up to 100 people total.
+      items:
+        type: string
+        description: Immutable registered account ID.
+        maxLength: 48
+        pattern: ^[a-z0-9][a-z0-9._-]{0,47}$
+      maxItems: 100
+      uniqueItems: true
+    expectedRevision:
+      type: integer
+      description: Group membership and name revision.
+      minimum: 1
+  required:
+    - id
+    - name
+    - memberIds
+    - expectedRevision
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    membersRevision:
+      type: integer
+      description: Group membership and name revision.
+      minimum: 1
+  required:
+    - id
+    - membersRevision
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/messages/{id}
+  path_params:
+    - id
+  query: []

@@ -1,16 +1,21 @@
 import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AssistantRuntimeProvider, ThreadListPrimitive, useExternalStoreRuntime } from "@assistant-ui/react";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { AssistantRuntimeProvider, MessageNotSentError, ThreadListPrimitive, useAuiState, useExternalStoreRuntime } from "@assistant-ui/react";
+import { ChevronDownIcon, Link2, PlusIcon } from "lucide-react";
 import { Thread } from "@/components/assistant-ui/elements/thread.aui";
 import { ThreadList } from "@/components/assistant-ui/elements/thread-list.aui";
 import { Button } from "@/components/ui/button";
 import { CollapsibleRoot, CollapsibleTrigger, CollapsibleContent } from "@/components/assistant-ui/elements/collapsible-root";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { describeAgentPage, pageError, usePageBridge } from "./page-bridge";
 import { invalidateReads } from "@/lib/api";
 import { StructuredPromptInput } from "@/components/assistant-ui/structured-prompt";
-import { LocalPathContext, useChatDraft } from "./draft-context";
+import { LocalPathContext, PromptProjectionContext, useChatDraft } from "./draft-context";
 import { groupToolMessages, imageInput } from './message-content';
+import { useCurrentObject } from "./object-context";
+import { objectDocument, objectTurn, readObjectTurn, readableTitle } from "./semantic-objects";
+import { ReferenceButton, ReferenceInspector } from "./ReferenceInspector";
+import { historyReader, resolveDraft } from "./reference-snapshot";
+import { contextLabel, threadTitle, userText } from "./office-context";
 import { ChatImageAttachmentAdapter } from './image-attachments';
 import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attachment.aui';
 import { DisplayToUserCards } from './DisplayToUserCards';
@@ -32,11 +37,46 @@ function ComposerAgentSelector() {
   );
 }
 
-const threadComponents = { ComposerInput: StructuredPromptInput, ComposerExtra: ComposerAddAttachment, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
+function ComposerContext() {
+  const { pathname, search } = useLocation();
+  const current = useCurrentObject();
+  const draft = useChatDraft();
+  const projection = useContext(PromptProjectionContext);
+  const hasObjects = useAuiState(s => projection?.current?.text === s.composer.text && Boolean(projection.current.fields.length));
+  const label = !hasObjects && contextLabel(describeAgentPage(pathname, search).asset_path);
+  return <>
+    <ComposerAddAttachment />
+    {label && <Button variant="ghost" size="sm" type="button" className="chat-page-context"
+        title={"Reference " + label.toLowerCase()} aria-label={"Reference " + label.toLowerCase()}
+        onClick={() => { const source=current(); if(source)draft.insert(objectDocument(source)); }}>
+      <Link2 aria-hidden="true" size={13} />{label}
+    </Button>}
+  </>;
+}
+function UserText({ text }) {
+  const { references: spans, snapshot, readSnapshot } = useAuiState(s => s.message.metadata.custom) ?? {};
+  if (!spans?.length) return <span className="whitespace-pre-wrap">{text}</span>;
+  let from = 0;
+  const parts = [];
+  for (const span of spans) {
+    const { start, end } = span;
+    parts.push(text.slice(from, start), <ReferenceButton key={start} target={{span, snapshot, readSnapshot, text}} />);
+    from = end;
+  }
+  return <span className="whitespace-pre-wrap">{parts}{text.slice(from)}</span>;
+}
+const threadComponents = { UserText, ComposerInput: StructuredPromptInput, ComposerExtra: ComposerContext, ComposerActions: ComposerAgentSelector, ResultContent: DisplayToUserCards };
 const imageAdapter=new ChatImageAttachmentAdapter();
 
-function toThreadMessage({ id, role, content }) {
-  return { id, role, content };
+function toThreadMessage({ id, role, content, snapshot, readSnapshot }) {
+  if (role !== "user") return {id,role,content};
+  const first = content.find(part => part.type === "text");
+  const projection = first && readObjectTurn(first.text, first.textElements);
+  return {
+    id,role,
+    metadata: {custom: {references: projection?.spans, snapshot, readSnapshot}},
+    content: content.map(part => part.type==="text" ? {...part, text:part === first && projection ? projection.text : userText(part.text)} : part),
+  };
 }
 
 function upsert(messages, entry) {
@@ -49,6 +89,11 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const navigate = useNavigate();
   const pageBridge = usePageBridge();
   const draft = useChatDraft();
+  const projection = useRef(null);
+  const resolving = useRef(null);
+  const objectView = useRef(false);
+  const referenceContext = useRef(false);
+  const readableReferences = useRef(false);
   const [agent, setAgent] = useState(() => {
     const value = new URLSearchParams(location.hash.slice(1)).get('agent');
     return agents.some(({ id }) => id === value) ? value : 'codex';
@@ -61,6 +106,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   const [threads, setThreads] = useState([]);
   const [messages, setMessages] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(Boolean(selected));
+  const [listState, setListState] = useState("loading");
+  const [historyProblem, setHistoryProblem] = useState("");
+  const restoreThread = useRef(selected);
+  const pendingSend = useRef(null);
+  const [draftTransfer, setDraftTransfer] = useState(null);
+  const interrupted = useRef(false);
   const [connection, setConnection] = useState("connecting");
   const [reconnect, setReconnect] = useState(0);
   const [run, setRun] = useState("");
@@ -109,7 +160,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       .filter(Boolean).forEach((element) => observer.observe(element));
     measure();
     return () => observer.disconnect();
-  }, [historyOpen, loadingHistory, run, feedback, threads.length]);
+  }, [historyOpen, loadingHistory, listState, historyProblem, run, feedback, threads.length]);
   useLayoutEffect(() => {
     if (!historyOpen || !historyBrowsing) return;
     const switcher = switcherRef.current;
@@ -165,7 +216,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       const socket = new WebSocket(address);
       socketRef.current = socket;
       let reachedDaemon = false;
-      let restoreThread = selectedRef.current;
+      restoreThread.current = selectedRef.current;
 
       socket.onopen = () => {
         reachedDaemon = true;
@@ -183,7 +234,10 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "page.invoke") {
-          Promise.resolve().then(() => pageBridge?.invoke(event.request))
+          const origin = activeTurn.current && selectedRef.current
+            ? { agent, threadId: selectedRef.current } : undefined;
+          const readingReferences = activeTurn.current === "references";
+          Promise.resolve().then(() => pageBridge?.invoke(event.request, origin, readingReferences))
             .catch(() => pageError("PAGE_ERROR", "The page could not handle the request."))
             .then((result) => {
               if (disposed || socket.readyState !== WebSocket.OPEN) return;
@@ -195,43 +249,65 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
         if (event.type === "ready") {
+          objectView.current = agent === "codex" && event.objectView === true;
+          referenceContext.current = objectView.current && event.referenceContext === true;
+          readableReferences.current = !referenceContext.current || event.referenceText === true;
           setAuthenticating(false);
           setCanSend(event.canSend !== false);
           setImageInputAvailable(event.imageInput===true);
           setPathPickerAvailable(event.localPaths===true);
           setConnection(event.authenticated ? "ready" : "login");
-          if (event.authenticated) setFeedback("");
+          if (event.authenticated) {
+            setListState("loading");
+            setLoadingHistory(Boolean(restoreThread.current));
+            if (!interrupted.current) setFeedback("");
+          }
           if (event.pageBridge && pageBridge) socket.send(JSON.stringify({ type: "page.ready" }));
           if (event.authenticated) socket.send(JSON.stringify({ type: "list" }));
           return;
         }
         if (event.type === "threads") {
-          setThreads(event.threads);
-          if (restoreThread && restoreThread === selectedRef.current && !activeTurn.current) {
-            if (event.threads.some(({ id }) => id === restoreThread)) {
+          setThreads(event.threads.map((item) => ({ ...item, title: readableTitle(threadTitle(item.title)) })));
+          setListState("ready");
+          const target = restoreThread.current;
+          if (target && target === selectedRef.current && !activeTurn.current) {
+            if (event.threads.some(({ id }) => id === target)) {
+              restoreThread.current = "";
+              setHistoryProblem("");
               setMessages([]);
               setLoadingHistory(true);
               socket.send(JSON.stringify({ type: "read", threadId: selectedRef.current }));
             } else {
-              setThread("");
+              // A message link can point to a native conversation on another device.
+              // Keep its locator intact and never substitute an unrelated session.
               setLoadingHistory(false);
+              setHistoryProblem("This conversation is unavailable on this device.");
             }
           }
-          restoreThread = "";
           return;
         }
         if (event.type === "listError") {
-          setLoadingHistory(false);
-          setFeedback(event.message);
+          setListState("error");
+          if (restoreThread.current) {
+            setLoadingHistory(false);
+            setHistoryProblem("Could not load this conversation.");
+          }
           return;
         }
         if (event.type === "historyItem" || event.type === "historyDone" || event.type === "historyError") {
           if (event.threadId !== selectedRef.current) return;
           if (event.type === "historyItem") {
-            setMessages((current) => upsert(current, event.message));
+            const item = event.message;
+            if (item.role === "user" && item.referenceHistory) {
+              item.readSnapshot = historyReader(socket, event.threadId, item.id);
+            }
+            setMessages((current) => upsert(current, item));
           } else {
             setLoadingHistory(false);
-            if (event.type === "historyError") setFeedback(event.message);
+            if (event.type === "historyError") {
+              restoreThread.current = event.threadId;
+              setHistoryProblem(event.message || "Could not load this conversation.");
+            }
           }
           return;
         }
@@ -241,6 +317,26 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           return;
         }
 
+        // A thread ID acknowledges creation/resume, not acceptance of the turn.
+        // Resolve only on output or completion. A pre-turn rejection goes back
+        // through assistant-ui so its original attachments follow the draft.
+        if (pendingSend.current && ["message", "delta", "done", "error"].includes(event.type)) {
+          const pending = pendingSend.current;
+          pendingSend.current = null;
+          if (event.type === "error") {
+            const missing = event.code === "THREAD_UNAVAILABLE" ||
+              event.message === "This ATS conversation could not be found.";
+            if (missing && selectedRef.current) {
+              restoreThread.current = selectedRef.current;
+              setHistoryProblem("This conversation is unavailable on this device.");
+            }
+            pending.reject(new Error(missing ? "Not sent. Your draft was kept." :
+              event.message || "Not sent. Your draft was kept."));
+          } else {
+            pending.resolve();
+            setRun(current => current === "waiting" ? "running" : current);
+          }
+        }
         if (event.type === "thread" && activeTurn.current) {
           setThread(event.id);
         } else if (event.type === "message" && activeTurn.current) {
@@ -268,13 +364,24 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       };
 
       socket.onclose = () => {
+        resolving.current?.abort();
+        objectView.current = false;
+        referenceContext.current = false;
+        readableReferences.current = false;
         setImageInputAvailable(false);
         setPathPickerAvailable(false);
         for(const pending of pathRequests.current.values())pending.reject(new Error('Local connection closed. Choose the file again after reconnecting.'));
         pathRequests.current.clear();
         if (disposed) return;
         setAuthenticating(false);
-        if (activeTurn.current) setFeedback("Connection lost. The response was interrupted.");
+        if (activeTurn.current) {
+          interrupted.current = true;
+          setFeedback(pendingSend.current
+            ? "Connection lost. Check the conversation before sending again."
+            : "Connection lost. The response was interrupted.");
+          pendingSend.current?.resolve();
+          pendingSend.current = null;
+        }
         activeTurn.current = false;
         setRun("");
         setLoadingHistory(false);
@@ -288,6 +395,12 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     connect();
     return () => {
       disposed = true;
+      pendingSend.current?.resolve();
+      pendingSend.current = null;
+      resolving.current?.abort();
+      objectView.current = false;
+      referenceContext.current = false;
+      readableReferences.current = false;
       clearTimeout(retry);
       const socket = socketRef.current;
       if (socket) {
@@ -300,8 +413,13 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }, [daemonUrl, pageBridge, reconnect, agent]);
 
   function selectAgent(id) {
-    if (id === agent || activeTurn.current || loadingHistory) return;
+    if (id === agent || activeTurn.current || resolving.current || loadingHistory) return;
+    projection.current = null;
     runtime.thread.composer.reset();
+    restoreThread.current = "";
+    interrupted.current = false;
+    setHistoryProblem("");
+    setListState("loading");
     setThread('', id);
     setAgent(id);
     setThreads([]);
@@ -317,14 +435,24 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   function selectChat(id) {
-    if (activeTurn.current || loadingHistory) return;
-    runtime.thread.composer.setText("");
-    if (id !== selectedRef.current) {
-      setMessages([]);
-      setThread(id);
-      setLoadingHistory(Boolean(id));
-      if (id) socketRef.current.send(JSON.stringify({ type: "read", threadId: id }));
+    if (activeTurn.current || resolving.current || loadingHistory) return;
+    closeHistory(true);
+    if (id === selectedRef.current && !historyProblem) return;
+    // Only carry a rejected draft into a new chat when the user chooses it.
+    if (!id && historyProblem) {
+      const { text, attachments } = runtime.thread.composer.getState();
+      setDraftTransfer({ target: id, text, attachments });
+    } else {
+      projection.current = null;
     }
+    runtime.thread.composer.reset();
+    interrupted.current = false;
+    restoreThread.current = "";
+    setHistoryProblem("");
+    setMessages([]);
+    setThread(id);
+    setLoadingHistory(Boolean(id));
+    if (id) socketRef.current.send(JSON.stringify({ type: "read", threadId: id }));
     setFeedback("");
   }
 
@@ -334,12 +462,20 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     setHistoryBrowsing(false);
   }
 
+  function refreshHistory() {
+    if (socketRef.current?.readyState !== WebSocket.OPEN) return;
+    setListState("loading");
+    if (restoreThread.current) {
+      if (!interrupted.current) setFeedback("");
+      setLoadingHistory(true);
+    }
+    socketRef.current.send(JSON.stringify({ type: "list" }));
+  }
+
   function openHistory(open) {
     setHistoryOpen(open);
     if (!open) setHistoryBrowsing(false);
-    if (open && socketRef.current?.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify({ type: "list" }));
-    }
+    if (open && listState !== "loading" && !loadingHistory && !historyProblem) refreshHistory();
   }
 
   function expandHistoryForBrowsing() {
@@ -357,26 +493,80 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   }
 
   async function send(message) {
-    const text = message.content.filter((part) => part.type === "text").map((part) => part.text).join("\n").trim();
+    const originalText = message.content.filter(part => part.type === "text").map(part => part.text).join("\n");
+    const text = originalText.trim();
     const socket = socketRef.current;
-    let images;
+    const pageContext = describeAgentPage(window.location.pathname, window.location.search);
+    const threadId = selectedRef.current || null;
+    const draft = projection.current;
+    const controller = new AbortController();
     try {
-      images=imageInput(message);
-      if(images.length&&!imageInputAvailable)throw new Error(`${agentName} does not support images through this connection.`);
-      if ((!text&&!images.length)||!canSend||activeTurn.current||loadingHistory||connection!=="ready"||socket?.readyState!==WebSocket.OPEN)
-        throw new Error('Wait until the conversation is connected and ready to send.');
-    } catch(error){setFeedback(error.message);throw error;}
-    const entry = { id: crypto.randomUUID(), role: "user", content: [...(text?[{ type: "text", text }]:[]),...images.map(image=>({type:'image',image:image.url,filename:image.name}))] };
-    socket.send(JSON.stringify({ type: "send", threadId: selectedRef.current || null, text, images,
-      pageContext: describeAgentPage(window.location.pathname, window.location.search), userId,
-    }));
-    activeTurn.current = true;
-    setMessages((current) => [...current, entry]);
-    setFeedback("");
-    setRun("running");
+      if (threadId && (historyProblem || restoreThread.current))
+        throw new Error("Not sent. Retry the conversation or start a new chat.");
+      const images = imageInput(message);
+      if (images.length && !imageInputAvailable)
+        throw new Error(`${agentName} does not support images through this connection.`);
+      if ((!text && !images.length) || !canSend || activeTurn.current || resolving.current || loadingHistory ||
+          connection !== "ready" || socket?.readyState !== WebSocket.OPEN)
+        throw new Error("Wait until the conversation is connected and ready to send.");
+      let input, resolved;
+      if (draft?.fields.length) {
+        if (draft.text.trim() !== text) throw new Error("Your draft changed. Check the references before retrying.");
+        resolving.current = controller;
+        setFeedback("");
+        setRun("preparing");
+        resolved = await resolveDraft(draft.fields, controller.signal, readableReferences.current);
+        if (controller.signal.aborted || socket !== socketRef.current || socket.readyState !== WebSocket.OPEN ||
+            threadId !== (selectedRef.current || null))
+          throw new Error("The connection changed. Review the draft and try again.");
+        input = objectTurn(draft.text, draft.fields, resolved.references, objectView.current, referenceContext.current, resolved.readings);
+      } else {
+        input = { text };
+      }
+      const entry = { id: crypto.randomUUID(), role: "user",
+        snapshot: input.references && {...resolved, page: pageContext?.asset_path},
+        content: [
+        ...(text ? [{ type: "text", text: input.text, textElements: input.textElements }] : []),
+        ...images.map(image => ({ type: "image", image: image.url, filename: image.name })),
+      ] };
+      socket.send(JSON.stringify({ type: "send", threadId, ...input, images, pageContext, userId }));
+      projection.current = null;
+      activeTurn.current = input.mentions?.length ? "references" : "plain";
+      setMessages(current => [...current, entry]);
+      setFeedback("");
+      interrupted.current = false;
+      if (resolving.current === controller) resolving.current = null;
+      setRun("waiting");
+      try {
+        await new Promise((resolve, reject) => { pendingSend.current = { resolve, reject }; });
+      } catch (error) {
+        setMessages(current => current.filter(item => item.id !== entry.id));
+        projection.current = draft;
+        if (selectedRef.current && threadId !== selectedRef.current) {
+          // thread/start succeeded but turn/start failed. Its composer has
+          // already replaced the one that submitted this message.
+          setDraftTransfer({
+            target: selectedRef.current,
+            text: draft?.text ?? originalText,
+            attachments: message.attachments ?? [],
+          });
+        }
+        throw error;
+      }
+    } catch (error) {
+      if (resolving.current === controller) setRun("");
+      const reason = error.status === 409 ? "A reference changed. Remove it and select the passage again."
+        : error.status === 403 || error.status === 404 ? "A reference is no longer available. Remove it to continue."
+        : error.message;
+      setFeedback(controller.signal.aborted ? "Not sent. Your draft was kept." : reason);
+      throw new MessageNotSentError();
+    } finally {
+      if (resolving.current === controller) resolving.current = null;
+    }
   }
 
   async function stop() {
+    if (resolving.current) { resolving.current.abort(); return; }
     if (run === "stopping" || socketRef.current?.readyState !== WebSocket.OPEN) return;
     socketRef.current.send(JSON.stringify({ type: "stop" }));
     setRun("stopping");
@@ -402,6 +592,22 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     },
   });
 
+  // assistant-ui creates a new composer when its native thread ID changes.
+  useEffect(() => {
+    if (!draftTransfer || draftTransfer.target !== selected) return;
+    setDraftTransfer(null);
+    const composer = runtime.thread.composer;
+    composer.setText(draftTransfer.text);
+    for (const { file, name, type, contentType, content } of draftTransfer.attachments) {
+      // A completed upload already contains the image. Reuse it without
+      // creating a second, short-lived blob URL for the outgoing preview.
+      const image = content?.length ? { name, type, contentType, content } : file;
+      composer.addAttachment(image).catch(() => {
+        setFeedback("Could not restore an image. Attach it again before sending.");
+      });
+    }
+  }, [selected, runtime, draftTransfer]);
+
   const connectionLabel = {
     connecting: "Connecting",
     offline: "Local daemon offline",
@@ -411,12 +617,14 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
 
   const ready = connection === "ready";
   const sessionTitle = threads.find(({ id }) => id === selected)?.title
-    || messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text
-    || (selected ? "Conversation" : "New chat");
+    || readableTitle(userText(messages.find(({ role }) => role === "user")?.content.find(({ type }) => type === "text")?.text ?? ""))
+    || (loadingHistory ? "Loading conversation…" : historyProblem ? "Conversation unavailable" : selected ? "Conversation" : "New chat");
   const switchingDisabled = Boolean(run) || loadingHistory;
   return (
     <AssistantRuntimeProvider runtime={runtime}>
+      <ReferenceInspector readable={readableReferences}>
       <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: agentSwitchingAvailable }}>
+      <PromptProjectionContext.Provider value={projection}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
       <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen} data-history-open={historyOpen}
         data-history-browsing={historyOpen && historyBrowsing}
@@ -454,12 +662,23 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       </header>
       <CollapsibleContent className="chat-history-panel">
         <section className="chat-history" aria-label="Conversations" onWheel={browseAfterWheel}
+          onClick={(event) => {
+            if (!switchingDisabled && event.target.closest('[data-slot="aui_thread-list-item-trigger"]')) closeHistory(true);
+          }}
           onFocusCapture={(event) => {
             const item = event.target.closest('[data-slot="aui_thread-list-item-trigger"]');
             if (item && item.getBoundingClientRect().bottom > switcherRef.current.getBoundingClientRect().bottom) expandHistoryForBrowsing();
           }}
           onScrollCapture={(event) => { if (event.target.scrollTop > 0) expandHistoryForBrowsing(); }}>
-          {threads.length === 0 && <p className="chat-help">No conversations yet.</p>}
+          {threads.length === 0 && listState === "loading" && !loadingHistory &&
+            <p className="chat-help" role="status">Loading conversations…</p>}
+          {threads.length === 0 && historyProblem && !loadingHistory &&
+            <p className="chat-help">The selected conversation could not be loaded.</p>}
+          {listState === "error" && !historyProblem && <p className="chat-help" role="alert">
+            Could not load conversations. <Button variant="link" size="sm" onClick={refreshHistory}>Retry</Button>
+          </p>}
+          {threads.length === 0 && listState === "ready" && !selected && !run &&
+            <p className="chat-help">No conversations yet.</p>}
           {switchingDisabled && <p className="chat-help" role="status">{run ? "Wait for the response to finish before switching." : "Loading conversation…"}</p>}
           <ThreadList disabled={switchingDisabled} showNew={false} />
         </section>
@@ -480,7 +699,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           {connection === "offline" && (
             <>
               <h2>Connect {agentName}</h2>
-              <p className="chat-help">Start the local daemon to chat with your Agent.</p>
+              <p className="chat-help">Start the local agent, then allow this site to access your local network if the browser asks.</p>
               {setup}
             </>
           )}
@@ -503,11 +722,22 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
           <div className="chat-connect-agent"><ComposerAgentSelector /></div>
         </section>
       )}
-      {(feedback || run === "stopping") && (
-        <p className="chat-feedback" role="status">{run === "stopping" ? "Stopping…" : feedback}</p>
+      {ready && historyProblem && !loadingHistory ? (
+        <div className="chat-feedback" role="alert">
+          {historyProblem} {feedback}
+          <div className="flex gap-1">
+            <Button variant="outline" size="sm" onClick={refreshHistory}>Retry</Button>
+            <Button variant="ghost" size="sm" onClick={() => selectChat("")}>Start a new chat</Button>
+          </div>
+        </div>
+      ) : (feedback || run && run !== "running") && (
+        <p className="chat-feedback" role="status">{run === "stopping" ? "Stopping…" :
+          feedback || (run === "preparing" ? "Checking references…" : `Waiting for ${agentName}…`)}</p>
       )}
       </LocalPathContext.Provider>
+      </PromptProjectionContext.Provider>
       </AgentSelectionContext.Provider>
+      </ReferenceInspector>
     </AssistantRuntimeProvider>
   );
 }

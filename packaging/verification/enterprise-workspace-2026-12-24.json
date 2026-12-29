@@ -1,0 +1,322 @@
+{
+  "verifiedAt": "2026-12-24T18:43:02+00:00",
+  "sourceCommit": "b3c225f8874bd080385b6a6b60aa02e53693c1f5",
+  "release": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "name": "enterprise-office-b3c225f88",
+    "serverCommit": "6043a550630688c0efaeeeb4f47971a9396ef787",
+    "migrations": "0037 through 0043",
+    "runnerCommit": "f0646fad69e66342eee361fdb7657abbe6470783",
+    "sha256": {
+      "ats-server": "99bcaad535a1594a498723f5bc04fdd8ddf5704b9e4a2597022ef843bb0a0d46",
+      "page-runner/index.html": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+      "web/index.html": "82a775d3f5beba73766e621ca2c3d598084ba817c05c771ba3e6036d27581e64"
+    },
+    "stagedFilesVerified": 976,
+    "activation": "deploy/aliyun/activate-recruitment.sh",
+    "health": "HTTP 200, authenticated routes reject anonymous requests, embedded Semantics healthy"
+  },
+  "semantics": {
+    "pages": 10,
+    "functions": 41,
+    "publisher": "deploy/aliyun/semantics.py",
+    "publications": [
+      {
+        "sourceCommit": "c8585fa233dd33e198d694ba7535599f573aa241",
+        "selectedFiles": 50,
+        "unchanged": {
+          "appRelease": "/opt/recruitment/releases/static-resource-tree-85ee2eb",
+          "appPid": "3899357",
+          "appBinary": "75e8368c0230dbcb82816cf56134deb7b437e24a3ba423bc13d03d208c3a6474",
+          "appWeb": "50f38d960d6efd0a997b681b920f34e586f5f9ad0780853666b4a34bc6998681",
+          "runner": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+          "semBinary": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+          "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+        },
+        "release": "/opt/semantics/releases/metadata-c8585fa233dd33e198d694ba7535599f573aa241-f7bd681e4620",
+        "published": true,
+        "elapsedSeconds": 9.387,
+        "build": [],
+        "restarted": [],
+        "replay": {
+          "published": false,
+          "changed": [],
+          "build": [],
+          "restart": [],
+          "noOp": true,
+          "elapsedSeconds": 1.333
+        }
+      },
+      {
+        "sourceCommit": "a258b00ec4175fe5cd30613a566148b2f3c0c642",
+        "selectedFiles": 2,
+        "unchanged": {
+          "appRelease": "/opt/recruitment/releases/enterprise-sync-a258b00ec",
+          "appPid": "1159186",
+          "appBinary": "99bcaad535a1594a498723f5bc04fdd8ddf5704b9e4a2597022ef843bb0a0d46",
+          "appWeb": "4d4206d2a9d3d2aed33b54b8a0034d770860b015394f2df8b88b3ac6ded26be6",
+          "runner": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+          "semBinary": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+          "semWeb": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+        },
+        "release": "/opt/semantics/releases/metadata-a258b00ec4175fe5cd30613a566148b2f3c0c642-4b49a3119844",
+        "published": true,
+        "elapsedSeconds": 6.964,
+        "build": [],
+        "restarted": [],
+        "replay": {
+          "published": false,
+          "changed": [],
+          "build": [],
+          "restart": [],
+          "noOp": true,
+          "elapsedSeconds": 0.851
+        }
+      }
+    ],
+    "lastPublication": "The second publication updated the workbook and added editor presence. No definitions changed in the subsequent frontend release."
+  },
+  "local": {
+    "frontend": {
+      "typescript": "passed",
+      "tests": {
+        "office": 27,
+        "pages": 15,
+        "components": 8,
+        "prompts": 13
+      },
+      "componentAudit": {
+        "jsxModules": 118,
+        "motherFiles": 15
+      },
+      "productionBuild": "passed from Git archive"
+    },
+    "rust": {
+      "workspaceTestsPassed": 96,
+      "optInLiveTlsTest": "passed separately against both production domains",
+      "rustfmt": "passed",
+      "clippy": "Passed with warnings denied outside ats-daemon. The unchanged signed client has 12 existing diagnostics with warnings denied."
+    },
+    "office": {
+      "runId": "20261224T181443Z-1644ae01",
+      "passed": 19,
+      "assertions": 381,
+      "cases": [
+        "ats.office.calendar.api",
+        "ats.office.calendar.gui",
+        "ats.office.messages.api",
+        "ats.office.messages.gui",
+        "ats.office.docs.gui",
+        "ats.office.docs.api",
+        "ats.office.people.api",
+        "ats.office.people.gui",
+        "ats.office.sheets.api",
+        "ats.office.sheets.concurrency",
+        "ats.office.sheets.controls",
+        "ats.office.sheets.gui",
+        "ats.office.sheets.links",
+        "ats.office.sheets.presence",
+        "ats.office.sheets.recovery",
+        "ats.office.sheets.scale",
+        "ats.office.sheets.startup",
+        "ats.office.workspace.loading",
+        "ats.office.workspace.recovery"
+      ]
+    },
+    "recruitingSharedControls": {
+      "runId": "20261224T181558Z-a43a4801",
+      "passed": 2,
+      "assertions": 83,
+      "cases": [
+        "ats.recruiting.application.menu.gui",
+        "ats.recruiting.departments.gui"
+      ]
+    },
+    "signedClient": {
+      "channelVersion": "0.2.64",
+      "skillVersion": "0.2.63",
+      "runtimeVersion": "0.2.27",
+      "provider": "Codex App Server",
+      "language": "Chinese",
+      "testData": "Isolated local accounts and records",
+      "checked": [
+        "Read chat history and quote a message as the assistant and as the account holder. Reopen the same thread and verify the peer lacks the private locator.",
+        "Replace a phrase and append a paragraph in the active document.",
+        "Write a formula to the selected cell on the second sheet, read 324, preserve the same address on the first sheet.",
+        "Move a meeting by 30 minutes, change the room and preserve guests and duration."
+      ]
+    },
+    "sheetMeasurementsMs": {
+      "Writes before cursor bursts": 1575.98,
+      "Writes during cursor bursts": 1599.87,
+      "Create and persist 100,000 cells": 881.51,
+      "Navigate to 100,000 cells through first calculated total": 1328.32,
+      "Submit one cell through saved response and recalculation": 41.63,
+      "Read changed cells since the opening snapshot": 3.32,
+      "Jump to the 10,000th computed row": 23.08
+    },
+    "signInEntry": {
+      "method": "Compress each local asset referenced directly by index.html separately with gzip level 6. Same build flags. This excludes the authenticated app and does not measure bytes on the wire.",
+      "before": {
+        "sourceCommit": "a258b00ec4175fe5cd30613a566148b2f3c0c642",
+        "files": 6,
+        "bytes": 1919733,
+        "gzipLevel6Bytes": 520679
+      },
+      "after": {
+        "sourceCommit": "b3c225f8874bd080385b6a6b60aa02e53693c1f5",
+        "files": 4,
+        "bytes": 860915,
+        "gzipLevel6Bytes": 200678
+      }
+    },
+    "optimizedOffice": {
+      "profile": "cargo build --release --locked -p ats-server, local PostgreSQL 17.12 with fsync, full_page_writes and synchronous_commit on",
+      "serverSha256": "374e30ce9145525cdc9bb5be5657c69226e7f04a9be54dfcfaac4bc7c61dacea",
+      "frontendSha256": "82a775d3f5beba73766e621ca2c3d598084ba817c05c771ba3e6036d27581e64",
+      "runId": "20261224T184132Z-c330e58f",
+      "passed": 20,
+      "assertions": 395,
+      "cases": [
+        "ats.office.calendar.api",
+        "ats.office.calendar.gui",
+        "ats.office.messages.api",
+        "ats.office.messages.gui",
+        "ats.office.docs.gui",
+        "ats.office.docs.api",
+        "ats.office.people.api",
+        "ats.office.people.gui",
+        "ats.office.sheets.api",
+        "ats.office.sheets.concurrency",
+        "ats.office.sheets.controls",
+        "ats.office.sheets.gui",
+        "ats.office.sheets.links",
+        "ats.office.sheets.presence",
+        "ats.office.sheets.recovery",
+        "ats.office.sheets.scale",
+        "ats.office.sheets.startup",
+        "ats.office.workspace.concurrency",
+        "ats.office.workspace.loading",
+        "ats.office.workspace.recovery"
+      ],
+      "sheetMeasurementMs": {
+        "Create and persist 100,000 cells": 650.3,
+        "Navigate to 100,000 cells through first calculated total": 825.81,
+        "Submit one cell through saved response and recalculation": 49.6,
+        "Read changed cells since the opening snapshot": 2.47,
+        "Jump to the 10,000th computed row": 15.62
+      }
+    },
+    "mixedWrites": {
+      "caseId": "ats.office.workspace.concurrency",
+      "setup": "Same optimized local profile. Each run has one browser observer, 16 additional writers, 12 rounds, 64 parallel requests per round, 192 HTTP writes per app. Each request is measured through response body decoding. Each p95 is calculated from one run.",
+      "observations": "Sequential message positions and complete paged history, merged Yjs snapshot equals projected text, all disjoint edits persisted, last guest choices retained, browser received all four topics on one socket. After timing, replays preserved state and each 16-person same-cell race produced one winner and 15 HTTP 409 conflicts. No test-owned rows remained.",
+      "runs": [
+        {
+          "id": "20261224T184048Z-8aca2c71",
+          "p95Ms": {
+            "messages": 26.85,
+            "docs": 22.06,
+            "sheets": 19.42,
+            "calendar": 18.02
+          },
+          "timedRoundsMs": 278.27
+        },
+        {
+          "id": "20261224T184050Z-398c97fc",
+          "p95Ms": {
+            "messages": 25.29,
+            "docs": 21.07,
+            "sheets": 18.22,
+            "calendar": 17.07
+          },
+          "timedRoundsMs": 266.94
+        },
+        {
+          "id": "20261224T184052Z-189d23f8",
+          "p95Ms": {
+            "messages": 21.23,
+            "docs": 19.26,
+            "sheets": 17.5,
+            "calendar": 16.57
+          },
+          "timedRoundsMs": 262.07
+        },
+        {
+          "id": "20261224T184053Z-e552e48d",
+          "p95Ms": {
+            "messages": 22.7,
+            "docs": 21.46,
+            "sheets": 17.88,
+            "calendar": 17.06
+          },
+          "timedRoundsMs": 263.23
+        },
+        {
+          "id": "20261224T184055Z-fd7d563f",
+          "p95Ms": {
+            "messages": 25.02,
+            "docs": 20.63,
+            "sheets": 18.32,
+            "calendar": 16.08
+          },
+          "timedRoundsMs": 267.22
+        }
+      ],
+      "medianP95Ms": {
+        "messages": 25.02,
+        "docs": 21.07,
+        "sheets": 18.22,
+        "calendar": 17.06
+      }
+    }
+  },
+  "production": {
+    "browser": "Chrome with certificate validation, disposable profiles and two synthetic accounts",
+    "checks": [
+      "Signed-out guard, app switcher and six visible apps across two domains, people search, denied admin write, 51 discoverable assets.",
+      "Group send and quote, two simultaneous document edits and convergence, save and reload, editor withdrawal.",
+      "Bidirectional spreadsheet selections across tabs, calculation and reload, mobile display, revocation.",
+      "Guest response, organizer authorization, refresh, limited SQL discovery and empty authorized preview."
+    ],
+    "definitionsInspected": [
+      "sheets/workbook",
+      "api/sheets/range",
+      "api/sheets/presence",
+      "docs/document",
+      "messages/conversation",
+      "calendar/schedule",
+      "people/profile"
+    ],
+    "signedClient": "Scripted native Page calls with a temporary authorized grant. Read the quoted chat, append to the document, write and verify a formula, check editor presence, update the event venue. Model prompts were tested separately in the isolated environment.",
+    "twoBrowserObservationsMs": {
+      "First message to second browser": 339,
+      "Concurrent edit to mutual visibility": 829,
+      "Calculated value in both browsers": 303,
+      "Two independent selections visible both ways": 820
+    },
+    "coldSheet": {
+      "direct": {
+        "navigationToResultMs": 2620,
+        "wasmRequestToResultMs": 1669,
+        "result": 100
+      },
+      "systemProxy": {
+        "navigationToResultMs": 72812,
+        "wasmRequestToResultMs": 56662,
+        "result": 100
+      },
+      "delayedDirect": {
+        "navigationToResultMs": 19840,
+        "wasmRequestToResultMs": 18941,
+        "result": 100
+      },
+      "artificialDelayCheck": "The browser still showed the pending display after 17.6 seconds. The formula resolved after the download resumed."
+    },
+    "retirement": "Zero remaining synthetic accounts, rooms, documents, workbooks, events, event receipts, active sessions, authorization codes, grants or access projection rows.",
+    "limitations": [
+      "Single-run observations include network and browser overhead. They do not establish a production SLA or concurrent capacity.",
+      "The service volume was 98% full with about 1 GiB available. No previous release or backup was removed."
+    ]
+  }
+}

@@ -34,6 +34,13 @@ pub async fn persist(conn: &mut PgConnection, config: &Configuration) -> Result<
     Ok(())
 }
 
+pub async fn has_people(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<bool> {
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM org_people WHERE department_id=$1)")
+        .bind(id)
+        .fetch_one(conn)
+        .await
+}
+
 pub async fn referenced(conn: &mut PgConnection, id: Uuid) -> sqlx::Result<bool> {
     sqlx::query_scalar(
         "SELECT EXISTS(SELECT 1 FROM jobs WHERE (department_ref->'fullPath') @> $1::jsonb)",

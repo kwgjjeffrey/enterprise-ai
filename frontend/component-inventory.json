@@ -10,6 +10,61 @@
       "./components/ui/button"
     ]
   },
+  "src/Workspace.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AccessCenter",
+      "AccountMenu",
+      "AppControls",
+      "AppSwitcher",
+      "AssistantPanel",
+      "Button",
+      "ChatDraftContext.Provider",
+      "ChevronRight",
+      "CreateMenu",
+      "DocsIntent.Provider",
+      "DocsVisit.Provider",
+      "DraftGuard",
+      "Icon",
+      "Link",
+      "Navigate",
+      "OfficeHeader",
+      "PageAgentActions",
+      "PageBridgeContext.Provider",
+      "PageTransition.Provider",
+      "PanelLeftClose",
+      "PanelLeftOpen",
+      "PanelRight",
+      "PanelRightClose",
+      "Permissions",
+      "PortablePage",
+      "Profile",
+      "Route",
+      "Routes",
+      "SemanticObjectScope",
+      "SemanticPageAccess",
+      "Suspense",
+      "View",
+      "WorkspaceSkeleton",
+      "a",
+      "aside",
+      "div",
+      "h1",
+      "header",
+      "main",
+      "nav",
+      "p",
+      "screens.semantics",
+      "span"
+    ],
+    "imports": [
+      "./components/create-menu",
+      "./features/job/schema",
+      "./features/talent/schema",
+      "@/components/ui/button",
+      "@/components/workspace-skeleton"
+    ]
+  },
   "src/components/assistant-ui/elements/attachment.aui.jsx": {
     "source": "assistant-ui media/chat integration",
     "controls": [
@@ -463,13 +518,19 @@
       "Combobox.Item",
       "Combobox.List",
       "Combobox.Root",
+      "HitIcon",
+      "Icon",
+      "PersonAvatar",
       "Popover.Popup",
       "Popover.Portal",
       "Popover.Positioner",
       "Popover.Root",
+      "Search",
+      "X",
       "div",
       "p",
-      "span"
+      "span",
+      "time"
     ],
     "imports": [
       "@/components/ui/button",
@@ -487,6 +548,7 @@
       "Input",
       "NodeViewWrapper",
       "PromptEditorState.Provider",
+      "ReferenceButton",
       "SemanticMentionPicker",
       "X",
       "div",
@@ -511,6 +573,81 @@
     "imports": [
       "@/components/ui/button"
     ]
+  },
+  "src/components/office-references/InlineBody.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Fragment",
+      "a",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/components/office-references/InlineComposer.tsx": {
+    "source": "business composition",
+    "controls": [
+      "InlinePicker",
+      "RichText",
+      "Textarea",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/textarea"
+    ]
+  },
+  "src/components/office-references/Picker.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Picker"
+    ],
+    "imports": [
+      "@/components/assistant-ui/semantic-mention"
+    ]
+  },
+  "src/components/office-references/PreviewDialog.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogTitle",
+      "Link",
+      "ReferenceContent",
+      "div",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/components/office-references/RichText.tsx": {
+    "source": "business composition",
+    "controls": [
+      "EditorContent",
+      "span"
+    ],
+    "imports": []
+  },
+  "src/components/office-references/preview.tsx": {
+    "source": "business composition",
+    "controls": [
+      "OpenReference.Provider",
+      "PreviewDialog",
+      "Suspense"
+    ],
+    "imports": []
+  },
+  "src/components/office-references/useInlinePicker.tsx": {
+    "source": "business composition",
+    "controls": [
+      "InlinePicker"
+    ],
+    "imports": []
   },
   "src/components/omni/auto.tsx": {
     "source": "omni-builder mother / declared host adapter",
@@ -1384,7 +1521,7 @@
       "CardContent",
       "CardHeader",
       "CardTitle",
-      "ScanFace",
+      "Grid2X2",
       "TracePreviewConnection",
       "a",
       "h1",
@@ -1395,6 +1532,132 @@
     "imports": [
       "@/components/ui/button",
       "@/components/ui/card"
+    ]
+  },
+  "src/features/calendar/Calendar.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "ChevronLeft",
+      "ChevronRight",
+      "DateNavigator",
+      "DaySummary",
+      "EventDetails",
+      "EventEditor",
+      "Filters",
+      "FullCalendar",
+      "Plus",
+      "RefreshCw",
+      "Repeat2",
+      "Search",
+      "SemanticControl",
+      "SlidersHorizontal",
+      "X",
+      "ZoneField",
+      "aside",
+      "div",
+      "h1",
+      "h2",
+      "header",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/calendar"
+    ]
+  },
+  "src/features/calendar/EventDetails.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AlignLeft",
+      "Button",
+      "CalendarDays",
+      "Check",
+      "Clock3",
+      "Download",
+      "Link2",
+      "MapPin",
+      "Pencil",
+      "RefreshCw",
+      "Repeat2",
+      "Trash2",
+      "UsersRound",
+      "X",
+      "a",
+      "div",
+      "footer",
+      "h2",
+      "h3",
+      "header",
+      "li",
+      "p",
+      "section",
+      "small",
+      "span",
+      "ul"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/calendar/EventEditor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AlertCircle",
+      "Button",
+      "CalendarCheck2",
+      "Check",
+      "Clock3",
+      "RefreshCw",
+      "SemanticControl",
+      "X",
+      "ZoneField",
+      "div",
+      "footer",
+      "form",
+      "h2",
+      "header",
+      "label",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/calendar/ZoneField.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Check",
+      "ChevronDown",
+      "Combobox.Empty",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.ItemIndicator",
+      "Combobox.List",
+      "Combobox.Popup",
+      "Combobox.Portal",
+      "Combobox.Positioner",
+      "Combobox.Root",
+      "Combobox.Trigger",
+      "Globe2",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/portal",
+      "@base-ui/react/combobox"
     ]
   },
   "src/features/chat/AssistantPanel.jsx": {
@@ -1424,9 +1687,14 @@
       "CollapsibleContent",
       "CollapsibleRoot",
       "CollapsibleTrigger",
+      "ComposerAddAttachment",
       "ComposerAgentSelector",
+      "Link2",
       "LocalPathContext.Provider",
       "PlusIcon",
+      "PromptProjectionContext.Provider",
+      "ReferenceButton",
+      "ReferenceInspector",
       "Select",
       "SelectContent",
       "SelectItem",
@@ -1482,10 +1750,473 @@
       "@assistant-ui/react"
     ]
   },
+  "src/features/chat/ReferenceContent.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Calculator",
+      "CalendarBusy",
+      "Cell",
+      "Message",
+      "Paperclip",
+      "RecordFields",
+      "Sheet",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "TaskPreview",
+      "Workbook",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "h3",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/table"
+    ]
+  },
+  "src/features/chat/ReferenceInspector.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "CheckboxGroup",
+      "ChevronDown",
+      "Collapsible.Panel",
+      "Collapsible.Root",
+      "Collapsible.Trigger",
+      "Copy",
+      "DeveloperDetails",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "Info",
+      "Inspect.Provider",
+      "InspectorBody",
+      "ReferenceContent",
+      "ReferenceText",
+      "code",
+      "div",
+      "h3",
+      "h4",
+      "p",
+      "pre",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/field-controls",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@base-ui/react/collapsible"
+    ]
+  },
   "src/features/chat/draft-context.tsx": {
     "source": "business composition",
     "controls": [],
     "imports": []
+  },
+  "src/features/chat/object-context.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ObjectContext.Provider",
+      "ReferencePreviews"
+    ],
+    "imports": [
+      "@/components/office-references/preview"
+    ]
+  },
+  "src/features/docs/BlockMenu.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "Choice",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "Example",
+      "Popover.Popup",
+      "Popover.Portal",
+      "Popover.Positioner",
+      "Popover.Root",
+      "Tooltip",
+      "TooltipContent",
+      "TooltipTrigger",
+      "b",
+      "blockquote",
+      "br",
+      "code",
+      "div",
+      "em",
+      "hr",
+      "kbd",
+      "li",
+      "o.icon",
+      "ol",
+      "pre",
+      "s",
+      "section",
+      "span",
+      "strong",
+      "u",
+      "ul"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/ui/button",
+      "@/components/ui/tooltip",
+      "@base-ui/react/combobox",
+      "@base-ui/react/popover"
+    ]
+  },
+  "src/features/docs/BlockPicker.tsx": {
+    "source": "business composition",
+    "controls": [
+      "BlockMenu",
+      "Button",
+      "CirclePlus",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogTitle",
+      "Icon",
+      "Plus",
+      "SemanticControl",
+      "Sources",
+      "Tabs",
+      "div",
+      "p",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/navigation",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/features/docs/Docs.tsx": {
+    "source": "business composition",
+    "controls": [
+      "DocumentLibrary",
+      "DocumentScreen",
+      "p"
+    ],
+    "imports": []
+  },
+  "src/features/docs/Document.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Archive",
+      "ArrowLeft",
+      "Avatar",
+      "BubbleMenu",
+      "Button",
+      "Check",
+      "CloudCheck",
+      "CloudOff",
+      "CommentForm",
+      "CommentsPanel",
+      "CopyLink",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "DocField",
+      "Download",
+      "EditorContent",
+      "Ellipsis",
+      "Eye",
+      "FloatingMenu",
+      "History",
+      "HistoryPanel",
+      "InsertBlock",
+      "Link",
+      "ListTree",
+      "LoaderCircle",
+      "MessageSquare",
+      "OpenLinkedBlock.Provider",
+      "PanelHeader",
+      "Pencil",
+      "Plus",
+      "Popover",
+      "PopoverContent",
+      "PopoverTrigger",
+      "Printer",
+      "ReadyDocument",
+      "SelectionTools",
+      "Share2",
+      "SharePanel",
+      "Sparkles",
+      "TextCursorInput",
+      "Toolbar",
+      "article",
+      "aside",
+      "div",
+      "form",
+      "h1",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/office-references/model",
+      "@/components/office-references/useInlinePicker",
+      "@/components/omni/people-source",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/popover"
+    ]
+  },
+  "src/features/docs/FirstPage.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "Button",
+      "CloudOff",
+      "LoaderCircle",
+      "Textarea",
+      "article",
+      "div",
+      "h1",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/textarea"
+    ]
+  },
+  "src/features/docs/Library.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "ArrowRight",
+      "Button",
+      "ChevronRight",
+      "DocumentRow",
+      "FileSpreadsheet",
+      "FileText",
+      "FirstPage",
+      "Folder",
+      "FolderOpen",
+      "Icon",
+      "ImportSpreadsheet",
+      "ImportTasks",
+      "LibraryTree",
+      "Link",
+      "ListChecks",
+      "LoaderCircle",
+      "RotateCcw",
+      "SemanticControl",
+      "div",
+      "h1",
+      "nav",
+      "p",
+      "section",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "../sheets/schema",
+      "../task-lists/schema",
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/docs/LibraryTree.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ChevronRight",
+      "CirclePlus",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogTitle",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+      "Ellipsis",
+      "FileSpreadsheet",
+      "FileText",
+      "Folder",
+      "FolderDialog",
+      "FolderInput",
+      "FolderPlus",
+      "Icon",
+      "Library",
+      "ListChecks",
+      "PanelLeft",
+      "Pencil",
+      "Search",
+      "SemanticControl",
+      "Trash2",
+      "Tree",
+      "X",
+      "aside",
+      "div",
+      "form",
+      "kbd",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/dropdown-menu"
+    ]
+  },
+  "src/features/docs/LinkedEditor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Component",
+      "Dialog",
+      "DialogContent",
+      "DialogTitle",
+      "NativeEditor",
+      "div",
+      "p"
+    ],
+    "imports": [
+      "../sheets/schema",
+      "../task-lists/schema",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/features/docs/blocks.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowUpRight",
+      "Button",
+      "ChevronDown",
+      "Icon",
+      "Maximize2",
+      "NodeViewWrapper",
+      "Preview",
+      "ReferenceContent",
+      "RefreshCw",
+      "X",
+      "a",
+      "div",
+      "header",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/docs/panels.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Avatar",
+      "Button",
+      "Check",
+      "ChevronLeft",
+      "ChevronRight",
+      "CommentForm",
+      "CopyLink",
+      "CornerUpLeft",
+      "DateStamp",
+      "DocField",
+      "History",
+      "InlineBody",
+      "InlineComposer",
+      "Link2",
+      "LoadError",
+      "MessageSquare",
+      "SemanticControl",
+      "X",
+      "a",
+      "article",
+      "blockquote",
+      "div",
+      "form",
+      "h2",
+      "h3",
+      "label",
+      "p",
+      "small",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "@/components/office-references/InlineBody",
+      "@/components/office-references/InlineComposer",
+      "@/components/office-references/model",
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/docs/toolbar.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Bold",
+      "Button",
+      "Code",
+      "CodeXml",
+      "Columns3",
+      "Eraser",
+      "Italic",
+      "Link2",
+      "Link2Off",
+      "List",
+      "ListChecks",
+      "ListOrdered",
+      "Minus",
+      "Popover",
+      "PopoverContent",
+      "PopoverTrigger",
+      "Quote",
+      "Redo2",
+      "Rows3",
+      "Select",
+      "SelectContent",
+      "SelectItem",
+      "SelectTrigger",
+      "SelectValue",
+      "Strikethrough",
+      "Table2",
+      "TableTools",
+      "TextCursorInput",
+      "Tool",
+      "Trash2",
+      "Underline",
+      "Undo2",
+      "div",
+      "i",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/ui/select",
+      "@/components/ui/button",
+      "@/components/ui/popover"
+    ]
   },
   "src/features/job/Jobs.tsx": {
     "source": "business composition",
@@ -1650,21 +2381,419 @@
       "@/components/workflow"
     ]
   },
-  "src/features/pages/CustomPages.tsx": {
+  "src/features/messages/ChatMenu.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Bell",
+      "BellOff",
+      "ContextMenu.Popup",
+      "ContextMenu.Portal",
+      "ContextMenu.Positioner",
+      "DropdownMenuItem",
+      "Pin",
+      "PinOff"
+    ],
+    "imports": [
+      "@/components/ui/dropdown-menu",
+      "@base-ui/react/context-menu"
+    ]
+  },
+  "src/features/messages/Conversation.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowDown",
+      "ArrowUp",
+      "Button",
+      "Chat",
+      "ChevronDown",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
+      "EmojiButton",
+      "FileText",
+      "FindInChat",
+      "Fragment",
+      "ImageAttachment",
+      "InlineComposer",
+      "Input",
+      "Link",
+      "ListChecks",
+      "MessageRow",
+      "MessagesSquare",
+      "Paperclip",
+      "PendingMessage",
+      "PersonAvatar",
+      "RoomHeader",
+      "SendHorizontal",
+      "Sparkles",
+      "X",
+      "div",
+      "form",
+      "h2",
+      "header",
+      "i",
+      "p",
+      "section",
+      "small",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/office-references/InlineComposer",
+      "@/components/office-references/model",
+      "@/components/omni/people-source",
+      "@/components/ui/button",
+      "@/components/ui/dropdown-menu",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/messages/EmojiButton.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "EmojiPicker",
+      "Picker",
+      "Popover",
+      "PopoverContent",
+      "PopoverTrigger",
+      "Smile",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/popover"
+    ]
+  },
+  "src/features/messages/FindInChat.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ChevronDown",
+      "ChevronUp",
+      "Highlight",
+      "Search",
+      "SemanticControl",
+      "X",
+      "div",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/messages/GroupDialog.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "Checkbox",
+      "CircleX",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogTitle",
+      "Fragment",
+      "GroupDialog",
+      "PersonAvatar",
+      "Search",
+      "SemanticControl",
+      "X",
+      "div",
+      "footer",
+      "form",
+      "label",
+      "p",
+      "section",
+      "small",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/field-controls",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/features/messages/GroupSettings.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "ChevronDown",
+      "ChevronRight",
+      "CircleMinus",
+      "GroupDialog",
+      "Link",
+      "Minus",
+      "Pencil",
+      "PersonAvatar",
+      "Plus",
+      "Search",
+      "SemanticControl",
+      "Switch",
+      "X",
+      "aside",
+      "div",
+      "form",
+      "h3",
+      "label",
+      "p",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/ui",
+      "@/components/semantic-control",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/messages/ImageAttachment.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "Preview",
+      "a",
+      "img",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/features/messages/Inbox.tsx": {
+    "source": "business composition",
+    "controls": [
+      "BellOff",
+      "Button",
+      "ChatLink",
+      "ChatMenuPopup",
+      "CirclePlus",
+      "Contact",
+      "ContextMenu.Root",
+      "ContextMenu.Trigger",
+      "Highlight",
+      "Link",
+      "PersonAvatar",
+      "Pin",
+      "Recent",
+      "RoomIcon",
+      "RoomPreferences",
+      "Search",
+      "SemanticControl",
+      "X",
+      "aside",
+      "b",
+      "div",
+      "h3",
+      "header",
+      "kbd",
+      "mark",
+      "p",
+      "small",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "@/components/omni/people-source",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@base-ui/react/context-menu"
+    ]
+  },
+  "src/features/messages/MessageRow.tsx": {
     "source": "business composition",
     "controls": [
       "ArrowUpRight",
+      "Bot",
       "Button",
+      "ChatMenuPopup",
+      "Check",
+      "CheckCheck",
+      "Checkbox",
+      "ContextMenu.Root",
+      "ContextMenu.Trigger",
+      "Copy",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogTitle",
+      "Download",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
+      "Ellipsis",
       "FileText",
-      "FolderOpen",
+      "ImageAttachment",
+      "InlineBody",
+      "InlineComposer",
       "Link",
+      "Link2",
+      "ListChecks",
+      "Pencil",
+      "PersonAvatar",
+      "Popover",
+      "PopoverContent",
+      "PopoverTrigger",
+      "ReferencePreviews",
+      "Reply",
+      "SmilePlus",
+      "Sparkles",
+      "Undo2",
+      "a",
+      "article",
+      "div",
+      "form",
+      "p",
+      "small",
+      "span",
+      "strong",
+      "time"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/office-references/InlineBody",
+      "@/components/office-references/InlineComposer",
+      "@/components/office-references/model",
+      "@/components/office-references/preview",
+      "@/components/omni/field-controls",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/dropdown-menu",
+      "@/components/ui/popover",
+      "@base-ui/react/context-menu"
+    ]
+  },
+  "src/features/messages/Messages.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Conversation",
+      "Inbox",
+      "Messaging.Provider",
+      "NewGroup",
+      "div",
+      "p"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/omni/people-source"
+    ]
+  },
+  "src/features/messages/PendingMessage.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "CircleAlert",
+      "Clock3",
+      "FileText",
+      "ImageAttachment",
+      "InlineBody",
+      "LoaderCircle",
+      "article",
+      "div",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "@/components/office-references/InlineBody",
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/messages/RoomHeader.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "Button",
+      "ChevronDown",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
+      "Ellipsis",
+      "GroupSettings",
+      "Info",
+      "Link",
+      "PersonAvatar",
+      "RoomInfo",
+      "RoomPreferences",
+      "Search",
+      "UsersRound",
+      "b",
+      "div",
+      "h2",
+      "header",
+      "small",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/people-source",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/dropdown-menu"
+    ]
+  },
+  "src/features/pages/AgentApps.tsx": {
+    "source": "business composition",
+    "controls": [
+      "AppActions",
+      "AppDetailView",
+      "ArrowLeft",
+      "Blocks",
+      "Button",
+      "Check",
+      "Checkbox",
+      "ChevronRight",
+      "Copy",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "Directory",
+      "Glyph",
+      "Icon",
+      "Input",
+      "Link",
+      "NewApp",
+      "Plus",
+      "RefreshCw",
+      "Search",
+      "Sparkles",
+      "Textarea",
       "WorkspaceSkeleton",
+      "article",
       "div",
       "h1",
       "h2",
       "header",
+      "label",
       "li",
+      "nav",
       "p",
+      "pre",
       "section",
       "small",
       "span",
@@ -1672,8 +2801,52 @@
       "ul"
     ],
     "imports": [
+      "./schema",
+      "@/components/omni/field-controls",
       "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/input",
+      "@/components/ui/textarea",
       "@/components/workspace-skeleton"
+    ]
+  },
+  "src/features/pages/AppActions.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "Copy",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogHeader",
+      "DialogTitle",
+      "Icon",
+      "LocalPreview",
+      "PageAgentActions",
+      "PreviewDialog",
+      "RefreshCw",
+      "Share2",
+      "ShareDialog",
+      "Tabs",
+      "TabsContent",
+      "TabsList",
+      "TabsTrigger",
+      "Textarea",
+      "code",
+      "details",
+      "div",
+      "label",
+      "p",
+      "pre",
+      "span",
+      "summary"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/tabs",
+      "@/components/ui/textarea"
     ]
   },
   "src/features/pages/PageAgentActions.tsx": {
@@ -1697,6 +2870,59 @@
     ],
     "imports": [
       "@/components/workspace-skeleton"
+    ]
+  },
+  "src/features/people/People.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "ArrowUpRight",
+      "Building2",
+      "Button",
+      "CalendarDays",
+      "ChevronLeft",
+      "ChevronRight",
+      "ContactRound",
+      "DirectoryView",
+      "Icon",
+      "Link",
+      "Mail",
+      "MapPin",
+      "MessageCircle",
+      "Pencil",
+      "PersonAvatar",
+      "Profile",
+      "SchemaForm",
+      "Search",
+      "SemanticControl",
+      "Settings2",
+      "Tree",
+      "a",
+      "article",
+      "aside",
+      "dd",
+      "div",
+      "dl",
+      "dt",
+      "footer",
+      "h1",
+      "h2",
+      "h3",
+      "header",
+      "p",
+      "section",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/office-references/preview",
+      "@/components/omni/department-source",
+      "@/components/omni/people-source",
+      "@/components/schema-fields",
+      "@/components/semantic-control",
+      "@/components/ui/button"
     ]
   },
   "src/features/semantics/Access.tsx": {
@@ -1912,6 +3138,194 @@
       "@/components/ui/button"
     ]
   },
+  "src/features/sheets/Dialogs.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogTitle",
+      "Pencil",
+      "SemanticControl",
+      "Sharing",
+      "UserRound",
+      "code",
+      "div",
+      "form",
+      "label",
+      "p",
+      "section",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog"
+    ]
+  },
+  "src/features/sheets/FormulaEditor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "ChevronDown",
+      "CircleAlert",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "FunctionList",
+      "Popover.Popup",
+      "Popover.Portal",
+      "Popover.Positioner",
+      "Popover.Root",
+      "Search",
+      "X",
+      "code",
+      "div",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@base-ui/react/combobox",
+      "@base-ui/react/popover"
+    ]
+  },
+  "src/features/sheets/Grid.tsx": {
+    "source": "business composition",
+    "controls": [
+      "CellContent",
+      "CellEditor",
+      "ColumnTitle",
+      "DataGrid",
+      "GridContext.Provider",
+      "ReferenceContext.Provider",
+      "SemanticControl",
+      "SourceContext.Provider",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control"
+    ]
+  },
+  "src/features/sheets/Import.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogTitle",
+      "Input",
+      "LoaderCircle",
+      "Upload",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/sheets/Sheets.tsx": {
+    "source": "business composition",
+    "controls": [
+      "DocumentLibrary",
+      "Link",
+      "Workbook",
+      "div"
+    ],
+    "imports": [
+      "./schema"
+    ]
+  },
+  "src/features/sheets/Toolbar.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "ChevronDown",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+      "Icon",
+      "Input",
+      "PaintBucket",
+      "SemanticControl",
+      "Tool",
+      "div",
+      "small",
+      "span"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dropdown-menu",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/sheets/Workbook.tsx": {
+    "source": "business composition",
+    "controls": [
+      "ArrowLeft",
+      "Button",
+      "Check",
+      "ChevronDown",
+      "CircleAlert",
+      "CloudCheck",
+      "Download",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+      "Ellipsis",
+      "FileSpreadsheet",
+      "FileText",
+      "Find",
+      "FormulaBar",
+      "Grid",
+      "Link",
+      "Link2",
+      "LoaderCircle",
+      "Pencil",
+      "Plus",
+      "RotateCw",
+      "Stats",
+      "Tabs",
+      "Toolbar",
+      "Trash2",
+      "UserPlus",
+      "UsersRound",
+      "WorkbookDialog",
+      "WorkbookView",
+      "X",
+      "div",
+      "footer",
+      "header",
+      "section",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/navigation",
+      "@/components/ui/button",
+      "@/components/ui/dropdown-menu"
+    ]
+  },
   "src/features/talent/CandidateCells.tsx": {
     "source": "business composition",
     "controls": [
@@ -2066,6 +3480,157 @@
       "@/components/ui/button"
     ]
   },
+  "src/features/task-lists/Cells.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Chip",
+      "Combobox.Input",
+      "Combobox.Item",
+      "Combobox.List",
+      "Combobox.Root",
+      "IdentityPicker",
+      "InlineValue",
+      "Input",
+      "Person",
+      "PersonAvatar",
+      "Popover",
+      "PopoverContent",
+      "PopoverTitle",
+      "PopoverTrigger",
+      "Select",
+      "SelectContent",
+      "SelectItem",
+      "SelectTrigger",
+      "SemanticControl",
+      "div",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/input",
+      "@/components/ui/popover",
+      "@/components/ui/select",
+      "@base-ui/react/combobox"
+    ]
+  },
+  "src/features/task-lists/Dialogs.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Cell",
+      "Chip",
+      "Dialog",
+      "DialogContent",
+      "DialogFooter",
+      "DialogTitle",
+      "FieldSettings",
+      "Input",
+      "Plus",
+      "SemanticControl",
+      "Trash2",
+      "div",
+      "label",
+      "p",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "./schema",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/task-lists/Editor.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Archive",
+      "ArrowDown",
+      "ArrowUp",
+      "Button",
+      "Cell",
+      "ChevronDown",
+      "Columns3",
+      "Download",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuItem",
+      "DropdownMenuTrigger",
+      "EditDialog",
+      "Ellipsis",
+      "Icon",
+      "ListChecks",
+      "Plus",
+      "Popover",
+      "PopoverContent",
+      "PopoverTitle",
+      "PopoverTrigger",
+      "PortalRootProvider",
+      "SemanticControl",
+      "Table",
+      "TableBody",
+      "TableCell",
+      "TableHead",
+      "TableHeader",
+      "TableRow",
+      "TaskRow",
+      "TaskView",
+      "Trash2",
+      "Users",
+      "ViewSettings",
+      "div",
+      "h1",
+      "header",
+      "p",
+      "span"
+    ],
+    "imports": [
+      "@/components/omni/portal",
+      "@/components/semantic-control",
+      "@/components/ui/button",
+      "@/components/ui/dropdown-menu",
+      "@/components/ui/popover",
+      "@/components/ui/table"
+    ]
+  },
+  "src/features/task-lists/Import.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Dialog",
+      "DialogClose",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogTitle",
+      "DialogTrigger",
+      "Input",
+      "ListPlus",
+      "p"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/input"
+    ]
+  },
+  "src/features/task-lists/TaskLists.tsx": {
+    "source": "business composition",
+    "controls": [
+      "DocumentLibrary",
+      "Link",
+      "TaskEditor",
+      "div"
+    ],
+    "imports": [
+      "./schema"
+    ]
+  },
   "src/features/video/VideoInterview.tsx": {
     "source": "business composition",
     "controls": [
@@ -2114,6 +3679,64 @@
       "@/components/ui/input"
     ]
   },
+  "src/features/workspace/Applications.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Check",
+      "ChevronsUpDown",
+      "Dialog",
+      "DialogContent",
+      "DialogDescription",
+      "DialogFooter",
+      "DialogHeader",
+      "DialogTitle",
+      "DropdownMenu",
+      "DropdownMenuContent",
+      "DropdownMenuGroup",
+      "DropdownMenuItem",
+      "DropdownMenuLabel",
+      "DropdownMenuSeparator",
+      "DropdownMenuTrigger",
+      "Glyph",
+      "Grid2X2",
+      "Icon",
+      "Link",
+      "div",
+      "i",
+      "small",
+      "span",
+      "strong"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/ui/dialog",
+      "@/components/ui/dropdown-menu"
+    ]
+  },
+  "src/features/workspace/OfficeHeader.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "Sparkles",
+      "div",
+      "span"
+    ],
+    "imports": [
+      "@/components/ui/button"
+    ]
+  },
+  "src/features/workspace/PersonAvatar.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Avatar",
+      "AvatarFallback",
+      "AvatarImage"
+    ],
+    "imports": [
+      "@/components/ui/avatar"
+    ]
+  },
   "src/lib/pages/view-failure.tsx": {
     "source": "business composition",
     "controls": [],
@@ -2121,75 +3744,33 @@
       "./schema"
     ]
   },
+  "src/lib/screen.tsx": {
+    "source": "business composition",
+    "controls": [
+      "Button",
+      "View",
+      "WorkspaceSkeleton",
+      "div"
+    ],
+    "imports": [
+      "@/components/ui/button",
+      "@/components/workspace-skeleton"
+    ]
+  },
   "src/main.tsx": {
     "source": "business composition",
     "controls": [
-      "AccessCenter",
-      "AccountMenu",
       "AgentConnect",
-      "ApplicationList",
-      "AssistantPanel",
       "AuthGate",
-      "BrowserRouter",
-      "Button",
-      "ChannelSources",
-      "ChatDraftContext.Provider",
-      "ChevronRight",
-      "CreateMenu",
-      "CustomPages",
-      "Departments",
-      "EditJob",
-      "EditLead",
-      "EditTalent",
-      "FileText",
-      "Icon",
-      "JobDetail",
-      "JobList",
-      "LeadDetail",
-      "LeadList",
-      "Link",
-      "MyTasks",
-      "Navigate",
-      "PageAgentActions",
-      "PageBridgeContext.Provider",
-      "PanelLeftClose",
-      "PanelLeftOpen",
-      "PanelRight",
-      "PanelRightClose",
-      "PortablePage",
       "PortalRootProvider",
       "Route",
+      "RouterProvider",
       "Routes",
-      "ScanFace",
-      "Screen",
-      "SemanticPageAccess",
-      "SemanticsScreen",
-      "Settings",
-      "Suspense",
-      "TalentDetail",
-      "TalentList",
       "VideoEntry",
-      "Workspace",
-      "WorkspaceSkeleton",
-      "a",
-      "aside",
-      "div",
-      "header",
-      "main",
-      "nav",
-      "p",
-      "small",
-      "span",
-      "strong"
+      "Workspace"
     ],
     "imports": [
-      "./components/create-menu",
-      "./components/omni/portal",
-      "./features/job/schema",
-      "./features/talent/schema",
-      "./features/video/schema",
-      "@/components/ui/button",
-      "@/components/workspace-skeleton"
+      "@/components/omni/portal"
     ]
   }
 }

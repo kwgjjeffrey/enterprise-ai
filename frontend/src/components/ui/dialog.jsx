@@ -9,7 +9,19 @@ import { XIcon } from "lucide-react"
 function Dialog({
   ...props
 }) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  // Omni options can be mounted in the dialog's own portal. An Escape
+  // consumed by their listbox closes only that layer and returns focus to
+  // the trigger, even when the option library uses a document listener.
+  function onOpenChange(open, details) {
+    const target = details.event?.target
+    if (!open && details.reason === "escape-key" && target instanceof Element &&
+        target.closest('[role="listbox"]')) {
+      details.cancel()
+      return
+    }
+    props.onOpenChange?.(open, details)
+  }
+  return <DialogPrimitive.Root data-slot="dialog" {...props} onOpenChange={onOpenChange} />
 }
 
 function DialogTrigger({
@@ -88,7 +100,7 @@ function DialogContent({
 }
 
 function DialogHeader({
-  className,
+  className = "",
   ...props
 }) {
   return (
@@ -101,7 +113,7 @@ function DialogHeader({
 }
 
 function DialogFooter({
-  className,
+  className = "",
   showCloseButton = false,
   children,
   ...props
@@ -110,7 +122,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "flex flex-wrap items-center justify-end gap-2",
         className
       )}
       {...props}
@@ -126,7 +138,7 @@ function DialogFooter({
 }
 
 function DialogTitle({
-  className,
+  className = "",
   ...props
 }) {
   return (
@@ -142,7 +154,7 @@ function DialogTitle({
 }
 
 function DialogDescription({
-  className,
+  className = "",
   ...props
 }) {
   return (

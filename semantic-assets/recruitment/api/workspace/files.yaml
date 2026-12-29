@@ -1,0 +1,124 @@
+type: function
+description: Search the Docs library across collaborative text documents, spreadsheets and task lists. Use kind with id to open the matching editor. Search includes document bodies, task titles and all file titles.
+effect: read
+inputSchema:
+  type: object
+  properties:
+    folderId:
+      type: string
+      description: Only list direct contents of this private folder. Omit to list all accessible files.
+      format: uuid
+    q:
+      type: string
+      description: Case insensitive search text.
+      maxLength: 180
+    kind:
+      type: string
+      description: File type filter.
+      enum: [all, document, spreadsheet, taskList]
+    scope:
+      type: string
+      description: Access or archive filter.
+      enum: [all, mine, shared, archived]
+    offset:
+      type: integer
+      description: Number of files to skip in the combined list.
+      minimum: 0
+      maximum: 1000000
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    folders:
+      type: array
+      description: Personal Docs folders in name order.
+      items:
+        type: object
+        properties:
+          id:
+            type: string
+            description: Folder UUID.
+          name:
+            type: string
+            description: Folder display name.
+          parentId:
+            type: [string, 'null']
+            description: Parent folder UUID or null for a root folder.
+        required: [id, name, parentId]
+        additionalProperties: false
+    types:
+      type: array
+      description: File types visible to this account.
+      items:
+        type: string
+        description: A readable file type.
+        enum: [document, spreadsheet, taskList]
+    creatable:
+      type: array
+      description: File types this account may create.
+      items:
+        type: string
+        description: A creatable file type.
+        enum: [document, spreadsheet, taskList]
+    items:
+      type: array
+      description: Up to 50 accessible files in descending edit order.
+      items:
+        type: object
+        properties:
+          kind:
+            type: string
+            description: Use recruitment/docs/document for document, recruitment/sheets/workbook for spreadsheet or recruitment/task-lists/editor for taskList.
+            enum: [document, spreadsheet, taskList]
+          id:
+            type: string
+            description: File UUID in this editor.
+          title:
+            type: string
+            description: File title.
+          ownerId:
+            type: string
+            description: Owner account ID.
+          ownerName:
+            type: string
+            description: Owner name.
+          role:
+            type: string
+            description: Current account's role.
+            enum: [owner, editor, viewer]
+          updatedBy:
+            type: string
+            description: Last editor account ID.
+          updatedAt:
+            type: integer
+            description: Last change in Unix milliseconds.
+          revision:
+            type: integer
+            description: Current revision.
+          archived:
+            type: boolean
+            description: Whether the owner archived the file.
+          excerpt:
+            type: string
+            description: Opening text for documents, task count for task lists, empty for spreadsheets.
+          folderId:
+            type: [string, 'null']
+            description: Personal folder UUID or null if unfiled.
+          cellCount:
+            type: integer
+            description: Cells with data or formatting for spreadsheets, zero for documents.
+        required: [kind, id, title, ownerId, ownerName, role, updatedBy, updatedAt, revision, archived, excerpt, cellCount, folderId]
+        additionalProperties: false
+    more:
+      type: boolean
+      description: Another page is available at offset plus 50.
+  required: [items, more, types, creatable, folders]
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/workspace/files
+  path_params: []
+  query: [q, kind, scope, offset, folderId]

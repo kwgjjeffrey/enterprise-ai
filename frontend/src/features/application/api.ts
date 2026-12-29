@@ -16,7 +16,7 @@ export type Application = ApplicationSummary & {
   stageHistory: { id: number; fromStage: string | null; toStage: string; changedAt: number }[];
 };
 export const stageLabel = (stage: Stage) => stages.find(({ value }) => value === stage)?.label ?? stage;
-export const applicationPath = (talentId: string, applicationId: string) => `/applications/${applicationId}/talent/${talentId}`;
+export const applicationPath = (talentId: string, applicationId: string) => `/recruitment/applications/${applicationId}/talent/${talentId}`;
 
 export type ApplicationListItem = ApplicationSummary & { candidate: import("../talent/api").TalentSummary };
 export type JobPipeline = { jobId: string; jobTitle: string; department: string; jobStatus: string; active: number; archived: number; stages: Record<Stage, number> };
@@ -32,7 +32,7 @@ export function applicationListPath(jobId: string, filter = "all_active") {
   const query = new URLSearchParams({jobId});
   if (filter === "archived") query.set("status","archived");
   else if (filter !== "all_active") query.set("stage",filter);
-  return "/applications?" + query;
+  return "/recruitment/applications?" + query;
 }
 
 export type ActivityCounts=Record<import("../activity/api").ActivityTab,number>;

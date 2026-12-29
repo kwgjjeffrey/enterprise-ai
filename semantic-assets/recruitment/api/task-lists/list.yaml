@@ -1,0 +1,61 @@
+type: function
+description: Find accessible, unarchived task list files by title. Up to 50 per page.
+effect: read
+inputSchema:
+  type: object
+  description: Task list parameters.
+  properties:
+    q:
+      type: string
+      description: Title fragment.
+    offset:
+      type: integer
+      description: Number of matches to skip.
+  required: []
+  additionalProperties: false
+outputSchema:
+  type: object
+  description: Search results.
+  properties:
+    items:
+      type: array
+      description: Task lists.
+      items:
+        type: object
+        description: File.
+        properties:
+          id:
+            type: string
+            description: Task list file ID.
+            format: uuid
+          title:
+            type: string
+            description: Task list title.
+          revision:
+            type: integer
+            description: Saved revision of the file.
+          role:
+            type: string
+            description: Your file access level.
+        required:
+          - id
+          - title
+          - revision
+          - role
+        additionalProperties: false
+    more:
+      type: boolean
+      description: Read another page by increasing offset by 50.
+  required:
+    - items
+    - more
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: GET
+  path: /api/task-lists
+  path_params: []
+  query:
+    - q
+    - offset

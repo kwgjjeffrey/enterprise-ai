@@ -3,7 +3,7 @@ import type {PageView} from "@/lib/pages/schema";
 import {object} from "@/lib/pages/fields";
 export const surface = {
   "description": "Manage shared office locations. Names must be unique within their parent. Save explicitly to update interview scheduling choices.",
-  "route": "/settings",
+  "route": "/recruitment/settings",
   "mode": "form",
   "query": [],
   "params": object("Editable draft and record location.", {

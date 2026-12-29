@@ -49,7 +49,7 @@ async fn launch(
             "Select a scheduled remote interview.",
         ))?;
     Ok(Json(
-        serde_json::json!({"id":id,"url":format!("/interviews/{id}")}),
+        serde_json::json!({"id":id,"url":format!("/recruitment/interviews/{id}")}),
     ))
 }
 async fn host_session(

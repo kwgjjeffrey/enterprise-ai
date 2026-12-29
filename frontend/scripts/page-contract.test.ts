@@ -8,7 +8,7 @@ import{jobDetailPage}from'../src/features/job/schema';
 import{createPageBridge,bindingKey,describePage,describeAgentPage,type PageRequest}from'../src/features/chat/page-bridge';
 import{pageUrl}from'../src/lib/pages/navigation';
 const id='11111111-1111-4111-8111-111111111111',app='22222222-2222-4222-8222-222222222222';
-Object.defineProperty(globalThis,'window',{configurable:true,value:{location:{origin:'https://app.example',pathname:'/talent',search:''},setTimeout,clearTimeout}});
+Object.defineProperty(globalThis,'window',{configurable:true,value:{location:{origin:'https://app.example',pathname:'/recruitment/talent',search:''},setTimeout,clearTimeout}});
 test('manual and Agent filters share validation, resets and URL state',()=>{
  const view=talentListPage.views.main,initial=readParams(view,new URLSearchParams('location=London%2C+UK&page=3'));
  const result=accept(view,initial,{availability:'open',minExperience:7});assert.equal(result.page,1);assert.equal(result.location,'London, UK');assert.deepEqual(readParams(view,queryFor(view,result)),result);
@@ -35,9 +35,9 @@ test('partial resume edits preserve omitted sections and array clearing remains 
  assert.doesNotThrow(()=>assertSubmission(view,minimal));assert.deepEqual((minimal.resume as any).experience,[]);
 });
 test('real pages have separate identities while profile tabs and action editors stay distinct',()=>{
- const cases=[['/talent','',talentListPage.asset_path,'main',undefined],['/talent/new','',talentCreatePage.asset_path,'main',undefined],[`/talent/${id}`,'',candidatePage.asset_path,'resume',undefined],[`/applications/${app}/talent/${id}`,'?tab=test',candidatePage.asset_path,'test',undefined],[`/applications/${app}/talent/${id}`,'?tab=interview&editor=interview',candidatePage.asset_path,'interview','record_feedback'],[`/jobs/${id}`,'?panel=add_candidate',jobDetailPage.asset_path,'main','add_candidate']]as const;
+ const cases=[['/recruitment/talent','',talentListPage.asset_path,'main',undefined],['/recruitment/talent/new','',talentCreatePage.asset_path,'main',undefined],[`/recruitment/talent/${id}`,'',candidatePage.asset_path,'resume',undefined],[`/recruitment/applications/${app}/talent/${id}`,'?tab=test',candidatePage.asset_path,'test',undefined],[`/recruitment/applications/${app}/talent/${id}`,'?tab=interview&editor=interview',candidatePage.asset_path,'interview','record_feedback'],[`/recruitment/jobs/${id}`,'?panel=add_candidate',jobDetailPage.asset_path,'main','add_candidate']]as const;
  for(const [path,query,asset,view,editor]of cases){const found=describePage(path,query);assert.equal(found.asset_path,asset,path+query);assert.equal(found.view,view);assert.equal(found.editor,editor);}
- assert(!Object.hasOwn(candidatePage.views,'record_test'));assert(Object.hasOwn(candidatePage.editors!,'record_test'));assert(pageRoutes.some(route=>route.path==='/jobs/:id'));
+ assert(!Object.hasOwn(candidatePage.views,'record_test'));assert(Object.hasOwn(candidatePage.editors!,'record_test'));assert(pageRoutes.some(route=>route.path==='/recruitment/jobs/:id'));
 });
 test('business pages own their sections; outputs are concise meanings and forms are pages',()=>{
  const files=pagePublications(candidatePage),talent=files['recruitment/talent/detail']as any,application=files['recruitment/applications/detail']as any;
@@ -49,8 +49,8 @@ test('business pages own their sections; outputs are concise meanings and forms 
  const form=files['recruitment/applications/detail/forms/record_test']as any;assert(form.params.score);assert.equal(form.parent.asset_path,'recruitment/applications/detail');
  const list=pagePublications(talentListPage)[talentListPage.asset_path]as any;assert.equal(typeof list.returns['items[].education[].school'],'string');assert.match(list.params.location.choices,/Invoke this page/);
  for(const page of pages)if(!page.browser_only)for(const doc of Object.values(pagePublications(page))){const json=JSON.stringify(doc);for(const key of ['display_name','views','maxLength','pattern','additionalProperties','stageHistory'])assert(!json.includes('"'+key+'"'));}
- assert.equal(describeAgentPage(`/applications/${app}/talent/${id}`,'?tab=test').asset_path,'recruitment/applications/detail');
- assert.equal(describeAgentPage(`/talent/${id}`,'?tab=notes').asset_path,'recruitment/talent/detail');
+ assert.equal(describeAgentPage(`/recruitment/applications/${app}/talent/${id}`,'?tab=test').asset_path,'recruitment/applications/detail');
+ assert.equal(describeAgentPage(`/recruitment/talent/${id}`,'?tab=notes').asset_path,'recruitment/talent/detail');
 });
 test('actions reuse actual controlled drafts and expose feedback separately',()=>{
  const form=candidatePage.editors!.record_test.form,values={...defaults(form),id,applicationId:app,score:81};
@@ -59,19 +59,19 @@ test('actions reuse actual controlled drafts and expose feedback separately',()=
 });
 test('explicit asset, action owner, real route and originating tab are checked independently',async()=>{
  const bridge=createPageBridge(()=>{});
- const request:PageRequest={asset_path:'recruitment/applications/detail/forms/record_test',view:'test',method:'apply_params',params:{id,applicationId:app,action:'record_test',submit:false},target:{origin:'https://app.example',route:'/applications/:applicationId/talent/:id',handler:candidatePage.invocation.handler}};
+ const request:PageRequest={asset_path:'recruitment/applications/detail/forms/record_test',view:'test',method:'apply_params',params:{id,applicationId:app,action:'record_test',submit:false},target:{origin:'https://app.example',route:'/recruitment/applications/:applicationId/talent/:id',handler:candidatePage.invocation.handler}};
  let seen:any;
- bridge.register(bindingKey(candidatePage.asset_path,'record_test',`/applications/${app}/talent/${id}`),message=>{seen=message;return{ok:true,asset_path:candidatePage.asset_path,view:'test',params:{},state:{values:{status:'passed',score:81}}};});
+ bridge.register(bindingKey(candidatePage.asset_path,'record_test',`/recruitment/applications/${app}/talent/${id}`),message=>{seen=message;return{ok:true,asset_path:candidatePage.asset_path,view:'test',params:{},state:{values:{status:'passed',score:81}}};});
  const result=await bridge.invoke(request);assert(result.ok);assert.equal(result.asset_path,request.asset_path);assert.equal(seen.editor,'record_test');assert.equal((await bridge.invoke({...request,view:'offer'})).ok,false);assert.equal((await bridge.invoke({...request,asset_path:'recruitment/talent/detail'})).ok,false);assert.equal((await bridge.invoke({...request,target:{...request.target,origin:'https://foreign.example'}})).ok,false);
 });
 test('Talent observations expose explicit menu edits while keeping selected-Application identity private',async()=>{
- const previous={...window.location};Object.assign(window.location,{pathname:`/talent/${id}`,search:''});
+ const previous={...window.location};Object.assign(window.location,{pathname:`/recruitment/talent/${id}`,search:''});
  const bridge=createPageBridge(()=>{});
- const request:PageRequest={asset_path:candidatePage.asset_path,view:'resume',method:'get_state',params:{},target:{origin:'https://app.example',route:'/talent/:id',handler:candidatePage.invocation.handler}};
+ const request:PageRequest={asset_path:candidatePage.asset_path,view:'resume',method:'get_state',params:{},target:{origin:'https://app.example',route:'/recruitment/talent/:id',handler:candidatePage.invocation.handler}};
  const record={name:'Candidate',phoneE164:'+15550000000',email:null,location:'London',availability:'open',tags:[],headline:'Engineer',company:'Company',experienceYears:8,resume:{summary:'',skills:[],experience:[],education:[]}};
- bridge.register(bindingKey(candidatePage.asset_path,'resume',`/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'screening'},state:{record,application:null,editingApplication:null,activityCounts:null,activityCountError:"",applications:[]}}));
+ bridge.register(bindingKey(candidatePage.asset_path,'resume',`/recruitment/talent/${id}`),()=>({ok:true,asset_path:candidatePage.asset_path,view:'resume',params:{id,applicationId:'',stage:'screening'},state:{record,application:null,editingApplication:null,activityCounts:null,activityCountError:"",applications:[]}}));
  const result=await bridge.invoke(request);assert(result.ok);assert.deepEqual(result.params,{id,stage:"screening"});assert(!Object.hasOwn(result.state!,'application'));assert.equal(result.state!.editingApplication,null);
- const current=describeAgentPage(`/talent/${id}`,'');assert(!Object.hasOwn(current.params,'stage'));assert(!Object.hasOwn(current.params,'editApplicationId'));assert(!Object.hasOwn(current.params,'applicationId'));
+ const current=describeAgentPage(`/recruitment/talent/${id}`,'');assert(!Object.hasOwn(current.params,'stage'));assert(!Object.hasOwn(current.params,'editApplicationId'));assert(!Object.hasOwn(current.params,'applicationId'));
  Object.assign(window.location,{pathname:previous.pathname,search:previous.search});
 });
 
@@ -114,10 +114,20 @@ test('asset search preserves folders and distinguishes files from same-name dire
 });
 
 test('reading an existing Application alias preserves its mounted menu draft',async()=>{
- const previous={...window.location};Object.assign(window.location,{pathname:`/applications/${app}/talent/${id}`,search:''});
+ const previous={...window.location};Object.assign(window.location,{pathname:`/recruitment/applications/${app}/talent/${id}`,search:''});
  const opened:string[]=[];const bridge=createPageBridge(path=>opened.push(path));let reads=0;
- const request:PageRequest={asset_path:'recruitment/applications/detail',view:'resume',method:'get_state',params:{},target:{origin:'https://app.example',route:'/talent/:id',handler:candidatePage.invocation.handler}};
+ const request:PageRequest={asset_path:'recruitment/applications/detail',view:'resume',method:'get_state',params:{},target:{origin:'https://app.example',route:'/recruitment/talent/:id',handler:candidatePage.invocation.handler}};
  bridge.register(bindingKey(candidatePage.asset_path,'resume',window.location.pathname),()=>{reads++;return {ok:false,error:{code:'EXISTING_DRAFT',message:'The existing mounted controller handled this read.'}};});
  try{const result=await bridge.invoke(request);assert.equal(result.error?.code,'EXISTING_DRAFT');assert.equal(reads,1);assert.deepEqual(opened,[]);}
  finally{Object.assign(window.location,{pathname:previous.pathname,search:previous.search});}
+});
+
+import { canonicalRecruitmentPath } from "../src/lib/recruitment-route";
+test("recruiting bookmarks are distinct from task files", () => {
+  assert.equal(canonicalRecruitmentPath("/talent/person/applications/app",""),"/recruitment/talent/person/applications/app");
+  assert.equal(canonicalRecruitmentPath("/tasks","?type=interview"),"/recruitment/tasks");
+  assert.equal(canonicalRecruitmentPath("/tasks/doc","?task=id"),null);
+  assert.equal(canonicalRecruitmentPath("/tasks",""),null);
+  assert.equal(canonicalRecruitmentPath("/interviews/a",""),"/recruitment/interviews/a");
+  assert.equal(canonicalRecruitmentPath("/recruitment/",""),"/recruitment/talent");
 });

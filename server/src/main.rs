@@ -4,26 +4,36 @@ use std::{net::SocketAddr, path::PathBuf};
 use tower_http::services::{ServeDir, ServeFile};
 
 mod activity;
+mod agent_apps;
 mod application;
 mod assessment;
 mod assets;
 mod auth;
+mod calendar;
 mod channel_source;
 mod department;
+mod documents;
 mod http;
 mod interview_arrangement;
 mod interview_feedback;
 mod job;
 mod lead;
+mod messages;
+mod objects;
 mod offer;
 mod office;
 mod pages;
+mod people;
+mod realtime;
 mod resume_evaluation;
+mod sheets;
 mod sql;
 mod talent;
+mod task_lists;
 mod telemetry;
 mod user_tables;
 mod video;
+mod workspace;
 
 // An operator-owned flag closes the cross-database cutover until both services
 // pass readiness. Unauthenticated GET probes remain available; writes never do.
@@ -51,8 +61,15 @@ async fn upgrade_guard(
     next.run(request).await
 }
 
+fn main() -> anyhow::Result<()> {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--calculate-sheet")) {
+        return sheets::calculator::worker();
+    }
+    serve()
+}
+
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
+async fn serve() -> anyhow::Result<()> {
     let telemetry = telemetry::Telemetry::initialize()?;
     let database_url = std::env::var("DATABASE_URL")?;
     let pool = PgPoolOptions::new()
@@ -101,7 +118,19 @@ async fn main() -> anyhow::Result<()> {
         .as_ref()
         .map(|module| assets::admin(module.admin.clone(), assets.application_origin()))
         .unwrap_or_default();
+    let office_apps = Router::new()
+        .merge(realtime::routes(&database_url, auth.clone()))
+        .merge(workspace::routes(assets.clone()))
+        .nest("/people", people::api::routes(assets.clone()))
+        .nest("/messages", messages::api::routes(assets.clone()))
+        .nest("/objects", objects::api::routes(assets.clone()))
+        .nest("/docs", documents::api::routes(pool.clone()))
+        .nest("/sheets", sheets::api::routes(pool.clone()))
+        .nest("/task-lists", task_lists::api::routes(pool.clone()))
+        .nest("/calendar", calendar::api::routes(pool.clone()))
+        .route_layer(axum::middleware::from_fn(realtime::require_actor));
     let resources = Router::new()
+        .merge(office_apps)
         .merge(telemetry::routes(telemetry.intake.clone()))
         .merge(video::api::protected(video.clone()))
         .merge(resume_evaluation::tasks::routes(pool.clone())?)
@@ -139,7 +168,13 @@ async fn main() -> anyhow::Result<()> {
             auth::api::require_session,
         ));
     let page_targets = Router::new().nest("/api", resources.clone());
-    let page_routes = pages::routes(assets.clone(), page_targets)
+    let page_routes = Router::new()
+        .nest("/pages", pages::routes(assets.clone(), page_targets))
+        .nest(
+            "/agent-apps",
+            agent_apps::routes(assets.clone())
+                .route_layer(axum::middleware::from_fn(realtime::require_actor)),
+        )
         .route_layer(axum::middleware::from_fn_with_state(
             assets.clone(),
             assets::enforce,
@@ -150,7 +185,8 @@ async fn main() -> anyhow::Result<()> {
         ));
     let api = Router::new()
         .merge(resources)
-        .nest("/pages", page_routes)
+        .merge(page_routes)
+        .merge(agent_apps::downloads())
         .nest("/video", video::api::public(video))
         .nest("/auth", auth::api::routes(auth, assets))
         .route("/health", get(|| async { "ok" }))
@@ -161,9 +197,13 @@ async fn main() -> anyhow::Result<()> {
     }
     if let Some(path) = std::env::var_os("ATS_FRONTEND_DIR") {
         let path = PathBuf::from(path);
-        app = app.fallback_service(
-            ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html"))),
-        );
+        let entry = workspace::bootstrap::Entry {
+            api: app.clone(),
+            index: path.join("index.html"),
+        };
+        let web = axum::middleware::from_fn_with_state(entry, workspace::bootstrap::docs);
+        let files = ServeDir::new(&path).fallback(ServeFile::new(path.join("index.html")));
+        app = app.fallback_service(tower::ServiceBuilder::new().layer(web).service(files));
     }
     if let Some(path) = std::env::var_os("ATS_PAGE_RUNNER_DIR") {
         let path = PathBuf::from(path);

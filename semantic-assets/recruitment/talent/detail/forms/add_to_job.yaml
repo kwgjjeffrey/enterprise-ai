@@ -47,7 +47,7 @@ actions:
 invocation:
   kind: page
   target: recruitment
-  route: /talent/:id
+  route: /recruitment/talent/:id
   handler: recruitment/talent/detail
   default_section: resume
   surface: resume

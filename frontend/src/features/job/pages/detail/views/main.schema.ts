@@ -6,7 +6,7 @@ import {pipelineCounts} from "@/features/application/record.schema";
 export const surface = {
   "screen": "job-detail",
   "description": "Read the actual job definition and hiring requirements.",
-  "route": "/jobs/:id",
+  "route": "/recruitment/jobs/:id",
   "query": [],
   "params": object("Job location.", {
     "id": {

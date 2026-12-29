@@ -1,0 +1,53 @@
+type: function
+description: Set or remove your reaction on a visible message. Repeating the same choice has no
+  further effect.
+effect: write
+inputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Conversation UUID.
+      format: uuid
+    item:
+      type: string
+      description: Message UUID.
+      format: uuid
+    reaction:
+      type: string
+      description: Reaction key.
+      enum:
+        - like
+        - heart
+        - celebrate
+        - done
+        - eyes
+        - smile
+    active:
+      type: boolean
+      description: True to add this reaction, false to remove.
+  required:
+    - id
+    - item
+    - reaction
+    - active
+  additionalProperties: false
+outputSchema:
+  type: object
+  properties:
+    id:
+      type: string
+      description: Message UUID.
+      format: uuid
+  required:
+    - id
+  additionalProperties: false
+invocation:
+  kind: http
+  target: recruitment
+  method: PUT
+  path: /api/messages/{id}/items/{item}/reaction
+  path_params:
+    - id
+    - item
+  query: []

@@ -1,3 +1,5 @@
+import { recordObject } from "@/features/chat/semantic-objects";
+import { useSemanticObject } from "@/features/chat/object-context";
 import { InterviewMinutes } from "../activity/InterviewForm";
 import type { Activity, Arrangement } from "../activity/api";
 import { usePageParams, usePageObservation } from "@/lib/pages/use-page";
@@ -42,6 +44,12 @@ export function TalentDetail({ currentUserId }: { currentUserId?: string }) {
 
 function Profile({ person, applications, applicationId, currentUserId }: { person: TalentProfile; applications: ReturnType<typeof useApi<ApplicationSummary[]>>; applicationId?: string; currentUserId?: string }) {
   const selected = applications.data?.find((item) => item.id === applicationId);
+  useSemanticObject(() => {
+    if (!applicationId) return recordObject("candidate",person.id,person.name);
+    return selected && selected.talentId === person.id
+      ? recordObject("application",selected.id,person.name+" · "+selected.jobTitle)
+      : null;
+  });
   const counts=useApi<import("../application/api").ActivityCounts>(selected?`/api/applications/${selected.id}/activity-counts`:null);
   const [query]=useSearchParams(),location=useLocation(),navigate=useNavigate();
   const tab=query.get("tab")??"resume";
@@ -85,7 +93,7 @@ function Profile({ person, applications, applicationId, currentUserId }: { perso
     {counts.error&&<PageError message="Activity counts could not be loaded." retry={counts.retry}/>}
     <div className="profile-tabs"><Tabs label="Candidate details" value={tab} onChange={selectTab} items={[
       {value:"resume",label:"Resume",content:tab==="resume"?<div className="profile-content">
-        <div className="workflow-actions"><WorkflowLink to={"/talent/"+person.id+"/edit"}>Edit</WorkflowLink></div>
+        <div className="workflow-actions"><WorkflowLink to={"/recruitment/talent/"+person.id+"/edit"}>Edit</WorkflowLink></div>
         <Resume person={person}/>
       </div>:null},
       ...activityTabs.map(({value,label})=>({value,ariaLabel:label,description:applicationId?(counts.error?"Activity count unavailable":counts.data?`${counts.data[value]} ${label.toLowerCase()} records`:"Loading activity count"):"Select an Application to see its activity count",label:<span className="activity-tab-label">{label}{applicationId&&(selected||applications.loading)&&<span className="activity-tab-count" aria-hidden="true" data-empty={counts.data?.[value]===0}>{counts.error?"?":counts.data?.[value]??"—"}</span>}</span>,content:tab!==value?null:selected?<Activities key={selected.id} applicationId={selected.id} tab={value} currentUserId={currentUserId} activityCounts={counts.data} activityCountError={counts.error}/>:<Card><CardContent className="workflow-muted">{applications.loading?"Loading applications…":"Select an application to view its activities."}</CardContent></Card>})),

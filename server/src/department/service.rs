@@ -99,6 +99,11 @@ pub async fn delete(
             "Move or delete child departments first.",
         ));
     }
+    if dao::has_people(&mut tx, id).await? {
+        return Err(ApiError::Conflict(
+            "Reassign the people in this department before deleting it.",
+        ));
+    }
     if dao::referenced(&mut tx, id).await? {
         return Err(ApiError::Conflict(
             "Reassign the jobs using this department before deleting it.",

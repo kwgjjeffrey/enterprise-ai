@@ -1,0 +1,203 @@
+{
+  "verifiedAt": "2026-12-25T02:47:38Z",
+  "sourceCommit": "edc399882d9ae1285a89d03b3921a927d6ea48fe",
+  "release": {
+    "origin": "https://recruitment.zhiyuanwangluo.online",
+    "name": "enterprise-selection-edc399882",
+    "serverCommit": "8916c5a0946edf2c64416ebc1b912e304c64bf5f",
+    "runnerCommit": "f0646fad69e66342eee361fdb7657abbe6470783",
+    "verifiedMigrations": "0037 through 0045",
+    "addedMigrations": [
+      "0044_message_test_contacts.sql",
+      "0045_document_comment_positions.sql"
+    ],
+    "sha256": {
+      "server": "4103368350f334ae85e0c3a49cba887584e86e3df68419224b6700ad8dd8092d",
+      "webIndex": "bab450c24fed3b1cb5706abf56192c6b4f9f41411b47bfd642a249c07154e266",
+      "runnerIndex": "db27ca0be848c1331af9656f47bc3f9a1cd6029e394b9129a44142b513793a7a",
+      "semanticsService": "700374d5976dccf1764576bfb6485c47fc306539fd116bf96bc08a1b7bfa2ba9",
+      "semanticsIndex": "bc106013493a9e7b068e07db9b678614d2be1f8c98cb81ab489610f6ebbf4098"
+    },
+    "stagedFilesVerified": 998,
+    "activation": "Expected-current check, database backups, isolated preflight and service health passed. Kept prior assets for open tabs.",
+    "health": {
+      "recruitment": 200,
+      "semantics": "ok"
+    }
+  },
+  "semantics": {
+    "pages": 10,
+    "functions": 42,
+    "byGroup": {
+      "workspace": 2,
+      "people": 3,
+      "messages": 10,
+      "docs": 11,
+      "sheets": 8,
+      "calendar": 8
+    },
+    "publisher": "deploy/aliyun/semantics.py",
+    "sourceCommit": "43659221ef317c60ee0181088751d92741b20f99",
+    "release": "metadata-43659221ef317c60ee0181088751d92741b20f99-1bc377789c5f",
+    "changedSha256": {
+      "recruitment/api/docs/comment.yaml": "7e82a50fb400a6bd2e0b838110f1adc5de04e7201b62afd087167002e25a2a7b",
+      "recruitment/api/docs/comments.yaml": "16ec8f4fbdae2ed6bd734430359d3ace8b2e92f589d41fb55e1f49d061bdb867",
+      "recruitment/api/messages/inbox.yaml": "5a3a3506fc5ba6264cb2b03c2ee2659a23092066659f500567e1749beb092956",
+      "recruitment/api/workspace/files.yaml": "8cc777dea40820cc2fbf2e17002cad82385daeaefbcf2ad1e1add2fcabbbd108",
+      "recruitment/calendar/event.yaml": "255aa2f55cdcc5793e99b707fc6b4ae40aa79121bc376551dfaee58e284fdea6",
+      "recruitment/calendar/schedule.yaml": "9235f9d77b0bb80a41433068b01e3f9b2d1c15e677699985023db8794c84fce9",
+      "recruitment/docs/document.yaml": "f36bf617d31ff07a0ae109f69fc72227891616a25d7b1654805bc564983a3049",
+      "recruitment/docs/list.yaml": "0144ae7b426e683967551a46cbc205b53ab2d6c9e79826f691da11f04a5595b0",
+      "recruitment/messages/inbox.yaml": "f4ab9da28bf3cd9fc3a1c767ffa703905ed7d3bcc5fc1dd562ef7e3fd7370910",
+      "recruitment/sheets/list.yaml": "6e117b89486b27ed71514942313bc244321f00f9c1de93611fcc085043f0ab0f"
+    },
+    "publishedSeconds": 7.301,
+    "rebuilt": [],
+    "restarted": [],
+    "unchanged": "Recruitment process, release, server, web, Page Runner and Semantics binary and web hashes stayed fixed during metadata publication.",
+    "replay": {
+      "noOp": true,
+      "seconds": 1.036
+    }
+  },
+  "local": {
+    "frontend": {
+      "typeCheck": "passed",
+      "office": 36,
+      "pageContracts": 15,
+      "components": 8,
+      "prompts": 13,
+      "productionBuild": "passed",
+      "audit": "121 JSX modules, 15 shared source files"
+    },
+    "rust": {
+      "serverTests": 37,
+      "fmt": "passed",
+      "clippyExcludingDaemon": "passed",
+      "workspaceClippy": "12 pre-existing diagnostics in the unchanged ats-daemon target with warnings promoted to errors."
+    },
+    "office": {
+      "run": "20261225T023054Z-8f20e78c",
+      "round": 1,
+      "seconds": 87.415,
+      "passed": 24,
+      "assertions": 479,
+      "captures": 54,
+      "assertionsByCase": {
+        "ats.office.calendar.api": 64,
+        "ats.office.calendar.gui": 65,
+        "ats.office.messages.api": 37,
+        "ats.office.messages.gui": 27,
+        "ats.office.docs.gui": 19,
+        "ats.office.docs.api": 22,
+        "ats.office.docs.positions": 13,
+        "ats.office.messages.comparison": 15,
+        "ats.office.people.api": 20,
+        "ats.office.people.gui": 15,
+        "ats.office.sheets.api": 14,
+        "ats.office.sheets.concurrency": 6,
+        "ats.office.sheets.controls": 14,
+        "ats.office.sheets.formulas": 23,
+        "ats.office.sheets.gui": 33,
+        "ats.office.sheets.links": 10,
+        "ats.office.sheets.presence": 16,
+        "ats.office.sheets.recovery": 9,
+        "ats.office.sheets.scale": 7,
+        "ats.office.sheets.startup": 9,
+        "ats.office.workspace.concurrency": 14,
+        "ats.office.workspace.library": 16,
+        "ats.office.workspace.loading": 5,
+        "ats.office.workspace.recovery": 6
+      },
+      "environment": "Final production web bundle, optimized local server, isolated PostgreSQL, authenticated browser and API. Includes intentional outages, permission failures and stale writes. Local telemetry uploads had no collector. The GUI tests drive the Page bridge with controlled requests."
+    },
+    "sheetMeasurementsMs": {
+      "Create and persist 100,000 cells": 853.73,
+      "Navigate to 100,000 cells through first calculated total": 848.37,
+      "Submit one cell through saved response and recalculation": 48.65,
+      "Read changed cells since the opening snapshot": 2.97,
+      "Jump to the 10,000th computed row": 15.47
+    },
+    "mixedWrites": {
+      "writers": 16,
+      "writesPerProduct": 192,
+      "httpP95Ms": {
+        "messages": 24.64,
+        "docs": 23.31,
+        "sheets": 20.44,
+        "calendar": 19.78
+      },
+      "sameCell": {
+        "committed": 1,
+        "explicitConflicts": 15
+      },
+      "scope": "One local run over loopback. The HTTP percentiles exclude browser layout and are not a production capacity estimate."
+    },
+    "nameBox": {
+      "before": {
+        "jumps": 200,
+        "missed": 2
+      },
+      "after": [
+        {
+          "jumps": 500,
+          "missed": 0
+        },
+        {
+          "jumps": 1000,
+          "missed": 0
+        }
+      ]
+    },
+    "signedClient": {
+      "skillVersion": "0.2.63",
+      "runtimeVersion": "0.2.27",
+      "environment": "Chinese prompts over the Codex App Server with isolated accounts, a private runtime home and a loopback page connection. Removed the inherited Codex Desktop originator override for this process so the client uses ats_workspace history.",
+      "observed": [
+        "Created one anchored comment on the selected word, then reloaded and read the same quote.",
+        "Wrote =SUM(B2:B5) to the active D9 and read $11,300.00 after reload.",
+        "Extended a selected 10:45 appointment through 12:00 in Asia/Shanghai and saved R4 without inviting anyone.",
+        "Read and quoted a test group message under agent and account identities. Followed the private link to the same native session and checked both prompts."
+      ]
+    }
+  },
+  "production": {
+    "browser": "Google Chrome with separate temporary user contexts. The phone checks use touch emulation and narrow viewports.",
+    "finalRelease": [
+      "Matched the deployed entry script to the archive. Authorized discovery returned all ten changed assets. The table preview returned HTTP 200.",
+      "Unauthenticated calls for files, documents, sheets, messages and talent returned 401. The three test contacts appeared only under Messages.",
+      "First selection, composer, Escape, last paragraph, composer above the last paragraph and return after scrolling all measured 9 CSS pixels from the text on desktop and phone.",
+      "Posted a quoted comment, tested distinct repeated words with two editors, insertion before the target, reload, phone reveal, resolve, reopen and deletion.",
+      "No writes on pointing. Three formula commits persisted $4,090.00, $11,300.00 and $1,690.00. Verified 493 catalog entries, an unknown function warning and touch entry. All 100 rapid name box jumps succeeded.",
+      "Moved and resized a 09:00 to 10:15 selection to 12:00 to 13:45, then saved. Verified direct links for timed, all-day and recurring meetings across zones."
+    ],
+    "earlierChecksOnSameServer": [
+      "Verified the same five launcher entries in ATS, Calendar, Docs and Messages, permissions on both file types and zero access to unrelated files.",
+      "Tested direct and group comparison with the three test contacts. Checked sender identity, reply links and narrow screens.",
+      "Tested mixed and absolute formula references across worksheets and cancellation. Toggled a precedent between integer and currency from another account and verified the dependent display on both clients and reload."
+    ],
+    "retirement": {
+      "temporaryAccountsRemaining": 0,
+      "temporarySessionsRemaining": 0,
+      "ownedDocumentsRemaining": 0,
+      "ownedWorkbooksRemaining": 0,
+      "ownedRoomsRemaining": 0,
+      "ownedEventsAndReceiptsRemaining": 0,
+      "persistentMockContacts": 3,
+      "mockSessions": 0
+    },
+    "limitations": [
+      "A comment stores at most 1,000 characters of its quote. A draft for an unsent comment belongs to the open editor.",
+      "The catalog describes functions recognized by the installed calculation engine. Large or complex previews may be skipped.",
+      "A private chat locator requires the original local provider history. No production employee conversations were used for the live Agent checks."
+    ],
+    "signedOutEntry": {
+      "check": "Chrome fetched the matching public /docs artifact and reached the sign-in provider link in both modes. One sample per mode, starting after a health request. The system mode used the configured proxy.",
+      "millisecondsUntilSignInLink": {
+        "direct": 507,
+        "system": 8094
+      },
+      "otherClients": "Python and server-side curl fetched the same web hash. Node and Python returned healthy responses. The Mac system curl (8.7.1 with LibreSSL) received a connection reset during TLS setup on this device."
+    }
+  }
+}

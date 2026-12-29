@@ -33,7 +33,7 @@ export async function run(ctx) {
   ws.on('framesent',e=>{try{frames.push(JSON.parse(String(e.payload)));}catch{}});
   ws.on('framereceived',e=>{try{received.push(JSON.parse(String(e.payload)));}catch{}});
  }});
- await p.goto(ctx.parameters.apiOrigin+'/talent');
+ await p.goto(ctx.parameters.apiOrigin+'/recruitment/talent');
  await p.getByRole('button',{name:'Assistant',exact:true}).click();
  const editor=p.getByRole('textbox',{name:'Message input',exact:true});await editor.waitFor();
  await p.getByRole('button',{name:'Send message',exact:true}).waitFor({state:'visible'});
@@ -66,9 +66,9 @@ export async function run(ctx) {
  await ctx.screenshot('Narrow expanded native SQL result');await p.keyboard.press('Escape');
  await p.setViewportSize({width:1440,height:1000});
  const threadHash=await p.evaluate(()=>location.hash);
- await p.goto(ctx.parameters.apiOrigin+'/jobs'+threadHash);await pageCard.waitFor();
+ await p.goto(ctx.parameters.apiOrigin+'/recruitment/jobs'+threadHash);await pageCard.waitFor();
  const sentBefore=frames.length;await pageCard.getByRole('button',{name:'Open page',exact:true}).click();
- await p.waitForURL(url=>url.pathname==='/talent'&&url.searchParams.get('q')==='display-card-fixture');
+ await p.waitForURL(url=>url.pathname==='/recruitment/talent'&&url.searchParams.get('q')==='display-card-fixture');
  ctx.assert('Page replay restores final availability',new URL(p.url()).searchParams.get('availability'),'open');
  ctx.assert('Page card does not send a daemon invocation or new turn',frames.slice(sentBefore).some(frame=>['send','page.result','page.invoke'].includes(frame.type)),false);
  await p.reload();await pageCard.waitFor();await cards.nth(1).waitFor();
@@ -78,7 +78,7 @@ export async function run(ctx) {
  ctx.assert('Historical expansion retains XML-sensitive text',await dialog.getByRole('gridcell',{name:'Display <result> & "quoted"',exact:true}).count(),1);await p.keyboard.press('Escape');
  ctx.assert('Actual session history was read',received.some(frame=>frame.type==='historyDone'),true);
  await ctx.screenshot('Native page and SQL cards restored from session history');
- await p.goto(ctx.parameters.apiOrigin+'/talent/new'+threadHash);const name=p.getByRole('textbox',{name:'Name',exact:true});await name.waitFor();await name.fill('Current draft read fixture');await editor.waitFor();
+ await p.goto(ctx.parameters.apiOrigin+'/recruitment/talent/new'+threadHash);const name=p.getByRole('textbox',{name:'Name',exact:true});await name.waitFor();await name.fill('Current draft read fixture');await editor.waitFor();
  const read=await ctx.command('Observe current form without field or record parameters','python3',['regression_test/support/read_current_page.py',ctx.parameters.displayRuntimeHome,ctx.parameters.fixtureDirectory,tabId,'recruitment/talent/create']);
  const observed=JSON.parse(read.stdout);ctx.assert('Current form read observes its unsaved draft',observed.state.values.name,'Current draft read fixture');ctx.assert('Current form read never executes an action',observed.phase,'observed');
  ctx.assert('Current draft stays visible after reading',await name.inputValue(),'Current draft read fixture');
