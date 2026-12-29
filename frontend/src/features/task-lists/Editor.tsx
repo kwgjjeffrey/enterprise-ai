@@ -131,11 +131,21 @@ type Row = { item: Item; group?: string; size: number };
 const pageSize = 50;
 export default function Editor({ id, userId, embedded }: { id: string; userId: string; embedded?: EmbeddedForm }) {
   const ctrl = useTasks(id, userId, embedded);
-  const { form, snapshot, groups, writable, stage, commit } = ctrl;
-  const [dialog, setDialog] = useState<{ mode: Mode; trigger: HTMLElement | null }>();
+  const [dialog, setDialog] = useState<TaskDialog>();
   useLayoutEffect(() => {
-    if (embedded) embedded.busy = !!(dialog || form.pending || ctrl.edit || Object.keys(ctrl.writes).length);
+    if (embedded) embedded.busy = !!(dialog || ctrl.form.pending || ctrl.edit || Object.keys(ctrl.writes).length);
   });
+  if (embedded?.presentation === "preview") return null;
+  return <TaskView {...{ ctrl, embedded, dialog, setDialog }} />;
+}
+type TaskDialog = { mode: Mode; trigger: HTMLElement | null };
+function TaskView({ ctrl, embedded, dialog, setDialog }: {
+  ctrl: Controller;
+  embedded?: EmbeddedForm;
+  dialog?: TaskDialog;
+  setDialog: (next?: TaskDialog) => void;
+}) {
+  const { form, snapshot, groups, writable, stage, commit } = ctrl;
   const [page, setPage] = useState(0);
   const [added, setAdded] = useState("");
   const rows: Row[] = groups.flatMap((g) =>

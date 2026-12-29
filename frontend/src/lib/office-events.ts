@@ -28,6 +28,14 @@ function catchUp() {
   }
 }
 
+// A local save receipt is also a refresh hint. The authenticated resource
+// remains authoritative even if the socket is reconnecting.
+export function notifyOfficeChange(topic: Topic, id: string) {
+  for (const observer of observers) {
+    if (observer.topic === topic) observer.receive(id);
+  }
+}
+
 function connect() {
   clearTimeout(reconnect);
   if (socket || !observers.size || embeddedTracePreview) return;
@@ -48,11 +56,7 @@ function connect() {
       catchUp();
       return;
     }
-    if (typeof change.id === "string") {
-      for (const observer of observers) {
-        if (observer.topic === change.topic) observer.receive(change.id);
-      }
-    }
+    if (typeof change.id === "string") notifyOfficeChange(change.topic, change.id);
   };
   active.onclose = () => {
     if (socket !== active) return;

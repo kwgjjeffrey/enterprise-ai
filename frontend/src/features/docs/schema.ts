@@ -274,7 +274,7 @@ const sourceResult = object("Linked editor result.", {
   },
 });
 const editing =
-  "Read or edit the open collaborative Docs document. Read document.text, document.blocks and selection before editing. Use readBlock and editBlock to work on a linked spreadsheet or task list without leaving the document. Changes apply to the same document and named access list used by the editor. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
+  "Read or edit the open collaborative Docs document. Read document.text, document.blocks and selection before editing. Use readBlock and editBlock directly on a spreadsheet or task list in document.blocks. No manual Open step or navigation is needed. Each linked file controls its own access. Use append or replaceText for a targeted change. A full replacement removes all formatting, while restoration preserves historical formatting.";
 
 export const docsPage: PageSchema = {
   asset_path: "recruitment/docs/list",
@@ -365,23 +365,23 @@ export const docPage: PageSchema = {
             returns: object("Inserted source.", { sourceId: blockId, revision }),
           },
           readBlock: {
-            label: "Open block",
+            label: "Read block",
             description:
-              "Open the linked editor. Supply blockKind, sourceId and blockPosition from document.blocks. Returns native workbook, sheets and cells for optional blockParams [{range, tabId}] or the complete task list, fields, items and revision. Omit blockParams to read the current selection.",
+              "Read the original file directly from Docs, including when the preview is collapsed. Supply blockKind, sourceId and blockPosition from document.blocks. Returns native workbook, sheets and cells for optional blockParams [{range, tabId}] or the complete task list, fields, items and revision. Omit blockParams to read the current selection.",
             requires: blockTarget,
             returns: sourceResult,
           },
           editBlock: {
             label: "Edit block",
             description:
-              "Change the original accessible file. Resupply the three block locators and one blockParams entry. For spreadsheets use save with range and input, paste, clear, style, fill, sortAscending, sortDescending, rename, addTab, renameTab or deleteTab. Use tabId to target a sheet. For task lists use add_task, update_task, remove_task, add_field, update_field or rename_list with expectedRevision and edit as in the native editor, or field_search with fieldId and query. Read again after saving.",
+              "Edit the original accessible file directly from Docs. Resupply the three block locators and one blockParams entry. For spreadsheets use save with range and input, paste, clear, style, fill, sortAscending, sortDescending, rename, addTab, renameTab or deleteTab. Use tabId to target a sheet. For task lists use add_task, update_task, remove_task, add_field, update_field or rename_list with expectedRevision and one edit entry, or field_search with fieldId and query. For add_task supply edit [{values}]. For update_task supply edit [{taskId, expected, changes}] using field IDs and prior values in expected. Read again after saving.",
             requires: [...blockTarget, "blockParams"],
             returns: sourceResult,
           },
           closeBlock: {
-            label: "Close block",
-            description: "Dismiss the open source editor and return to the document.",
-            returns: object("Closed editor.", { id: identifier("Closed source ID") }),
+            label: "Release block",
+            description: "Optionally release the current background file selection. An editor opened by the user stays open.",
+            returns: object("Released selection.", { id: identifier("Released source ID, empty if none") }),
           },
           formatBlock: {
             label: "Format text",

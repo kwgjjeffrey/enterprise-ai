@@ -2096,6 +2096,7 @@
       "Dialog",
       "DialogContent",
       "DialogTitle",
+      "NativeEditor",
       "div",
       "p"
     ],
@@ -3311,6 +3312,7 @@
       "UserPlus",
       "UsersRound",
       "WorkbookDialog",
+      "WorkbookView",
       "X",
       "div",
       "footer",
@@ -3576,6 +3578,7 @@
       "TableHeader",
       "TableRow",
       "TaskRow",
+      "TaskView",
       "Trash2",
       "Users",
       "ViewSettings",

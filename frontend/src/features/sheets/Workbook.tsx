@@ -107,11 +107,25 @@ function Stats({ c }: { c: WorkbookController }) {
 
 export default function Workbook({ id, userId, embedded }: { id: string; userId: string; embedded?: EmbeddedForm }) {
   const c = useWorkbook(id, userId, embedded);
-  const { store, book, tab, tabId, form, perform, sync, selected, notice, setNotice } = c;
+  const { store, form } = c;
   const [panel, setPanel] = useState<Panel | null>(null);
   useLayoutEffect(() => {
     if (embedded) embedded.busy = !!(panel || form.pending || store.pending || store.savingStructure || (store.editable && c.draft) || store.blocked);
   });
+  // A linked preview uses this same controller and save queue without
+  // mounting a grid, registering a selection or taking keyboard focus.
+  if (embedded?.presentation === "preview") return null;
+  return <WorkbookView {...{ id, embedded, c, panel, setPanel }} />;
+}
+
+function WorkbookView({ id, embedded, c, panel, setPanel }: {
+  id: string;
+  embedded?: EmbeddedForm;
+  c: WorkbookController;
+  panel: Panel | null;
+  setPanel: (next: Panel | null) => void;
+}) {
+  const { store, book, tab, tabId, form, perform, sync, selected, notice, setNotice } = c;
   useSemanticObject(() => {
     if (!book || book.id!==id || !tab || store.blocked) return null;
     const range = rangeName(selected);

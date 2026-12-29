@@ -633,6 +633,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
         }
       }}
     >
+      {linked.binding}
       {linked.dialog}
       <div className="docs-document-bar">
         <Link
@@ -882,6 +883,7 @@ function ReadyDocument({ sync, userId, reload, input }: { sync: DocumentSync; us
             </h1>
             {picker}
             <OpenLinkedBlock.Provider value={(source,position,button)=>{
+              if (form.pending) return;
               linked.trigger.current=button;
               void form.run("readBlock",{blockPosition:position,blockKind:source.kind,sourceId:source.sourceId,blockParams:[]}).catch(()=>{});
             }}>

@@ -54,7 +54,7 @@ const original = (store: WorkbookStore, tabId: string, addr: string): Basis => (
 
 export function useWorkbook(id: string, userId: string, embedded?: EmbeddedForm) {
   const { search, state } = useLocation();
-  const [store] = useState(() => new WorkbookStore(id, userId, state?.fileTicket));
+  const [store] = useState(() => new WorkbookStore(id, userId, embedded ? undefined : state?.fileTicket));
   const version = useSyncExternalStore(store.subscribe, store.snapshot);
   const [notice, setNotice] = useState("");
   const openedLink = useRef<string | undefined>(undefined);
@@ -74,7 +74,7 @@ export function useWorkbook(id: string, userId: string, embedded?: EmbeddedForm)
   });
 
   const book = store.meta;
-  const people = useApi<RegisteredPerson[]>(book?.role === "owner" ? "/api/evaluators" : null);
+  const people = useApi<RegisteredPerson[]>(!embedded && book?.role === "owner" ? "/api/evaluators" : null);
   const choices =
     people.data
       ?.filter((user) => user.id !== userId)
@@ -208,7 +208,9 @@ export function useWorkbook(id: string, userId: string, embedded?: EmbeddedForm)
   const addr = topLeft(selected);
   const current = store.get(tabId, addr);
   const draft = values.input !== current.input;
-  const { participants, cursors } = useSheetPresence(store, form.ready && !!tab, tabId, values.range);
+  const { participants, cursors } = useSheetPresence(
+    store, embedded?.presentation !== "preview" && form.ready && !!tab, tabId, values.range,
+  );
   useOfficeDraft(
     Boolean(store.pending || store.savingStructure || (book && form.ready && draft && store.editable)),
   );

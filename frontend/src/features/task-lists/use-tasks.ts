@@ -23,7 +23,7 @@ export function useTasks(id: string, userId: string, embedded?: EmbeddedForm) {
   const [saved, setSaved] = useState<Snapshot>();
   const snapshot = resource.data && saved && saved.revision > resource.data.revision ? saved : resource.data;
   const people = useApi<RegisteredPerson[]>(
-    snapshot?.role === "owner" && !snapshot.archived ? "/api/evaluators" : null,
+    !embedded && snapshot?.role === "owner" && !snapshot.archived ? "/api/evaluators" : null,
   );
   const [notice, setNotice] = useState("");
   const [writes, setWrites] = useState<Record<string, CellWrite>>({});
@@ -167,7 +167,7 @@ export function useTasks(id: string, userId: string, embedded?: EmbeddedForm) {
           name: String(item.values[list.roles.title] || list.title),
         }
       : listRef;
-  });
+  }, embedded?.presentation !== "preview");
   return {
     snapshot,
     writable,

@@ -7,7 +7,13 @@ import {surface} from "./schema";
 import { describePage, type PageInvocation } from "../../features/chat/page-bridge";
 /** A contained editor belongs to its own record. It never registers itself as
  * the current browser page or inherits the containing page's id or query. */
-export type EmbeddedForm = { id: string; bind: ScopedBinding; busy: boolean; validate?: () => void };
+export type EmbeddedForm = {
+  id: string;
+  presentation: "preview" | "expanded";
+  bind: ScopedBinding;
+  busy: boolean;
+  validate?: () => void;
+};
 export type PageActions = Record<string, (values: Record<string, unknown>, invocation?: PageInvocation) => Promise<object>>;
 export function usePageForm({ page, view: name, initial = {}, ready = true, error, actions, loaded, enabled = true, options, preparePatch, queued, embedded }: {
   page: PageSchema; view: string; initial?: Record<string, unknown>; ready?: boolean; error?: string;
