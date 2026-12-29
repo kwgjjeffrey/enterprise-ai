@@ -1,5 +1,13 @@
 # ATS component audit — 2026-11-13
 
+## Direct Docs block edits — 2026-12-29
+
+The standalone Omni Builder guide was unavailable. We checked the tracked source manifest, AutoInput, Tabs and SemanticControl. This change adds no field, control or dependency. Open still presents WorkbookView or TaskView in the existing shadcn dialog backed by Base UI. A page request uses the same useWorkbook or useTasks controller, validation and source permissions. It reuses the open form for that file or binds the requested source in the background. Each request checks the block position, kind and source ID. A successful write refreshes the preview from the source. A competing request cannot replace a pending human edit.
+
+In Dev Suite run `20261229T020731Z-18d535a2`, round 4 passed seven Chrome cases with 119 assertions. The [direct block case](../regression_test/cases/office/docs/direct-blocks.mjs) covers a write before readBlock, two distinct workbooks, preserved focus and caret, a pending formula, an independent task update and a narrow reload. The release build passed the component source and forbidden control checks, TypeScript, semantic checks and 95 Office, page, component and prompt tests.
+
+Release `docs-direct-737484058c` and the published document actions were checked in production with disposable accounts, an authenticated daemon, Codex App Server and scripted model responses. A collapsed sheet recalculated A2 to 326 after A1 changed to 325. Task creation, title and status changes persisted after a fresh load without opening a dialog. A viewer could not edit a sheet, read it after revocation or read a private list. Manual insertion timed out once. The repeat passed at 1380 and 390 px, including Open, cell edits, keyboard status selection, Escape, saving and reloading. Temporary accounts and source files were removed.
+
 ## Document blocks and shared dialogs — 2026-12-29
 
 The installed Omni Builder entry was unavailable. We checked the tracked Omni source manifest, AutoInput and the navigation, portal and field adapters. Omni Tabs and SemanticControl still handle source type, search, names, destination, native cell edits and task fields. A command opened at a collaborative caret needs editor selection tracking and command dispatch. The Docs editor uses Tiptap FloatingMenu and BubbleMenu with the existing Base UI Popover and Combobox pattern, shadcn Tooltip previews and the shared Dialog. The component inventory covers 150 JSX modules with 15 verified mother sources. No additional dependency was needed.

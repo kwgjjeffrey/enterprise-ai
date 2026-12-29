@@ -7,21 +7,22 @@ export const USECASE = {
     "Link two workbooks and a task list in Docs. Through the page Agent, change a collapsed sheet and create and update a task without opening a dialog. Keep a human formula draft intact during a task edit, reject a competing write to that draft, and verify the original files and reloaded previews.",
 };
 export const META = {
-  id: "ats.office.docs.direct-blocks",
-  module: "office/docs",
-  surface: "gui",
-  priority: "critical",
-  origin: "requirement",
-  status: "trial",
-  effects: "isolated-write",
-  locks: [],
-  cost: "normal",
-  affectedPaths: [
+  "id": "ats.office.docs.direct-blocks",
+  "module": "office/docs",
+  "surface": "gui",
+  "priority": "critical",
+  "origin": "requirement",
+  "status": "active",
+  "effects": "isolated-write",
+  "locks": [],
+  "cost": "normal",
+  "affectedPaths": [
     "frontend/src/features/docs",
     "frontend/src/features/sheets",
     "frontend/src/features/task-lists",
-    "semantic-assets/recruitment/docs",
+    "semantic-assets/recruitment/docs"
   ],
+  "statusReason": "Reviewed Run 20261229T020731Z-18d535a2 Round 4 on the release build. The 15 assertions cover a direct write before readBlock, the untouched sibling workbook, preserved caret and collapsed state, rejection of a competing draft, an independent task update, a mobile reload and zero remaining fixtures."
 };
 export const REQUIREMENTS = {
   api: { state: "ready" },
