@@ -206,7 +206,67 @@ sequenceDiagram
 
 ## 表查询与权限 CTE
 
-以 `SELECT id FROM "recruitment/tables/assessments"` 为例。下图把脚本和浏览器合在最左一列。`run_sql` 展示本地 daemon 路径，浏览器 **Data** 预览直接提交逻辑 SQL。两者共用同一个执行器。
+**权限修饰发生在 ATS 后端的 `ats.sql.compile`，也就是图中的第 ② 步。** Semantics 先确定请求发往哪里。ATS 的 `/api/sql/query` 收到原始 SQL 后，在同一次编译中完成表绑定和权限修饰，再交给 PostgreSQL 执行。
+
+```mermaid
+sequenceDiagram
+    participant A as Agent
+    participant D as 本地 daemon
+    participant S as Semantics
+    participant B as ATS 后端
+    participant P as PostgreSQL
+    A->>D: 提交原始 SQL
+    D->>S: 解析 invocation
+    S-->>D: 执行地址和原始 SQL
+    D->>B: POST /api/sql/query
+    B->>S: 按当前用户取授权表目录
+    S-->>B: 表定义和权限 CTE
+    B->>B: ① 将语义表路径绑定到物理表或视图
+    rect rgba(46, 160, 67, 0.18)
+        B->>B: ② 注入权限 CTE，限制可见行列
+    end
+    B->>P: 执行修饰后的 SQL
+    P-->>B: 查询结果
+    B-->>D: 查询结果
+    D-->>A: 查询结果
+```
+
+### 统计当前用户可见的测评数
+
+**Agent 提交的原始 SQL** 只引用语义表路径。
+
+```sql
+SELECT count(*)
+FROM "recruitment/tables/assessments"
+```
+
+**表上登记的权限 CTE** 来自 [assessments.yaml](../semantic-assets/recruitment/tables/assessments.yaml) 的 `row_sql`。只有关联申请对当前用户可读，测评才能参与统计。
+
+```sql
+SELECT * FROM ${source}
+WHERE application_id IN (SELECT id FROM ${scope.applications})
+```
+
+**修饰后的 SQL** 先限定可见测评，再计算 `count(*)`。下面用等价的单表写法展示这两步。
+
+```sql
+WITH assessments AS (
+    SELECT *
+    FROM ats_visible.assessments
+    WHERE application_id IN (
+        SELECT id FROM semantic_permissions.applications
+    )
+)
+SELECT count(*) FROM assessments
+```
+
+第 ① 步把 `${source}` 绑定到 `ats_visible.assessments`。第 ② 步把 `${scope.applications}` 绑定到 `semantic_permissions.applications`，该视图按 `ats.actor` 返回当前用户可读的申请 ID。实际编译器会逐表生成子查询，将 `*` 展开为允许列，并在子查询内使用 `__semantic_visible_rows`。
+
+例如表中共有 10 条测评，其中 3 条关联到当前用户可读的申请，结果就是 `3`。即使 `all-users` 获得整棵目录的访问权限，没有可读申请时，`count(*)` 仍返回 `0`。
+
+### 详细时序与两次编译
+
+`run_sql` 经 daemon 先在 `/v1/invocations/sql` 预编译以选择数据源，随后由 ATS 执行器编译并注入权限 CTE。浏览器 **Data** 预览直接请求同一个执行器，只走后一次编译。
 
 ```mermaid
 sequenceDiagram
@@ -228,7 +288,10 @@ sequenceDiagram
     S-->>Q: 表定义、策略、属性
     Q->>DB: 查就绪的个人表绑定
     DB-->>Q: 可用物理映射
-    Q->>Q: 校验语法树，逐表绑定、投影列、应用行条件
+    Q->>Q: 校验语法树，① 逐表绑定
+    rect rgba(46, 160, 67, 0.18)
+        Q->>Q: ② 注入权限 CTE，限制可见行列
+    end
     Q->>Q: 校验凭据覆盖所有规范路径
     opt 编译和授权均通过
         Q->>DB: 只读事务，设置身份和角色
@@ -253,14 +316,9 @@ sequenceDiagram
 
 [assessments.yaml](../semantic-assets/recruitment/tables/assessments.yaml) 中的 `row_sql` 由开发仓库维护，在线 **Access Policy** 只读。执行目录优先用 YAML，未声明时兼容历史 `access_grants.row_sql`。当前授权写接口不接受 CTE 修改。
 
-```sql
-SELECT * FROM ${source}
-WHERE application_id IN (SELECT id FROM ${scope.applications})
-```
-
-- `${source}` 绑定 `ats_visible.assessments`。`*` 在编译时展开为注册列，也可以在策略中显式列出允许的注册列。单独的 `SELECT * FROM ${source}` 不增加行限制。
-- `${scope.applications}` 绑定 `semantic_permissions.applications`。数据库按 `ats.actor` 查询 API 同样使用的 `ats_application_readers`。岗位成员、未取消面试的面试官或安排人、未撤回评估任务的执行人或分派人，以及已登记的评估人，都按各自关联取得申请 ID。
-- 结果只保留 `application_id` 在上述范围内的测评。即使 `all-users` 继承了整棵官方目录，没有可读申请的用户也会得到零行。Jobs 使用 `${scope.jobs}`。编译器也支持 `WHERE department_id = ANY(:visiting_user.as_leader.org_id)` 这类注册列与属性数组的比较。
+- **列范围。** 策略可以显式列出允许的注册列。单独的 `SELECT * FROM ${source}` 只投影注册列，不增加行限制。
+- **申请范围。** `semantic_permissions.applications` 和 API 共用 `ats_application_readers`。岗位成员、未取消面试的面试官或安排人、未撤回评估任务的执行人或分派人，以及已登记的评估人，都按各自关联取得申请 ID。
+- **其他条件。** Jobs 使用 `${scope.jobs}`。编译器也支持 `WHERE department_id = ANY(:visiting_user.as_leader.org_id)` 这类注册列与属性数组的比较。
 
 资产可见、能完成 SQL 绑定、能返回数据是三个不同的结果。排查时先核对规范路径、缓存和凭据，再看表绑定、视图与读取授权，最后核对权限 CTE 和当前用户的业务关系。并非每张表都声明了 `row_sql`，数据库视图自身的限制仍然生效。
 
