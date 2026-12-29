@@ -241,7 +241,7 @@ impl Projection {
                     _ => "[Conversation]",
                 }
             }
-            "codex" | "myflicker" | "workbuddy"
+            "codex" | "myflicker" | "workbuddy" | "orca"
                 if !id.is_empty()
                     && id.len() <= 200
                     && id

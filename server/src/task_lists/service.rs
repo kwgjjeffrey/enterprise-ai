@@ -104,6 +104,7 @@ pub async fn lookup(
             ("codex", "Codex"),
             ("myflicker", "MyFlicker"),
             ("workbuddy", "WorkBuddy"),
+            ("orca", "Orca"),
         ] {
             if id.contains(&q.to_lowercase()) {
                 people.push(json!({"label":name,"value":{"type":"agent","id":id,"name":name}}));
