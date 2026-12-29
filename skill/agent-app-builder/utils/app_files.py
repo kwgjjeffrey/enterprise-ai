@@ -62,11 +62,11 @@ def command(argv, cwd=None):
     return result.stdout.strip()
 
 
-def invoke_maker(script, *args):
+def invoke_maker(script, *args, root=None):
     # Resolve at execution time so upgrades of the upstream project are shared.
     from setup.scripts.manage_skill_installation import maker
     try:
-        out = command([sys.executable, "-I", "-B", maker() / script, *args])
+        out = command([sys.executable, "-I", "-B", (root or maker()) / script, *args])
     except subprocess.CalledProcessError as exc:
         try:
             errors = json.loads(exc.stdout or "{}").get("errors")

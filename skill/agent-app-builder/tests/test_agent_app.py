@@ -1,10 +1,13 @@
 """Offline lifecycle tests. Uses the installed maker, Git, shared runtime and a legacy fixture, with isolated user state."""
+from contextlib import closing
+from io import BytesIO
 import json
 import os
 from pathlib import Path
 import subprocess
 import sqlite3
 import sys
+import tarfile
 import tempfile
 from types import SimpleNamespace
 from unittest import TestCase, main, mock
@@ -16,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from project import bindings
 from project.create_agent_app import create
 from release.build_agent_app import build, check
-from setup import install_agent_app as setup, manage_app_service as service
+from setup import install_agent_app as setup, manage_app_service as service, resolve_skill_installer as tools
 from utils.app_files import platform_name, read, sha
 
 
@@ -86,6 +89,55 @@ class Lifecycle(TestCase):
         self.assertFalse((self.app / "local-runtime").exists())
         self.assertEqual(read(self.app / "agent-app.json")["components"], ["local"])
 
+    def test_fresh_recipient_uses_verified_temporary_tool(self):
+        self.args.components = "skill"
+        create(self.args)
+        release, package = self.package()
+        # Build a test-only archive from the author's installed upstream tool.
+        # Neither the Builder nor the recipient installer distributes its bytes.
+        source = tools.maker()
+        archive = BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+            for name in (tools.INSTALL, "utils/skill_project_toolkit.py"):
+                tar.add(source / name, arcname="package/" + name)
+        data = archive.getvalue()
+        tools._archive.cache_clear()
+        self.addCleanup(tools._archive.cache_clear)
+        def download(url, timeout):
+            self.assertEqual(url, self.env["ATS_WEB_ORIGIN"] + "/downloads/awesome-skill-maker/" + tools.ASSET)
+            result = BytesIO(data)
+            result.url = url
+            return result
+        with mock.patch.object(tools, "maker", return_value=None), mock.patch.object(tools, "SIZE", len(data)), \
+                mock.patch.object(tools, "urlopen", side_effect=download) as transport:
+            with self.assertRaisesRegex(ValueError, "installer checksum"), mock.patch.object(setup, "call") as api:
+                setup.install(release, ticket={"code": "private"}, source=package)
+            api.assert_not_called()
+            self.assertFalse((self.skills / self.args.name).exists())
+            self.assertFalse(list(self.home.glob("apps/*/active.json")))
+            transport.reset_mock()
+            with mock.patch.object(tools, "DIGEST", sha(data)):
+                first = setup.install(release, source=package)
+                self.assertEqual(setup.install(release, source=package), first)
+                self.assertEqual(transport.call_count, 1)
+        self.assertEqual(list(self.skills.iterdir()), [self.skills / self.args.name])
+        script = self.skills / self.args.name / "app/scripts/measure_text_length.py"
+        result = subprocess.check_output([sys.executable, "-I", script], input="blue sky", text=True)
+        self.assertEqual(json.loads(result), {"characters":8, "words":2})
+
+    def test_denied_registration_precedes_redemption(self):
+        self.args.components = "skill"
+        create(self.args)
+        release, package = self.package()
+        with mock.patch.object(Path, "symlink_to", side_effect=PermissionError(13, "Denied")), \
+                mock.patch.object(setup, "call") as api:
+            with self.assertRaisesRegex(ValueError, "Cannot register"):
+                setup.install(release, ticket={"code":"private"}, source=package)
+        api.assert_not_called()
+        self.assertFalse(list(self.skills.iterdir()))
+        self.assertFalse(list(self.home.glob("apps/*/active.json")))
+        self.assertTrue(setup.install(release, source=package)["skill"]["installed"])
+
     def test_table_bindings_share_the_column_projection_and_prevent_sql_interpolation(self):
         self.args.components = "skill"
         self.args.asset = ["stock=demo/tables/stock"]
@@ -147,7 +199,7 @@ class Lifecycle(TestCase):
         self.assertEqual(check(self.app)["scenarios"], 1)
         original, artifact = self.package()
         base = Path(setup.install(original, source=artifact)["artifact"]).parents[1]
-        with sqlite3.connect(base / "data/local.sqlite3") as conn:
+        with closing(sqlite3.connect(base / "data/local.sqlite3")) as conn, conn:
             conn.executemany("INSERT INTO incoming VALUES('private',?)", [(2,), (1,)])
         # This index succeeds in the empty build database but would fail for
         # existing data. A recipient must not get a dangling hosted Page.
@@ -166,9 +218,9 @@ class Lifecycle(TestCase):
         different = setup.install(original | {"userId":"other"}, source=artifact)
         other = Path(different["artifact"]).parents[1]
         self.assertNotEqual(other, base)
-        with sqlite3.connect(other / "data/local.sqlite3") as conn:
+        with closing(sqlite3.connect(other / "data/local.sqlite3")) as conn, conn:
             self.assertEqual(conn.execute("SELECT * FROM incoming").fetchall(), [])
-        with sqlite3.connect(base / "data/local.sqlite3") as conn:
+        with closing(sqlite3.connect(base / "data/local.sqlite3")) as conn, conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM incoming").fetchone(), (2,))
 
     def test_components_and_versions(self):
@@ -210,7 +262,7 @@ class Lifecycle(TestCase):
         schedule.write_text(json.dumps({"releaseId":first["id"], "enabled":True}))
         self.assertEqual(setup.install(release, source=out), first)
         self.assertTrue(read(schedule)["enabled"])
-        with sqlite3.connect(data / "local.sqlite3") as db:
+        with closing(sqlite3.connect(data / "local.sqlite3")) as db, db:
             db.execute("INSERT INTO notes(note) VALUES ('private record')")
         (self.app / "local/migrations/002_tags.sql").write_text("ALTER TABLE notes ADD COLUMN tag TEXT")
         update, stage = self.package()
@@ -219,7 +271,7 @@ class Lifecycle(TestCase):
         self.assertFalse(read(schedule)["enabled"])
         self.assertIn(b"New revision", entry.read_bytes())
         self.assertEqual(len(list(data.glob("before-*.sqlite3"))), 1)
-        with sqlite3.connect(data / "local.sqlite3") as db:
+        with closing(sqlite3.connect(data / "local.sqlite3")) as db, db:
             self.assertEqual(db.execute("SELECT note,tag FROM notes").fetchall(), [("private record",None)])
         self.assertEqual(self.command("rollback", second["id"])["id"], first["id"])
         self.assertFalse(read(schedule)["enabled"])

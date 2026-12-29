@@ -8,6 +8,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+from zipfile import ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from build_agent_app_installer import build_installer
@@ -84,6 +86,45 @@ class SharedInstall(unittest.TestCase):
             self.assertNotEqual(self.command(wrong + "#" + self.pin).returncode, 0)
         self.assertEqual((self.root / "calls").read_text().splitlines(), ["inspect"] * 3)
         self.assertFalse((self.root / ".local/share/agent-apps").exists())
+
+    def test_first_use_only_bootstraps_the_signed_connector(self):
+        import agent_app_install as cli
+        library = self.root / "installer.zip"
+        with ZipFile(library, "w") as archive:
+            archive.writestr("connector.py", "raise AssertionError('Never execute this test file')")
+        # Use the packaged modules to exercise the first-use path without
+        # starting a real service or authenticating any account in unit tests.
+        env = {"HOME": str(self.root / "clean"), "PATH": os.environ["PATH"], "ATS_WEB_ORIGIN": ORIGIN}
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(cli, "ORIGIN", ORIGIN), \
+                mock.patch.object(sys, "path", [str(Path(__file__).resolve().parents[2] /
+                                                        "skill/agent-app-builder"), *sys.path]), \
+                mock.patch.object(sys, "platform", "darwin"), mock.patch.object(cli.subprocess, "run") as run:
+            from utils import platform_client
+            target = Path(env["HOME"]) / ".agents/skills/recruitment-superpower"
+            client = target / "utils/runtime_client.py"
+            def install(argv, check):
+                self.assertTrue(check)
+                self.assertEqual(argv[4:], ["install", "--origin", ORIGIN, "--port", "4184", "--target", str(target)])
+                client.parent.mkdir(parents=True)
+                client.touch()
+            run.side_effect = install
+            with mock.patch.object(platform_client, "PLATFORM", target):
+                cli.ensure_connector(library)
+                cli.ensure_connector(library)
+                run.assert_called_once()
+                client.unlink()
+                with self.assertRaisesRegex(ValueError, "Reconnect"):
+                    cli.ensure_connector(library)
+                run.assert_called_once()
+
+    def test_missing_client_does_not_replace_an_unrelated_entry(self):
+        client = self.root / ".agents/skills/recruitment-superpower/utils/runtime_client.py"
+        client.rename(client.with_suffix(".backup"))
+        result = self.command(self.ref)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"Reconnect", result.stderr)
+        self.assertFalse(client.exists())
+        self.assertFalse((self.root / "calls").exists())
 
     def test_release_origin_and_repeatability(self):
         for bad in ("http://workspace.example", "https://x.y/download", "https://user@x.y"):

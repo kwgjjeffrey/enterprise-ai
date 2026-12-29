@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = (
-    "setup/__init__.py", "setup/install_agent_app.py", "setup/manage_app_service.py",
+    "setup/__init__.py", "setup/install_agent_app.py", "setup/manage_app_service.py", "setup/resolve_skill_installer.py",
     "setup/scripts/__init__.py", "setup/scripts/manage_skill_installation.py",
     "utils/__init__.py", "utils/app_files.py", "utils/extension.py", "utils/platform_client.py",
 )
@@ -25,8 +25,12 @@ def build_installer(dest, origin):
         raise ValueError("Use the workspace HTTPS origin or loopback.")
     buffer = BytesIO()
     with ZipFile(buffer, "w") as archive:
-        for file in MODULES:
-            body = (ROOT / "skill/agent-app-builder" / file).read_bytes()
+        sources = {file: ROOT / "skill/agent-app-builder" / file for file in MODULES}
+        # Only the platform's signed-channel bootstrap. No host binary, app
+        # payload, Builder commands or third-party release is bundled here.
+        sources["connector.py"] = ROOT / "skill/recruitment-superpower/setup/scripts/manage_skill_installation.py"
+        for file, source in sources.items():
+            body = source.read_bytes()
             compile(body, file, "exec")
             archive.writestr(ZipInfo(file), body, compress_type=ZIP_DEFLATED)
     template = Path(__file__).with_name("agent_app_install.py").read_text(encoding="utf-8")

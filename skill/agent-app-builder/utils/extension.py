@@ -23,7 +23,7 @@ def engine():
     require(binary.is_file(), reason)
     version = command([binary, "--version"])
     match = re.fullmatch(r"recruitment-daemon (\d+)\.(\d+)\.(\d+)", version)
-    require(match and tuple(map(int, match.groups())) >= REQUIRED_HOST, reason)
+    require(match and tuple(map(int, match.groups())) >= REQUIRED_HOST, f"Detected {version}. " + reason)
     return binary
 
 

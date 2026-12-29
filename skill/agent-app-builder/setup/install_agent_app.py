@@ -11,6 +11,7 @@ import tempfile
 from uuid import UUID
 
 from setup import manage_app_service as service
+from setup.resolve_skill_installer import INSTALL, installation_tool
 from utils.app_files import (COMPONENTS, HOME, NAME, SHA, TARGETS, VERSION, app_key, invoke_maker,
                              platform_name, read, require, sha, verify_file, write)
 from utils.platform_client import call, origin, request
@@ -106,8 +107,10 @@ def download(path, info, key, step, ticket):
 
 
 def skill_install(path, info, store, target):
-    invoke_maker("setup/scripts/manage_skill_installation.py", "install", "--archive", path / "skill.tgz",
-                 "--manifest", path / "skill-release.json", "--target", target, "--store", store)
+    with installation_tool() as tool:
+        invoke_maker(INSTALL, "install", "--archive", path / "skill.tgz",
+                     "--manifest", path / "skill-release.json", "--target", target, "--store", store,
+                     root=tool)
     require(target.is_symlink() and target.resolve() == (
             store / "versions" / (info["version"] + "-" + info["sha256"])).resolve(),
             "Unexpected Skill registration.")
@@ -118,7 +121,7 @@ def skill_check(path, m, tmp):
     meta = {k: info[k] for k in ("name", "version", "size", "sha256", "repository")}
     meta.update(schemaVersion=1, sourceCommit=m["sourceCommit"], asset=f"{info['name']}-{info['version']}.tgz")
     write(path / "skill-release.json", meta)
-    # The installed upstream validator extracts to an isolated target without
+    # The upstream validator extracts to an isolated target without
     # running the archive's scripts or registering them with any agent.
     preview = tmp / "preview" / info["name"]
     skill_install(path, info, tmp / "validation", preview)
@@ -156,6 +159,20 @@ def check_target(base, part):
                 "The Skill target is already owned by another installation. It was not changed.")
 
 
+def check_registration(directory):
+    # A writable app store does not imply permission to register a Skill.
+    # Probe the actual directory before downloads or redeeming a share.
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix=".agent-app-check-", dir=directory) as probe:
+            link = Path(probe) / "entry"
+            link.symlink_to(".", target_is_directory=True)
+            link.replace(link.with_name("active"))
+    except OSError as exc:
+        raise ValueError(f"Cannot register the Skill in {directory} ({exc.strerror}). "
+                         "Allow writes there and retry the same command.") from None
+
+
 def stage(base, r, ticket, source):
     parts = r["manifest"]["components"]
     if "local" in parts:
@@ -163,7 +180,6 @@ def stage(base, r, ticket, source):
     if "daemon" in parts:
         require(parts["daemon"]["platform"] == platform_name(),
                 "This service requires " + parts["daemon"]["platform"] + ". No components were activated.")
-    check_target(base, parts.get("skill"))
     versions = base / "versions"
     versions.mkdir(exist_ok=True)
     dest = versions / r["id"]
@@ -206,12 +222,15 @@ def switch_skill(base, version, old, new):
 
 
 def preflight(base, r, prior):
+    new = r["manifest"]["components"].get("skill")
+    old = None
     if prior:
         require(validate(prior) == base.name, "The current installation belongs to another app.")
         old = prior["manifest"]["components"].get("skill")
-        new = r["manifest"]["components"].get("skill")
         require(not old or not new or old["name"] == new["name"], "Cannot rename a registered Skill on update.")
-        check_target(base, old)
+    if new or old:
+        check_target(base, new or old)
+        check_registration(skill_target(base, new or old).parent)
     if not prior or r["id"] != prior["id"]:
         require(service.status(base)["state"] == "stopped", "Stop the active service before switching releases.")
 
