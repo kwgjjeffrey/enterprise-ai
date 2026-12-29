@@ -1,9 +1,9 @@
 # Local Agent providers
 
-ATS runs one Rust `ats-daemon` on loopback 4184. All three provider adapters live
-inside that daemon: Codex App Server, MyFlicker ACP and WorkBuddy ACP. There is no
+ATS runs one Rust `ats-daemon` on loopback 4184. Its provider adapters connect to
+Codex App Server, MyFlicker ACP, WorkBuddy ACP and Orca Server. There is no
 Python harness relay, provider adapter in the distributed Skill, or ATS service per
-provider. The Skill contains business operations; it does not own chat transport.
+provider. The Skill contains business operations. The daemon owns chat transport.
 
 The former MyFlicker `flick` cloud control-plane route was the wrong integration
 and is removed in bundle 0.2.60. That release also added an unnecessary ATS MCP tool
@@ -22,6 +22,38 @@ fallback and Python adapters were deleted. Historical failure receipts remain in
 of the replacement. Source Rust probes passed both providers' two-turn hello,
 scoped session listing and identical persisted history after reconnect. Packaged
 production browser acceptance is recorded separately after publication.
+
+## Orca Server
+
+Select Orca in the assistant. The local daemon starts the installed Orca CLI
+with `serve --bind 127.0.0.1 --port 0 --refuse-public --no-pairing --json`
+on demand and reuses one private server in `$RECRUITMENT_HOME/data/orca`.
+It uses the authenticated Unix socket in the private discovery file. The server
+keeps its own sessions. The browser receives neither the runtime token nor an
+Orca endpoint. The website stores only explicit references and attribution.
+
+For a separately managed local server, set `ATS_ORCA_USER_DATA_PATH` on the
+daemon to its profile directory. The daemon will neither start nor stop that
+server. New chats use Orca's enabled default if available, then Codex or Claude
+Code in that order. Set `ATS_ORCA_AGENT=codex` or `ATS_ORCA_AGENT=claude` to
+pin the choice. Install and sign in to the selected CLI locally. A first launch
+can require downloading Orca's runtime.
+
+The adapter targets Orca Runtime protocol 3 with structured sessions (verified
+on 1.4.324). It creates a folder project for `data/artifacts/orca`. Only native
+agent tabs with an ATS session ID in that exact local workspace can be listed,
+read or resumed. `session.tabs.list` includes dormant chats after a restart.
+The daemon calls `agentSession.create`, `send`, `history` and `cancel`, plus
+the scoped attachment API. It polls the tail every 350 ms during a turn,
+matches the originating user operation and upserts revised messages and tools.
+History walks older pages using Orca's cursor. Writes carry the runtime fence,
+a unique operation ID and the canonical payload fingerprint. Ambiguous writes
+are never retried automatically. Interactive permission requests stop the turn
+without automatically granting access. The per-turn browser channel is keyed
+by Orca's injected session ID and removed when the turn ends.
+
+Use `ats-daemon --probe-agent orca --send-hello` for two real exchanges and
+a reconnect check. The browser case is `ats.chat.orca`.
 
 ## Ownership and connection
 

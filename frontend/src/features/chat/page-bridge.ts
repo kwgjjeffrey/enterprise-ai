@@ -8,7 +8,7 @@ import {surface,surfaceEntries,ownerView} from "../../lib/pages/schema";
 
 // Runtime provenance is never an editable page parameter. The receiving chat
 // connection supplies it out of band. Replaying a display card has no session.
-export type NativeSession = { agent: "codex" | "myflicker" | "workbuddy"; threadId: string };
+export type NativeSession = { agent: "codex" | "myflicker" | "workbuddy" | "orca"; threadId: string };
 export type PageInvocation = { session?: NativeSession; assigned?: readonly string[] };
 export type PageRequest = {
   invocation?: PageInvocation;

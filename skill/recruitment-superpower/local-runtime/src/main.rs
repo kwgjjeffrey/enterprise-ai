@@ -40,7 +40,9 @@ async fn main() -> anyhow::Result<()> {
         let agent = std::env::args()
             .nth(2)
             .ok_or_else(|| anyhow::anyhow!("Expected provider name"))?;
-        return harness::probe(&agent, std::env::args().any(|a| a == "--send-hello")).await;
+        let result = harness::probe(&agent, std::env::args().any(|a| a == "--send-hello")).await;
+        harness::orca::shutdown().await;
+        return result;
     }
     if std::env::args().nth(1).as_deref() == Some("--pick-local-path") {
         return local_paths::helper(std::env::args().nth(2).as_deref());
@@ -122,6 +124,7 @@ async fn main() -> anyhow::Result<()> {
             let _ = broker.shutdown.send(());
         })
         .await?;
+    harness::orca::shutdown().await;
     if let Some(tracer) = sql_tracer {
         let _ = tracer.shutdown();
     }
@@ -201,7 +204,7 @@ async fn chat(
         .get("agent")
         .cloned()
         .unwrap_or_else(|| "codex".into());
-    if !matches!(agent.as_str(), "codex" | "myflicker" | "workbuddy") {
+    if !matches!(agent.as_str(), "codex" | "myflicker" | "workbuddy" | "orca") {
         return StatusCode::BAD_REQUEST.into_response();
     }
     upgrade

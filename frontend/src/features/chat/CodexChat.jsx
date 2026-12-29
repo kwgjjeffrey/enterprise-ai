@@ -21,7 +21,7 @@ import { ComposerAddAttachment } from '@/components/assistant-ui/elements/attach
 import { DisplayToUserCards } from './DisplayToUserCards';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/omni/ui/select';
 
-const agents = [{ id: 'codex', name: 'Codex' }, { id: 'myflicker', name: 'MyFlicker' }, { id: 'workbuddy', name: 'WorkBuddy' }];
+const agents = [{ id: 'codex', name: 'Codex' }, { id: 'myflicker', name: 'MyFlicker' }, { id: 'workbuddy', name: 'WorkBuddy' }, { id: 'orca', name: 'Orca' }];
 
 const AgentSelectionContext = createContext(null);
 
@@ -31,7 +31,7 @@ function ComposerAgentSelector() {
     <Select value={agent} onValueChange={selectAgent} disabled={disabled}>
       <SelectTrigger className="chat-agent-select" aria-label="Agent"><SelectValue /></SelectTrigger>
       <SelectContent side="top" align="end">
-        {agents.map(({ id, name }) => <SelectItem key={id} value={id} disabled={id !== 'codex' && !available}>{name}</SelectItem>)}
+        {agents.map(({ id, name }) => <SelectItem key={id} value={id} disabled={!available.includes(id)}>{name}</SelectItem>)}
       </SelectContent>
     </Select>
   );
@@ -98,7 +98,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
     const value = new URLSearchParams(location.hash.slice(1)).get('agent');
     return agents.some(({ id }) => id === value) ? value : 'codex';
   });
-  const [agentSwitchingAvailable, setAgentSwitchingAvailable] = useState(false);
+  const [availableAgents, setAvailableAgents] = useState(['codex']);
   const [authenticating, setAuthenticating] = useState(false);
   const [canSend, setCanSend] = useState(true);
   const agentName = agents.find(({ id }) => id === agent).name;
@@ -215,17 +215,31 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
       address.searchParams.set('agent', agent);
       const socket = new WebSocket(address);
       socketRef.current = socket;
-      let reachedDaemon = false;
+      let unavailable = false;
       restoreThread.current = selectedRef.current;
 
       socket.onopen = () => {
-        reachedDaemon = true;
         setConnection("connecting");
       };
 
       socket.onmessage = ({ data }) => {
         const event = JSON.parse(data);
-        if (event.type === 'agents') { setAgentSwitchingAvailable(true); return; }
+        if (event.type === 'agents') {
+          const supported = event.agents.map(({ id }) => id);
+          setAvailableAgents(supported);
+          if (!supported.includes(agent)) {
+            unavailable = true;
+            setFeedback(`Update Recruitment Superpower to use ${agentName}.`);
+            socket.close();
+          }
+          return;
+        }
+        if (event.type === 'error' && event.code === 'AGENT_UNAVAILABLE') {
+          unavailable = true;
+          setFeedback(event.message);
+          socket.close();
+          return;
+        }
         if (event.type === 'authenticating') { setAuthenticating(true); setFeedback('Complete sign-in in the opened browser window.'); return; }
         if(event.type==='local.path'){
           const pending=pathRequests.current.get(event.requestId);
@@ -388,7 +402,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
         setConnection("offline");
         setHistoryOpen(false);
         setHistoryBrowsing(false);
-        retry = setTimeout(connect, 2200);
+        if (!unavailable) retry = setTimeout(connect, 2200);
       };
     }
 
@@ -623,7 +637,7 @@ export function CodexChat({ daemonUrl, setup, closeAction, userId }) {
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <ReferenceInspector readable={readableReferences}>
-      <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: agentSwitchingAvailable }}>
+      <AgentSelectionContext.Provider value={{ agent, selectAgent, disabled: switchingDisabled, available: availableAgents }}>
       <PromptProjectionContext.Provider value={projection}>
       <LocalPathContext.Provider value={{available:ready&&pathPickerAvailable,pick:pickLocalPath}}>
       <CollapsibleRoot className="chat-session-switcher" ref={switcherRef} open={historyOpen} data-history-open={historyOpen}

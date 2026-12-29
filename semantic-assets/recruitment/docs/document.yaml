@@ -35,6 +35,8 @@ params:
         description: MyFlicker
       - value: workbuddy
         description: WorkBuddy
+      - value: orca
+        description: Orca
   sourceId:
     type: string
     description: File or conversation UUID, or the native thread ID of a local agent session.

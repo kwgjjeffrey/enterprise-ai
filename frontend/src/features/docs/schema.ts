@@ -240,6 +240,7 @@ export const blockKinds = {
   codex: "Codex",
   myflicker: "MyFlicker",
   workbuddy: "WorkBuddy",
+  orca: "Orca",
 };
 export const textStyles = {
   paragraph: "Text",

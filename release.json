@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "recruitment-superpower",
-  "version": "0.2.67",
+  "version": "0.2.68",
   "kind": "local",
   "channel": "stable",
   "source": {
@@ -16,7 +16,7 @@
   },
   "components": {
     "skill": "0.2.66",
-    "runtime": "0.2.30"
+    "runtime": "0.2.31"
   },
   "targets": {
     "darwin-arm64": "aarch64-apple-darwin",

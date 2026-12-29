@@ -194,7 +194,7 @@ export function Workspace({ session }: { session?: SessionControls }) {
   );
   const [assistantOpen, setAssistantOpen] = useState(() => {
     const chat = new URLSearchParams(location.hash.slice(1));
-    return chat.has("thread") || ["codex", "myflicker", "workbuddy"].includes(chat.get("agent") ?? "");
+    return chat.has("thread") || ["codex", "myflicker", "workbuddy", "orca"].includes(chat.get("agent") ?? "");
   });
   const [assistantMounted, setAssistantMounted] = useState(assistantOpen);
   const [promptDraft, setPromptDraft] = useState<PromptDraft | null>(null);

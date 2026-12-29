@@ -323,7 +323,7 @@ pub async fn run(
     let mut job: Option<tokio::task::JoinHandle<(String, Value)>> = None;
     let mut picker: Option<tokio::task::JoinHandle<(String, Result<Value>)>> = None;
     emit(socket, json!({"type":"agents","agents":[
-        {"id":"codex","name":"Codex"},{"id":"myflicker","name":"MyFlicker"},{"id":"workbuddy","name":"WorkBuddy"}
+        {"id":"codex","name":"Codex"},{"id":"myflicker","name":"MyFlicker"},{"id":"workbuddy","name":"WorkBuddy"},{"id":"orca","name":"Orca"}
     ]})).await?;
     let (mut driver, mut child, mut input, mut output) =
         Driver::spawn(agent, pages.directory()).await?;

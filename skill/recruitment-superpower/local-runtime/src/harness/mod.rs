@@ -1,6 +1,7 @@
-//! In-process provider adapters: one ATS daemon, native local ACP transports.
+//! In-process provider adapters: one ATS daemon, native local transports.
 mod acp;
 mod myflicker;
+pub(crate) mod orca;
 mod probe;
 mod workbuddy;
 
@@ -42,6 +43,9 @@ pub struct Client {
 }
 impl Client {
     pub async fn start(agent: &str, page_dir: &Path) -> Result<Self> {
+        if agent == "orca" {
+            return orca::start(page_dir).await;
+        }
         anyhow::ensure!(matches!(agent, "myflicker" | "workbuddy"), "Unknown Agent");
         let workspace = crate::artifacts::output_dir().join(agent);
         tokio::fs::create_dir_all(&workspace).await?;

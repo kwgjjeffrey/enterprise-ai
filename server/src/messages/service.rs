@@ -233,8 +233,10 @@ fn validate_identity(msg: &Send) -> Result<(), ApiError> {
     match &msg.origin {
         None if msg.identity == "self" => Ok(()),
         Some(origin)
-            if matches!(origin.agent.as_str(), "codex" | "myflicker" | "workbuddy" | "orca")
-                && (1..=256).contains(&origin.thread_id.len())
+            if matches!(
+                origin.agent.as_str(),
+                "codex" | "myflicker" | "workbuddy" | "orca"
+            ) && (1..=256).contains(&origin.thread_id.len())
                 && origin
                     .thread_id
                     .bytes()

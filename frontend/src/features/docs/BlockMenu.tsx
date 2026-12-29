@@ -69,7 +69,7 @@ const options = [
   style("clear", Eraser, "", "Text formatting"),
   { ...source("document", "Document", FileText, "doc"), group: "More sources" },
   { ...source("conversation", "Conversation", MessageCircle, "messages chat"), group: "More sources" },
-  { ...source("codex", "Agent session", Bot, "codex myflicker workbuddy chat"), group: "More sources" },
+  { ...source("codex", "Agent session", Bot, "codex myflicker workbuddy orca chat"), group: "More sources" },
 ];
 function Example({ item }: { item: Option }) {
   if ("source" in item) {

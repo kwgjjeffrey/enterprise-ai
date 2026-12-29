@@ -67,7 +67,7 @@ export const reactions = {
   smile: "😄",
 } as const;
 export type Reaction = keyof typeof reactions;
-const names = { codex: "Codex", myflicker: "MyFlicker", workbuddy: "WorkBuddy" };
+const names = { codex: "Codex", myflicker: "MyFlicker", workbuddy: "WorkBuddy", orca: "Orca" };
 export const agentName = (agent: Sender["agent"]) => (agent ? names[agent] : "");
 export const address = (id: string) => "/api/messages/" + encodeURIComponent(id);
 export const chatUrl = (id: string) => "/messages/" + encodeURIComponent(id);

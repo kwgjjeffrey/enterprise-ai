@@ -789,3 +789,14 @@ The installed Omni guide was unavailable. Reviewed the [source manifest](../fron
 Chrome against the isolated API verified focus, no-op blur, Escape, Tab, Enter, Shift+Enter, Chinese composition, clearing, required-field validation and correction, a delayed response during the next edit, two consecutive saves, and reloading the values. At 390 px verified text, numeric zero, calendar clear and Today, and disabled viewer controls. Also exercised the required-field creation dialog, choice and person selection, checkbox, multi-select and the page Agent read. [Task regression](../regression_test/cases/office/tasks/lists.mjs) run `20261229T002742Z-1cece6cb` passed 15 assertions, including a concurrent edit rejected on blur with the draft retained.
 
 Chrome reached the production host at `120.26.91.121:443` with TLS 1.3 and the public DNS answer for `recruitment.zhiyuanwangluo.online`. Release `inline-b234942c72` served `index-DeNS2I9H.js`. A temporary account verified the grid contained the focused textarea without a separate popover, Save or Cancel. Tab saved the task name, Escape sent no request, and clicking blank space persisted the notes. Two consecutive changes and a 390 px edit survived reload. The single-task reading and the link from Docs showed the new value. The hiring queue still opened separately. Verified cleanup left no fixture account, session or files.
+
+## Orca provider selection
+
+The assistant reuses the existing Omni Select in the composer and connection state.
+The daemon's advertised agents determine which options are enabled. The existing
+provider and thread URL state also drives local session previews in Docs.
+Dev Suite Run `20261229T022205Z-c01c377f`, round 2, exercised Escape and focus
+return, keyboard selection, busy disablement, image attachment, live tool output,
+reload, continuation, cancellation and narrow-screen switching back to Codex.
+Separate browser checks exercised a missing thread and restoring a dormant session
+after restarting both local processes.

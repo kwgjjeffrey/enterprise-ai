@@ -20,7 +20,7 @@
   ],
   "componentVersions": {
     "skill": "0.2.66",
-    "runtime": "0.2.30"
+    "runtime": "0.2.31"
   },
   "sourceRepository": "https://github.com/kwgjjeffrey/recruitment-superpower"
 }

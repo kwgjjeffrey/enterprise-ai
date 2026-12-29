@@ -73,6 +73,7 @@ outputSchema:
               - codex
               - myflicker
               - workbuddy
+              - orca
               - null
           revision:
             type: integer
@@ -163,6 +164,7 @@ outputSchema:
                   - codex
                   - myflicker
                   - workbuddy
+                  - orca
                   - null
               removed:
                 type: boolean

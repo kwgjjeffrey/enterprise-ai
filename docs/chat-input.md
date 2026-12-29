@@ -1,6 +1,6 @@
 # Chat input and tools
 
-The assistant also supports MyFlicker and WorkBuddy through the provider-neutral
+The assistant also supports MyFlicker, WorkBuddy and Orca Server through the provider-neutral
 daemon connection. See [Local Agent providers](agent-harnesses.md) for native
 session ownership, capabilities, authentication and scoped tool transport.
 

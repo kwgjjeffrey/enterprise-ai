@@ -33,7 +33,7 @@ const sources = {
   document: { type: "document", topic: "docs", Icon: FileText },
 } as const;
 export const isAgent = (kind: BlockKind): kind is Agent =>
-  kind === "codex" || kind === "myflicker" || kind === "workbuddy";
+  kind === "codex" || kind === "myflicker" || kind === "workbuddy" || kind === "orca";
 export function blockText(kind: BlockKind) {
   return isAgent(kind) ? "[Agent session]" : "[" + blockKinds[kind] + "]";
 }

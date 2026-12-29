@@ -118,7 +118,7 @@ pub async fn spawn(page_dir: &std::path::Path) -> Result<tokio::process::Child> 
 }
 
 #[cfg(target_os = "macos")]
-async fn configure_macos_proxy(command: &mut Command) {
+pub(crate) async fn configure_macos_proxy(command: &mut Command) {
     fn is_set(name: &str) -> bool {
         std::env::var_os(name).is_some() || std::env::var_os(name.to_ascii_lowercase()).is_some()
     }
