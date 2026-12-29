@@ -18,7 +18,7 @@ export const META = {
     "frontend/src/features/chat",
     "skill/recruitment-superpower/local-runtime/src/harness/orca"
   ],
-  "statusReason": "Reviewed Run 20261229T022205Z-c01c377f rounds 2 and 3. Isolated real API and Orca profile. Verified turn results, focused selector, separate history, tool and attachment replay, resume, interruption and return to Codex."
+  "statusReason": "Reviewed Run 20261229T022205Z-c01c377f round 4 plus production acceptance. All 23 assertions passed against real APIs and Orca, including focus after menu close, live tool and image replay, resume, interruption and return to Codex."
 };
 export const REQUIREMENTS = {};
 export async function run(ctx) {
@@ -60,6 +60,8 @@ export async function run(ctx) {
   const option = p.getByRole("option", { name: "Orca", exact: true });
   await option.waitFor();
   await p.keyboard.press("Escape");
+  await option.waitFor({ state: "hidden" });
+  await p.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Agent");
   ctx.assert("Escape restores the selector focus", await selector.evaluate(el => el === document.activeElement), true);
   await selector.click();
   await p.keyboard.press("End");

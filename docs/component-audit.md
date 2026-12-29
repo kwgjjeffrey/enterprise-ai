@@ -808,3 +808,11 @@ return, keyboard selection, busy disablement, image attachment, live tool output
 reload, continuation, cancellation and narrow-screen switching back to Codex.
 Separate browser checks exercised a missing thread and restoring a dormant session
 after restarting both local processes.
+
+Release `orca-cfdf728729` and local runtime 0.2.31 passed the same 23 checks
+in Chrome against the production API as round 4 of that run. The Codex path
+also returned the image colors and a live tool result and restored both on
+reload. Isolated Messages verification wrote to a test-only conversation,
+reloaded its Orca attribution, followed the original session link in a new
+tab and confirmed the correct thread and private channel. The production
+acceptance identity was revoked after verification.
